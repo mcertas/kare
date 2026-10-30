@@ -1,0 +1,24 @@
+{
+  "name": "kare",
+  "short_name": "kare",
+  "description": "2D vektör ve kemik animasyon programı",
+  "lang": "tr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#232428",
+  "theme_color": "#232428",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ],
+  "file_handlers": [
+    {
+      "action": "/",
+      "accept": { "application/x-kare": [".kare"] },
+      "icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }],
+      "launch_type": "single-client"
+    }
+  ],
+  "launch_handler": { "client_mode": "focus-existing" }
+}

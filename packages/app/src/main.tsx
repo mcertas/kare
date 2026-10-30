@@ -7,6 +7,23 @@ import "./styles.css";
 const root = document.getElementById("root");
 if (!root) throw new Error("#root bulunamadı");
 
+// Yüklü uygulama (PWA) sunucu kapalıyken de açılabilsin. Yalnızca derlenmiş sürümde:
+// geliştirme sunucusu modülleri her değişiklikte farklı adreslerle sunar ve önbellek
+// farklı zamanların kodunu karıştırır. Geliştirmede eski kayıtlar temizlenir.
+if ("serviceWorker" in navigator) {
+  if (import.meta.env.PROD) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {
+      // Service worker olmadan da uygulama normal çalışır.
+    });
+  } else {
+    void navigator.serviceWorker
+      .getRegistrations()
+      .then((registrations) => Promise.all(registrations.map((r) => r.unregister())))
+      .then(() => caches.keys())
+      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))));
+  }
+}
+
 // Önceki çalışma varsa onunla başla.
 void loadAutosave().then((restored) => {
   createRoot(root).render(

@@ -83,6 +83,35 @@ export async function readProjectFile(file: File): Promise<OpenResult> {
   return openProject(new Uint8Array(await file.arrayBuffer()));
 }
 
+/** Var olan bir dosya tanıtıcısından açar (ör. yüklü uygulamada dosyaya çift tıklama). */
+export async function openFromHandle(
+  handle: FileSystemFileHandle,
+): Promise<{ result: OpenResult; file: ProjectFile }> {
+  const file = await handle.getFile();
+  const result = await readProjectFile(file);
+  return { result, file: { name: file.name, format: formatOf(file.name), handle } };
+}
+
+interface LaunchParams {
+  readonly files: readonly FileSystemHandle[];
+}
+
+interface LaunchQueue {
+  setConsumer(consumer: (params: LaunchParams) => void): void;
+}
+
+/**
+ * Yüklü uygulama bir `.kare` dosyasıyla açıldığında (çift tıklama, "Birlikte aç") dosyaları
+ * bildirir. Tarayıcı desteklemiyorsa hiçbir şey yapmaz.
+ */
+export function onLaunchFiles(open: (handle: FileSystemFileHandle) => void): void {
+  const queue = (window as unknown as { launchQueue?: LaunchQueue }).launchQueue;
+  queue?.setConsumer(({ files }) => {
+    const handle = files.find((f): f is FileSystemFileHandle => f.kind === "file");
+    if (handle) open(handle);
+  });
+}
+
 /** Dosya seçtirir ve açar. Kullanıcı vazgeçerse `null`. */
 export async function openProjectFile(): Promise<{ result: OpenResult; file: ProjectFile } | null> {
   const api = fileSystemApi();

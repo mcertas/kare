@@ -8,7 +8,14 @@ import { SidePanel } from "./components/SidePanel";
 import { Timeline } from "./components/Timeline";
 import { Toolbar } from "./components/Toolbar";
 import { TopBar, type FileActions } from "./components/TopBar";
-import { openProjectFile, saveProjectFile, type ProjectFile } from "./files";
+import type { OpenResult } from "@kare/io";
+import {
+  onLaunchFiles,
+  openFromHandle,
+  openProjectFile,
+  saveProjectFile,
+  type ProjectFile,
+} from "./files";
 import { isTypingTarget } from "./keyboard";
 import { usePlayback } from "./usePlayback";
 
@@ -92,33 +99,46 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
     [store, projectFile, runFileTask],
   );
 
+  /** `pick` ile seçilen/verilen dosyayı açar; kaydedilmemiş değişiklik varsa önce sorar. */
+  const openWith = useCallback(
+    (pick: () => Promise<{ result: OpenResult; file: ProjectFile } | null>) =>
+      runFileTask(async () => {
+        if (
+          store.getState().doc !== savedDoc &&
+          !window.confirm(
+            "Dosyaya kaydedilmemiş değişiklikler var. Yine de başka dosya açılsın mı?",
+          )
+        ) {
+          return;
+        }
+        const opened = await pick();
+        if (!opened) return;
+        if (!opened.result.ok) {
+          setNotice({
+            kind: "error",
+            text: `${opened.file.name} açılamadı.\n${opened.result.error}`,
+          });
+          return;
+        }
+        stopPlayback();
+        store.reset(opened.result.doc);
+        setProjectFile(opened.file);
+        setSavedDoc(opened.result.doc);
+        setNotice({ kind: "info", text: `${opened.file.name} açıldı.` });
+      }),
+    [store, savedDoc, stopPlayback, runFileTask],
+  );
+
+  // Yüklü uygulamada bir .kare dosyasına çift tıklanınca o dosyayı aç.
+  const openWithRef = useRef(openWith);
+  openWithRef.current = openWith;
+  useEffect(() => {
+    onLaunchFiles((handle) => void openWithRef.current(() => openFromHandle(handle)));
+  }, []);
+
   const actions: FileActions = useMemo(
     () => ({
-      open: () =>
-        void runFileTask(async () => {
-          if (
-            store.getState().doc !== savedDoc &&
-            !window.confirm(
-              "Dosyaya kaydedilmemiş değişiklikler var. Yine de başka dosya açılsın mı?",
-            )
-          ) {
-            return;
-          }
-          const opened = await openProjectFile();
-          if (!opened) return;
-          if (!opened.result.ok) {
-            setNotice({
-              kind: "error",
-              text: `${opened.file.name} açılamadı.\n${opened.result.error}`,
-            });
-            return;
-          }
-          stopPlayback();
-          store.reset(opened.result.doc);
-          setProjectFile(opened.file);
-          setSavedDoc(opened.result.doc);
-          setNotice({ kind: "info", text: `${opened.file.name} açıldı.` });
-        }),
+      open: () => void openWith(openProjectFile),
       save: () => void save(false),
       saveAs: () => void save(true),
       export: () => {
@@ -132,7 +152,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
           window.open("/player.html", "_blank", "noopener");
         }),
     }),
-    [store, savedDoc, save, stopPlayback, runFileTask],
+    [store, save, stopPlayback, runFileTask, openWith],
   );
 
   useEffect(() => {

@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter @kare/app dev",
+    "app": "pnpm build && pnpm --filter @kare/app preview --port 4173 --strictPort",
     "build": "pnpm -r typecheck && pnpm --filter @kare/app build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",

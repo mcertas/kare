@@ -20,6 +20,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 - **Salt okunur oynatıcı** (`/player.html`): editör ve React olmadan çalışır; son çalışmayı,
   `?src=` ile verilen dosyayı veya üzerine bırakılan dosyayı oynatır; iframe ile gömülebilir.
   Editördeki "Önizle" düğmesi yeni sekmede açar.
+- **Yüklenebilir uygulama (PWA):** Chrome/Edge'de "Yükle" ile ayrı pencerede çalışır;
+  `.kare` dosyaları uygulamaya bağlanır (çift tıklayınca kare'de açılır, simgesi kare logosu).
+  Kararlı sürüm `pnpm app` ile (port 4173) çalışır ve service worker sayesinde sunucu
+  kapalıyken de açılır. Geliştirme sunucusunda service worker kapalıdır.
 - `render`: `mode: "output"` (yalnızca doküman alanı, kırpılmış) ve resimleri çizimden önce
   yükleyen `prepare`.
 - `core`: `DocumentStore.reset` (dosya açınca geçmiş temizlenir), `updateMeta`.

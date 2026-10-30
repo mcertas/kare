@@ -12,7 +12,20 @@ pnpm install
 pnpm dev
 ```
 
-Ardından http://localhost:5173 adresini açın.
+Ardından http://localhost:5173 adresini açın (geliştirme sürümü; kod değişince kendiliğinden
+yenilenir).
+
+### Uygulama olarak yüklemek
+
+```bash
+pnpm app
+```
+
+Kararlı sürümü derleyip http://localhost:4173 adresinde açar. Chrome veya Edge'de adres
+çubuğundaki **Yükle** simgesine basın. Yüklenen kare kendi penceresinde açılır, `.kare`
+dosyalarına çift tıklayınca o dosya kare'de açılır ve sunucu kapalıyken de çalışır.
+Geliştirme sürümü (5173) ile yüklü sürüm (4173) ayrı adreslerdir; tarayıcıdaki otomatik
+kayıtları da ayrıdır.
 
 ## Araçlar
 
