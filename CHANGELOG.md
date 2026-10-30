@@ -27,6 +27,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
   aynı satırda, hex kodu yerine renk kutucuğu; hazır renkler tek satırda 8 renk. Doküman
   bilgisi panelden kaldırıldı (Doküman ayarları penceresine taşındı).
 - Editörün stil işlemi isteğe bağlı `transaction` alır.
+- Sağ panel bölümleri arasında ayırıcı çizgi; katman listesi açık zeminde ve 10 satırdan sonra
+  kendi içinde kayar.
 - Araç açıklaması panelden kaldırıldı; araç çubuğundaki simgenin ipucunda gösteriliyor.
 
 ## [0.6.0] — 2026-10-30 · Alpha 1
