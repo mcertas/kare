@@ -4,6 +4,8 @@ import type { Tool } from "@kare/tools";
 const ICONS: Record<string, string> = {
   select: "M5 3l14 8-6 1.5L10 19z",
   "add-point": "M12 4v16M4 12h16",
+  curve: "M4 19C4 9 20 15 20 5M4 19h0M20 5h0M14 4l6 1-1 6",
+  "paint-bucket": "M5 12l7-7 7 7-7 7zM5 12h14M20 16c0 1.5-1 3-2 3s-2-1.5-2-3 2-3 2-3 2 1.5 2 3z",
   move: "M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3",
 };
 const FALLBACK_ICON = "M5 5h14v14H5z";

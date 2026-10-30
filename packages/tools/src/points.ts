@@ -1,5 +1,6 @@
 import {
   setPointPositions,
+  type Contour,
   type HitResult,
   type Id,
   type PathPoint,
@@ -9,35 +10,60 @@ import {
 import type { Vec2 } from "@kare/geometry";
 import type { ToolContext } from "./tool";
 
-export function findPoint(layer: VectorLayer, pointId: Id): { shape: Shape; index: number } | null {
+export interface PointLocation {
+  readonly shape: Shape;
+  readonly contour: Contour;
+  readonly index: number;
+}
+
+export function findPoint(
+  layer: { readonly shapes: readonly Shape[] },
+  pointId: Id,
+): PointLocation | null {
   for (const shape of layer.shapes) {
-    const index = shape.points.findIndex((p) => p.id === pointId);
-    if (index !== -1) return { shape, index };
+    for (const contour of shape.contours) {
+      const index = contour.points.findIndex((p) => p.id === pointId);
+      if (index !== -1) return { shape, contour, index };
+    }
   }
   return null;
 }
 
-/** Hit sonucunun kapsadığı noktalar: bir nokta ya da bir çizginin iki ucu. */
+export function shapePointIds(shape: Shape): Id[] {
+  return shape.contours.flatMap((c) => c.points.map((p) => p.id));
+}
+
+export function allPointIds(layer: VectorLayer): Id[] {
+  return layer.shapes.flatMap(shapePointIds);
+}
+
+/** Hit sonucunun kapsadığı noktalar: bir nokta, bir çizginin iki ucu ya da şeklin tümü. */
 export function hitPointIds(layer: VectorLayer, hit: HitResult): Id[] {
   if (hit.kind === "point") return [hit.pointId];
   const shape = layer.shapes.find((s) => s.id === hit.shapeId);
   if (!shape) return [];
-  const a = shape.points[hit.index];
-  const b = shape.points[(hit.index + 1) % shape.points.length];
+  if (hit.kind === "fill") return shapePointIds(shape);
+  const contour = shape.contours.find((c) => c.id === hit.contourId);
+  const a = contour?.points[hit.index];
+  const b = contour?.points[(hit.index + 1) % contour.points.length];
   return a && b ? [a.id, b.id] : [];
 }
 
-export function allPointIds(layer: VectorLayer): Id[] {
-  return layer.shapes.flatMap((s) => s.points.map((p) => p.id));
+/** Seçili noktalardan en az birini içeren şekiller, katmandaki sırayla. */
+export function selectedShapes(layer: VectorLayer, selection: ReadonlySet<Id>): Shape[] {
+  return layer.shapes.filter((s) =>
+    s.contours.some((c) => c.points.some((p) => selection.has(p.id))),
+  );
 }
 
-/** Çizime devam edilebilecek durum: seçili tek nokta, açık bir şeklin ucundaysa. */
+/** Çizime devam edilebilecek durum: seçili tek nokta, açık bir konturun ucundaysa. */
 export interface DrawingEnd {
   readonly shape: Shape;
+  readonly contour: Contour;
   readonly end: "start" | "end";
   /** Yeni noktanın bağlanacağı uç. */
   readonly from: PathPoint;
-  /** Diğer uç; buna tıklamak şekli kapatır. */
+  /** Diğer uç; buna tıklamak konturu kapatır. */
   readonly other: PathPoint;
 }
 
@@ -45,14 +71,16 @@ export function drawingEnd(layer: VectorLayer, selection: ReadonlySet<Id>): Draw
   if (selection.size !== 1) return null;
   const [id] = selection;
   const found = id === undefined ? null : findPoint(layer, id);
-  if (!found || found.shape.closed) return null;
+  if (!found || found.contour.closed) return null;
 
-  const { shape, index } = found;
-  const first = shape.points[0];
-  const last = shape.points.at(-1);
+  const { shape, contour, index } = found;
+  const first = contour.points[0];
+  const last = contour.points.at(-1);
   if (!first || !last) return null;
-  if (index === shape.points.length - 1) return { shape, end: "end", from: last, other: first };
-  if (index === 0) return { shape, end: "start", from: first, other: last };
+  if (index === contour.points.length - 1) {
+    return { shape, contour, end: "end", from: last, other: first };
+  }
+  if (index === 0) return { shape, contour, end: "start", from: first, other: last };
   return null;
 }
 
@@ -75,7 +103,11 @@ export function beginPointDrag(
 
   const origins = new Map<Id, Vec2>();
   for (const shape of layer.shapes) {
-    for (const p of shape.points) if (selection.has(p.id)) origins.set(p.id, { x: p.x, y: p.y });
+    for (const contour of shape.contours) {
+      for (const p of contour.points) {
+        if (selection.has(p.id)) origins.set(p.id, { x: p.x, y: p.y });
+      }
+    }
   }
   if (origins.size === 0) return null;
 

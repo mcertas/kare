@@ -3,6 +3,36 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [0.3.0] — 2026-10-30
+
+### Eklendi
+
+- **Bezier eğriler:** her noktanın iki kolu ve modu var — köşe (bağımsız), yumuşak (aynı
+  doğrultu), simetrik, otomatik (komşulardan hesaplanır).
+- **Eğri aracı (C):** seçili noktaların kollarını göster ve sürükle; Alt ile kolları ayır, Alt ile
+  noktadan sürükleyerek kolsuz noktadan kol çek.
+- **Boya kovası (B):** içe tıkla dolgu, çizgiye tıkla (veya Shift) çizgi rengi; Alt+tıkla renk al.
+- **Stil:** şekil başına dolgu, çizgi rengi, çizgi kalınlığı ve dolgu kuralı. Kapatılan şekil
+  geçerli dolgu rengiyle boyanır.
+- **Delikli şekiller:** bir şekil birden çok konturdan oluşabilir; "Birleştir" iç içe şekilleri
+  tek şekil yapar ve dolgu kuralına göre delik açar.
+- **Panel:** renk seçiciler, "yok" seçeneği, kalınlık, 16 renklik palet (tıkla: dolgu,
+  Shift+tıkla: çizgi), sıralama (en öne / öne / arkaya / en arkaya), dolgu kuralı, Yumuşat ve
+  Keskinleştir.
+- `geometry`: kübik bezier (değer, bölme, uzunluk, en yakın nokta, düzleştirme), sarım sayısı
+  ve dolgu kuralına göre içinde-mi testi.
+- `core`: `splitSegment` (çizgiye nokta eklemek eğrinin şeklini korur), `updatePoints`,
+  `setShapeStyle`, `reorderShapes`, `combineShapes`, otomatik kolların `evaluate` içinde
+  çözülmesi, dolgu hit-testi.
+
+### Değişti
+
+- Şekil modeli: `Shape.points/closed` yerine `Shape.contours[]` ve `Shape.style`; noktalarda
+  `mode`, `handleIn`, `handleOut`. `setShapeClosed` → `setContourClosed`.
+- Seç aracı: çoklu seçimdeki bir noktaya kımıldatmadan tıklamak seçimi o noktaya indirir.
+- Hit-test eğrileri ve dolguyu hesaba katar; `HitResult` artık `contourId` içerir ve `fill`
+  türü eklendi.
+
 ## [0.2.0] — 2026-10-30
 
 ### Eklendi

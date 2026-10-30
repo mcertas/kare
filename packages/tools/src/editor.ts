@@ -1,41 +1,73 @@
 import {
+  combineShapes,
   createId,
+  DEFAULT_STYLE,
   deletePoints,
   EMPTY_OVERLAY,
   evaluate,
   findLayer,
   hitTestLayer,
+  reorderShapes,
+  segmentCubic,
+  segmentEnds,
+  setShapeStyle,
+  updatePoints,
+  ZERO_HANDLES,
   type DocumentStore,
   type HitResult,
   type Id,
   type KareDocument,
+  type OrderDirection,
   type Overlay,
   type OverlayPoint,
+  type PathPoint,
+  type ResolvedLayer,
   type ResolvedScene,
+  type ShapeStyle,
   type VectorLayer,
 } from "@kare/core";
-import type { Segment } from "@kare/geometry";
-import { allPointIds, beginPointDrag } from "./points";
+import type { Cubic } from "@kare/geometry";
+import { allPointIds, beginPointDrag, selectedShapes } from "./points";
 import type { ToolRegistry } from "./registry";
-import type { Tool, ToolContext, ToolKeyEvent, ToolPointerEvent } from "./tool";
+import type { CurrentStyle, Tool, ToolContext, ToolKeyEvent, ToolPointerEvent } from "./tool";
 
 /** Tıklama toleransı, ekran pikseli cinsinden (zoom'dan bağımsız). */
 export const HIT_RADIUS_PX = 6;
 export const NUDGE = 1;
 export const NUDGE_LARGE = 10;
 
+export const DEFAULT_CURRENT_STYLE: CurrentStyle = {
+  fill: "#ffc83d",
+  stroke: DEFAULT_STYLE.stroke,
+  strokeWidth: DEFAULT_STYLE.strokeWidth,
+};
+
 /** Dokümana ait olmayan, kaydedilmeyen editör durumu. */
 export interface EditorState {
   readonly toolId: string;
   readonly activeLayerId: Id | null;
   readonly selection: ReadonlySet<Id>;
+  /** Yeni şekillerin ve boya kovasının renkleri. Seçili şeklin renkleri dokümandadır. */
+  readonly style: CurrentStyle;
 }
+
+/** Arayüzün (panel, menü) seçime uyguladığı işlemler. */
+export type EditorAction =
+  /** Seçili noktaları otomatik yumuşat. */
+  | { readonly type: "smooth" }
+  /** Seçili noktaları kolsuz keskin köşe yap. */
+  | { readonly type: "sharpen" }
+  /** Geçerli stili değiştir ve seçili şekillere uygula. */
+  | { readonly type: "style"; readonly patch: Partial<ShapeStyle> }
+  | { readonly type: "order"; readonly direction: OrderDirection }
+  /** Seçili şekilleri tek şekilde birleştir (iç içe olanlar delik olur). */
+  | { readonly type: "combine" };
 
 export interface Editor {
   readonly tools: ToolRegistry;
   getState(): EditorState;
   activeTool(): Tool;
-  /** Durum (araç, seçim) değişince çağrılır; arayüz için. */
+  /** Durum (araç, seçim, renk) değişince çağrılır; arayüz için. */
   subscribe(listener: () => void): () => void;
   /** Yalnızca yeniden çizim gerektiğinde çağrılır (vurgu, önizleme çizgisi...). */
   subscribeOverlay(listener: () => void): () => void;
@@ -46,6 +78,7 @@ export interface Editor {
   pointerLeave(): void;
   /** Tuşu işlediyse `true` döner (çağıran tarayıcı varsayılanını engellemeli). */
   keyDown(e: ToolKeyEvent): boolean;
+  perform(action: EditorAction): void;
   getOverlay(): Overlay;
   dispose(): void;
 }
@@ -57,8 +90,8 @@ function sameSet<T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean {
 }
 
 function hitKey(hit: HitResult | null): string {
-  if (!hit) return "";
-  return hit.kind === "point" ? `p:${hit.pointId}` : `s:${hit.shapeId}:${hit.index}`;
+  if (!hit || hit.kind === "fill") return "";
+  return hit.kind === "point" ? `p:${hit.pointId}` : `s:${hit.contourId}:${hit.index}`;
 }
 
 function editableVectorLayer(doc: KareDocument, id: Id | null): VectorLayer | null {
@@ -79,6 +112,7 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
     toolId: firstTool.id,
     activeLayerId: store.getState().doc.layers[0]?.id ?? null,
     selection: new Set(),
+    style: DEFAULT_CURRENT_STYLE,
   };
   let hover: HitResult | null = null;
   let pointerDown = false;
@@ -107,23 +141,33 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
 
   const activeLayer = () => editableVectorLayer(store.getState().doc, state.activeLayerId);
 
-  const setSelection = (ids: Iterable<Id>) => {
-    const next = new Set(ids);
-    if (!sameSet(next, state.selection)) setState({ ...state, selection: next });
+  const resolvedLayer = (): ResolvedLayer | null => {
+    const layer = activeLayer();
+    return (layer && scene().layers.find((l) => l.id === layer.id)) ?? null;
   };
+
+  const setSelection = (ids: Iterable<Id>) => {
+    const selection = new Set(ids);
+    if (!sameSet(selection, state.selection)) setState({ ...state, selection });
+  };
+
+  const tolerance = (e: ToolPointerEvent) => HIT_RADIUS_PX * e.pixelSize;
 
   const ctx: ToolContext = {
     doc: () => store.getState().doc,
     scene,
     activeLayer,
+    resolvedLayer,
     selection: () => state.selection,
     setSelection,
+    currentStyle: () => state.style,
+    setCurrentStyle: (patch) => setState({ ...state, style: { ...state.style, ...patch } }),
     execute: (command, transaction) => store.execute(command, transaction),
-    hitTest(e) {
-      const layer = activeLayer();
-      const resolved = layer && scene().layers.find((l) => l.id === layer.id);
-      return resolved ? hitTestLayer(resolved, e.point, HIT_RADIUS_PX * e.pixelSize) : null;
+    hitTest(e, options) {
+      const layer = resolvedLayer();
+      return layer ? hitTestLayer(layer, e.point, tolerance(e), options) : null;
     },
+    tolerance,
     beginTransaction: () => createId("tx"),
     invalidate,
   };
@@ -195,10 +239,61 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
     return true;
   };
 
+  /** Seçili noktaları dönüştüren komut; değişen yoksa hiçbir şey yapmaz. */
+  const updateSelectedPoints = (label: string, edit: (p: PathPoint) => PathPoint) => {
+    const layer = activeLayer();
+    if (!layer || state.selection.size === 0) return;
+    const changes = new Map<Id, PathPoint>();
+    for (const shape of layer.shapes) {
+      for (const contour of shape.contours) {
+        for (const p of contour.points) if (state.selection.has(p.id)) changes.set(p.id, edit(p));
+      }
+    }
+    store.execute(updatePoints(store.getState().doc, layer.id, changes, label));
+  };
+
+  const perform = (action: EditorAction) => {
+    const layer = activeLayer();
+    const shapeIds = new Set(layer ? selectedShapes(layer, state.selection).map((s) => s.id) : []);
+    const doc = store.getState().doc;
+
+    switch (action.type) {
+      case "smooth":
+        updateSelectedPoints("Yumuşat", (p) => ({ ...p, mode: "auto" }));
+        return;
+      case "sharpen":
+        updateSelectedPoints("Keskinleştir", (p) => ({ ...p, mode: "corner", ...ZERO_HANDLES }));
+        return;
+      case "style": {
+        const { fill, stroke, strokeWidth } = action.patch;
+        const style: CurrentStyle = {
+          fill: fill === undefined ? state.style.fill : fill,
+          stroke: stroke === undefined ? state.style.stroke : stroke,
+          strokeWidth: strokeWidth ?? state.style.strokeWidth,
+        };
+        state = { ...state, style };
+        if (layer && shapeIds.size > 0) {
+          store.execute(setShapeStyle(doc, layer.id, shapeIds, action.patch));
+        }
+        setState(state);
+        return;
+      }
+      case "order":
+        if (layer && shapeIds.size > 0) {
+          store.execute(reorderShapes(doc, layer.id, shapeIds, action.direction));
+        }
+        return;
+      case "combine":
+        if (layer && shapeIds.size > 1) store.execute(combineShapes(doc, layer.id, shapeIds));
+        return;
+    }
+  };
+
   const editor: Editor = {
     tools,
     getState: () => state,
     activeTool,
+    perform,
 
     subscribe(listener) {
       stateListeners.add(listener);
@@ -243,33 +338,35 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
     },
 
     getOverlay() {
-      const layer = activeLayer();
+      const layer = resolvedLayer();
       if (!layer) return EMPTY_OVERLAY;
 
       const hoverPointId = hover?.kind === "point" ? hover.pointId : null;
       const points: OverlayPoint[] = [];
-      const highlightedSegments: Segment[] = [];
+      const highlightedCurves: Cubic[] = [];
 
       for (const shape of layer.shapes) {
-        for (const p of shape.points) {
-          const pointState = state.selection.has(p.id)
-            ? "selected"
-            : p.id === hoverPointId
-              ? "hover"
-              : "normal";
-          points.push({ x: p.x, y: p.y, state: pointState });
-        }
-        if (hover?.kind === "segment" && hover.shapeId === shape.id) {
-          const a = shape.points[hover.index];
-          const b = shape.points[(hover.index + 1) % shape.points.length];
-          if (a && b) highlightedSegments.push({ a, b });
+        for (const contour of shape.contours) {
+          for (const p of contour.points) {
+            const pointState = state.selection.has(p.id)
+              ? "selected"
+              : p.id === hoverPointId
+                ? "hover"
+                : "normal";
+            points.push({ x: p.x, y: p.y, state: pointState });
+          }
+          if (hover?.kind === "segment" && hover.contourId === contour.id) {
+            const ends = segmentEnds(contour, hover.index);
+            if (ends) highlightedCurves.push(segmentCubic(ends.a, ends.b));
+          }
         }
       }
 
       const toolOverlay = activeTool().overlay?.(ctx) ?? {};
       return {
         points,
-        highlightedSegments,
+        handles: toolOverlay.handles ?? [],
+        highlightedCurves,
         previewLine: toolOverlay.previewLine ?? null,
         selectionRect: toolOverlay.selectionRect ?? null,
       };

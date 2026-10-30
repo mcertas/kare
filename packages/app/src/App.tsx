@@ -52,7 +52,7 @@ export function App() {
         onSelect={editor.setTool}
       />
       <CanvasView scene={scene} editor={editor} toolCursor={activeTool.cursor} />
-      <SidePanel doc={state.doc} tool={activeTool} selectionSize={editorState.selection.size} />
+      <SidePanel doc={state.doc} editor={editor} editorState={editorState} />
     </div>
   );
 }

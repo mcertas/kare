@@ -1,11 +1,12 @@
-import type { KareDocument, PathPoint } from "./document";
+import type { Contour, KareDocument, ShapeStyle } from "./document";
 import type { Id } from "./ids";
+import { resolveAutoHandles } from "./path";
 
 export interface ResolvedShape {
   readonly id: Id;
-  /** Dünya koordinatında noktalar. */
-  readonly points: readonly PathPoint[];
-  readonly closed: boolean;
+  /** Dünya koordinatında; `auto` noktaların kolları hesaplanmış olarak. */
+  readonly contours: readonly Contour[];
+  readonly style: ShapeStyle;
 }
 
 export interface ResolvedLayer {
@@ -28,7 +29,8 @@ export interface ResolvedScene {
 
 /**
  * Saf fonksiyon: aynı doküman ve kare her zaman aynı sahneyi verir.
- * Katman dönüşümleri (v0.4) ve kanallar (v0.5) eklenene kadar noktalar olduğu gibi aktarılır.
+ * Katman dönüşümleri (v0.4) ve kanallar (v0.5) eklenene kadar noktalar olduğu gibi aktarılır;
+ * yalnızca otomatik kollar hesaplanır.
  */
 export function evaluate(doc: KareDocument, frame: number): ResolvedScene {
   return {
@@ -38,7 +40,11 @@ export function evaluate(doc: KareDocument, frame: number): ResolvedScene {
     layers: doc.layers.map((layer) => ({
       id: layer.id,
       visible: layer.visible,
-      shapes: layer.shapes,
+      shapes: layer.shapes.map((shape) => {
+        const contours = shape.contours.map(resolveAutoHandles);
+        // Otomatik kol yoksa aynı nesneyi kullan (gereksiz kopya yapma).
+        return contours.every((c, i) => c === shape.contours[i]) ? shape : { ...shape, contours };
+      }),
     })),
   };
 }

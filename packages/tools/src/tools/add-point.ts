@@ -1,12 +1,22 @@
-import { addShape, createId, insertPoint, setShapeClosed, type PathPoint } from "@kare/core";
+import {
+  addShape,
+  createId,
+  createPoint,
+  createShape,
+  DEFAULT_STYLE,
+  insertPoint,
+  setContourClosed,
+  setShapeStyle,
+  splitSegment,
+} from "@kare/core";
 import type { Vec2 } from "@kare/geometry";
 import { beginPointDrag, drawingEnd, type PointDrag } from "../points";
 import type { Tool } from "../tool";
 
 /**
- * Tıklanan yere nokta ekler. Seçili nokta açık bir şeklin ucundaysa yeni nokta ona bağlanır;
+ * Tıklanan yere nokta ekler. Seçili nokta açık bir konturun ucundaysa yeni nokta ona bağlanır;
  * böylece art arda tıklayarak çizgi çizilir. Basılı tutup sürüklemek yeni noktayı taşır ve
- * ekleme ile taşıma tek undo adımı olur.
+ * ekleme ile taşıma tek undo adımı olur. Şekil kapanınca geçerli dolgu rengiyle boyanır.
  */
 export function createAddPointTool(): Tool {
   let drag: PointDrag | null = null;
@@ -17,7 +27,7 @@ export function createAddPointTool(): Tool {
     label: "Nokta ekle",
     shortcut: "a",
     cursor: "crosshair",
-    hint: "Tıkla: nokta ekle ve öncekine bağla. Çizgiye tıkla: araya nokta ekle. İlk noktaya tıkla: şekli kapat. Esc: çizimi bitir.",
+    hint: "Tıkla: nokta ekle ve öncekine bağla. Çizgiye tıkla: araya nokta ekle. İlk noktaya tıkla: şekli kapat ve boya. Esc: çizimi bitir.",
 
     pointerDown(e, ctx) {
       const layer = ctx.activeLayer();
@@ -27,8 +37,13 @@ export function createAddPointTool(): Tool {
       const end = drawingEnd(layer, ctx.selection());
 
       if (hit?.kind === "point") {
-        if (end && hit.pointId === end.other.id && end.shape.points.length >= 3) {
-          ctx.execute(setShapeClosed(ctx.doc(), layer.id, end.shape.id, true), transaction);
+        if (end && hit.pointId === end.other.id && end.contour.points.length >= 3) {
+          ctx.execute(setContourClosed(ctx.doc(), layer.id, end.contour.id, true), transaction);
+          const fill = ctx.currentStyle().fill;
+          if (end.shape.style.fill === null && fill !== null) {
+            const ids = new Set([end.shape.id]);
+            ctx.execute(setShapeStyle(ctx.doc(), layer.id, ids, { fill }), transaction);
+          }
           ctx.setSelection([]);
           return;
         }
@@ -38,21 +53,26 @@ export function createAddPointTool(): Tool {
         return;
       }
 
-      const at = hit?.kind === "segment" ? hit.point : e.point;
-      const point: PathPoint = { id: createId("pt"), x: at.x, y: at.y };
+      const pointId = createId("pt");
       const doc = ctx.doc();
-
       if (hit?.kind === "segment") {
-        ctx.execute(insertPoint(doc, layer.id, hit.shapeId, hit.index + 1, point), transaction);
+        ctx.execute(
+          splitSegment(doc, layer.id, hit.contourId, hit.index, hit.t, pointId),
+          transaction,
+        );
       } else if (end) {
-        const index = end.end === "end" ? end.shape.points.length : 0;
-        ctx.execute(insertPoint(doc, layer.id, end.shape.id, index, point), transaction);
+        const index = end.end === "end" ? end.contour.points.length : 0;
+        const point = createPoint(e.point.x, e.point.y, pointId);
+        ctx.execute(insertPoint(doc, layer.id, end.contour.id, index, point), transaction);
       } else {
-        const shape = { id: createId("shp"), points: [point], closed: false };
+        const { stroke, strokeWidth } = ctx.currentStyle();
+        // Çizgisiz yeni şekil görünmez olurdu; açık şekil için varsayılan çizgiyi kullan.
+        const style = { stroke: stroke ?? DEFAULT_STYLE.stroke, strokeWidth };
+        const shape = createShape([createPoint(e.point.x, e.point.y, pointId)], style);
         ctx.execute(addShape(doc, layer.id, shape), transaction);
       }
 
-      ctx.setSelection([point.id]);
+      ctx.setSelection([pointId]);
       drag = beginPointDrag(ctx, e.point, transaction);
     },
 
@@ -78,7 +98,7 @@ export function createAddPointTool(): Tool {
       const layer = ctx.activeLayer();
       if (drag || !hover || !layer) return {};
       const end = drawingEnd(layer, ctx.selection());
-      // v0.2'de katman dönüşümü yok: doküman koordinatı dünya koordinatıdır.
+      // v0.3'te katman dönüşümü yok: doküman koordinatı dünya koordinatıdır.
       return end ? { previewLine: { a: end.from, b: hover } } : {};
     },
 

@@ -10,7 +10,7 @@ function withTriangle() {
   h.click(100, 100);
   h.editor.setTool("select");
   h.key("Escape");
-  const ids = h.shapes()[0]?.points.map((p) => p.id) ?? [];
+  const ids = h.points(0).map((p) => p.id) ?? [];
   return { h, ids };
 }
 
@@ -50,11 +50,22 @@ describe("Seç aracı", () => {
     const { h, ids } = withTriangle();
     h.drag([50, 0], [50, 20]);
     expect(new Set(h.editor.getState().selection)).toEqual(new Set([ids[0], ids[1]]));
-    expect(h.shapes()[0]?.points.map((p) => [p.x, p.y])).toEqual([
+    expect(h.points(0).map((p) => [p.x, p.y])).toEqual([
       [0, 20],
       [100, 20],
       [100, 100],
     ]);
+  });
+
+  it("çoklu seçimde bir noktaya tıklamak seçimi ona indirir, sürüklemek grubu taşır", () => {
+    const { h, ids } = withTriangle();
+    h.key("a", { modKey: true });
+    h.drag([0, 0], [0, 10]);
+    expect(h.editor.getState().selection.size).toBe(3);
+    expect(h.points().map((p) => p.y)).toEqual([10, 10, 110]);
+
+    h.click(100, 10);
+    expect([...h.editor.getState().selection]).toEqual([ids[1]]);
   });
 
   it("kısa tıklama geçmişe boş adım eklemez", () => {
@@ -82,9 +93,9 @@ describe("Editör kısayolları", () => {
     const { h } = withTriangle();
     h.click(100, 0);
     expect(h.key("Delete")).toBe(true);
-    expect(h.shapes()[0]?.points).toHaveLength(2);
+    expect(h.points(0)).toHaveLength(2);
     h.store.undo();
-    expect(h.shapes()[0]?.points).toHaveLength(3);
+    expect(h.points(0)).toHaveLength(3);
   });
 
   it("ok tuşları 1, Shift ile 10 birim kaydırır", () => {
@@ -92,7 +103,7 @@ describe("Editör kısayolları", () => {
     h.click(0, 0);
     h.key("ArrowRight");
     h.key("ArrowDown", { shiftKey: true });
-    expect(h.shapes()[0]?.points[0]).toMatchObject({ x: 1, y: 10 });
+    expect(h.points(0)[0]).toMatchObject({ x: 1, y: 10 });
   });
 
   it("harf kısayolları araç değiştirir", () => {

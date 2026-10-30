@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createHarness } from "./helpers";
 
 function coords(h: ReturnType<typeof createHarness>, index = 0) {
-  return h.shapes()[index]?.points.map((p) => [p.x, p.y]);
+  return h.points(index).map((p) => [p.x, p.y]);
 }
 
 describe("Nokta ekle aracı", () => {
@@ -26,7 +26,7 @@ describe("Nokta ekle aracı", () => {
     const h = createHarness();
     h.editor.setTool("add-point");
     for (let i = 0; i < 100; i++) h.click(i * 20, (i % 2) * 40);
-    expect(h.shapes()[0]?.points).toHaveLength(100);
+    expect(h.points(0)).toHaveLength(100);
 
     // Hepsini seç ve taşı: tek undo adımı.
     expect(h.key("a", { modKey: true })).toBe(true);
@@ -61,8 +61,8 @@ describe("Nokta ekle aracı", () => {
     h.click(100, 100);
     h.click(2, 1); // ilk noktanın tolerans içinde
 
-    expect(h.shapes()[0]?.closed).toBe(true);
-    expect(h.shapes()[0]?.points).toHaveLength(3);
+    expect(h.shapes()[0]?.contours[0]?.closed).toBe(true);
+    expect(h.points(0)).toHaveLength(3);
     expect(h.editor.getState().selection.size).toBe(0);
 
     // Sonraki tıklama yeni şekil başlatır.

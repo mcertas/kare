@@ -4,7 +4,13 @@ import { beginPointDrag, hitPointIds, type PointDrag } from "../points";
 import type { Tool } from "../tool";
 
 type Mode =
-  | { readonly kind: "drag"; readonly drag: PointDrag | null }
+  | {
+      readonly kind: "drag";
+      readonly drag: PointDrag | null;
+      readonly start: Vec2;
+      /** Fare kımıldamadan bırakılırsa seçim yalnızca bunlara iner. */
+      readonly clickIds: readonly Id[];
+    }
   | {
       readonly kind: "box";
       readonly start: Vec2;
@@ -25,7 +31,7 @@ export function createSelectTool(): Tool {
     label: "Seç",
     shortcut: "v",
     cursor: "default",
-    hint: "Tıkla: nokta seç. Shift: seçime ekle/çıkar. Boş alanda sürükle: kutu seçim. Seçimi sürükle: taşı.",
+    hint: "Tıkla: nokta seç. Dolguya tıkla: şeklin tümünü seç. Shift: seçime ekle/çıkar. Boş alanda sürükle: kutu seçim. Seçimi sürükle: taşı.",
 
     pointerDown(e, ctx) {
       const layer = ctx.activeLayer();
@@ -46,8 +52,9 @@ export function createSelectTool(): Tool {
           mode = null;
           return;
         }
+        // Seçili gruptaki bir parçaya basmak grubu korur ki birlikte sürüklenebilsin.
         if (!ids.every((id) => selection.has(id))) ctx.setSelection(ids);
-        mode = { kind: "drag", drag: beginPointDrag(ctx, e.point) };
+        mode = { kind: "drag", drag: beginPointDrag(ctx, e.point), start: e.point, clickIds: ids };
         return;
       }
 
@@ -66,17 +73,22 @@ export function createSelectTool(): Tool {
         const rect = rectFromPoints(mode.start, mode.current);
         const next = new Set(mode.base);
         for (const shape of layer.shapes) {
-          for (const p of shape.points) if (rectContainsPoint(rect, p)) next.add(p.id);
+          for (const contour of shape.contours) {
+            for (const p of contour.points) if (rectContainsPoint(rect, p)) next.add(p.id);
+          }
         }
         ctx.setSelection(next);
         ctx.invalidate();
       }
     },
 
-    pointerUp(_e, ctx) {
-      const wasBox = mode?.kind === "box";
+    pointerUp(e, ctx) {
+      const ended = mode;
       mode = null;
-      if (wasBox) ctx.invalidate();
+      if (ended?.kind === "box") ctx.invalidate();
+      if (ended?.kind === "drag" && e.point.x === ended.start.x && e.point.y === ended.start.y) {
+        ctx.setSelection(ended.clickIds);
+      }
     },
 
     overlay() {

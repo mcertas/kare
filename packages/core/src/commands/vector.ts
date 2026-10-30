@@ -1,7 +1,16 @@
-import type { Vec2 } from "@kare/geometry";
+import { lerp, splitCubic, sub, type Vec2 } from "@kare/geometry";
 import type { Command } from "../command";
-import { findLayer, type KareDocument, type PathPoint, type Shape } from "../document";
+import {
+  createPoint,
+  findLayer,
+  type Contour,
+  type KareDocument,
+  type PathPoint,
+  type Shape,
+  type ShapeStyle,
+} from "../document";
 import type { Id } from "../ids";
+import { isStraight, resolveAutoHandles, segmentCubic, segmentEnds } from "../path";
 
 type ShapeList = readonly Shape[];
 
@@ -31,6 +40,40 @@ function editShapes(
   return { label, apply: withShapes(after), revert: withShapes(before) };
 }
 
+/** Yalnızca belirtilen konturu değiştirir; diğer şekil ve konturlar aynı nesne kalır. */
+function mapContour(shapes: ShapeList, contourId: Id, edit: (c: Contour) => Contour): ShapeList {
+  return shapes.map((s) =>
+    s.contours.some((c) => c.id === contourId)
+      ? { ...s, contours: s.contours.map((c) => (c.id === contourId ? edit(c) : c)) }
+      : s,
+  );
+}
+
+/** Noktaları kimliğe göre değiştirir; içinde değişen nokta olmayan şekillere dokunmaz. */
+function mapPoints(shapes: ShapeList, edit: (p: PathPoint) => PathPoint | undefined): ShapeList {
+  return shapes.map((s) => {
+    let changed = false;
+    const contours = s.contours.map((c) => {
+      if (!c.points.some((p) => edit(p) !== undefined)) return c;
+      changed = true;
+      return { ...c, points: c.points.map((p) => edit(p) ?? p) };
+    });
+    return changed ? { ...s, contours } : s;
+  });
+}
+
+function insertAt<T>(items: readonly T[], index: number, item: T): T[] {
+  return [...items.slice(0, index), item, ...items.slice(index)];
+}
+
+function findContour(shapes: ShapeList, contourId: Id): Contour | undefined {
+  for (const s of shapes) {
+    const contour = s.contours.find((c) => c.id === contourId);
+    if (contour) return contour;
+  }
+  return undefined;
+}
+
 export function addShape(doc: KareDocument, layerId: Id, shape: Shape): Command {
   return editShapes(doc, layerId, "Şekil ekle", (shapes) => [...shapes, shape]);
 }
@@ -39,61 +82,185 @@ export function addShape(doc: KareDocument, layerId: Id, shape: Shape): Command 
 export function insertPoint(
   doc: KareDocument,
   layerId: Id,
-  shapeId: Id,
+  contourId: Id,
   index: number,
   point: PathPoint,
 ): Command {
   return editShapes(doc, layerId, "Nokta ekle", (shapes) =>
-    shapes.map((s) =>
-      s.id === shapeId
-        ? { ...s, points: [...s.points.slice(0, index), point, ...s.points.slice(index)] }
-        : s,
-    ),
+    mapContour(shapes, contourId, (c) => ({ ...c, points: insertAt(c.points, index, point) })),
   );
 }
 
+/**
+ * `index` parçasını `t` noktasından böler ve araya `pointId` kimlikli nokta ekler. Eğri
+ * parçada komşu kollar de Casteljau ile ayarlanır, böylece şeklin görüntüsü değişmez.
+ * Düz parçada `t` doğrusal konumdur ve yeni nokta kolsuzdur.
+ */
+export function splitSegment(
+  doc: KareDocument,
+  layerId: Id,
+  contourId: Id,
+  index: number,
+  t: number,
+  pointId: Id,
+): Command {
+  return editShapes(doc, layerId, "Nokta ekle", (shapes) =>
+    mapContour(shapes, contourId, (contour) => {
+      const resolved = segmentEnds(resolveAutoHandles(contour), index);
+      const original = segmentEnds(contour, index);
+      if (!resolved || !original) return contour;
+      const { a, b } = resolved;
+
+      if (isStraight(a, b)) {
+        const at = lerp(a, b, t);
+        const point = createPoint(at.x, at.y, pointId);
+        return { ...contour, points: insertAt(contour.points, index + 1, point) };
+      }
+
+      const [left, right] = splitCubic(segmentCubic(a, b), t);
+      const mid = left[3];
+      const point: PathPoint = {
+        id: pointId,
+        x: mid.x,
+        y: mid.y,
+        mode: a.mode === "auto" && b.mode === "auto" ? "auto" : "smooth",
+        handleIn: sub(left[2], mid),
+        handleOut: sub(right[1], mid),
+      };
+      // Otomatik noktaların kolları zaten yeniden hesaplanacak; onlara dokunma.
+      const points = contour.points.map((p) => {
+        if (p.id === original.a.id && p.mode !== "auto")
+          return { ...p, handleOut: sub(left[1], a) };
+        if (p.id === original.b.id && p.mode !== "auto")
+          return { ...p, handleIn: sub(right[2], b) };
+        return p;
+      });
+      return { ...contour, points: insertAt(points, index + 1, point) };
+    }),
+  );
+}
+
+/** Verilen noktaları yeni halleriyle değiştirir (kol, mod, konum). */
+export function updatePoints(
+  doc: KareDocument,
+  layerId: Id,
+  points: ReadonlyMap<Id, PathPoint>,
+  label = "Noktaları düzenle",
+): Command {
+  return editShapes(doc, layerId, label, (shapes) => mapPoints(shapes, (p) => points.get(p.id)));
+}
+
+/** Noktaları taşır; kollar noktaya bağıl olduğu için onunla birlikte gider. */
 export function setPointPositions(
   doc: KareDocument,
   layerId: Id,
   positions: ReadonlyMap<Id, Vec2>,
 ): Command {
   return editShapes(doc, layerId, "Noktaları taşı", (shapes) =>
-    shapes.map((s) =>
-      s.points.some((p) => positions.has(p.id))
-        ? {
-            ...s,
-            points: s.points.map((p) => {
-              const to = positions.get(p.id);
-              return to ? { ...p, x: to.x, y: to.y } : p;
-            }),
-          }
-        : s,
-    ),
-  );
-}
-
-/**
- * Noktaları siler; komşu noktalar birbirine bağlanır. Noktası kalmayan şekil silinir,
- * 3'ten az noktası kalan kapalı şekil açılır.
- */
-export function deletePoints(doc: KareDocument, layerId: Id, pointIds: ReadonlySet<Id>): Command {
-  return editShapes(doc, layerId, "Noktaları sil", (shapes) =>
-    shapes.flatMap((s) => {
-      if (!s.points.some((p) => pointIds.has(p.id))) return [s];
-      const points = s.points.filter((p) => !pointIds.has(p.id));
-      if (points.length === 0) return [];
-      return [{ ...s, points, closed: s.closed && points.length >= 3 }];
+    mapPoints(shapes, (p) => {
+      const to = positions.get(p.id);
+      return to ? { ...p, x: to.x, y: to.y } : undefined;
     }),
   );
 }
 
-export function setShapeClosed(
+/**
+ * Noktaları siler; komşu noktalar birbirine bağlanır. Noktası kalmayan kontur, konturu
+ * kalmayan şekil silinir; 3'ten az noktası kalan kapalı kontur açılır.
+ */
+export function deletePoints(doc: KareDocument, layerId: Id, pointIds: ReadonlySet<Id>): Command {
+  return editShapes(doc, layerId, "Noktaları sil", (shapes) =>
+    shapes.flatMap((s) => {
+      if (!s.contours.some((c) => c.points.some((p) => pointIds.has(p.id)))) return [s];
+      const contours = s.contours.flatMap((c) => {
+        const points = c.points.filter((p) => !pointIds.has(p.id));
+        if (points.length === c.points.length) return [c];
+        if (points.length === 0) return [];
+        return [{ ...c, points, closed: c.closed && points.length >= 3 }];
+      });
+      return contours.length === 0 ? [] : [{ ...s, contours }];
+    }),
+  );
+}
+
+export function setContourClosed(
   doc: KareDocument,
   layerId: Id,
-  shapeId: Id,
+  contourId: Id,
   closed: boolean,
 ): Command {
+  const layer = findLayer(doc, layerId);
+  if (layer && !findContour(layer.shapes, contourId)) {
+    throw new Error(`Kontur bulunamadı: ${contourId}`);
+  }
   return editShapes(doc, layerId, closed ? "Şekli kapat" : "Şekli aç", (shapes) =>
-    shapes.map((s) => (s.id === shapeId ? { ...s, closed } : s)),
+    mapContour(shapes, contourId, (c) => ({ ...c, closed })),
   );
+}
+
+export function setShapeStyle(
+  doc: KareDocument,
+  layerId: Id,
+  shapeIds: ReadonlySet<Id>,
+  patch: Partial<ShapeStyle>,
+): Command {
+  return editShapes(doc, layerId, "Stili değiştir", (shapes) =>
+    shapes.map((s) => (shapeIds.has(s.id) ? { ...s, style: { ...s.style, ...patch } } : s)),
+  );
+}
+
+export type OrderDirection = "front" | "forward" | "backward" | "back";
+
+const ORDER_LABELS: Record<OrderDirection, string> = {
+  front: "En öne getir",
+  forward: "Öne getir",
+  backward: "Arkaya gönder",
+  back: "En arkaya gönder",
+};
+
+/** Şekillerin çizim sırasını değiştirir; seçili şekillerin kendi aralarındaki sıra korunur. */
+export function reorderShapes(
+  doc: KareDocument,
+  layerId: Id,
+  shapeIds: ReadonlySet<Id>,
+  direction: OrderDirection,
+): Command {
+  return editShapes(doc, layerId, ORDER_LABELS[direction], (shapes) => {
+    const selected = shapes.filter((s) => shapeIds.has(s.id));
+    const others = shapes.filter((s) => !shapeIds.has(s.id));
+    if (direction === "front") return [...others, ...selected];
+    if (direction === "back") return [...selected, ...others];
+
+    const result = [...shapes];
+    const swap = (i: number, j: number) => {
+      const a = result[i];
+      const b = result[j];
+      if (a && b) [result[i], result[j]] = [b, a];
+    };
+    const isSelected = (i: number) => shapeIds.has(result[i]?.id ?? "");
+    if (direction === "forward") {
+      for (let i = result.length - 2; i >= 0; i--) {
+        if (isSelected(i) && !isSelected(i + 1)) swap(i, i + 1);
+      }
+    } else {
+      for (let i = 1; i < result.length; i++) {
+        if (isSelected(i) && !isSelected(i - 1)) swap(i, i - 1);
+      }
+    }
+    return result;
+  });
+}
+
+/**
+ * Şekilleri tek şekilde birleştirir: tüm konturlar en alttaki seçili şekle taşınır ve onun
+ * stilini alır. İç içe konturlar dolgu kuralına göre delik olur.
+ */
+export function combineShapes(doc: KareDocument, layerId: Id, shapeIds: ReadonlySet<Id>): Command {
+  return editShapes(doc, layerId, "Şekilleri birleştir", (shapes) => {
+    const selected = shapes.filter((s) => shapeIds.has(s.id));
+    const target = selected[0];
+    if (!target || selected.length < 2) return shapes;
+    const merged: Shape = { ...target, contours: selected.flatMap((s) => s.contours) };
+    return shapes.flatMap((s) => (s === target ? [merged] : shapeIds.has(s.id) ? [] : [s]));
+  });
 }

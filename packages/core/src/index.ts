@@ -3,6 +3,7 @@ export * from "./document";
 export * from "./command";
 export * from "./history";
 export * from "./store";
+export * from "./path";
 export * from "./scene";
 export * from "./hit-test";
 export * from "./overlay";

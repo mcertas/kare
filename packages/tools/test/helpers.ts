@@ -1,10 +1,18 @@
-import { createDocument, createDocumentStore, type DocumentStore, type Shape } from "@kare/core";
+import {
+  createDocument,
+  createDocumentStore,
+  type DocumentStore,
+  type PathPoint,
+  type Shape,
+} from "@kare/core";
 import { createDefaultTools, createEditor, type Editor, type ToolPointerEvent } from "../src";
 
 export interface Harness {
   store: DocumentStore;
   editor: Editor;
   shapes(): readonly Shape[];
+  /** Şeklin tüm konturlarındaki noktalar. */
+  points(shapeIndex?: number): readonly PathPoint[];
   click(x: number, y: number, mods?: Partial<ToolPointerEvent>): void;
   drag(from: [number, number], to: [number, number], mods?: Partial<ToolPointerEvent>): void;
   key(key: string, mods?: { shiftKey?: boolean; modKey?: boolean }): boolean;
@@ -29,6 +37,8 @@ export function createHarness(): Harness {
     store,
     editor,
     shapes: () => store.getState().doc.layers[0]?.shapes ?? [],
+    points: (shapeIndex = 0) =>
+      store.getState().doc.layers[0]?.shapes[shapeIndex]?.contours.flatMap((c) => c.points) ?? [],
     click(x, y, mods) {
       editor.pointerDown(event(x, y, mods));
       editor.pointerUp(event(x, y, mods));
