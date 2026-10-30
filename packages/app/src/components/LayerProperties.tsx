@@ -76,10 +76,9 @@ export function LayerProperties({
   };
 
   return (
-    <section>
-      <h2>
-        Katman · {layer.name} · kare {frame}
-      </h2>
+    // Katman listesinin hemen altında, ayırıcı çizgisiz: hangi katmanın ayarları olduğu belli olsun.
+    <section className="attached">
+      <h2>{layer.name} ayarları</h2>
       <label className="field">
         <span>Saydamlık{keyMark("opacity")}</span>
         <div className="range-field">

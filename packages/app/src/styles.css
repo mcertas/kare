@@ -188,6 +188,12 @@ input:focus-visible {
   border-top: 1px solid var(--border);
 }
 
+/* Önceki bölümün devamı (ör. katman listesinin altındaki katman ayarları): çizgisiz. */
+.side-panel > section + section.attached {
+  padding-top: 0;
+  border-top: none;
+}
+
 .hint {
   margin: 0;
   line-height: 1.5;

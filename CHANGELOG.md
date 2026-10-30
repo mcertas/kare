@@ -28,7 +28,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
   bilgisi panelden kaldırıldı (Doküman ayarları penceresine taşındı).
 - Editörün stil işlemi isteğe bağlı `transaction` alır.
 - Sağ panel bölümleri arasında ayırıcı çizgi; katman listesi açık zeminde ve 10 satırdan sonra
-  kendi içinde kayar.
+  kendi içinde kayar. Katman ayarları başlığı "<katman adı> ayarları" ve listenin hemen altında,
+  çizgisiz.
 - Araç açıklaması panelden kaldırıldı; araç çubuğundaki simgenin ipucunda gösteriliyor.
 
 ## [0.6.0] — 2026-10-30 · Alpha 1
