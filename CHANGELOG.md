@@ -3,7 +3,7 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
-## [0.1.0] — Geliştiriliyor
+## [0.1.0] — 2026-10-30
 
 ### Eklendi
 
