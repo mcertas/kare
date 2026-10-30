@@ -1,0 +1,39 @@
+# Proje Kuralları (kare)
+
+Web tabanlı 2D vektör/kemik animasyon programı. Yol haritası: `animasyon-programi-yol-haritasi.md`.
+Kullanıcıyla Türkçe konuş; kod tanımlayıcıları İngilizce, yorumlar ve arayüz metinleri Türkçe.
+
+## Komutlar
+
+pnpm 9 global olarak kurulu (`npm install -g pnpm@9`); kök betikler iç içe `pnpm` çağırır.
+
+- `pnpm install` — bağımlılıklar
+- `pnpm dev` — geliştirme sunucusu (http://localhost:5173)
+- `pnpm test` — tüm paketlerin birim testleri (Vitest)
+- `pnpm typecheck` / `pnpm lint` / `pnpm format`
+- `pnpm build` — tip kontrolü + üretim derlemesi
+
+## Paketler
+
+- `packages/core` — doküman modeli, ID, Command, undo/redo, `evaluate`. DOM'suz.
+- `packages/geometry` — Vec2, Mat2D; ileride bezier/kesişim. DOM'suz.
+- `packages/render` — `Renderer` arayüzü, Canvas2D uygulaması, viewport matematiği.
+- `packages/app` — React arayüzü (Vite).
+- `io` ve `tools` paketleri ihtiyaç duyulduğunda (v0.6 / v0.2) eklenecek.
+
+Paketler derlenmeden kaynak olarak kullanılır (`exports` → `src/index.ts`).
+
+## Kurallar
+
+- Dil: TypeScript strict. `any` yasak; gerekirse `unknown` + doğrulama.
+- `packages/core` ve `packages/geometry` DOM/Canvas/React'e bağımlı OLAMAZ (tsconfig `lib`'de DOM yok).
+- Doküman modeli düz ve değiştirilemez (readonly) veridir; nesnelere ID ile referans ver.
+- Her kullanıcı eylemi bir Command'dır ve undo/redo desteklemelidir. Sürükleme gibi sürekli
+  işlemler aynı `transaction` kimliğiyle tek undo adımına birleşir.
+- Animasyon değerleri `evaluate(doc, frame)` saf fonksiyonundan gelir; renderer yalnızca
+  `ResolvedScene` görür.
+- Yeni araç/katman/interpolatör = registry'ye kayıt, çekirdekte if/else değil.
+- Dosya formatı değişirse: `formatVersion` artır + migrasyon + test + `docs/file-format.md`.
+- Her değişiklik: test + `CHANGELOG.md` girdisi. Conventional Commits kullan.
+- Mimari karar değişirse `docs/adr`'ye yeni kayıt ekle.
+- Üçüncü taraf kod/varlık kopyalama; yeni bağımlılığı `LICENSES.md`'ye ekle.

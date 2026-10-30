@@ -1,0 +1,504 @@
+# Web Tabanlı 2D Animasyon Programı — Geliştirme Yol Haritası
+
+> Çalışma adı: **`kare`** (değiştirilebilir; mevcut ürün/marka adlarına benzemeyen bir isim seç).
+> Amaç: Moho'dan esinlenen, ama onun kopyası olmayan; tarayıcıda çalışan, kurulum gerektirmeyen, daha kullanışlı bir 2D vektör/kemik animasyon programı.
+> Yöntem: En basitten en zora, her sürüm kendi başına çalışır ve test edilebilir.
+
+---
+
+## 0. Ürün Yönü
+
+### Neden "Moho'dan daha kullanışlı" olabilir?
+
+Moho güçlü ama masaüstü, kapalı kaynak ve öğrenmesi zor bir program. Web tabanlı bir ürünün doğal avantajları:
+
+| Alan | Hedef |
+|---|---|
+| Erişim | Link aç, çiz. Kurulum yok. |
+| Paylaşım | Projeyi link ile paylaş/izlet (salt-okunur oynatıcı). |
+| Arayüz | Komut paleti (`Ctrl+K`), aranabilir araçlar, bağlama duyarlı paneller. |
+| Öğrenme | Etkileşimli ilk-kullanım turu, araç başına kısa ipucu. |
+| Geri alma | Sınırsız undo/redo + işlem geçmişi paneli. |
+| Dayanıklılık | Otomatik kayıt, çökme sonrası kurtarma, sürümlü dosya formatı. |
+| Genişletilebilirlik | Araçlar, katman türleri ve interpolasyonlar eklenti mantığıyla yazılır. |
+
+### Bilinçli olarak kapsam dışı (ilk 1.0 için)
+3D katmanlar, hareket takibi, particle sistemi, çoklu kullanıcı eş zamanlı düzenleme, mobil dokunmatik arayüz. Bunlar 1.0 sonrası listesindedir.
+
+### Hukuki notlar (avukat tavsiyesi değildir)
+- Moho'nun kodunu, ikonlarını, örnek dosyalarını ve manual metnini kopyalama. Özellik fikirleri ve çalışma mantığı serbest, ifade ve varlıklar değil.
+- `.moho` dosyalarını okumaya çalışma (tersine mühendislik gri alandır). Kendi formatını kullan.
+- İsim ve logo özgün olsun.
+- Üçüncü taraf kütüphanelerin lisanslarını (`LICENSES.md`) takip et.
+
+---
+
+## 1. Teknoloji Kararları
+
+| Konu | Seçim | Gerekçe |
+|---|---|---|
+| Dil | **TypeScript (strict)** | Büyük kod tabanında tip güvenliği şart. |
+| Derleme | **Vite** | Hızlı geliştirme döngüsü. |
+| Paket yönetimi | **pnpm workspaces (monorepo)** | Çekirdek, render, arayüz ayrı paketler. |
+| Çizim (başlangıç) | **Canvas2D** | Basit, yeterli. Renderer soyut arayüz arkasında olacak. |
+| Çizim (sonra) | WebGL / PixiJS veya WebGPU | Performans gerekince renderer değiştirilir, çekirdek dokunulmaz. |
+| Arayüz | **Preact veya React** + hafif durum yönetimi | Arayüz çekirdeğe bağımlı, çekirdek arayüze **bağımsız** olacak. |
+| Test | **Vitest** (birim), **Playwright** (uçtan uca) | Çekirdek saf fonksiyonlarla test edilir. |
+| Depolama | IndexedDB (otomatik kayıt), File System Access API / indirme | Çevrimdışı çalışabilir. |
+| Video dışa aktarma | WebCodecs, yedek olarak ffmpeg.wasm | Tarayıcıda kodlama. |
+| Ses | Web Audio API | Dalga formu ve oynatma. |
+| CI | GitHub Actions | Her commit'te lint + tip kontrolü + test. |
+
+### Önerilen repo yapısı
+
+```
+kare/
+├─ packages/
+│  ├─ core/          # Doküman modeli, komutlar, animasyon değerlendirme (UI'siz, saf TS)
+│  ├─ geometry/      # Bezier, kesişim, nokta-eğri matematiği
+│  ├─ render/        # Renderer arayüzü + Canvas2D uygulaması
+│  ├─ io/            # Dosya formatı, migrasyonlar, dışa aktarma
+│  ├─ tools/         # Çizim/kemik/katman araçları (eklenti mantığı)
+│  └─ app/           # Web arayüzü (paneller, timeline, kısayollar)
+├─ docs/
+│  ├─ adr/           # Mimari karar kayıtları (ADR)
+│  └─ file-format.md # Dosya formatı şeması ve sürüm geçmişi
+├─ CHANGELOG.md
+├─ CLAUDE.md         # Claude Code için proje kuralları (aşağıda örnek)
+└─ LICENSES.md
+```
+
+---
+
+## 2. Mimari İlkeler (Sağlam Altyapının Kalbi)
+
+Bu bölümdeki kararlar sonradan değiştirilmesi en pahalı olanlardır. Aşama v0.1'de kurulmalı.
+
+### 2.1 Çekirdek "headless" olsun
+`core` paketi tarayıcıya, DOM'a, Canvas'a bağımlı **olmasın**. Node'da çalışıp test edilebilsin. Böylece:
+- Testler hızlı ve deterministik olur.
+- Sunucu tarafı render, CLI dışa aktarma ve paylaşım oynatıcısı aynı çekirdeği kullanır.
+
+### 2.2 Doküman modeli = düz veri (JSON'a dönüşebilir)
+- Her nesnenin (katman, şekil, nokta, kemik, keyframe) **kalıcı bir ID'si** var (örn. `nanoid`). Dizi indeksiyle referans verme.
+- Nesneler birbirine referansla değil **ID ile** bağlanır (kemik bağlama: `boneId`).
+- Sınıf yerine düz arayüzler ve saf fonksiyonlar tercih edilir.
+
+### 2.3 Her değişiklik bir Komuttur (Command / Patch)
+- Kullanıcı eylemi → `Command` → doküman değişir → geri alma bilgisi saklanır.
+- Undo/redo bunun bedavasıdır; ayrıca "işlem geçmişi" paneli ve ileride çok kullanıcılı düzenleme için zemin hazırlar.
+- Sürükleme gibi sürekli işlemler tek bir komuta birleştirilir (transaction).
+
+### 2.4 Animasyon = Kanal sistemi
+- Animasyonlanabilir her özellik bir **kanal**dır (`Channel<T>`): konum, açı, ölçek, saydamlık, renk, nokta konumu, kemik açısı, smart bone değeri.
+- Kanal = sıralı keyframe listesi + her keyframe'de interpolasyon türü.
+- **Değerlendirme saf fonksiyon:** `evaluate(document, frame) → ÇözülmüşSahne`. Renderer sadece bu sahneyi çizer. Bu ayrım hem test edilebilirliği hem de dışa aktarmayı çözer.
+- Interpolasyonlar bir **kayıt defterinde** (registry): lineer, ease, step, bezier eğrisi, ileride özel olanlar eklenir.
+
+### 2.5 Eklenti mantığı (Registry'ler)
+Üç genişleme noktası baştan registry olarak tasarlanır:
+- **Araçlar:** `Tool { id, onPointerDown, onPointerMove, onPointerUp, onKey, cursor, ... }`
+- **Katman türleri:** vector, group, image, bone, switch, audio...
+- **Interpolatörler ve efektler**
+
+Yeni özellik eklemek = yeni modül yazıp kaydetmek, çekirdekte `if/else` zinciri büyütmek değil.
+
+### 2.6 Renderer soyutlaması
+```ts
+interface Renderer {
+  render(scene: ResolvedScene, viewport: Viewport): void;
+  hitTest(scene: ResolvedScene, point: Point): HitResult | null;
+}
+```
+Canvas2D ile başla; WebGL'e geçmek sadece yeni bir `Renderer` uygulamasıdır.
+
+### 2.7 Dosya formatı baştan sürümlü
+- Her dosyada `formatVersion` alanı bulunur (uygulama sürümünden **bağımsız**).
+- Eski sürümü açmak için **migrasyon fonksiyonları zinciri** (`v1→v2→v3`). Her format değişikliği bir migrasyon + test gerektirir.
+- Başlangıç: tek `.json`. Sonra: zip konteyner (`project.json` + `assets/`), uzantı örn. `.kare`.
+- Bilinmeyen alanları silme, koru (ileri uyumluluk).
+
+### 2.7.1 Örnek taslak dosya şeması (v1)
+```json
+{
+  "formatVersion": 1,
+  "meta": { "name": "Deneme", "fps": 24, "width": 1920, "height": 1080, "duration": 240 },
+  "layers": [
+    {
+      "id": "lyr_a1",
+      "type": "vector",
+      "name": "Gövde",
+      "transform": { "x": ch("ch_1"), "y": ch("ch_2"), "rotation": ch("ch_3") },
+      "shapes": []
+    }
+  ],
+  "channels": {
+    "ch_1": { "keys": [ { "t": 0, "v": 0, "interp": "linear" }, { "t": 24, "v": 100, "interp": "ease" } ] }
+  }
+}
+```
+(Şema kasıtlı olarak taslaktır; v0.1'de gerçek tipler `core` içinde tanımlanır ve JSON Schema/Zod ile doğrulanır.)
+
+### 2.8 Performans için erken kararlar
+- Sahne değerlendirmesinde sadece değişen kanalları yeniden hesapla (dirty flag).
+- Render'ı `requestAnimationFrame` ile sınırla, her fare hareketinde çizme.
+- Ağır işleri (dışa aktarma, ses analizi) Web Worker'a taşıyabilecek şekilde saf fonksiyonlar yaz.
+- OffscreenCanvas'a geçişe engel olacak global DOM bağımlılığı kullanma.
+
+### 2.9 Kalite güvenceleri
+- `strict` TypeScript, ESLint, Prettier.
+- Çekirdek için **birim test**: interpolasyon, bezier, komut/undo, migrasyon.
+- **Snapshot test:** belirli bir doküman + kare → beklenen `ResolvedScene` (veya görüntü).
+- Her migrasyon için "eski dosya açılır ve doğru görünür" testi.
+- CI'da hepsi otomatik.
+
+---
+
+## 3. Sürümleme Stratejisi
+
+### 3.1 Uygulama sürümü — Semantic Versioning
+- 1.0'a kadar: `0.MINOR.PATCH`. **MINOR** = yeni özellik grubu veya kırıcı değişiklik, **PATCH** = hata düzeltme.
+- 1.0 ve sonrası: `MAJOR.MINOR.PATCH`. Kırıcı değişiklik (özellikle dosya formatı) yalnızca MAJOR'da.
+
+### 3.2 Dosya formatı sürümü — ayrı bir sayaç
+- `formatVersion` tam sayıdır (1, 2, 3...).
+- Her artış: `docs/file-format.md` güncellenir + migrasyon yazılır + test eklenir.
+
+### 3.3 Git akışı
+- **Trunk-based:** `main` her zaman çalışır durumda. Kısa ömürlü özellik dalları (`feat/bezier-handles`).
+- **Conventional Commits:** `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`
+- Sürüm = etiket (`v0.5.0`) + `CHANGELOG.md` girdisi.
+- Büyük kararlar için ADR: `docs/adr/0003-renderer-abstraction.md`
+
+### 3.4 Özellik bayrakları
+Yarım kalmış özellikleri (örn. smart bones) `main`'e koyup bayrakla gizle. Bayraklar: `flags.ts` içinde tek yerde.
+
+### 3.5 Yayın kanalları (ileride)
+`dev` (her commit) → `beta` (etiketli sürümler) → `stable`. Her kanalın dosya formatı uyumluluğu `file-format.md`'de yazılı olmalı.
+
+---
+
+## 4. Sürüm Yol Haritası
+
+Zorluk: ★ (kolay) … ★★★★★ (çok zor). Her sürümde **Kabul Kriterleri** geçilmeden bir sonrakine geçme.
+
+---
+
+### v0.1 — Temel İskelet (★★)
+**Hedef:** Boş ama sağlam bir temel.
+
+**Kapsam**
+- Monorepo, TypeScript strict, lint, test, CI
+- `core`: doküman tipleri, ID üretimi, `Command` + undo/redo yığını
+- Renderer arayüzü + Canvas2D ile boş sahne çizimi
+- Viewport: pan (orta tuş/Space+sürükle), zoom (tekerlek), koordinat dönüşümleri
+- Temel kabuk arayüz (üst bar, sol araç çubuğu, merkez tuval, sağ panel yer tutucuları)
+- `CLAUDE.md` ve `docs/adr/0001-architecture.md`
+
+**Kabul kriterleri**
+- [ ] `pnpm test` ve `pnpm build` CI'da yeşil
+- [ ] Pan/zoom akıcı, zoom imleç etrafında
+- [ ] Örnek bir komut (ör. "doküman adını değiştir") undo/redo ile çalışıyor (birim testli)
+- [ ] `core` paketi DOM'a bağımlı değil (Node'da testler çalışıyor)
+
+---
+
+### v0.2 — Vektör Çizim Temelleri (★★)
+**Hedef:** Noktalardan şekil çizebilmek.
+
+**Kapsam**
+- Araç sistemi (registry): araç seç, aktif araç, imleç, kısayol
+- **Nokta Ekle** aracı: tıkla → nokta, noktalar çizgiyle bağlanır
+- **Seç** aracı: nokta seçme, kutu seçim, çoklu seçim (Shift)
+- **Taşı** aracı: seçili noktaları sürükle, ok tuşlarıyla ince ayar
+- Nokta silme, şekli kapatma
+- Hit-test (nokta ve çizgi üzerine gelme vurgusu)
+
+**Kabul kriterleri**
+- [ ] 100 noktalı bir şekil çizilip düzenlenebiliyor
+- [ ] Her işlem tek bir undo adımıyla geri alınıyor (sürükleme tek adım)
+- [ ] Hit-test birim testleri var
+
+---
+
+### v0.3 — Bezier Eğriler ve Dolgu (★★★)
+**Hedef:** Gerçek vektör çizim.
+
+**Kapsam**
+- Bezier kolları (iki kol, simetrik/bağımsız/otomatik yumuşatma)
+- Eğri düzenleme aracı (kol sürükle, noktayı "yumuşat/keskinleştir")
+- Kapalı şekil dolgusu (düz renk), çizgi rengi ve kalınlığı
+- Boya kovası, renk seçici, renk paleti paneli
+- Şekil sıralaması (öne/arkaya getir)
+- Dolgu kuralı (even-odd / nonzero) ve **delikli şekiller**
+
+**Kabul kriterleri**
+- [ ] Eğri düzenleme akıcı; render ile hit-test uyumlu
+- [ ] Geometri paketi için bezier testleri (nokta üzerinde mesafe, bölme, uzunluk)
+- [ ] İçinde delik olan şekil doğru boyanıyor
+
+---
+
+### v0.4 — Katmanlar (★★★)
+**Hedef:** Çoklu katmanlı çalışma düzeni.
+
+**Kapsam**
+- Katman paneli: ekle, sil, yeniden adlandır, sürükle-bırak sıralama
+- Katman türleri: **vector**, **group**, **image** (PNG/JPG içe aktar)
+- Görünürlük, kilit, saydamlık
+- Katman dönüşümü: taşı, döndür, ölçekle, **pivot noktası**
+- İç içe gruplar (hiyerarşik dönüşüm)
+- Katman Dönüştür (transform) aracı
+
+**Kabul kriterleri**
+- [ ] 3 seviyeli iç içe grup doğru dönüşüyor (birim testli matris hesabı)
+- [ ] Kilitli/gizli katman düzenlenemiyor
+- [ ] Tüm katman işlemleri undo/redo'lu
+
+---
+
+### v0.5 — Timeline ve Keyframe (★★★★)
+**Hedef:** Programı animasyon programı yapan sürüm.
+
+**Kapsam**
+- Kanal sistemi (bkz. 2.4) ve `evaluate(doc, frame)`
+- Timeline paneli: kare cetveli, oynatma başlığı, FPS ve süre ayarı
+- Oynat/durdur/döngü, kare ileri/geri
+- Katman dönüşümü kanalları: konum, açı, ölçek, saydamlık
+- **Nokta konumu kanalları** (şekil deformasyonu animasyonu)
+- Keyframe: ekle, sil, sürükle, çoklu seçim, kopyala/yapıştır
+- Interpolasyon: lineer, ease-in/out, step
+
+**Kabul kriterleri**
+- [ ] 24 FPS'te 10 saniyelik animasyon oynatılıyor, kare atlamıyor
+- [ ] `evaluate` için birim testler (keyframe öncesi/sonrası/arasında değerler)
+- [ ] Timeline'da keyframe sürüklemek undo/redo ile uyumlu
+- [ ] Nokta animasyonu ile katman animasyonu birlikte çalışıyor
+
+---
+
+### v0.6 — Kaydet / Aç / Dışa Aktar (★★★)
+**Hedef:** İşi kaybetmemek ve paylaşabilmek.
+
+**Kapsam**
+- Otomatik kayıt (IndexedDB), çökme sonrası kurtarma
+- Dosyaya kaydet/aç (`.json`; sonra zip konteyner)
+- **Dosya formatı v1 şeması** doğrulaması + migrasyon altyapısı (henüz migrasyon yok ama iskelet var)
+- PNG dizisi dışa aktarma
+- GIF/WebM dışa aktarma
+- MP4 (WebCodecs veya ffmpeg.wasm)
+- Salt-okunur **oynatıcı** (`core` + `render` ile, editörsüz) — gömülebilir
+
+**Kabul kriterleri**
+- [ ] Kaydet → sayfayı yenile → aç: birebir aynı
+- [ ] Bozuk/eksik dosya açıldığında anlaşılır hata, çökme yok
+- [ ] Dışa aktarılan video ile editör önizlemesi aynı kare sayısında
+
+> **Milestone — Alpha 1:** Bu noktada işe yarar bir basit animasyon editörün var. Gerçek kullanıcı (örneğin kendin ve birkaç arkadaşın) ile test etmeye başla.
+
+---
+
+### v0.7 — Cila ve Kullanılabilirlik (★★)
+**Hedef:** Günlük kullanılabilir hâle getirmek.
+
+**Kapsam**
+- Komut paleti (`Ctrl+K`), özelleştirilebilir kısayollar
+- İşlem geçmişi paneli
+- Panel yerleşimi (yeniden boyutlandır, gizle, kaydet)
+- Kopyala/yapıştır (şekil, katman, keyframe)
+- İlk-kullanım turu, araç ipuçları
+- Koyu/açık tema, erişilebilirlik (klavye ile gezinme)
+- Performans profili: 500 şekil, 60 FPS hedefi
+
+**Kabul kriterleri**
+- [ ] Yeni kullanıcı 5 dakikada bir top zıplatma animasyonu yapabiliyor
+- [ ] Performans bütçesi dokümante, ölçümü otomatik
+
+---
+
+### v0.8 — Kemik Sistemi: FK ve Bağlama (★★★★)
+**Hedef:** Moho'nun asıl gücünün temeli.
+
+**Kapsam**
+- **Bone** katman türü
+- Kemik ekle/sil/taşı, **hiyerarşi (parent/child)**
+- Forward kinematics: kemik dönünce çocuklar döner
+- Kemik açısı, uzunluğu, ölçeği kanalları; timeline'da kemik kanalları
+- **Manuel bağlama:** vektör nokta/şekil/katmanı kemiğe ata (rijit)
+- Kemik adlandırma, renk, görünürlük, "gizli kemik"
+
+**Kabul kriterleri**
+- [ ] 10 kemikli zincir doğru dönüyor (matris zinciri birim testli)
+- [ ] Bağlı şekil kemikle birlikte hareket ediyor
+- [ ] Hiyerarşi değiştirme (parent değiştir) undo edilebiliyor
+
+---
+
+### v0.9 — Kare Kare Animasyon, Switch ve Ses (★★★)
+**Hedef:** Geleneksel animasyon ve ağız senkronu.
+
+**Kapsam**
+- **Switch katmanı:** aynı yerde, kareye göre farklı çizimler (ağız şekilleri, el pozları)
+- Kare kare çizim modu, **onion skin** (önceki/sonraki kareler soluk)
+- Ses katmanı: içe aktar, dalga formu gösterimi, oynatmayla senkron
+- Manuel lip-sync: ses üzerinde işaretleme ile switch anahtarlama
+- Timeline işaretçileri (marker) ve notlar
+
+**Kabul kriterleri**
+- [ ] Ses ile görüntü senkron (gecikme ölçümü ve toleransı dokümante)
+- [ ] Onion skin performansı kabul edilebilir
+
+---
+
+### v0.10 — Eğri Editörü ve Gelişmiş Interpolasyon (★★★)
+**Hedef:** Hareketin hissini kontrol etmek.
+
+**Kapsam**
+- **Motion graph / eğri editörü:** keyframe arası eğriyi görsel düzenle
+- Bezier interpolasyon (ease kolları), "bounce", "elastic" hazır ayarları
+- Kanal bazlı filtre ve ayrı görünüm
+- Keyframe zaman ölçekleme, ripple düzenleme
+
+**Kabul kriterleri**
+- [ ] Eğri editörü ile ayarlanan eğri, oynatmada birebir yansıyor
+- [ ] Yeni interpolatör, registry'e çekirdeğe dokunmadan eklenebiliyor (mimari testi)
+
+---
+
+### v0.11 — Gelişmiş Rigging: Flexi-Bind ve IK (★★★★★)
+**Hedef:** Esnek, doğal deformasyon.
+
+**Kapsam**
+- **Flexi-binding:** noktalar bir veya birden fazla kemikten ağırlıklı etkilenir
+- Ağırlık boyama/ayarlama aracı ve görselleştirme
+- **Ters kinematik (IK)** ve hedef kemikler (ayağı yere sabitleme)
+- Kemik kısıtları (açı sınırı, takip)
+- Kemik katmanları arası referans
+
+**Kabul kriterleri**
+- [ ] Dirsek bükülmesinde şekil bozulmadan makul görünüyor (görsel snapshot testleri)
+- [ ] IK çözümü kararlı (aşırı uzatma, titreme yok)
+
+---
+
+### v0.12 — Smart Bones / Aksiyonlar (★★★★★)
+**Hedef:** Tekrarlanabilir, ayarlanabilir poz sistemi (kendi tasarımınla).
+
+**Mimari fikir**
+- **Aksiyon (Action):** kısa bir poz animasyonu (örn. "dirsek bük" 0–30 kare).
+- **Smart bone:** değeri (açı veya kaydırıcı) hangi aksiyon karesinin uygulanacağını belirler.
+- Aksiyonlar **toplamalı (additive)** karışır; başka kemikleri, noktaları ve katman özelliklerini etkileyebilir.
+- "Dial" kontrolleri: kaydırıcı olarak arayüzde gösterilir (göz kırpma, kaş ifadesi).
+
+**Kapsam**
+- Aksiyon oluşturma/düzenleme modu
+- Smart bone tanımlama, değer aralığı ve aksiyon eşlemesi
+- Dial/kaydırıcı paneli
+- Aksiyonlar için ayrı timeline
+
+**Kabul kriterleri**
+- [ ] Bir aksiyon farklı değerlerde doğru karışıyor (birim + görsel test)
+- [ ] Aksiyon karışımı kanal sistemiyle çakışmadan çalışıyor
+
+---
+
+### v0.13 — Smart Warp / Mesh Deformasyon (★★★★★)
+**Hedef:** Kafa dönüşü gibi karmaşık deformasyonlar.
+
+**Kapsam**
+- Izgara (mesh) deformasyon katmanı, kontrol noktaları
+- Mesh kontrol noktalarını smart bone/dial ile bağlama
+- Mesh'in alt katmanları etkilemesi
+
+**Kabul kriterleri**
+- [ ] 3 pozlu (sol/orta/sağ) kafa dönüşü tek dial ile akıcı çalışıyor
+
+---
+
+### v1.0 — Kararlı Sürüm (★★★)
+**Hedef:** Başkalarına güvenle verilebilecek ürün.
+
+**Kapsam**
+- **Dosya formatı v1 donduruldu:** eski sürümlerden tüm migrasyonlar test edilmiş
+- Belgeler: kullanıcı kılavuzu, eğitim projeleri, kısayol listesi
+- Performans bütçesi garanti, büyük proje testi
+- Hata raporlama (isteğe bağlı), kullanım istatistiği yok veya açıkça izne bağlı
+- Erişilebilirlik ve tarayıcı desteği matrisi (Chrome, Firefox, Safari, Edge)
+- Lisans ve gizlilik metinleri
+
+**Kabul kriterleri**
+- [ ] v0.6'dan itibaren tüm örnek dosyalar v1.0'da açılıyor
+- [ ] Tüm tarayıcılarda temel iş akışı uçtan uca testten geçiyor
+
+---
+
+### 1.0 Sonrası (ana fikirler)
+- Fizik (kütle-yay, takip hareketi), kamera araçları
+- Eklenti API'si (dışarıdan araç/katman türü yükleme)
+- Gerçek zamanlı işbirliği (komut modeli buna uygun, CRDT/OT araştırması)
+- SVG/PSD içe aktarma, Lottie dışa aktarma
+- WebGPU renderer, mobil/tablet arayüzü
+- Bulut proje saklama ve paylaşım
+
+---
+
+## 5. Claude ile Çalışma Yöntemi
+
+### 5.1 `CLAUDE.md` örneği (repo köküne koy)
+
+```markdown
+# Proje Kuralları (kare)
+
+- Dil: TypeScript strict. `any` yasak; gerekirse `unknown` + doğrulama.
+- `packages/core` DOM/Canvas/React'e bağımlı OLAMAZ.
+- Doküman modeli düz veridir; nesnelere ID ile referans ver.
+- Her kullanıcı eylemi bir Command'dır ve undo/redo desteklemelidir.
+- Animasyon değerleri `evaluate(doc, frame)` saf fonksiyonundan gelir.
+- Yeni araç/katman/interpolatör = registry'ye kayıt, çekirdekte if/else değil.
+- Dosya formatı değişirse: formatVersion artır + migrasyon + test + docs/file-format.md.
+- Her PR: test + CHANGELOG girdisi. Conventional Commits kullan.
+- Mimari karar değişirse docs/adr'ye yeni kayıt ekle.
+- Üçüncü taraf kod/varlık kopyalama; lisans kontrolü yap.
+```
+
+### 5.2 Her sürüm için akış
+1. **Planla:** Claude'dan o sürümün veri modeli değişikliklerini ve dosya listesini yazılı olarak çıkarmasını iste. Sen onaylamadan kod yazdırma.
+2. **Küçük adımlarla ilerle:** "Nokta Ekle aracı" gibi tek bir özellik iste.
+3. **Önce test:** Çekirdek mantık (bezier, interpolasyon, migrasyon) için testleri birlikte yazdır.
+4. **Tarayıcıda dene:** Her adımın sonunda elle test et, hatada konsol çıktısını yapıştır.
+5. **Sürüm bitince:** `CHANGELOG.md`, etiket, `file-format.md` güncelle.
+6. **Refactor penceresi:** Her 2–3 sürümde bir "yeni özellik yok, kod temizliği" turu yap.
+
+### 5.3 İlk istem (v0.1 için örnek)
+
+> "TypeScript strict, pnpm workspaces, Vite kullanan bir monorepo kuralım. Paketler: `core`, `geometry`, `render`, `io`, `tools`, `app`. `core`'da önce sadece şunlar olsun: doküman tipleri (ID'li), `Command` arayüzü ve undo/redo yöneticisi, Vitest ile testleri. `core` DOM'a bağımlı olmasın. Önce klasör yapısını, paket bağımlılıklarını ve yazacağın tipleri açıkla; ben onaylayınca kodu yaz."
+
+### 5.4 Dikkat edilecek tuzaklar
+- "Hepsini bir seferde yaz" isteklerinden kaçın; dağınık kod üretilir.
+- Claude farklı oturumlarda farklı isimlendirme kullanabilir; `CLAUDE.md` ve ADR'ler tutarlılığı korur.
+- Yapay zekanın ürettiği kodu **sen anlamadan** birleştirme. Özellikle matematik (matris, bezier) için test şart.
+- Her sürüm sonunda çalışan bir sürümü etiketle; bozulursa geri dönebilirsin.
+
+---
+
+## 6. Riskler ve Önlemler
+
+| Risk | Önlem |
+|---|---|
+| Kapsam şişmesi | Sürüm kabul kriterleri; 1.0 dışı özellikler listesi |
+| Mimari bozulma | ADR'ler, `CLAUDE.md`, düzenli refactor turları |
+| Dosya formatı kırılması | Ayrı `formatVersion`, migrasyon testleri |
+| Performans | Erken profil, renderer soyutlaması, dirty flag |
+| Telif/marka | Özgün isim, varlık ve kod; lisans takibi |
+| Motivasyon kaybı | Alpha 1 (v0.6) ile erken kullanılabilir ürün |
+
+---
+
+## 7. Hızlı Başlangıç Kontrol Listesi
+
+- [ ] Proje adı ve repo
+- [ ] `CLAUDE.md` ve `docs/adr/0001-architecture.md`
+- [ ] Monorepo + CI (v0.1)
+- [ ] `core`: doküman tipleri + Command/undo
+- [ ] Canvas2D renderer + pan/zoom
+- [ ] İlk etiket: `v0.1.0`

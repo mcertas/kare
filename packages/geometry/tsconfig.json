@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // core gibi geometry de DOM'suz kalır.
+  "compilerOptions": {
+    "lib": ["ES2022"]
+  },
+  "include": ["src", "test"]
+}

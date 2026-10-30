@@ -1,0 +1,2 @@
+# Prettier LF bekler; Windows'ta da depodaki ve çalışma kopyasındaki satır sonları LF kalsın.
+* text=auto eol=lf
