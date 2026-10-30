@@ -17,6 +17,16 @@ export function rectFromPoints(a: Vec2, b: Vec2): Rect {
   };
 }
 
+/** Sol üstten saat yönünde dört köşe. */
+export function rectCorners(r: Rect): Vec2[] {
+  return [
+    { x: r.x, y: r.y },
+    { x: r.x + r.width, y: r.y },
+    { x: r.x + r.width, y: r.y + r.height },
+    { x: r.x, y: r.y + r.height },
+  ];
+}
+
 export function rectContainsPoint(r: Rect, p: Vec2): boolean {
   return p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
 }

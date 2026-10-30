@@ -1,7 +1,16 @@
-import type { KareDocument, OrderDirection, ShapeStyle } from "@kare/core";
+import {
+  findLayer,
+  flattenLayers,
+  type DocumentStore,
+  type KareDocument,
+  type OrderDirection,
+  type ShapeStyle,
+} from "@kare/core";
 import type { FillRule } from "@kare/geometry";
 import { selectedShapes, type Editor, type EditorState } from "@kare/tools";
 import { ColorField } from "./ColorField";
+import { LayerPanel } from "./LayerPanel";
+import { LayerProperties } from "./LayerProperties";
 import { NumberField } from "./NumberField";
 
 const PALETTE = [
@@ -32,14 +41,16 @@ const ORDER_BUTTONS: { direction: OrderDirection; label: string }[] = [
 
 interface SidePanelProps {
   doc: KareDocument;
+  store: DocumentStore;
   editor: Editor;
   editorState: EditorState;
 }
 
-export function SidePanel({ doc, editor, editorState }: SidePanelProps) {
+export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
   const tool = editor.activeTool();
-  const layer = doc.layers.find((l) => l.id === editorState.activeLayerId);
-  const shapes = layer ? selectedShapes(layer, editorState.selection) : [];
+  const { activeLayerId } = editorState;
+  const layer = activeLayerId === null ? undefined : findLayer(doc, activeLayerId);
+  const shapes = layer?.type === "vector" ? selectedShapes(layer, editorState.selection) : [];
   // Tek şekil seçiliyse onun renkleri, değilse yeni şekillerin renkleri gösterilir.
   const only = shapes.length === 1 ? shapes[0] : undefined;
   const style = only?.style ?? editorState.style;
@@ -47,7 +58,9 @@ export function SidePanel({ doc, editor, editorState }: SidePanelProps) {
 
   const setStyle = (patch: Partial<ShapeStyle>) => editor.perform({ type: "style", patch });
 
-  const allShapes = doc.layers.flatMap((l) => l.shapes);
+  const allShapes = flattenLayers(doc.layers).flatMap(({ layer: l }) =>
+    l.type === "vector" ? l.shapes : [],
+  );
   const pointCount = allShapes.reduce(
     (sum, s) => sum + s.contours.reduce((n, c) => n + c.points.length, 0),
     0,
@@ -56,9 +69,18 @@ export function SidePanel({ doc, editor, editorState }: SidePanelProps) {
 
   return (
     <aside className="side-panel">
+      <LayerPanel doc={doc} store={store} editor={editor} activeLayerId={activeLayerId} />
+      {layer && <LayerProperties doc={doc} store={store} layer={layer} />}
+
       <section>
         <h2>{tool.label}</h2>
         <p className="hint">{tool.hint}</p>
+        {layer && layer.type !== "vector" && tool.showsPoints !== false && (
+          <p className="hint warn">
+            Bu araç yalnızca vektör katmanında çalışır. Katmanın tamamını taşımak için Katman
+            dönüştür (L) aracını kullanın.
+          </p>
+        )}
       </section>
 
       <section>

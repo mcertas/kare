@@ -7,6 +7,10 @@ import {
   evaluate,
   findLayer,
   hitTestLayer,
+  isLayerEditable,
+  layerWorldMatrix,
+  matrixScale,
+  parentWorldMatrix,
   reorderShapes,
   segmentCubic,
   segmentEnds,
@@ -17,19 +21,35 @@ import {
   type HitResult,
   type Id,
   type KareDocument,
+  type Layer,
   type OrderDirection,
   type Overlay,
   type OverlayPoint,
   type PathPoint,
-  type ResolvedLayer,
   type ResolvedScene,
+  type ResolvedVectorLayer,
   type ShapeStyle,
   type VectorLayer,
 } from "@kare/core";
-import type { Cubic } from "@kare/geometry";
+import {
+  IDENTITY,
+  invert,
+  rectCorners,
+  transformPoint,
+  type Cubic,
+  type Mat2D,
+  type Vec2,
+} from "@kare/geometry";
 import { allPointIds, beginPointDrag, selectedShapes } from "./points";
 import type { ToolRegistry } from "./registry";
-import type { CurrentStyle, Tool, ToolContext, ToolKeyEvent, ToolPointerEvent } from "./tool";
+import type {
+  CurrentStyle,
+  EditorPointerEvent,
+  Tool,
+  ToolContext,
+  ToolKeyEvent,
+  ToolPointerEvent,
+} from "./tool";
 
 /** Tıklama toleransı, ekran pikseli cinsinden (zoom'dan bağımsız). */
 export const HIT_RADIUS_PX = 6;
@@ -72,9 +92,16 @@ export interface Editor {
   /** Yalnızca yeniden çizim gerektiğinde çağrılır (vurgu, önizleme çizgisi...). */
   subscribeOverlay(listener: () => void): () => void;
   setTool(id: string): void;
-  pointerDown(e: ToolPointerEvent): void;
-  pointerMove(e: ToolPointerEvent): void;
-  pointerUp(e: ToolPointerEvent): void;
+  /** Etkin katmanı değiştirir; nokta seçimi temizlenir. */
+  setActiveLayer(id: Id): void;
+  /**
+   * Görünüm değişince (zoom) bir ekran pikselinin dünya birimi karşılığı. Ekranda sabit
+   * boyutlu tutamaçların konumu buna göre hesaplanır.
+   */
+  setViewPixelSize(pixelSize: number): void;
+  pointerDown(e: EditorPointerEvent): void;
+  pointerMove(e: EditorPointerEvent): void;
+  pointerUp(e: EditorPointerEvent): void;
   pointerLeave(): void;
   /** Tuşu işlediyse `true` döner (çağıran tarayıcı varsayılanını engellemeli). */
   keyDown(e: ToolKeyEvent): boolean;
@@ -94,9 +121,9 @@ function hitKey(hit: HitResult | null): string {
   return hit.kind === "point" ? `p:${hit.pointId}` : `s:${hit.contourId}:${hit.index}`;
 }
 
-function editableVectorLayer(doc: KareDocument, id: Id | null): VectorLayer | null {
-  const layer = id === null ? undefined : findLayer(doc, id);
-  return layer && layer.type === "vector" && layer.visible && !layer.locked ? layer : null;
+function editableLayer(doc: KareDocument, id: Id | null): Layer | null {
+  if (id === null || !isLayerEditable(doc, id)) return null;
+  return findLayer(doc, id) ?? null;
 }
 
 /**
@@ -116,6 +143,7 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
   };
   let hover: HitResult | null = null;
   let pointerDown = false;
+  let viewPixelSize = 1;
   let cachedScene: { doc: KareDocument; scene: ResolvedScene } | null = null;
 
   const stateListeners = new Set<() => void>();
@@ -139,11 +167,33 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
     return cachedScene.scene;
   };
 
-  const activeLayer = () => editableVectorLayer(store.getState().doc, state.activeLayerId);
+  const activeNode = () => editableLayer(store.getState().doc, state.activeLayerId);
 
-  const resolvedLayer = (): ResolvedLayer | null => {
+  const activeLayer = (): VectorLayer | null => {
+    const layer = activeNode();
+    return layer?.type === "vector" ? layer : null;
+  };
+
+  const resolvedLayer = (): ResolvedVectorLayer | null => {
     const layer = activeLayer();
-    return (layer && scene().layers.find((l) => l.id === layer.id)) ?? null;
+    const resolved = layer && scene().layers.find((l) => l.id === layer.id);
+    return resolved?.kind === "vector" ? resolved : null;
+  };
+
+  /** Etkin vektör katmanının dünya matrisi; vektör değilse birim matris. */
+  const activeMatrix = (): Mat2D => resolvedLayer()?.matrix ?? IDENTITY;
+
+  /** Dünya koordinatlı olayı etkin katmanın koordinatına çevirir. */
+  const localize = (e: EditorPointerEvent): ToolPointerEvent => {
+    const m = activeMatrix();
+    const inverse = invert(m);
+    return {
+      ...e,
+      point: inverse ? transformPoint(inverse, e.point) : e.point,
+      pixelSize: e.pixelSize / (matrixScale(m) || 1),
+      worldPoint: e.point,
+      worldPixelSize: e.pixelSize,
+    };
   };
 
   const setSelection = (ids: Iterable<Id>) => {
@@ -157,7 +207,10 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
     doc: () => store.getState().doc,
     scene,
     activeLayer,
+    activeNode,
     resolvedLayer,
+    worldMatrix: (id) => layerWorldMatrix(store.getState().doc, id),
+    parentMatrix: (id) => parentWorldMatrix(store.getState().doc, id),
     selection: () => state.selection,
     setSelection,
     currentStyle: () => state.style,
@@ -168,6 +221,7 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
       return layer ? hitTestLayer(layer, e.point, tolerance(e), options) : null;
     },
     tolerance,
+    viewPixelSize: () => viewPixelSize,
     beginTransaction: () => createId("tx"),
     invalidate,
   };
@@ -176,7 +230,7 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
   const unsubscribeStore = store.subscribe(() => {
     const doc = store.getState().doc;
     if (state.activeLayerId === null || !findLayer(doc, state.activeLayerId)) {
-      state = { ...state, activeLayerId: doc.layers[0]?.id ?? null };
+      state = { ...state, activeLayerId: doc.layers.at(-1)?.id ?? null };
     }
     const layer = activeLayer();
     const existing = new Set(layer ? allPointIds(layer) : []);
@@ -311,18 +365,34 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
       setState({ ...state, toolId: id });
     },
 
-    pointerDown(e) {
+    setActiveLayer(id) {
+      if (id === state.activeLayerId || !findLayer(store.getState().doc, id)) return;
+      activeTool().deactivate?.(ctx);
+      hover = null;
+      setState({ ...state, activeLayerId: id, selection: new Set() });
+    },
+
+    setViewPixelSize(pixelSize) {
+      viewPixelSize = pixelSize;
+    },
+
+    pointerDown(worldEvent) {
+      viewPixelSize = worldEvent.pixelSize;
+      const e = localize(worldEvent);
       pointerDown = true;
       setHover(null);
       activeTool().pointerDown?.(e, ctx);
     },
 
-    pointerMove(e) {
+    pointerMove(worldEvent) {
+      const e = localize(worldEvent);
       activeTool().pointerMove?.(e, ctx);
       if (!pointerDown) setHover(ctx.hitTest(e));
     },
 
-    pointerUp(e) {
+    pointerUp(worldEvent) {
+      // Sürükleme sırasında katman dönüşmüş olabilir; olay bırakma anındaki matrisle çevrilir.
+      const e = localize(worldEvent);
       pointerDown = false;
       activeTool().pointerUp?.(e, ctx);
       setHover(ctx.hitTest(e));
@@ -338,37 +408,49 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
     },
 
     getOverlay() {
+      const tool = activeTool();
+      const toolOverlay = activeNode() ? (tool.overlay?.(ctx) ?? {}) : {};
+      const layerBox = toolOverlay.layerBox ?? null;
       const layer = resolvedLayer();
-      if (!layer) return EMPTY_OVERLAY;
+      if (!layer) return { ...EMPTY_OVERLAY, layerBox };
 
+      // Araçlar katman koordinatında çalışır; çizim için her şey dünyaya çevrilir.
+      const m = layer.matrix;
+      const world = (p: Vec2) => transformPoint(m, p);
       const hoverPointId = hover?.kind === "point" ? hover.pointId : null;
       const points: OverlayPoint[] = [];
       const highlightedCurves: Cubic[] = [];
 
       for (const shape of layer.shapes) {
         for (const contour of shape.contours) {
-          for (const p of contour.points) {
-            const pointState = state.selection.has(p.id)
-              ? "selected"
-              : p.id === hoverPointId
-                ? "hover"
-                : "normal";
-            points.push({ x: p.x, y: p.y, state: pointState });
+          if (tool.showsPoints !== false) {
+            for (const p of contour.points) {
+              const pointState = state.selection.has(p.id)
+                ? "selected"
+                : p.id === hoverPointId
+                  ? "hover"
+                  : "normal";
+              points.push({ ...world(p), state: pointState });
+            }
           }
           if (hover?.kind === "segment" && hover.contourId === contour.id) {
             const ends = segmentEnds(contour, hover.index);
-            if (ends) highlightedCurves.push(segmentCubic(ends.a, ends.b));
+            if (ends) {
+              const [p0, p1, p2, p3] = segmentCubic(ends.a, ends.b);
+              highlightedCurves.push([world(p0), world(p1), world(p2), world(p3)]);
+            }
           }
         }
       }
 
-      const toolOverlay = activeTool().overlay?.(ctx) ?? {};
+      const { previewLine, selectionRect, handles } = toolOverlay;
       return {
         points,
-        handles: toolOverlay.handles ?? [],
+        handles: (handles ?? []).map((h) => ({ ...h, anchor: world(h.anchor), tip: world(h.tip) })),
         highlightedCurves,
-        previewLine: toolOverlay.previewLine ?? null,
-        selectionRect: toolOverlay.selectionRect ?? null,
+        previewLine: previewLine ? { a: world(previewLine.a), b: world(previewLine.b) } : null,
+        selectionPolygon: selectionRect ? rectCorners(selectionRect).map(world) : null,
+        layerBox,
       };
     },
 

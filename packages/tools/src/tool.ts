@@ -4,16 +4,18 @@ import type {
   HitTestOptions,
   Id,
   KareDocument,
+  Layer,
   OverlayHandle,
-  ResolvedLayer,
+  OverlayLayerBox,
   ResolvedScene,
+  ResolvedVectorLayer,
   ShapeStyle,
   VectorLayer,
 } from "@kare/core";
-import type { Rect, Segment, Vec2 } from "@kare/geometry";
+import type { Mat2D, Rect, Segment, Vec2 } from "@kare/geometry";
 
-/** Tarayıcıdan bağımsız işaretçi olayı. Koordinatlar dünya koordinatıdır. */
-export interface ToolPointerEvent {
+/** Arayüzün editöre ilettiği, tarayıcıdan bağımsız işaretçi olayı (dünya koordinatı). */
+export interface EditorPointerEvent {
   readonly point: Vec2;
   /** Bir ekran pikselinin dünya birimi karşılığı (1 / zoom); tıklama toleransı için. */
   readonly pixelSize: number;
@@ -21,6 +23,16 @@ export interface ToolPointerEvent {
   readonly altKey: boolean;
   /** Windows/Linux'ta Ctrl, macOS'ta Cmd. */
   readonly modKey: boolean;
+}
+
+/**
+ * Araçların aldığı olay. `point` ve `pixelSize` etkin vektör katmanının kendi koordinatına
+ * çevrilmiştir; böylece katman dönüştürülmüş olsa da araçlar doğrudan nokta verisiyle çalışır.
+ * Dünya koordinatı gereken araçlar (ör. katman dönüştürme) `world*` alanlarını kullanır.
+ */
+export interface ToolPointerEvent extends EditorPointerEvent {
+  readonly worldPoint: Vec2;
+  readonly worldPixelSize: number;
 }
 
 export interface ToolKeyEvent {
@@ -38,10 +50,16 @@ export type CurrentStyle = Pick<ShapeStyle, "fill" | "stroke" | "strokeWidth">;
 export interface ToolContext {
   doc(): KareDocument;
   scene(): ResolvedScene;
-  /** Düzenlenebilir (görünür ve kilitsiz) etkin vektör katmanı. */
+  /** Etkin katman düzenlenebilir (kendisi ve üst grupları görünür, kilitsiz) bir vektörse. */
   activeLayer(): VectorLayer | null;
-  /** Etkin katmanın çözülmüş hali (otomatik kollar hesaplanmış). */
-  resolvedLayer(): ResolvedLayer | null;
+  /** Etkin katman (her türden), düzenlenebilirse. */
+  activeNode(): Layer | null;
+  /** Etkin vektör katmanının çözülmüş hali (katman koordinatında, otomatik kollar hesaplanmış). */
+  resolvedLayer(): ResolvedVectorLayer | null;
+  /** Katman koordinatından dünya koordinatına. */
+  worldMatrix(layerId: Id): Mat2D;
+  /** Üst katmanların dünya matrisi (kök katman için birim matris). */
+  parentMatrix(layerId: Id): Mat2D;
   selection(): ReadonlySet<Id>;
   setSelection(ids: Iterable<Id>): void;
   currentStyle(): CurrentStyle;
@@ -49,18 +67,23 @@ export interface ToolContext {
   execute(command: Command, transaction?: string): void;
   /** Etkin katmanda, ekranda sabit piksel toleransıyla arar. */
   hitTest(e: ToolPointerEvent, options?: HitTestOptions): HitResult | null;
-  /** Ekranda sabit piksel toleransının dünya birimi karşılığı. */
+  /** Ekranda sabit piksel toleransının katman birimi karşılığı. */
   tolerance(e: ToolPointerEvent): number;
+  /** Şu anki görünümde bir ekran pikselinin dünya birimi karşılığı (1 / zoom). */
+  viewPixelSize(): number;
   /** Yeni bir undo adımı kimliği; aynı kimlikle gönderilen komutlar tek adımda birleşir. */
   beginTransaction(): string;
   /** Aracın kendi çizimi (önizleme çizgisi vb.) değişti; yeniden çiz. */
   invalidate(): void;
 }
 
+/** Aracın editör katmanına eklediği çizimler. `layerBox` dışındakiler katman koordinatındadır. */
 export interface ToolOverlay {
   readonly previewLine?: Segment;
   readonly selectionRect?: Rect;
   readonly handles?: readonly OverlayHandle[];
+  /** Dünya koordinatında. */
+  readonly layerBox?: OverlayLayerBox;
 }
 
 export interface Tool {
@@ -72,6 +95,8 @@ export interface Tool {
   readonly cursor: string;
   /** Panelde gösterilen kısa kullanım ipucu. */
   readonly hint: string;
+  /** `false` ise etkin katmanın nokta tutamaçları gösterilmez (varsayılan: gösterilir). */
+  readonly showsPoints?: boolean;
   pointerDown?(e: ToolPointerEvent, ctx: ToolContext): void;
   /** Hem sürüklerken hem de üzerinde gezinirken çağrılır. */
   pointerMove?(e: ToolPointerEvent, ctx: ToolContext): void;

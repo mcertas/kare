@@ -1,12 +1,10 @@
 import { vec2 } from "@kare/geometry";
 import { describe, expect, it } from "vitest";
-import { evaluate, hitTestLayer, hitTestScene, type ResolvedLayer, type Shape } from "../src";
-import { docWithShapes, shape } from "./fixtures";
+import { evaluate, hitTestLayer, hitTestScene, type ResolvedVectorLayer, type Shape } from "../src";
+import { docWithShapes, resolvedVector, shape } from "./fixtures";
 
-function layerOf(...shapes: Shape[]): ResolvedLayer {
-  const layer = evaluate(docWithShapes(...shapes).doc, 0).layers[0];
-  if (!layer) throw new Error("katman yok");
-  return layer;
+function layerOf(...shapes: Shape[]): ResolvedVectorLayer {
+  return resolvedVector(docWithShapes(...shapes).doc);
 }
 
 const squareCoords: [number, number][] = [

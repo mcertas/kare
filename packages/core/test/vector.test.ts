@@ -16,11 +16,9 @@ import {
   type KareDocument,
   type PathPoint,
 } from "../src";
-import { docWithShapes, pointsOf, shape } from "./fixtures";
+import { docWithShapes, pointsOf, shape, shapesIn } from "./fixtures";
 
-function shapesOf(doc: KareDocument) {
-  return doc.layers[0]?.shapes ?? [];
-}
+const shapesOf = shapesIn;
 
 function coords(doc: KareDocument, index = 0) {
   return pointsOf(shapesOf(doc)[index]).map((p) => [p.x, p.y]);

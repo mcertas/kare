@@ -20,6 +20,16 @@ Henüz dosyaya kaydetme yok (v0.6'da gelecek); şema `packages/core/src/document
       "name": "Katman 1",
       "visible": true,
       "locked": false,
+      "opacity": 1,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 960,
+        "pivotY": 540
+      },
       "shapes": [
         {
           "id": "shp_q1w2e3r4t5y6",
@@ -69,7 +79,14 @@ Henüz dosyaya kaydetme yok (v0.6'da gelecek); şema `packages/core/src/document
 ```
 
 - `layers`: alttan üste çizim sırası. `shapes`: aynı katmanda alttan üste.
-- Noktalar dünya koordinatındadır (katman dönüşümü v0.4'te gelecek).
+- Her katmanda `opacity` (0–1) ve `transform` bulunur:
+  `{ "x": 0, "y": 0, "rotation": 0, "scaleX": 1, "scaleY": 1, "pivotX": 960, "pivotY": 540 }`.
+  `rotation` derecedir; pivot katmanın kendi koordinatındadır. Dönüşüm sırası: pivot etrafında
+  ölçek, pivot etrafında döndürme, sonra (x, y) kadar taşıma.
+- Katman türleri: `vector` (`shapes`), `group` (`children`: alt katmanlar, alttan üste),
+  `image` (`src`: data URL, `width`, `height`; resim katman koordinatında (0,0)–(width,height)
+  alanını kaplar).
+- Noktalar katmanın kendi koordinatındadır.
 - Kollar (`handleIn`, `handleOut`) noktaya göre bağıldır; sıfır vektör kol yok demektir. İki
   komşu kol da sıfırsa parça düz çizgidir, değilse kübik bezierdir.
 - `mode`: `corner` (kollar bağımsız), `smooth` (aynı doğrultu), `symmetric` (ayna), `auto`

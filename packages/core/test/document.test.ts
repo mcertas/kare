@@ -22,11 +22,21 @@ describe("evaluate", () => {
   it("doküman boyutunda, katmanlarıyla sahne üretir", () => {
     const doc = createDocument({ width: 800, height: 600 });
     const layer = doc.layers[0];
-    expect(evaluate(doc, 12)).toEqual({
+    expect(evaluate(doc, 12)).toMatchObject({
       frame: 12,
       width: 800,
       height: 600,
-      layers: [{ id: layer?.id, visible: true, shapes: [] }],
+      layers: [
+        {
+          kind: "vector",
+          id: layer?.id,
+          parentId: null,
+          visible: true,
+          opacity: 1,
+          matrix: [1, 0, 0, 1, 0, 0],
+          shapes: [],
+        },
+      ],
     });
   });
 });

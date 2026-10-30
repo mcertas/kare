@@ -1,5 +1,6 @@
 export * from "./ids";
 export * from "./document";
+export * from "./layers";
 export * from "./command";
 export * from "./history";
 export * from "./store";
@@ -9,3 +10,4 @@ export * from "./hit-test";
 export * from "./overlay";
 export * from "./commands/document";
 export * from "./commands/vector";
+export * from "./commands/layers";

@@ -13,11 +13,40 @@ export interface DocumentMeta {
   readonly duration: number;
 }
 
+/**
+ * Katmanın üst katmana (ya da sahneye) göre dönüşümü. Uygulama sırası: pivot etrafında
+ * ölçekle, pivot etrafında döndür, sonra (x, y) kadar taşı.
+ */
+export interface LayerTransform {
+  readonly x: number;
+  readonly y: number;
+  /** Derece, saat yönünde (ekranda y aşağı doğru). */
+  readonly rotation: number;
+  readonly scaleX: number;
+  readonly scaleY: number;
+  /** Döndürme ve ölçekleme merkezi, katmanın kendi koordinatında. */
+  readonly pivotX: number;
+  readonly pivotY: number;
+}
+
+export const IDENTITY_TRANSFORM: LayerTransform = {
+  x: 0,
+  y: 0,
+  rotation: 0,
+  scaleX: 1,
+  scaleY: 1,
+  pivotX: 0,
+  pivotY: 0,
+};
+
 export interface LayerBase {
   readonly id: Id;
   readonly name: string;
   readonly visible: boolean;
   readonly locked: boolean;
+  /** 0–1. Grup saydamlığı alt katmanlarınkiyle çarpılır. */
+  readonly opacity: number;
+  readonly transform: LayerTransform;
 }
 
 /**
@@ -74,7 +103,25 @@ export interface VectorLayer extends LayerBase {
   readonly shapes: readonly Shape[];
 }
 
-export type Layer = VectorLayer;
+/** Alt katmanlarını birlikte dönüştüren kap. `children` alttan üste çizim sırasıyla. */
+export interface GroupLayer extends LayerBase {
+  readonly type: "group";
+  readonly children: readonly Layer[];
+}
+
+/**
+ * İçe aktarılmış bitmap; katmanın kendi koordinatında (0,0)–(width,height) alanını kaplar.
+ * `src` şimdilik data URL'dir; v0.6'da proje paketindeki varlıklara (assets) taşınacak.
+ */
+export interface ImageLayer extends LayerBase {
+  readonly type: "image";
+  readonly src: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+export type Layer = VectorLayer | GroupLayer | ImageLayer;
+export type LayerType = Layer["type"];
 
 /** Doküman düz veridir: JSON'a çevrilebilir, değiştirilmez (immutable) ve sınıf içermez. */
 export interface KareDocument {
@@ -118,20 +165,46 @@ export function createShape(
   };
 }
 
+function layerBase(name: string): LayerBase {
+  return {
+    id: createId("lyr"),
+    name,
+    visible: true,
+    locked: false,
+    opacity: 1,
+    transform: IDENTITY_TRANSFORM,
+  };
+}
+
 export function createVectorLayer(name: string): VectorLayer {
-  return { id: createId("lyr"), type: "vector", name, visible: true, locked: false, shapes: [] };
+  return { ...layerBase(name), type: "vector", shapes: [] };
+}
+
+export function createGroupLayer(name: string, children: readonly Layer[] = []): GroupLayer {
+  return { ...layerBase(name), type: "group", children };
+}
+
+export function createImageLayer(
+  name: string,
+  src: string,
+  width: number,
+  height: number,
+): ImageLayer {
+  return { ...layerBase(name), type: "image", src, width, height };
+}
+
+/** Pivotu doküman merkezinde, aksi halde birim dönüşüm; yeni katmanlar için. */
+export function centeredTransform(meta: Pick<DocumentMeta, "width" | "height">): LayerTransform {
+  return { ...IDENTITY_TRANSFORM, pivotX: meta.width / 2, pivotY: meta.height / 2 };
 }
 
 /** Yeni doküman, üzerine hemen çizilebilsin diye bir boş vektör katmanıyla başlar. */
 export function createDocument(meta: Partial<DocumentMeta> = {}): KareDocument {
+  const fullMeta = { ...DEFAULT_META, ...meta };
   return {
     formatVersion: FORMAT_VERSION,
     id: createId("doc"),
-    meta: { ...DEFAULT_META, ...meta },
-    layers: [createVectorLayer("Katman 1")],
+    meta: fullMeta,
+    layers: [{ ...createVectorLayer("Katman 1"), transform: centeredTransform(fullMeta) }],
   };
-}
-
-export function findLayer(doc: KareDocument, layerId: Id): Layer | undefined {
-  return doc.layers.find((layer) => layer.id === layerId);
 }

@@ -67,7 +67,16 @@ function traceContour(ctx: Context2D, contour: Contour) {
   if (contour.closed) ctx.closePath();
 }
 
-function drawScene(ctx: Context2D, scene: ResolvedScene, theme: Canvas2DTheme, viewport: Viewport) {
+/** `src` için çözülmüş görüntü; henüz yüklenmediyse `null` döner ve yüklemeyi başlatır. */
+type ImageSource = (src: string) => ImageBitmap | null;
+
+function drawScene(
+  ctx: Context2D,
+  scene: ResolvedScene,
+  theme: Canvas2DTheme,
+  viewport: Viewport,
+  images: ImageSource,
+) {
   const { zoom, pixelRatio: dpr } = viewport;
   ctx.save();
   // Gölge ayarları dönüşümden etkilenmez, cihaz pikseli cinsindendir.
@@ -82,10 +91,23 @@ function drawScene(ctx: Context2D, scene: ResolvedScene, theme: Canvas2DTheme, v
   ctx.lineWidth = 1 / zoom;
   ctx.strokeRect(0, 0, scene.width, scene.height);
 
+  const view = ctx.getTransform();
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   for (const layer of scene.layers) {
-    if (!layer.visible) continue;
+    if (!layer.visible || layer.opacity <= 0 || layer.kind === "group") continue;
+    ctx.setTransform(view);
+    ctx.transform(...layer.matrix);
+    // Not: grup saydamlığı alt katmanlara çarpılarak uygulanır; üst üste binen alt katmanlarda
+    // gerçek grup saydamlığından (önce birleştir, sonra soldur) biraz farklı görünür.
+    ctx.globalAlpha = layer.opacity;
+
+    if (layer.kind === "image") {
+      const image = images(layer.src);
+      if (image) ctx.drawImage(image, 0, 0, layer.width, layer.height);
+      continue;
+    }
+
     for (const shape of layer.shapes) {
       const { fill, stroke, strokeWidth, fillRule } = shape.style;
 
@@ -107,6 +129,8 @@ function drawScene(ctx: Context2D, scene: ResolvedScene, theme: Canvas2DTheme, v
       }
     }
   }
+  ctx.globalAlpha = 1;
+  ctx.setTransform(view);
 }
 
 /** Editör katmanı ekran uzayında çizilir; böylece tutamaçlar zoom'dan bağımsız boyuttadır. */
@@ -140,14 +164,54 @@ function drawOverlay(ctx: Context2D, overlay: Overlay, viewport: Viewport, theme
     ctx.restore();
   }
 
-  if (overlay.selectionRect) {
-    const r = overlay.selectionRect;
-    const a = screen(r);
-    const b = screen({ x: r.x + r.width, y: r.y + r.height });
+  const polygon = (points: readonly Vec2[]) => {
+    ctx.beginPath();
+    points.forEach((p, i) => {
+      const s = screen(p);
+      if (i === 0) ctx.moveTo(s.x, s.y);
+      else ctx.lineTo(s.x, s.y);
+    });
+    ctx.closePath();
+  };
+
+  if (overlay.selectionPolygon) {
+    polygon(overlay.selectionPolygon);
     ctx.fillStyle = theme.accentFill;
-    ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+    ctx.fill();
     ctx.lineWidth = 1;
-    ctx.strokeRect(Math.round(a.x) + 0.5, Math.round(a.y) + 0.5, b.x - a.x, b.y - a.y);
+    ctx.stroke();
+  }
+
+  const box = overlay.layerBox;
+  if (box) {
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = theme.accent;
+    polygon(box.corners);
+    ctx.stroke();
+    const [tl, tr] = box.corners;
+    if (tl && tr) line({ a: { x: (tl.x + tr.x) / 2, y: (tl.y + tr.y) / 2 }, b: box.rotateHandle });
+
+    ctx.fillStyle = theme.handleFill;
+    for (const corner of box.corners) {
+      const s = screen(corner);
+      ctx.fillRect(Math.round(s.x) - 3.5, Math.round(s.y) - 3.5, 7, 7);
+      ctx.strokeRect(Math.round(s.x) - 3.5, Math.round(s.y) - 3.5, 7, 7);
+    }
+    const r = screen(box.rotateHandle);
+    ctx.beginPath();
+    ctx.arc(r.x, r.y, 4.5, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.stroke();
+
+    // Pivot: daire içinde artı.
+    const p = screen(box.pivot);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 5, 0, 2 * Math.PI);
+    ctx.moveTo(p.x - 8, p.y);
+    ctx.lineTo(p.x + 8, p.y);
+    ctx.moveTo(p.x, p.y - 8);
+    ctx.lineTo(p.x, p.y + 8);
+    ctx.stroke();
   }
 
   ctx.lineWidth = 1;
@@ -183,14 +247,38 @@ function drawOverlay(ctx: Context2D, overlay: Overlay, viewport: Viewport, theme
   for (const p of overlay.points) if (p.state !== "normal") drawPoint(p);
 }
 
+export interface Canvas2DOptions {
+  theme?: Canvas2DTheme;
+  /** Bir resim yüklendiğinde çağrılır; çağıran yeniden çizim istemeli. */
+  onImageLoad?: () => void;
+}
+
 /**
- * Canvas2D renderer. Bağlamı (context) dışarıdan alır ve global DOM'a dokunmaz;
- * böylece ileride OffscreenCanvas ile bir Worker içinde de çalışabilir.
+ * Canvas2D renderer. Bağlamı (context) dışarıdan alır ve global DOM'a dokunmaz
+ * (resimler `fetch` + `createImageBitmap` ile çözülür); böylece ileride OffscreenCanvas ile
+ * bir Worker içinde de çalışabilir.
  */
-export function createCanvas2DRenderer(
-  ctx: Context2D,
-  theme: Canvas2DTheme = DEFAULT_CANVAS_THEME,
-): Renderer {
+export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions = {}): Renderer {
+  const theme = options.theme ?? DEFAULT_CANVAS_THEME;
+  const cache = new Map<string, ImageBitmap | "loading" | "failed">();
+
+  const images: ImageSource = (src) => {
+    const cached = cache.get(src);
+    if (cached instanceof ImageBitmap) return cached;
+    if (cached === undefined) {
+      cache.set(src, "loading");
+      fetch(src)
+        .then((response) => response.blob())
+        .then((blob) => createImageBitmap(blob))
+        .then((bitmap) => {
+          cache.set(src, bitmap);
+          options.onImageLoad?.();
+        })
+        .catch(() => cache.set(src, "failed"));
+    }
+    return null;
+  };
+
   return {
     render(scene, viewport, overlay = EMPTY_OVERLAY) {
       const { pixelRatio: dpr, zoom, panX, panY } = viewport;
@@ -200,7 +288,7 @@ export function createCanvas2DRenderer(
       ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 
       ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * panX, dpr * panY);
-      drawScene(ctx, scene, theme, viewport);
+      drawScene(ctx, scene, theme, viewport, images);
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       drawOverlay(ctx, overlay, viewport, theme);

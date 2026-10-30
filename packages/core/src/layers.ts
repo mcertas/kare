@@ -1,0 +1,199 @@
+import {
+  IDENTITY,
+  multiply,
+  rectCorners,
+  rotation,
+  scaling,
+  transformPoint,
+  translation,
+  type Mat2D,
+  type Rect,
+  type Vec2,
+} from "@kare/geometry";
+import type { GroupLayer, KareDocument, Layer, LayerTransform } from "./document";
+import type { Id } from "./ids";
+
+// Katman ağacı yardımcıları. Katmanlar iç içe gruplar halinde bir ağaçtır; her dizi alttan
+// üste çizim sırasıdır. Tüm fonksiyonlar saftır ve değişmeyen dalları aynı nesne olarak bırakır.
+
+export interface LayerLocation {
+  readonly layer: Layer;
+  /** Kök düzeyindeyse `null`. */
+  readonly parent: GroupLayer | null;
+  readonly index: number;
+  /** Kökten ebeveyne kadar gruplar. */
+  readonly ancestors: readonly GroupLayer[];
+}
+
+export function locateLayer(
+  layers: readonly Layer[],
+  id: Id,
+  ancestors: readonly GroupLayer[] = [],
+): LayerLocation | null {
+  for (const [index, layer] of layers.entries()) {
+    if (layer.id === id) return { layer, parent: ancestors.at(-1) ?? null, index, ancestors };
+    if (layer.type === "group") {
+      const found = locateLayer(layer.children, id, [...ancestors, layer]);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+export function findLayer(doc: KareDocument, id: Id): Layer | undefined {
+  return locateLayer(doc.layers, id)?.layer;
+}
+
+/** `id` kimlikli katmanı `edit` ile değiştirir; bulunamazsa aynı diziyi döndürür. */
+export function mapLayer(
+  layers: readonly Layer[],
+  id: Id,
+  edit: (layer: Layer) => Layer,
+): readonly Layer[] {
+  let changed = false;
+  const next = layers.map((layer) => {
+    if (layer.id === id) {
+      changed = true;
+      return edit(layer);
+    }
+    if (layer.type === "group") {
+      const children = mapLayer(layer.children, id, edit);
+      if (children !== layer.children) {
+        changed = true;
+        return { ...layer, children };
+      }
+    }
+    return layer;
+  });
+  return changed ? next : layers;
+}
+
+export function removeLayer(layers: readonly Layer[], id: Id): readonly Layer[] {
+  if (layers.some((l) => l.id === id)) return layers.filter((l) => l.id !== id);
+  let changed = false;
+  const next = layers.map((layer) => {
+    if (layer.type !== "group") return layer;
+    const children = removeLayer(layer.children, id);
+    if (children === layer.children) return layer;
+    changed = true;
+    return { ...layer, children };
+  });
+  return changed ? next : layers;
+}
+
+/** `parentId` grubunun (veya kökün) `index` konumuna ekler. */
+export function insertLayer(
+  layers: readonly Layer[],
+  parentId: Id | null,
+  index: number,
+  layer: Layer,
+): readonly Layer[] {
+  const insertInto = (list: readonly Layer[]) => [
+    ...list.slice(0, index),
+    layer,
+    ...list.slice(index),
+  ];
+  if (parentId === null) return insertInto(layers);
+  return mapLayer(layers, parentId, (parent) =>
+    parent.type === "group" ? { ...parent, children: insertInto(parent.children) } : parent,
+  );
+}
+
+/** Ağacı çizim sırasıyla (önce ebeveyn, sonra alttan üste çocuklar) gezer. */
+export function flattenLayers(
+  layers: readonly Layer[],
+  depth = 0,
+): { layer: Layer; depth: number }[] {
+  return layers.flatMap((layer) => [
+    { layer, depth },
+    ...(layer.type === "group" ? flattenLayers(layer.children, depth + 1) : []),
+  ]);
+}
+
+/** `id`, `layer`'ın kendisi veya alt katmanlarından biri mi? */
+export function containsLayer(layer: Layer, id: Id): boolean {
+  if (layer.id === id) return true;
+  return layer.type === "group" && layer.children.some((child) => containsLayer(child, id));
+}
+
+/** Katman koordinatından üst katman koordinatına dönüşüm matrisi. */
+export function layerMatrix(t: LayerTransform): Mat2D {
+  return multiply(
+    translation(t.x + t.pivotX, t.y + t.pivotY),
+    multiply(
+      rotation((t.rotation * Math.PI) / 180),
+      multiply(scaling(t.scaleX, t.scaleY), translation(-t.pivotX, -t.pivotY)),
+    ),
+  );
+}
+
+/** Üst katmanların dönüşümlerinin çarpımı (katmanın kendisi hariç). */
+export function parentWorldMatrix(doc: KareDocument, id: Id): Mat2D {
+  const location = locateLayer(doc.layers, id);
+  if (!location) return IDENTITY;
+  return location.ancestors.reduce(
+    (m, group) => multiply(m, layerMatrix(group.transform)),
+    IDENTITY,
+  );
+}
+
+/** Katman koordinatından dünya (sahne) koordinatına dönüşüm. */
+export function layerWorldMatrix(doc: KareDocument, id: Id): Mat2D {
+  const layer = findLayer(doc, id);
+  const parent = parentWorldMatrix(doc, id);
+  return layer ? multiply(parent, layerMatrix(layer.transform)) : parent;
+}
+
+/** Katman ve tüm üst grupları görünür ve kilitsizse düzenlenebilir. */
+export function isLayerEditable(doc: KareDocument, id: Id): boolean {
+  const location = locateLayer(doc.layers, id);
+  if (!location) return false;
+  return [...location.ancestors, location.layer].every((l) => l.visible && !l.locked);
+}
+
+function boundsOf(points: readonly Vec2[]): Rect | null {
+  if (points.length === 0) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const p of points) {
+    minX = Math.min(minX, p.x);
+    minY = Math.min(minY, p.y);
+    maxX = Math.max(maxX, p.x);
+    maxY = Math.max(maxY, p.y);
+  }
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
+/**
+ * Katmanın kendi koordinatında sınır kutusu. Eğriler kontrol noktalarıyla yaklaşık hesaplanır
+ * (eğri her zaman bu kutunun içindedir). Boş katman için `null`.
+ */
+export function layerLocalBounds(layer: Layer): Rect | null {
+  switch (layer.type) {
+    case "image":
+      return { x: 0, y: 0, width: layer.width, height: layer.height };
+    case "vector":
+      return boundsOf(
+        layer.shapes.flatMap((s) =>
+          s.contours.flatMap((c) =>
+            c.points.flatMap((p) => [
+              p,
+              { x: p.x + p.handleIn.x, y: p.y + p.handleIn.y },
+              { x: p.x + p.handleOut.x, y: p.y + p.handleOut.y },
+            ]),
+          ),
+        ),
+      );
+    case "group":
+      return boundsOf(
+        layer.children.flatMap((child) => {
+          const bounds = layerLocalBounds(child);
+          if (!bounds) return [];
+          const m = layerMatrix(child.transform);
+          return rectCorners(bounds).map((p) => transformPoint(m, p));
+        }),
+      );
+  }
+}

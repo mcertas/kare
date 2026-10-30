@@ -1,20 +1,22 @@
 import {
   createDocument,
   createDocumentStore,
+  findLayer,
   type DocumentStore,
   type PathPoint,
   type Shape,
 } from "@kare/core";
-import { createDefaultTools, createEditor, type Editor, type ToolPointerEvent } from "../src";
+import { createDefaultTools, createEditor, type Editor, type EditorPointerEvent } from "../src";
 
 export interface Harness {
   store: DocumentStore;
   editor: Editor;
+  /** Etkin katmanın şekilleri. */
   shapes(): readonly Shape[];
-  /** Şeklin tüm konturlarındaki noktalar. */
+  /** Etkin katmandaki şeklin tüm konturlarındaki noktalar. */
   points(shapeIndex?: number): readonly PathPoint[];
-  click(x: number, y: number, mods?: Partial<ToolPointerEvent>): void;
-  drag(from: [number, number], to: [number, number], mods?: Partial<ToolPointerEvent>): void;
+  click(x: number, y: number, mods?: Partial<EditorPointerEvent>): void;
+  drag(from: [number, number], to: [number, number], mods?: Partial<EditorPointerEvent>): void;
   key(key: string, mods?: { shiftKey?: boolean; modKey?: boolean }): boolean;
   undoSteps(): number;
 }
@@ -24,7 +26,11 @@ export function createHarness(): Harness {
   const store = createDocumentStore(createDocument());
   const editor = createEditor(store, createDefaultTools());
 
-  const event = (x: number, y: number, mods: Partial<ToolPointerEvent> = {}): ToolPointerEvent => ({
+  const event = (
+    x: number,
+    y: number,
+    mods: Partial<EditorPointerEvent> = {},
+  ): EditorPointerEvent => ({
     point: { x, y },
     pixelSize: 1,
     shiftKey: false,
@@ -33,12 +39,17 @@ export function createHarness(): Harness {
     ...mods,
   });
 
+  const shapes = (): readonly Shape[] => {
+    const id = editor.getState().activeLayerId;
+    const layer = id === null ? undefined : findLayer(store.getState().doc, id);
+    return layer?.type === "vector" ? layer.shapes : [];
+  };
+
   return {
     store,
     editor,
-    shapes: () => store.getState().doc.layers[0]?.shapes ?? [],
-    points: (shapeIndex = 0) =>
-      store.getState().doc.layers[0]?.shapes[shapeIndex]?.contours.flatMap((c) => c.points) ?? [],
+    shapes,
+    points: (shapeIndex = 0) => shapes()[shapeIndex]?.contours.flatMap((c) => c.points) ?? [],
     click(x, y, mods) {
       editor.pointerDown(event(x, y, mods));
       editor.pointerUp(event(x, y, mods));

@@ -3,6 +3,40 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [0.4.0] — 2026-10-30
+
+### Eklendi
+
+- **Katman türleri:** vektör, grup (iç içe olabilir) ve resim (PNG/JPG içe aktarma; dokümana
+  sığacak şekilde ortalanır).
+- **Katman paneli:** ekle, sil, çift tıklayarak yeniden adlandır, sürükle-bırak ile sırala ve
+  gruba taşı, grubu aç/kapat, görünürlük ve kilit düğmeleri. Yeni katman etkin katmanın üstüne
+  eklenir.
+- **Katman özellikleri:** saydamlık kaydırıcısı (sürükleme tek undo adımı), X, Y, açı, ölçek ve
+  pivot alanları, "Dönüşümü sıfırla".
+- **Katman dönüştür aracı (L):** sürükle: taşı; köşe: pivot etrafında ölçekle; üstteki tutamaç:
+  döndür (Shift: 15° adımlar); pivotu taşı (katmanın görüntüsü değişmez). Gruplarda alt
+  katmanları birlikte dönüştürür.
+- `core`: katman ağacı yardımcıları, katman dönüşüm matrisi ve dünya matrisi, katman komutları
+  (`addLayer`, `deleteLayer`, `updateLayer`, `moveLayer`), sınır kutusu hesabı.
+- `render`: katman dönüşümleri ve saydamlık, resim katmanları (`createImageBitmap` ile).
+
+### Değişti
+
+- Araçlar etkin katmanın kendi koordinatında çalışır; editör olayları dünya koordinatından
+  çevirir ve editör katmanını (noktalar, kollar, seçim kutusu) dünyaya geri çevirir. Tıklama
+  toleransı ekranda sabit kalır.
+- Gizli veya kilitli bir grubun içindeki katmanlar düzenlenemez.
+- `ResolvedScene.layers` artık katman ağacını düzleştirilmiş olarak, her katmanın dünya matrisi
+  ve birleşik saydamlığıyla verir. `Overlay.selectionRect` → `selectionPolygon`.
+- Yeni dokümanın ve yeni katmanların pivotu doküman merkezindedir.
+
+### Bilinen sınırlamalar
+
+- Grup saydamlığı alt katmanlara çarpılarak uygulanır; üst üste binen alt katmanlarda gerçek
+  grup saydamlığından biraz farklı görünür.
+- Resimler dokümanda data URL olarak saklanır; v0.6'da proje paketine taşınacak.
+
 ## [0.3.0] — 2026-10-30
 
 ### Eklendi

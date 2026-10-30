@@ -4,6 +4,7 @@ import { createCurveTool } from "./tools/curve";
 import { createMoveTool } from "./tools/move";
 import { createPaintBucketTool } from "./tools/paint-bucket";
 import { createSelectTool } from "./tools/select";
+import { createTransformLayerTool } from "./tools/transform-layer";
 
 export * from "./tool";
 export * from "./registry";
@@ -15,6 +16,7 @@ export {
   createMoveTool,
   createPaintBucketTool,
   createSelectTool,
+  createTransformLayerTool,
 };
 
 /** Varsayılan araçlar, araç çubuğundaki sırayla. */
@@ -25,5 +27,6 @@ export function createDefaultTools(): ToolRegistry {
     createCurveTool(),
     createMoveTool(),
     createPaintBucketTool(),
+    createTransformLayerTool(),
   ]);
 }

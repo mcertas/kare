@@ -36,7 +36,7 @@ describe("Seç aracı", () => {
     const { h, ids } = withTriangle();
     h.drag([50, -20], [150, 20]);
     expect([...h.editor.getState().selection]).toEqual([ids[1]]);
-    expect(h.editor.getOverlay().selectionRect).toBeNull();
+    expect(h.editor.getOverlay().selectionPolygon).toBeNull();
   });
 
   it("Shift ile kutu seçim mevcut seçimi korur", () => {

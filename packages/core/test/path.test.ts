@@ -1,14 +1,7 @@
 import { vec2 } from "@kare/geometry";
 import { describe, expect, it } from "vitest";
-import {
-  createPoint,
-  evaluate,
-  resolveAutoHandles,
-  withHandle,
-  type Contour,
-  type PathPoint,
-} from "../src";
-import { docWithShapes, shape } from "./fixtures";
+import { createPoint, resolveAutoHandles, withHandle, type Contour, type PathPoint } from "../src";
+import { docWithShapes, resolvedVector, shape, shapesIn } from "./fixtures";
 
 const auto = (x: number, y: number, id: string): PathPoint => ({
   ...createPoint(x, y, id),
@@ -59,9 +52,9 @@ describe("resolveAutoHandles", () => {
       ],
     };
     const { doc } = docWithShapes(withAuto);
-    const resolved = evaluate(doc, 0).layers[0]?.shapes[0]?.contours[0]?.points[1];
+    const resolved = resolvedVector(doc).shapes[0]?.contours[0]?.points[1];
     expect(resolved?.handleOut.x).toBeGreaterThan(0);
-    expect(doc.layers[0]?.shapes[0]?.contours[0]?.points[1]?.handleOut).toEqual({ x: 0, y: 0 });
+    expect(shapesIn(doc)[0]?.contours[0]?.points[1]?.handleOut).toEqual({ x: 0, y: 0 });
   });
 });
 

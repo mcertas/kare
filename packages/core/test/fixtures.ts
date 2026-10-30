@@ -1,18 +1,32 @@
 import {
   createDocument,
   createPoint,
+  createVectorLayer,
   DEFAULT_STYLE,
+  evaluate,
   type KareDocument,
+  type ResolvedVectorLayer,
   type Shape,
   type ShapeStyle,
 } from "../src";
 
-/** Test için belirli şekillerle tek katmanlı doküman. */
+/** Test için belirli şekillerle tek vektör katmanlı doküman. */
 export function docWithShapes(...shapes: Shape[]): { doc: KareDocument; layerId: string } {
-  const base = createDocument();
-  const layer = base.layers[0];
-  if (!layer) throw new Error("varsayılan katman yok");
-  return { doc: { ...base, layers: [{ ...layer, shapes }] }, layerId: layer.id };
+  const layer = { ...createVectorLayer("Katman 1"), shapes };
+  return { doc: { ...createDocument(), layers: [layer] }, layerId: layer.id };
+}
+
+/** Dokümandaki ilk katmanın şekilleri (vektör değilse boş). */
+export function shapesIn(doc: KareDocument): readonly Shape[] {
+  const layer = doc.layers[0];
+  return layer?.type === "vector" ? layer.shapes : [];
+}
+
+/** Dokümandaki ilk katmanın çözülmüş hali. */
+export function resolvedVector(doc: KareDocument): ResolvedVectorLayer {
+  const layer = evaluate(doc, 0).layers[0];
+  if (layer?.kind !== "vector") throw new Error("vektör katmanı yok");
+  return layer;
 }
 
 /**

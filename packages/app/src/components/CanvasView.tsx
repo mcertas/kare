@@ -11,7 +11,7 @@ import {
   type Renderer,
   type Viewport,
 } from "@kare/render";
-import type { Editor, ToolPointerEvent } from "@kare/tools";
+import type { Editor, EditorPointerEvent } from "@kare/tools";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isTypingTarget } from "../keyboard";
 
@@ -46,6 +46,7 @@ export function CanvasView({ scene, editor, toolCursor }: CanvasViewProps) {
 
   const draw = useCallback(
     (viewport: Viewport) => {
+      editor.setViewPixelSize(1 / viewport.zoom);
       rendererRef.current?.render(sceneRef.current, viewport, editor.getOverlay());
     },
     [editor],
@@ -89,7 +90,7 @@ export function CanvasView({ scene, editor, toolCursor }: CanvasViewProps) {
     const ctx = canvas?.getContext("2d");
     if (!container || !canvas || !ctx) return;
 
-    rendererRef.current = createCanvas2DRenderer(ctx);
+    rendererRef.current = createCanvas2DRenderer(ctx, { onImageLoad: requestRender });
 
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
@@ -115,7 +116,7 @@ export function CanvasView({ scene, editor, toolCursor }: CanvasViewProps) {
       frameRef.current = 0;
       rendererRef.current = null;
     };
-  }, [draw]);
+  }, [draw, requestRender]);
 
   // Tekerlek ile imleç etrafında zoom. React'in onWheel'i pasif olduğu için
   // preventDefault yapabilmek adına dinleyiciyi elle ekliyoruz.
@@ -176,7 +177,7 @@ export function CanvasView({ scene, editor, toolCursor }: CanvasViewProps) {
   const toToolEvent = (
     e: React.PointerEvent<HTMLCanvasElement>,
     viewport: Viewport,
-  ): ToolPointerEvent => {
+  ): EditorPointerEvent => {
     const rect = e.currentTarget.getBoundingClientRect();
     return {
       point: screenToWorld(viewport, vec2(e.clientX - rect.left, e.clientY - rect.top)),

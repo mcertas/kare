@@ -1,4 +1,4 @@
-import type { Cubic, Rect, Segment, Vec2 } from "@kare/geometry";
+import type { Cubic, Segment, Vec2 } from "@kare/geometry";
 
 export type OverlayPointState = "normal" | "selected" | "hover";
 
@@ -14,6 +14,14 @@ export interface OverlayHandle {
   readonly hover: boolean;
 }
 
+/** Katman dönüştürme kutusu: köşeler (ölçek), döndürme tutamacı ve pivot. */
+export interface OverlayLayerBox {
+  /** Sol üstten saat yönünde dört köşe. */
+  readonly corners: readonly Vec2[];
+  readonly rotateHandle: Vec2;
+  readonly pivot: Vec2;
+}
+
 /**
  * Editörün sahnenin üstüne çizdiği yardımcılar (nokta tutamaçları, vurgular, seçim kutusu).
  * Dokümana ait değildir, dışa aktarmada çizilmez. Koordinatlar dünya koordinatıdır;
@@ -24,7 +32,9 @@ export interface Overlay {
   readonly handles: readonly OverlayHandle[];
   readonly highlightedCurves: readonly Cubic[];
   readonly previewLine: Segment | null;
-  readonly selectionRect: Rect | null;
+  /** Kutu seçim; katman döndürülmüşse dikdörtgen yerine dörtgen olabilir. */
+  readonly selectionPolygon: readonly Vec2[] | null;
+  readonly layerBox: OverlayLayerBox | null;
 }
 
 export const EMPTY_OVERLAY: Overlay = {
@@ -32,5 +42,6 @@ export const EMPTY_OVERLAY: Overlay = {
   handles: [],
   highlightedCurves: [],
   previewLine: null,
-  selectionRect: null,
+  selectionPolygon: null,
+  layerBox: null,
 };

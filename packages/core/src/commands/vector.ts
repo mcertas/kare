@@ -2,7 +2,6 @@ import { lerp, splitCubic, sub, type Vec2 } from "@kare/geometry";
 import type { Command } from "../command";
 import {
   createPoint,
-  findLayer,
   type Contour,
   type KareDocument,
   type PathPoint,
@@ -10,6 +9,7 @@ import {
   type ShapeStyle,
 } from "../document";
 import type { Id } from "../ids";
+import { findLayer, mapLayer } from "../layers";
 import { isStraight, resolveAutoHandles, segmentCubic, segmentEnds } from "../path";
 
 type ShapeList = readonly Shape[];
@@ -26,7 +26,7 @@ function editShapes(
   edit: (shapes: ShapeList) => ShapeList,
 ): Command {
   const layer = findLayer(doc, layerId);
-  if (!layer) throw new Error(`Katman bulunamadı: ${layerId}`);
+  if (layer?.type !== "vector") throw new Error(`Vektör katmanı bulunamadı: ${layerId}`);
   const before = layer.shapes;
   const after = edit(before);
 
@@ -34,7 +34,7 @@ function editShapes(
     (shapes: ShapeList) =>
     (d: KareDocument): KareDocument => ({
       ...d,
-      layers: d.layers.map((l) => (l.id === layerId ? { ...l, shapes } : l)),
+      layers: mapLayer(d.layers, layerId, (l) => (l.type === "vector" ? { ...l, shapes } : l)),
     });
 
   return { label, apply: withShapes(after), revert: withShapes(before) };
@@ -190,7 +190,7 @@ export function setContourClosed(
   closed: boolean,
 ): Command {
   const layer = findLayer(doc, layerId);
-  if (layer && !findContour(layer.shapes, contourId)) {
+  if (layer?.type === "vector" && !findContour(layer.shapes, contourId)) {
     throw new Error(`Kontur bulunamadı: ${contourId}`);
   }
   return editShapes(doc, layerId, closed ? "Şekli kapat" : "Şekli aç", (shapes) =>

@@ -16,13 +16,17 @@ Ardından http://localhost:5173 adresini açın.
 
 ## Araçlar
 
-| Araç        | Kısayol | Kullanım                                                             |
-| ----------- | ------- | -------------------------------------------------------------------- |
-| Seç         | V       | Tıkla, Shift ile ekle/çıkar, boş alanda sürükle: kutu seçim          |
-| Nokta ekle  | A       | Art arda tıkla; ilk noktaya tıkla: kapat; çizgiye tıkla: araya ekle  |
-| Eğri        | C       | Seçili noktanın kolunu sürükle; Alt: kolları ayır / noktadan kol çek |
-| Taşı        | T       | Herhangi bir yerden sürükle: seçimi taşı                             |
-| Boya kovası | B       | İçe tıkla: dolgu; çizgiye tıkla: çizgi rengi; Alt+tıkla: renk al     |
+| Araç            | Kısayol | Kullanım                                                             |
+| --------------- | ------- | -------------------------------------------------------------------- |
+| Seç             | V       | Tıkla, Shift ile ekle/çıkar, boş alanda sürükle: kutu seçim          |
+| Nokta ekle      | A       | Art arda tıkla; ilk noktaya tıkla: kapat; çizgiye tıkla: araya ekle  |
+| Eğri            | C       | Seçili noktanın kolunu sürükle; Alt: kolları ayır / noktadan kol çek |
+| Taşı            | T       | Herhangi bir yerden sürükle: seçimi taşı                             |
+| Boya kovası     | B       | İçe tıkla: dolgu; çizgiye tıkla: çizgi rengi; Alt+tıkla: renk al     |
+| Katman dönüştür | L       | Sürükle: taşı; köşe: ölçekle; üst tutamaç: döndür; artı: pivot       |
+
+Katmanlar sağ paneldedir: ekle (vektör, grup, resim), sürükle-bırak ile sırala veya gruba taşı,
+çift tıklayarak yeniden adlandır.
 
 Delete: seçili noktaları sil · Esc: seçimi kaldır / çizimi bitir · Ctrl+A: tümünü seç ·
 Ok tuşları: 1 birim kaydır (Shift ile 10)

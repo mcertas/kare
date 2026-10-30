@@ -1,13 +1,16 @@
 import {
   closestPointOnCubic,
   distance,
+  invert,
   pointInPolygons,
   projectOnSegment,
+  transformPoint,
+  type Mat2D,
   type Vec2,
 } from "@kare/geometry";
 import type { Id } from "./ids";
 import { contourPolygon, isStraight, segmentCount, segmentCubic, segmentEnds } from "./path";
-import type { ResolvedLayer, ResolvedScene, ResolvedShape } from "./scene";
+import type { ResolvedLayer, ResolvedScene, ResolvedShape, ResolvedVectorLayer } from "./scene";
 
 export type HitResult =
   | {
@@ -49,11 +52,12 @@ export function shapeContainsPoint(shape: ResolvedShape, p: Vec2): boolean {
 }
 
 /**
- * Katmanda `p`'ye en yakın nesneyi bulur. Öncelik: nokta, sonra çizgi (`tolerance`
- * mesafesinde), sonra dolgu. Eşit mesafede ve dolguda üstteki (dizide sonraki) şekil kazanır.
+ * Katmanda `p`'ye en yakın nesneyi bulur. `p` ve `tolerance` katmanın kendi koordinatındadır.
+ * Öncelik: nokta, sonra çizgi (`tolerance` mesafesinde), sonra dolgu. Eşit mesafede ve
+ * dolguda üstteki (dizide sonraki) şekil kazanır.
  */
 export function hitTestLayer(
-  layer: ResolvedLayer,
+  layer: Pick<ResolvedVectorLayer, "id" | "shapes">,
   p: Vec2,
   tolerance: number,
   options: HitTestOptions = {},
@@ -114,7 +118,28 @@ export function hitTestLayer(
   return null;
 }
 
-/** En üstteki katmandan başlayarak arar; varsayılan olarak gizli katmanları atlar. */
+/** Matrisin ortalama ölçeği; dünya toleransını katman birimine çevirmek için. */
+export function matrixScale(m: Mat2D): number {
+  const [a, b, c, d] = m;
+  return Math.sqrt(Math.abs(a * d - b * c));
+}
+
+/** Dünya noktasını katman koordinatına çevirir; sıfır ölçekli katmanda `null`. */
+export function toLayerSpace(
+  layer: Pick<ResolvedLayer, "matrix">,
+  p: Vec2,
+  tolerance: number,
+): { point: Vec2; tolerance: number } | null {
+  const inverse = invert(layer.matrix);
+  if (!inverse) return null;
+  return { point: transformPoint(inverse, p), tolerance: tolerance / matrixScale(layer.matrix) };
+}
+
+/**
+ * Dünya koordinatındaki `p` için en üstteki vektör katmanından başlayarak arar; varsayılan
+ * olarak gizli katmanları atlar. Sonuçtaki konumlar (ör. çizgi üzerindeki nokta) katman
+ * koordinatındadır.
+ */
 export function hitTestScene(
   scene: ResolvedScene,
   p: Vec2,
@@ -123,8 +148,9 @@ export function hitTestScene(
 ): HitResult | null {
   for (let i = scene.layers.length - 1; i >= 0; i--) {
     const layer = scene.layers[i];
-    if (!layer || !filter(layer)) continue;
-    const hit = hitTestLayer(layer, p, tolerance);
+    if (layer?.kind !== "vector" || !filter(layer)) continue;
+    const local = toLayerSpace(layer, p, tolerance);
+    const hit = local && hitTestLayer(layer, local.point, local.tolerance);
     if (hit) return hit;
   }
   return null;

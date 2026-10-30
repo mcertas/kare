@@ -1,0 +1,96 @@
+import type { Command } from "../command";
+import type { KareDocument, Layer, LayerBase } from "../document";
+import type { Id } from "../ids";
+import {
+  containsLayer,
+  findLayer,
+  insertLayer,
+  locateLayer,
+  mapLayer,
+  removeLayer,
+} from "../layers";
+
+type LayerList = readonly Layer[];
+
+/** Katman ağacını değiştiren komut; kök diziyi önce/sonra olarak yakalar. */
+function editLayers(
+  doc: KareDocument,
+  label: string,
+  edit: (layers: LayerList) => LayerList,
+): Command {
+  const before = doc.layers;
+  const after = edit(before);
+  const withLayers = (layers: LayerList) => (d: KareDocument) => ({ ...d, layers });
+  return { label, apply: withLayers(after), revert: withLayers(before) };
+}
+
+/** `parentId` grubunun (kök için `null`) `index` konumuna katman ekler. */
+export function addLayer(
+  doc: KareDocument,
+  layer: Layer,
+  parentId: Id | null,
+  index: number,
+): Command {
+  return editLayers(doc, "Katman ekle", (layers) => insertLayer(layers, parentId, index, layer));
+}
+
+export function deleteLayer(doc: KareDocument, id: Id): Command {
+  if (!findLayer(doc, id)) throw new Error(`Katman bulunamadı: ${id}`);
+  return editLayers(doc, "Katmanı sil", (layers) => removeLayer(layers, id));
+}
+
+export type LayerPatch = Partial<
+  Pick<LayerBase, "name" | "visible" | "locked" | "opacity" | "transform">
+>;
+
+export function updateLayer(
+  doc: KareDocument,
+  id: Id,
+  patch: LayerPatch,
+  label = "Katmanı düzenle",
+): Command {
+  if (!findLayer(doc, id)) throw new Error(`Katman bulunamadı: ${id}`);
+  return editLayers(doc, label, (layers) => mapLayer(layers, id, (l) => ({ ...l, ...patch })));
+}
+
+/**
+ * Bırakma konumu, katman panelindeki görünüme göre: `above` hedefin üstüne (çizim sırasında
+ * hemen sonrasına), `below` altına, `into` hedef grubun en üstüne.
+ */
+export type DropPosition = "above" | "below" | "into";
+
+export function canMoveLayer(
+  doc: KareDocument,
+  id: Id,
+  targetId: Id,
+  position: DropPosition,
+): boolean {
+  const layer = findLayer(doc, id);
+  const target = findLayer(doc, targetId);
+  if (!layer || !target || containsLayer(layer, targetId)) return false;
+  return position !== "into" || target.type === "group";
+}
+
+export function moveLayer(
+  doc: KareDocument,
+  id: Id,
+  targetId: Id,
+  position: DropPosition,
+): Command {
+  const layer = findLayer(doc, id);
+  if (!layer || !canMoveLayer(doc, id, targetId, position)) {
+    throw new Error(`Katman taşınamaz: ${id} → ${targetId}`);
+  }
+  return editLayers(doc, "Katmanı taşı", (layers) => {
+    const without = removeLayer(layers, id);
+    if (position === "into") {
+      const target = locateLayer(without, targetId)?.layer;
+      const end = target?.type === "group" ? target.children.length : 0;
+      return insertLayer(without, targetId, end, layer);
+    }
+    const target = locateLayer(without, targetId);
+    if (!target) return layers;
+    const index = target.index + (position === "above" ? 1 : 0);
+    return insertLayer(without, target.parent?.id ?? null, index, layer);
+  });
+}

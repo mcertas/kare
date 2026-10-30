@@ -27,6 +27,7 @@ export function NumberField({ label, value, min, max, onCommit }: NumberFieldPro
       <span>{label}</span>
       <input
         type="number"
+        step="any"
         min={min}
         max={max}
         value={draft ?? value}
