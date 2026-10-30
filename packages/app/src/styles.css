@@ -83,10 +83,6 @@ input:focus-visible {
   letter-spacing: 0.5px;
 }
 
-.logo img {
-  border-radius: 6px;
-}
-
 .doc-name {
   font: inherit;
   color: inherit;
