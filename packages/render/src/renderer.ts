@@ -9,6 +9,11 @@ import type { Viewport } from "./viewport";
 export interface Renderer {
   /** `overlay` editör yardımcılarıdır; oynatıcı ve dışa aktarma onu vermez. */
   render(scene: ResolvedScene, viewport: Viewport, overlay?: Overlay): void;
+  /**
+   * Sahnenin ihtiyaç duyduğu varlıkları (resimler) yükler. Dışa aktarmada her kare tam
+   * çizilsin diye çizmeden önce beklenir; editörde gerekmez (yüklenince yeniden çizilir).
+   */
+  prepare(scene: ResolvedScene): Promise<void>;
   /** `point` ve `tolerance` dünya birimindedir. */
   hitTest(scene: ResolvedScene, point: Vec2, tolerance: number): HitResult | null;
 }

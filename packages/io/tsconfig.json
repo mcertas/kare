@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // io DOM'suzdur: dosya biçimleri Node'da test edilir; dosya seçme/indirme arayüzdedir.
+  "compilerOptions": {
+    "lib": ["ES2022"]
+  },
+  "include": ["src", "test"]
+}

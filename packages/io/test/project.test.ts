@@ -1,0 +1,173 @@
+import {
+  addLayer,
+  addShape,
+  createDocument,
+  createImageLayer,
+  createPoint,
+  createShape,
+  setLayerValues,
+  setPointPositions,
+  type KareDocument,
+} from "@kare/core";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { describe, expect, it } from "vitest";
+import {
+  base64ToBytes,
+  bytesToBase64,
+  migrate,
+  openProject,
+  readJson,
+  readKare,
+  serializeJson,
+  writeKare,
+} from "../src";
+
+// 1×1 kırmızı PNG.
+const PNG =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==";
+
+/** Şekil, nokta animasyonu, katman animasyonu ve resim içeren doküman. */
+function richDocument(): KareDocument {
+  let doc = createDocument({ name: "Deneme", fps: 30 });
+  const layerId = doc.layers[0]?.id ?? "";
+  const shape = createShape([createPoint(0, 0, "p1"), createPoint(100, 0, "p2")], {
+    fill: "#ff0000",
+  });
+  doc = addShape(doc, layerId, shape).apply(doc);
+  doc = setPointPositions(doc, layerId, new Map([["p2", { x: 100, y: 50 }]]), 12).apply(doc);
+  doc = setLayerValues(doc, layerId, { rotation: 90 }, 24, "Döndür", "ease").apply(doc);
+  doc = addLayer(doc, createImageLayer("resim.png", PNG, 1, 1), null, 1).apply(doc);
+  return doc;
+}
+
+describe("base64", () => {
+  it("baytları kayıpsız gidip gelir", () => {
+    for (const length of [0, 1, 2, 3, 4, 255]) {
+      const bytes = Uint8Array.from({ length }, (_, i) => (i * 37) % 256);
+      expect(base64ToBytes(bytesToBase64(bytes))).toEqual(bytes);
+    }
+  });
+});
+
+describe("JSON proje", () => {
+  it("kaydet → aç birebir aynı dokümanı verir", () => {
+    const doc = richDocument();
+    const result = readJson(serializeJson(doc));
+    expect(result).toEqual({ ok: true, doc });
+  });
+
+  it("bilinmeyen alanları korur (ileri uyumluluk)", () => {
+    const doc = { ...richDocument(), gelecekAlan: { a: 1 } };
+    const result = readJson(JSON.stringify(doc));
+    expect(result.ok && (result.doc as unknown as Record<string, unknown>)["gelecekAlan"]).toEqual({
+      a: 1,
+    });
+  });
+});
+
+describe(".kare paketi", () => {
+  it("kaydet → aç birebir aynı dokümanı verir; resim ayrı dosyadır", () => {
+    const doc = richDocument();
+    const bytes = writeKare(doc);
+    const entries = unzipSync(bytes);
+    expect(Object.keys(entries).sort()).toEqual([
+      `assets/${doc.layers[1]?.id}.png`,
+      "project.json",
+    ]);
+    expect(strFromU8(entries["project.json"] ?? new Uint8Array())).not.toContain("base64");
+    expect(readKare(bytes)).toEqual({ ok: true, doc });
+  });
+
+  it("openProject içeriğe göre biçimi tanır", () => {
+    const doc = richDocument();
+    expect(openProject(writeKare(doc))).toEqual({ ok: true, doc });
+    expect(openProject(strToU8(serializeJson(doc)))).toEqual({ ok: true, doc });
+  });
+
+  it("eksik resim dosyasını bildirir", () => {
+    const doc = richDocument();
+    const entries = unzipSync(writeKare(doc));
+    const project = entries["project.json"];
+    if (!project) throw new Error();
+    const result = readKare(zipSync({ "project.json": project }));
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.error).toMatch(/eksik dosya/);
+  });
+});
+
+describe("bozuk dosyalar çökmeden anlaşılır hata verir", () => {
+  const cases: [string, Uint8Array][] = [
+    ["boş", new Uint8Array()],
+    ["düz metin", strToU8("merhaba")],
+    ["JSON dizi", strToU8("[1,2,3]")],
+    ["formatVersion yok", strToU8(JSON.stringify({ layers: [] }))],
+    ["bozuk zip", Uint8Array.from([0x50, 0x4b, 1, 2, 3])],
+    ["project.json'suz zip", zipSync({ "baska.txt": strToU8("x") })],
+  ];
+  for (const [name, bytes] of cases) {
+    it(name, () => {
+      const result = openProject(bytes);
+      expect(result.ok).toBe(false);
+      expect(!result.ok && result.error.length).toBeGreaterThan(5);
+    });
+  }
+
+  it("alan türü yanlışsa yolunu söyler", () => {
+    const doc = JSON.parse(serializeJson(richDocument())) as { layers: { opacity: unknown }[] };
+    const first = doc.layers[0];
+    if (first) first.opacity = "yarım";
+    const result = readJson(JSON.stringify(doc));
+    expect(!result.ok && result.error).toMatch(/layers\[0\]\.opacity/);
+  });
+
+  it("sırasız anahtarları reddeder", () => {
+    const doc = richDocument();
+    const layerId = doc.layers[0]?.id ?? "";
+    const broken = {
+      ...doc,
+      animation: {
+        ...doc.animation,
+        layers: {
+          [layerId]: {
+            x: {
+              keys: [
+                { frame: 10, value: 1, interpolation: "linear" },
+                { frame: 5, value: 2, interpolation: "linear" },
+              ],
+            },
+          },
+        },
+      },
+    };
+    expect(readJson(JSON.stringify(broken)).ok).toBe(false);
+  });
+
+  it("tekrar eden kimlikleri reddeder", () => {
+    const doc = richDocument();
+    const twin = { ...doc, layers: [...doc.layers, doc.layers[0]] };
+    const result = readJson(JSON.stringify(twin));
+    expect(!result.ok && result.error).toMatch(/Aynı kimlik/);
+  });
+});
+
+describe("migrate", () => {
+  it("daha yeni format sürümünü reddeder", () => {
+    const result = migrate({ formatVersion: 99 });
+    expect(!result.ok && result.error).toMatch(/daha yeni/);
+  });
+
+  it("geçişleri sırayla uygular", () => {
+    const migrations = {
+      1: (d: Record<string, unknown>) => ({ ...d, adim1: true }),
+      2: (d: Record<string, unknown>) => ({ ...d, adim2: d["adim1"] }),
+    };
+    expect(migrate({ formatVersion: 1 }, migrations, 3)).toEqual({
+      ok: true,
+      doc: { formatVersion: 3, adim1: true, adim2: true },
+    });
+  });
+
+  it("eksik geçişi bildirir", () => {
+    expect(migrate({ formatVersion: 1 }, {}, 2).ok).toBe(false);
+  });
+});

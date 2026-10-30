@@ -1,0 +1,161 @@
+import type { KareDocument } from "@kare/core";
+import { useEffect, useRef, useState } from "react";
+import { EXPORT_FORMATS, exportDocument, type ExportFormat } from "../export/exporter";
+import { downloadBlob } from "../files";
+
+interface ExportDialogProps {
+  doc: KareDocument;
+  onClose: () => void;
+}
+
+type Status =
+  | { kind: "idle" }
+  | { kind: "running"; done: number; total: number }
+  | { kind: "done"; text: string }
+  | { kind: "error"; text: string };
+
+const SCALES = [
+  { value: 1, label: "%100" },
+  { value: 0.5, label: "%50" },
+  { value: 0.25, label: "%25" },
+];
+
+export function ExportDialog({ doc, onClose }: ExportDialogProps) {
+  const firstSupported = EXPORT_FORMATS.find((f) => f.supported())?.id ?? "png";
+  const [format, setFormat] = useState<ExportFormat>(firstSupported);
+  const [scale, setScale] = useState(format === "gif" ? 0.5 : 1);
+  const [transparent, setTransparent] = useState(false);
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const abort = useRef<AbortController | null>(null);
+  const running = status.kind === "running";
+  const { width, height, duration, fps } = doc.meta;
+
+  // Pencere kapanırsa süren dışa aktarma da durur.
+  useEffect(() => () => abort.current?.abort(), []);
+
+  const start = async () => {
+    const controller = new AbortController();
+    abort.current = controller;
+    setStatus({ kind: "running", done: 0, total: duration });
+    try {
+      const result = await exportDocument(doc, {
+        format,
+        scale,
+        transparent,
+        signal: controller.signal,
+        onProgress: (done, total) => setStatus({ kind: "running", done, total }),
+      });
+      downloadBlob(result.blob, result.name);
+      const size = (result.blob.size / 1024 / 1024).toFixed(1);
+      const frames = format === "json" ? "" : ` · ${result.frames} kare`;
+      setStatus({ kind: "done", text: `${result.name} indirildi${frames} · ${size} MB` });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        setStatus({ kind: "idle" });
+      } else {
+        setStatus({ kind: "error", text: error instanceof Error ? error.message : String(error) });
+      }
+    } finally {
+      abort.current = null;
+    }
+  };
+
+  const isFrames = format !== "json";
+  const outWidth = Math.round((width * scale) / 2) * 2;
+  const outHeight = Math.round((height * scale) / 2) * 2;
+
+  return (
+    <div
+      className="modal-backdrop"
+      onPointerDown={(e) => e.target === e.currentTarget && !running && onClose()}
+    >
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="export-title">
+        <h2 id="export-title">Dışa aktar</h2>
+
+        <fieldset className="format-list" disabled={running}>
+          {EXPORT_FORMATS.map((f) => (
+            <label key={f.id} className={f.supported() ? "" : "unsupported"}>
+              <input
+                type="radio"
+                name="format"
+                value={f.id}
+                checked={format === f.id}
+                disabled={!f.supported()}
+                onChange={() => {
+                  setFormat(f.id);
+                  if (f.id === "gif" && scale > 0.5) setScale(0.5);
+                }}
+              />
+              {f.label}
+              {!f.supported() && " — bu tarayıcıda yok"}
+            </label>
+          ))}
+        </fieldset>
+
+        {isFrames && (
+          <div className="export-options">
+            <label className="inline-field">
+              Boyut
+              <select
+                value={scale}
+                disabled={running}
+                onChange={(e) => setScale(Number(e.target.value))}
+              >
+                {SCALES.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {format === "png" && (
+              <label className="inline-field">
+                <input
+                  type="checkbox"
+                  checked={transparent}
+                  disabled={running}
+                  onChange={(e) => setTransparent(e.target.checked)}
+                />
+                Saydam zemin
+              </label>
+            )}
+            <p className="hint">
+              {outWidth} × {outHeight} piksel · {duration} kare · {fps} FPS ·{" "}
+              {(duration / fps).toFixed(1)} sn
+              {format === "gif" &&
+                " · GIF kare süreleri 10 ms adımlıdır, hız biraz farklı olabilir"}
+            </p>
+          </div>
+        )}
+
+        {status.kind === "running" && (
+          <div className="progress">
+            <progress value={status.done} max={status.total} />
+            <span>
+              Kare {status.done} / {status.total}
+            </span>
+          </div>
+        )}
+        {status.kind === "done" && <p className="export-done">{status.text}</p>}
+        {status.kind === "error" && <p className="error">{status.text}</p>}
+
+        <div className="modal-actions">
+          {running ? (
+            <button type="button" onClick={() => abort.current?.abort()}>
+              İptal
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={onClose}>
+                Kapat
+              </button>
+              <button type="button" className="primary" onClick={() => void start()}>
+                Dışa aktar
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -9,10 +9,23 @@ import { useState } from "react";
 import type { SaveStatus } from "../App";
 import { clearAutosave } from "../autosave";
 
+export interface FileActions {
+  open(): void;
+  save(): void;
+  saveAs(): void;
+  export(): void;
+  preview(): void;
+}
+
 interface TopBarProps {
   store: DocumentStore;
   state: HistoryState;
   saveStatus: SaveStatus;
+  /** Açık/kaydedilmiş dosyanın adı; hiç kaydedilmediyse `null`. */
+  fileName: string | null;
+  /** Son dosya kaydından sonra değişiklik var mı? */
+  dirty: boolean;
+  actions: FileActions;
 }
 
 function statusText(status: SaveStatus): string {
@@ -23,16 +36,16 @@ function statusText(status: SaveStatus): string {
   return `Tarayıcıya kaydedildi · ${time}`;
 }
 
-async function startNewDocument() {
-  const ok = window.confirm(
-    "Yeni dokümana başlansın mı? Şu anki çalışma silinir (dosyaya kaydetme v0.6'da gelecek).",
-  );
-  if (!ok) return;
+async function startNewDocument(dirty: boolean) {
+  const message = dirty
+    ? "Yeni dokümana başlansın mı? Dosyaya kaydedilmemiş değişiklikler kaybolacak."
+    : "Yeni dokümana başlansın mı?";
+  if (!window.confirm(message)) return;
   await clearAutosave();
   window.location.reload();
 }
 
-export function TopBar({ store, state, saveStatus }: TopBarProps) {
+export function TopBar({ store, state, saveStatus, fileName, dirty, actions }: TopBarProps) {
   const name = state.doc.meta.name;
   const undoLabel = state.past.at(-1)?.label;
   const redoLabel = state.future[0]?.label;
@@ -50,13 +63,41 @@ export function TopBar({ store, state, saveStatus }: TopBarProps) {
       </span>
       {/* key: undo/redo ile ad değişince alan yeni değerle yeniden kurulur. */}
       <NameField key={name} value={name} onCommit={rename} />
+      <span className="file-name" title={dirty ? "Kaydedilmemiş değişiklikler var" : undefined}>
+        {fileName ?? "Kaydedilmedi"}
+        {dirty && " •"}
+      </span>
       <span className={`save-status ${saveStatus?.kind === "error" ? "error" : ""}`}>
         {statusText(saveStatus)}
       </span>
       <div className="topbar-actions">
-        <button type="button" title="Boş bir dokümanla baştan başla" onClick={startNewDocument}>
+        <button
+          type="button"
+          title="Boş bir dokümanla baştan başla"
+          onClick={() => void startNewDocument(dirty)}
+        >
           Yeni
         </button>
+        <button type="button" title="Proje dosyası aç (Ctrl+O)" onClick={actions.open}>
+          Aç
+        </button>
+        <button type="button" title="Kaydet (Ctrl+S)" onClick={actions.save}>
+          Kaydet
+        </button>
+        <button type="button" title="Farklı kaydet (Ctrl+Shift+S)" onClick={actions.saveAs}>
+          Farklı kaydet
+        </button>
+        <button
+          type="button"
+          title="Resim dizisi, GIF veya video olarak dışa aktar (Ctrl+E)"
+          onClick={actions.export}
+        >
+          Dışa aktar
+        </button>
+        <button type="button" title="Oynatıcıda yeni sekmede aç" onClick={actions.preview}>
+          Önizle
+        </button>
+        <span className="divider" />
         <button
           type="button"
           onClick={store.undo}

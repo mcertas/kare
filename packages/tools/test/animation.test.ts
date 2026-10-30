@@ -1,4 +1,4 @@
-import { findLayer, setLayerValues } from "@kare/core";
+import { createDocument, findLayer, setLayerValues } from "@kare/core";
 import { describe, expect, it } from "vitest";
 import { createHarness, type Harness } from "./helpers";
 
@@ -112,5 +112,16 @@ describe("editörde animasyon", () => {
     h.drag([0, 0], [0, 10]);
     const channel = Object.values(h.store.getState().doc.animation.points)[0];
     expect(channel?.keys.map((k) => k.interpolation)).toEqual(["ease", "ease"]);
+  });
+});
+
+describe("doküman değişince", () => {
+  it("dosya açılınca kare yeni süreye sığar ve etkin katman yenisine geçer", () => {
+    const h = createHarness();
+    h.editor.setFrame(200);
+    const opened = createDocument({ duration: 48 });
+    h.store.reset(opened);
+    expect(h.editor.getState().frame).toBe(47);
+    expect(h.editor.getState().activeLayerId).toBe(opened.layers[0]?.id);
   });
 });

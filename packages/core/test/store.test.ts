@@ -27,4 +27,15 @@ describe("createDocumentStore", () => {
     store.execute(renameDocument(store.getState().doc, "X"));
     expect(listener).not.toHaveBeenCalled();
   });
+
+  it("reset dokümanı değiştirir ve geçmişi temizler", () => {
+    const store = createDocumentStore(createDocument({ name: "A" }));
+    store.execute(renameDocument(store.getState().doc, "B"));
+    const listener = vi.fn();
+    store.subscribe(listener);
+    const opened = createDocument({ name: "Açılan" });
+    store.reset(opened);
+    expect(store.getState()).toEqual({ doc: opened, past: [], future: [] });
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
 });

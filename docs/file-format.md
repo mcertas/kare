@@ -5,8 +5,23 @@ Her artışta bu belge güncellenir, bir migrasyon fonksiyonu ve testi eklenir.
 
 ## formatVersion 1 (taslak)
 
-Henüz dosyaya kaydetme yok (v0.6'da gelecek); şema `packages/core/src/document.ts` içindeki
-`KareDocument` tipiyle tanımlıdır ve v0.6'ya kadar değişebilir.
+v0.6 ile kesinleşti. Tip tanımı `packages/core/src/document.ts` (`KareDocument`), doğrulama
+şeması `packages/io/src/schema.ts`. Bundan sonraki her değişiklik `formatVersion`'ı artırır ve
+`packages/io/src/migrate.ts` içine bir geçiş ekler.
+
+### Dosya türleri
+
+- **`.kare`** — zip arşivi: `project.json` (aşağıdaki JSON) ve `assets/` klasörü. Resim
+  katmanlarının `src` alanı pakette `assets/<katmanId>.png` gibi bir yoldur; açılırken dosya
+  içeriğine çevrilir.
+- **`.json`** — aynı JSON tek dosyada; resimler `src` içinde data URL olarak.
+
+### Doğrulama kuralları
+
+- Şemadaki tüm alanlar zorunlu ve belirtilen türde olmalı; bilinmeyen alanlar korunur.
+- Katman, şekil, kontur ve nokta kimlikleri doküman genelinde tekildir.
+- Kanal anahtarları kare numarasına göre artan sırada ve tekildir.
+- `formatVersion` bu sürümün desteklediğinden büyükse dosya açılmaz.
 
 ```json
 {

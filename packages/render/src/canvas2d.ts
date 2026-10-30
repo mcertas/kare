@@ -70,13 +70,7 @@ function traceContour(ctx: Context2D, contour: Contour) {
 /** `src` için çözülmüş görüntü; henüz yüklenmediyse `null` döner ve yüklemeyi başlatır. */
 type ImageSource = (src: string) => ImageBitmap | null;
 
-function drawScene(
-  ctx: Context2D,
-  scene: ResolvedScene,
-  theme: Canvas2DTheme,
-  viewport: Viewport,
-  images: ImageSource,
-) {
+function drawPaper(ctx: Context2D, scene: ResolvedScene, theme: Canvas2DTheme, viewport: Viewport) {
   const { zoom, pixelRatio: dpr } = viewport;
   ctx.save();
   // Gölge ayarları dönüşümden etkilenmez, cihaz pikseli cinsindendir.
@@ -90,6 +84,15 @@ function drawScene(
   ctx.strokeStyle = theme.paperBorder;
   ctx.lineWidth = 1 / zoom;
   ctx.strokeRect(0, 0, scene.width, scene.height);
+}
+
+function drawScene(ctx: Context2D, scene: ResolvedScene, images: ImageSource, clip: boolean) {
+  ctx.save();
+  if (clip) {
+    ctx.beginPath();
+    ctx.rect(0, 0, scene.width, scene.height);
+    ctx.clip();
+  }
 
   const view = ctx.getTransform();
   ctx.lineJoin = "round";
@@ -130,7 +133,7 @@ function drawScene(
     }
   }
   ctx.globalAlpha = 1;
-  ctx.setTransform(view);
+  ctx.restore();
 }
 
 /** Editör katmanı ekran uzayında çizilir; böylece tutamaçlar zoom'dan bağımsız boyuttadır. */
@@ -251,6 +254,13 @@ export interface Canvas2DOptions {
   theme?: Canvas2DTheme;
   /** Bir resim yüklendiğinde çağrılır; çağıran yeniden çizim istemeli. */
   onImageLoad?: () => void;
+  /**
+   * `editor`: çalışma alanı, kağıt gölgesi ve editör katmanıyla. `output`: yalnızca doküman
+   * alanı, dışına taşan kısım kırpılır (dışa aktarma ve oynatıcı).
+   */
+  mode?: "editor" | "output";
+  /** `output` modunda zemin rengi; `null` saydam (PNG). Varsayılan: kağıt rengi. */
+  background?: string | null;
 }
 
 /**
@@ -260,22 +270,31 @@ export interface Canvas2DOptions {
  */
 export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions = {}): Renderer {
   const theme = options.theme ?? DEFAULT_CANVAS_THEME;
-  const cache = new Map<string, ImageBitmap | "loading" | "failed">();
+  const output = options.mode === "output";
+  const background = options.background === undefined ? theme.paper : options.background;
+  const cache = new Map<string, ImageBitmap | Promise<void> | "failed">();
+
+  const load = (src: string): Promise<void> => {
+    const pending = fetch(src)
+      .then((response) => response.blob())
+      .then((blob) => createImageBitmap(blob))
+      .then(
+        (bitmap) => {
+          cache.set(src, bitmap);
+          options.onImageLoad?.();
+        },
+        () => {
+          cache.set(src, "failed");
+        },
+      );
+    cache.set(src, pending);
+    return pending;
+  };
 
   const images: ImageSource = (src) => {
     const cached = cache.get(src);
     if (cached instanceof ImageBitmap) return cached;
-    if (cached === undefined) {
-      cache.set(src, "loading");
-      fetch(src)
-        .then((response) => response.blob())
-        .then((blob) => createImageBitmap(blob))
-        .then((bitmap) => {
-          cache.set(src, bitmap);
-          options.onImageLoad?.();
-        })
-        .catch(() => cache.set(src, "failed"));
-    }
+    if (cached === undefined) void load(src);
     return null;
   };
 
@@ -284,14 +303,38 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
       const { pixelRatio: dpr, zoom, panX, panY } = viewport;
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.fillStyle = theme.workspace;
-      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      if (output) {
+        ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      } else {
+        ctx.fillStyle = theme.workspace;
+        ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      }
 
       ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * panX, dpr * panY);
-      drawScene(ctx, scene, theme, viewport, images);
+      if (!output) {
+        drawPaper(ctx, scene, theme, viewport);
+      } else if (background !== null) {
+        // Zemin yalnızca doküman alanına; oynatıcıda dışı boş kalır.
+        ctx.fillStyle = background;
+        ctx.fillRect(0, 0, scene.width, scene.height);
+      }
+      drawScene(ctx, scene, images, output);
 
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawOverlay(ctx, overlay, viewport, theme);
+      if (!output) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawOverlay(ctx, overlay, viewport, theme);
+      }
+    },
+
+    async prepare(scene) {
+      const pending: Promise<void>[] = [];
+      for (const layer of scene.layers) {
+        if (layer.kind !== "image") continue;
+        const cached = cache.get(layer.src);
+        if (cached === undefined) pending.push(load(layer.src));
+        else if (cached instanceof Promise) pending.push(cached);
+      }
+      await Promise.all(pending);
     },
 
     hitTest(scene, point, tolerance) {

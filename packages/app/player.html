@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>kare oynatıcı</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="stylesheet" href="/src/player/player.css" />
+  </head>
+  <body>
+    <main class="player">
+      <canvas class="player-canvas" aria-label="Animasyon"></canvas>
+      <p class="player-message" hidden></p>
+      <div class="player-controls">
+        <button type="button" class="player-play" aria-label="Oynat">▶</button>
+        <input type="range" class="player-seek" min="0" value="0" aria-label="Kare" />
+        <span class="player-time">0 / 0</span>
+      </div>
+    </main>
+    <script type="module" src="/src/player/main.ts"></script>
+  </body>
+</html>

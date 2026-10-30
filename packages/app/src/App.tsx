@@ -1,17 +1,24 @@
 import { createDocument, createDocumentStore, type KareDocument } from "@kare/core";
 import { createDefaultTools, createEditor } from "@kare/tools";
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { startAutosave } from "./autosave";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { saveDraft, startAutosave } from "./autosave";
 import { CanvasView } from "./components/CanvasView";
+import { ExportDialog } from "./components/ExportDialog";
 import { SidePanel } from "./components/SidePanel";
 import { Timeline } from "./components/Timeline";
 import { Toolbar } from "./components/Toolbar";
-import { TopBar } from "./components/TopBar";
+import { TopBar, type FileActions } from "./components/TopBar";
+import { openProjectFile, saveProjectFile, type ProjectFile } from "./files";
 import { isTypingTarget } from "./keyboard";
 import { usePlayback } from "./usePlayback";
 
 export type SaveStatus =
   { kind: "restored" } | { kind: "saved"; at: Date } | { kind: "error" } | null;
+
+interface Notice {
+  readonly kind: "info" | "error";
+  readonly text: string;
+}
 
 export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
   const [store] = useState(() =>
@@ -30,6 +37,14 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
     initialDoc ? { kind: "restored" } : null,
   );
 
+  const [projectFile, setProjectFile] = useState<ProjectFile | null>(null);
+  // Son dosya kaydındaki doküman; şimdiki dokümanla aynı nesne değilse değişiklik var demektir.
+  const [savedDoc, setSavedDoc] = useState(doc);
+  const dirty = doc !== savedDoc;
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const busy = useRef(false);
+
   useEffect(
     () =>
       startAutosave(
@@ -40,11 +55,99 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
     [store],
   );
 
+  // Bilgi bildirimleri kendiliğinden kaybolur; hatalar kullanıcı kapatana kadar kalır.
+  useEffect(() => {
+    if (notice?.kind !== "info") return;
+    const timer = window.setTimeout(() => setNotice(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
+    document.title = `${dirty ? "• " : ""}${projectFile?.name ?? doc.meta.name} — kare`;
+  }, [dirty, projectFile, doc.meta.name]);
+
+  /** Dosya işlemleri üst üste binmesin; beklenmeyen hatalar bildirime dönsün. */
+  const runFileTask = useCallback(async (task: () => Promise<void>) => {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await task();
+    } catch (error) {
+      setNotice({ kind: "error", text: `İşlem başarısız: ${String(error)}` });
+    } finally {
+      busy.current = false;
+    }
+  }, []);
+
+  const save = useCallback(
+    (saveAs: boolean) =>
+      runFileTask(async () => {
+        const current = store.getState().doc;
+        const file = await saveProjectFile(current, saveAs ? null : projectFile);
+        if (!file) return;
+        setProjectFile(file);
+        setSavedDoc(current);
+        setNotice({ kind: "info", text: `${file.name} kaydedildi.` });
+      }),
+    [store, projectFile, runFileTask],
+  );
+
+  const actions: FileActions = useMemo(
+    () => ({
+      open: () =>
+        void runFileTask(async () => {
+          if (
+            store.getState().doc !== savedDoc &&
+            !window.confirm(
+              "Dosyaya kaydedilmemiş değişiklikler var. Yine de başka dosya açılsın mı?",
+            )
+          ) {
+            return;
+          }
+          const opened = await openProjectFile();
+          if (!opened) return;
+          if (!opened.result.ok) {
+            setNotice({
+              kind: "error",
+              text: `${opened.file.name} açılamadı.\n${opened.result.error}`,
+            });
+            return;
+          }
+          stopPlayback();
+          store.reset(opened.result.doc);
+          setProjectFile(opened.file);
+          setSavedDoc(opened.result.doc);
+          setNotice({ kind: "info", text: `${opened.file.name} açıldı.` });
+        }),
+      save: () => void save(false),
+      saveAs: () => void save(true),
+      export: () => {
+        stopPlayback();
+        setExporting(true);
+      },
+      preview: () =>
+        void runFileTask(async () => {
+          // Oynatıcı aynı tarayıcı kaydını okur; önce en güncel hali yaz.
+          await saveDraft(store.getState().doc);
+          window.open("/player.html", "_blank", "noopener");
+        }),
+    }),
+    [store, savedDoc, save, stopPlayback, runFileTask],
+  );
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target)) return;
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
+      // Dosya kısayolları metin alanındayken de çalışır (tarayıcının kendi menüsü açılmasın).
+      if (mod && (key === "s" || key === "o" || key === "e")) {
+        e.preventDefault();
+        if (key === "s") (e.shiftKey ? actions.saveAs : actions.save)();
+        else if (key === "o") actions.open();
+        else actions.export();
+        return;
+      }
+      if (isTypingTarget(e.target)) return;
       if (mod && key === "z") {
         e.preventDefault();
         if (e.shiftKey) store.redo();
@@ -85,11 +188,18 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [store, editor, togglePlayback, stopPlayback]);
+  }, [store, editor, togglePlayback, stopPlayback, actions]);
 
   return (
     <div className="app">
-      <TopBar store={store} state={state} saveStatus={saveStatus} />
+      <TopBar
+        store={store}
+        state={state}
+        saveStatus={saveStatus}
+        fileName={projectFile?.name ?? null}
+        dirty={dirty}
+        actions={actions}
+      />
       <Toolbar
         tools={editor.tools.list()}
         activeId={editorState.toolId}
@@ -104,6 +214,18 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
         editorState={editorState}
         playback={playback}
       />
+      {notice && (
+        <div
+          className={`notice ${notice.kind}`}
+          role={notice.kind === "error" ? "alert" : "status"}
+        >
+          <span>{notice.text}</span>
+          <button type="button" aria-label="Kapat" onClick={() => setNotice(null)}>
+            ×
+          </button>
+        </div>
+      )}
+      {exporting && <ExportDialog doc={doc} onClose={() => setExporting(false)} />}
     </div>
   );
 }

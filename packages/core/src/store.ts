@@ -12,6 +12,8 @@ export interface DocumentStore {
   execute(command: Command, transaction?: string): void;
   undo(): void;
   redo(): void;
+  /** Dokümanı tümüyle değiştirir ve geçmişi temizler (ör. dosya açınca); geri alınamaz. */
+  reset(doc: KareDocument): void;
   subscribe(listener: () => void): () => void;
 }
 
@@ -30,6 +32,7 @@ export function createDocumentStore(doc: KareDocument): DocumentStore {
     execute: (command, transaction) => update(history.execute(state, command, transaction)),
     undo: () => update(history.undo(state)),
     redo: () => update(history.redo(state)),
+    reset: (doc) => update(history.createHistory(doc)),
     subscribe: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);

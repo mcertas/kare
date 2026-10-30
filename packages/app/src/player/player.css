@@ -1,0 +1,82 @@
+:root {
+  color-scheme: dark;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-size: 13px;
+  color: #e6e7ea;
+  background: #111214;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.player {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.player-canvas {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: block;
+  cursor: pointer;
+}
+
+.player-message {
+  position: absolute;
+  inset: 0 0 44px;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  white-space: pre-line;
+  color: #9aa0a6;
+  pointer-events: none;
+}
+
+.player-message[hidden] {
+  display: none;
+}
+
+.player-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 12px;
+  background: #1b1c1f;
+}
+
+.player-controls button {
+  font: inherit;
+  color: inherit;
+  background: #2b2d31;
+  border: 1px solid #3a3c42;
+  border-radius: 6px;
+  width: 36px;
+  height: 28px;
+  cursor: pointer;
+}
+
+.player-seek {
+  flex: 1;
+}
+
+.player-time {
+  min-width: 80px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #9aa0a6;
+}

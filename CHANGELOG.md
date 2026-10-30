@@ -3,6 +3,31 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [0.6.0] — 2026-10-30 · Alpha 1
+
+### Eklendi
+
+- **Kaydet / Aç:** `.kare` paketi (zip: `project.json` + `assets/` içinde resimler) ve düz
+  `.json`. Chrome/Edge'de aynı dosyanın üzerine kaydedilir (Ctrl+S), diğer tarayıcılarda
+  indirilir. Ctrl+O aç, Ctrl+Shift+S farklı kaydet. Üst barda dosya adı ve kaydedilmemiş
+  değişiklik işareti (•).
+- **Yeni `io` paketi (DOM'suz):** dosya formatı v1 şeması (zod) ile doğrulama, kimlik
+  tekilliği denetimi, sürüm geçişi (migrasyon) altyapısı, bilinmeyen alanların korunması.
+  Bozuk dosyada çökmeden, nerede bozuk olduğunu söyleyen Türkçe hata.
+- **Dışa aktar (Ctrl+E):** MP4 (H.264) ve WebM (VP9/VP8) — WebCodecs ile kare kare, zaman
+  damgaları kare numarasından; GIF; PNG dizisi (.zip, isteğe bağlı saydam zemin); proje JSON.
+  Boyut %100 / %50 / %25, ilerleme çubuğu ve iptal.
+- **Salt okunur oynatıcı** (`/player.html`): editör ve React olmadan çalışır; son çalışmayı,
+  `?src=` ile verilen dosyayı veya üzerine bırakılan dosyayı oynatır; iframe ile gömülebilir.
+  Editördeki "Önizle" düğmesi yeni sekmede açar.
+- `render`: `mode: "output"` (yalnızca doküman alanı, kırpılmış) ve resimleri çizimden önce
+  yükleyen `prepare`.
+- `core`: `DocumentStore.reset` (dosya açınca geçmiş temizlenir), `updateMeta`.
+
+### Değişti
+
+- Dosya açılınca editör etkin katmanı ve geçerli kareyi yeni dokümana uydurur.
+
 ## [0.5.0] — 2026-10-30
 
 ### Eklendi

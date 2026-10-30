@@ -1,0 +1,142 @@
+import type { KareDocument } from "@kare/core";
+import { openProject, serializeJson, writeKare, type OpenResult } from "@kare/io";
+
+// Dosya seçme ve kaydetme. Chrome/Edge'de File System Access API ile aynı dosyanın üzerine
+// kaydedilebilir (Ctrl+S); diğer tarayıcılarda dosya seçici ve indirme kullanılır.
+
+interface PickerType {
+  description: string;
+  accept: Record<string, string[]>;
+}
+
+interface FileSystemApi {
+  showOpenFilePicker(options: {
+    types: PickerType[];
+    multiple?: boolean;
+  }): Promise<FileSystemFileHandle[]>;
+  showSaveFilePicker(options: {
+    types: PickerType[];
+    suggestedName: string;
+  }): Promise<FileSystemFileHandle>;
+}
+
+const KARE_TYPE: PickerType = {
+  description: "kare projesi",
+  accept: { "application/zip": [".kare"] },
+};
+const JSON_TYPE: PickerType = {
+  description: "kare projesi (JSON)",
+  accept: { "application/json": [".json"] },
+};
+
+function fileSystemApi(): FileSystemApi | null {
+  return "showSaveFilePicker" in window ? (window as unknown as FileSystemApi) : null;
+}
+
+function isAbort(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "AbortError";
+}
+
+export type ProjectFormat = "kare" | "json";
+
+export interface ProjectFile {
+  /** Gösterilen dosya adı (uzantılı). */
+  readonly name: string;
+  readonly format: ProjectFormat;
+  /** Yalnızca File System Access API varsa; Ctrl+S aynı dosyaya yazar. */
+  readonly handle: FileSystemFileHandle | null;
+}
+
+function formatOf(name: string): ProjectFormat {
+  return name.toLowerCase().endsWith(".json") ? "json" : "kare";
+}
+
+function encode(doc: KareDocument, format: ProjectFormat): Blob {
+  return format === "json"
+    ? new Blob([serializeJson(doc)], { type: "application/json" })
+    : new Blob([writeKare(doc)], { type: "application/zip" });
+}
+
+/** Tarayıcının indirme mekanizmasıyla dosya verir. */
+export function downloadBlob(blob: Blob, name: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  // İndirme başladıktan sonra serbest bırak.
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+function pickWithInput(): Promise<File | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".kare,.json,application/json,application/zip";
+    input.onchange = () => resolve(input.files?.[0] ?? null);
+    input.addEventListener("cancel", () => resolve(null));
+    input.click();
+  });
+}
+
+export async function readProjectFile(file: File): Promise<OpenResult> {
+  return openProject(new Uint8Array(await file.arrayBuffer()));
+}
+
+/** Dosya seçtirir ve açar. Kullanıcı vazgeçerse `null`. */
+export async function openProjectFile(): Promise<{ result: OpenResult; file: ProjectFile } | null> {
+  const api = fileSystemApi();
+  let file: File | null;
+  let handle: FileSystemFileHandle | null = null;
+  if (api) {
+    try {
+      [handle = null] = await api.showOpenFilePicker({ types: [KARE_TYPE, JSON_TYPE] });
+    } catch (error) {
+      if (isAbort(error)) return null;
+      throw error;
+    }
+    file = handle ? await handle.getFile() : null;
+  } else {
+    file = await pickWithInput();
+  }
+  if (!file) return null;
+  const result = await readProjectFile(file);
+  return { result, file: { name: file.name, format: formatOf(file.name), handle } };
+}
+
+/**
+ * Kaydeder. `target` varsa (ve yazılabilir bir dosya ise) aynı dosyanın üzerine yazar; yoksa
+ * kayıt yeri sorar ya da indirir. Kullanıcı vazgeçerse `null`.
+ */
+export async function saveProjectFile(
+  doc: KareDocument,
+  target: ProjectFile | null,
+): Promise<ProjectFile | null> {
+  const api = fileSystemApi();
+  if (target?.handle) {
+    const writable = await target.handle.createWritable();
+    await writable.write(encode(doc, target.format));
+    await writable.close();
+    return target;
+  }
+
+  const baseName = (doc.meta.name.trim() || "Adsız").replace(/[\\/:*?"<>|]/g, "_");
+  if (api) {
+    let handle: FileSystemFileHandle;
+    try {
+      handle = await api.showSaveFilePicker({
+        types: [KARE_TYPE, JSON_TYPE],
+        suggestedName: `${baseName}.kare`,
+      });
+    } catch (error) {
+      if (isAbort(error)) return null;
+      throw error;
+    }
+    const file: ProjectFile = { name: handle.name, format: formatOf(handle.name), handle };
+    return saveProjectFile(doc, file);
+  }
+
+  const name = `${baseName}.kare`;
+  downloadBlob(encode(doc, "kare"), name);
+  return { name, format: "kare", handle: null };
+}

@@ -249,12 +249,15 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
     invalidate,
   };
 
-  // Undo/redo gibi değişikliklerden sonra artık var olmayan noktaları seçimden çıkar.
+  // Undo/redo veya dosya açma gibi değişikliklerden sonra artık var olmayan katmanı ve
+  // noktaları bırak; kareyi yeni süreye sığdır.
   const unsubscribeStore = store.subscribe(() => {
     const doc = store.getState().doc;
     if (state.activeLayerId === null || !findLayer(doc, state.activeLayerId)) {
       state = { ...state, activeLayerId: doc.layers.at(-1)?.id ?? null };
     }
+    const lastFrame = Math.max(0, doc.meta.duration - 1);
+    if (state.frame > lastFrame) state = { ...state, frame: lastFrame };
     const layer = activeLayer();
     const existing = new Set(layer ? allPointIds(layer) : []);
     hover = null;

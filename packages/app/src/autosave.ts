@@ -54,6 +54,11 @@ export async function loadAutosave(): Promise<KareDocument | null> {
   }
 }
 
+/** Hemen kaydeder (ör. oynatıcı aynı kaydı okumadan önce). */
+export async function saveDraft(doc: KareDocument): Promise<void> {
+  await run("readwrite", (store) => store.put(doc, KEY));
+}
+
 export async function clearAutosave(): Promise<void> {
   await run("readwrite", (store) => store.delete(KEY));
 }

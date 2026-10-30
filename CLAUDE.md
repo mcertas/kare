@@ -24,7 +24,10 @@ Bağımlılık yönü: `geometry` ← `core` ← `tools`; `render` ← `core`; `
   olaylar alır, Node'da uçtan uca test edilir.
 - `packages/render` — `Renderer` arayüzü, Canvas2D uygulaması, viewport matematiği.
 - `packages/app` — React arayüzü (Vite); DOM olaylarını editöre çevirir.
-- `io` paketi dosya kaydetme ile (v0.6) eklenecek.
+- `packages/io` — dosya formatı: şema doğrulama (zod), geçişler, `.kare` (zip) ve `.json`. DOM'suz.
+- `packages/app/player.html` — salt okunur oynatıcı (editörsüz).
+
+Bağımlılık yönüne `core` ← `io` eklenir; `app` dışa aktarmayı (`src/export`) içerir.
 
 Paketler derlenmeden kaynak olarak kullanılır (`exports` → `src/index.ts`).
 

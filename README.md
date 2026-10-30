@@ -38,7 +38,16 @@ anahtar kendiliğinden oluşur. Enter: oynat/durdur · `,` / `.`: önceki/sonrak
 Home / End: başa/sona. Anahtarlar sürüklenebilir; zaman çizelgesi odaktayken Delete siler,
 Ctrl+C / Ctrl+V kopyalar/yapıştırır.
 
-Çalışma tarayıcıya otomatik kaydedilir (dosyaya kaydetme v0.6'da gelecek).
+## Dosyalar ve dışa aktarma
+
+- **Kaydet** (Ctrl+S) / **Farklı kaydet** (Ctrl+Shift+S) / **Aç** (Ctrl+O): `.kare` paketi
+  veya `.json`. Çalışma ayrıca tarayıcıya otomatik kaydedilir.
+- **Dışa aktar** (Ctrl+E): MP4, WebM, GIF, PNG dizisi.
+- **Önizle**: animasyonu editörsüz oynatıcıda açar. Oynatıcı başka bir sayfaya gömülebilir:
+
+```html
+<iframe src="https://<adres>/player.html?src=animasyon.kare" width="640" height="400"></iframe>
+```
 
 ## Tuval kısayolları
 
