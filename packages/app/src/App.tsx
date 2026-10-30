@@ -3,6 +3,7 @@ import { createDefaultTools, createEditor } from "@kare/tools";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { saveDraft, startAutosave } from "./autosave";
 import { CanvasView } from "./components/CanvasView";
+import { DocumentDialog } from "./components/DocumentDialog";
 import { ExportDialog } from "./components/ExportDialog";
 import { SidePanel } from "./components/SidePanel";
 import { Timeline } from "./components/Timeline";
@@ -50,6 +51,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
   const dirty = doc !== savedDoc;
   const [notice, setNotice] = useState<Notice | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [editingDocument, setEditingDocument] = useState(false);
   const busy = useRef(false);
 
   useEffect(
@@ -141,6 +143,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
       open: () => void openWith(openProjectFile),
       save: () => void save(false),
       saveAs: () => void save(true),
+      documentSettings: () => setEditingDocument(true),
       export: () => {
         stopPlayback();
         setExporting(true);
@@ -246,6 +249,9 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
         </div>
       )}
       {exporting && <ExportDialog doc={doc} onClose={() => setExporting(false)} />}
+      {editingDocument && (
+        <DocumentDialog doc={doc} store={store} onClose={() => setEditingDocument(false)} />
+      )}
     </div>
   );
 }

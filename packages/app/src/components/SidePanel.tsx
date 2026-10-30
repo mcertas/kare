@@ -1,6 +1,5 @@
 import {
   findLayer,
-  flattenLayers,
   type DocumentStore,
   type KareDocument,
   type OrderDirection,
@@ -8,28 +7,21 @@ import {
 } from "@kare/core";
 import type { FillRule } from "@kare/geometry";
 import { selectedShapes, type Editor, type EditorState } from "@kare/tools";
-import { ColorField } from "./ColorField";
+import { ColorSwatch } from "./ColorPicker";
 import { LayerPanel } from "./LayerPanel";
 import { LayerProperties } from "./LayerProperties";
 import { NumberField } from "./NumberField";
 
+/** Hızlı seçim için 8 renk (tek satır). */
 const PALETTE = [
   "#16171b",
-  "#5f6368",
-  "#9aa0a6",
   "#ffffff",
   "#e53935",
   "#fb8c00",
   "#ffc83d",
   "#7cb342",
-  "#2e7d32",
-  "#26a69a",
-  "#29b6f6",
   "#3d74ff",
-  "#3949ab",
   "#8e24aa",
-  "#ec407a",
-  "#8d6e63",
 ];
 
 const ORDER_BUTTONS: { direction: OrderDirection; label: string }[] = [
@@ -56,16 +48,8 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
   const style = only?.style ?? editorState.style;
   const fillRule = shapes[0]?.style.fillRule;
 
-  const setStyle = (patch: Partial<ShapeStyle>) => editor.perform({ type: "style", patch });
-
-  const allShapes = flattenLayers(doc.layers).flatMap(({ layer: l }) =>
-    l.type === "vector" ? l.shapes : [],
-  );
-  const pointCount = allShapes.reduce(
-    (sum, s) => sum + s.contours.reduce((n, c) => n + c.points.length, 0),
-    0,
-  );
-  const { width, height, fps, duration } = doc.meta;
+  const setStyle = (patch: Partial<ShapeStyle>, transaction?: string) =>
+    editor.perform({ type: "style", patch, transaction });
 
   return (
     <aside className="side-panel">
@@ -78,13 +62,19 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
 
       <section>
         <h2>{shapes.length > 0 ? `Renk · ${shapes.length} şekil` : "Renk · yeni şekiller"}</h2>
-        <div className="style-rows">
-          <ColorField label="Dolgu" value={style.fill} onChange={(fill) => setStyle({ fill })} />
-          <ColorField
+        <div className="color-row">
+          <ColorSwatch
+            label="Dolgu"
+            value={style.fill}
+            onChange={(fill, tx) => setStyle({ fill }, tx)}
+          />
+          <ColorSwatch
             label="Çizgi"
             value={style.stroke}
-            onChange={(stroke) => setStyle({ stroke })}
+            onChange={(stroke, tx) => setStyle({ stroke }, tx)}
           />
+        </div>
+        <div className="style-rows">
           <NumberField
             label="Kalınlık"
             value={style.strokeWidth}
@@ -177,26 +167,6 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
           </div>
         </section>
       )}
-
-      <section>
-        <h2>Doküman</h2>
-        <dl className="props">
-          <dt>Boyut</dt>
-          <dd>
-            {width} × {height}
-          </dd>
-          <dt>FPS</dt>
-          <dd>{fps}</dd>
-          <dt>Süre</dt>
-          <dd>
-            {duration} kare ({(duration / fps).toFixed(1)} sn)
-          </dd>
-          <dt>Şekil / nokta</dt>
-          <dd>
-            {allShapes.length} / {pointCount}
-          </dd>
-        </dl>
-      </section>
     </aside>
   );
 }

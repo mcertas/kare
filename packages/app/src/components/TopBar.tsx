@@ -16,6 +16,7 @@ export interface FileActions {
   saveAs(): void;
   export(): void;
   preview(): void;
+  documentSettings(): void;
 }
 
 interface TopBarProps {
@@ -66,6 +67,8 @@ export function TopBar({ store, state, saveStatus, fileName, dirty, actions }: T
         "separator",
         { label: "Kaydet", shortcut: "Ctrl+S", onSelect: actions.save },
         { label: "Farklı kaydet…", shortcut: "Ctrl+Shift+S", onSelect: actions.saveAs },
+        "separator",
+        { label: "Doküman ayarları…", onSelect: actions.documentSettings },
         "separator",
         { label: "Dışa aktar…", shortcut: "Ctrl+E", onSelect: actions.export },
         { label: "Önizle", onSelect: actions.preview },

@@ -13,12 +13,20 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 - **Menü çubuğu:** Dosya menüsü (Yeni, Aç, Kaydet, Farklı kaydet, Dışa aktar, Önizle) ve
   kısayolları. Klavyeyle gezilebilir (↑/↓/←/→, Enter, Esc). Düzen, Pencere ve Yardım menüleri
   için hazır.
+- **Renk seçici:** Dolgu ve Çizgi kutucuğuna tıklayınca açılır; doygunluk/parlaklık alanı, ton
+  çubuğu, en altta hex kodu ve "Yok". Sürüklerken renk canlı uygulanır, bir sürükleme tek
+  undo adımıdır.
+- **Doküman ayarları** (Dosya → Doküman ayarları…): ad, genişlik, yükseklik, kare hızı ve süre
+  düzenlenir; katman, şekil, nokta ve anahtar sayısı gösterilir. Tek undo adımıyla uygulanır.
 - `geometry`: `simplifyPolyline`, `polylineLength`.
 
 ### Değişti
 
 - Geri al / yinele düğmeleri simge oldu.
-- Sağ panel sırası: Renk en üstte, altında Katmanlar ve katman özellikleri.
+- Sağ panel sırası: Renk en üstte, altında Katmanlar ve katman özellikleri. Dolgu ve Çizgi
+  aynı satırda, hex kodu yerine renk kutucuğu; hazır renkler tek satırda 8 renk. Doküman
+  bilgisi panelden kaldırıldı (Doküman ayarları penceresine taşındı).
+- Editörün stil işlemi isteğe bağlı `transaction` alır.
 - Araç açıklaması panelden kaldırıldı; araç çubuğundaki simgenin ipucunda gösteriliyor.
 
 ## [0.6.0] — 2026-10-30 · Alpha 1

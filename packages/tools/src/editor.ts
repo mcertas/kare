@@ -82,7 +82,12 @@ export type EditorAction =
   /** Seçili noktaları kolsuz keskin köşe yap. */
   | { readonly type: "sharpen" }
   /** Geçerli stili değiştir ve seçili şekillere uygula. */
-  | { readonly type: "style"; readonly patch: Partial<ShapeStyle> }
+  | {
+      readonly type: "style";
+      readonly patch: Partial<ShapeStyle>;
+      /** Verilirse aynı kimlikli değişiklikler tek undo adımı olur (ör. renk seçicide sürükleme). */
+      readonly transaction?: string;
+    }
   | { readonly type: "order"; readonly direction: OrderDirection }
   /** Seçili şekilleri tek şekilde birleştir (iç içe olanlar delik olur). */
   | { readonly type: "combine" };
@@ -348,7 +353,7 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
         };
         state = { ...state, style };
         if (layer && shapeIds.size > 0) {
-          store.execute(setShapeStyle(doc, layer.id, shapeIds, action.patch));
+          store.execute(setShapeStyle(doc, layer.id, shapeIds, action.patch), action.transaction);
         }
         setState(state);
         return;

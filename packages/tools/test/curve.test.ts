@@ -99,3 +99,17 @@ describe("panel eylemleri", () => {
     expect(h.undoSteps()).toBe(before);
   });
 });
+
+describe("stil işlemi", () => {
+  it("aynı işlem kimliğiyle yapılan renk değişiklikleri tek undo adımıdır", () => {
+    const h = withLine();
+    const before = h.undoSteps();
+    for (const fill of ["#111111", "#222222", "#333333"]) {
+      h.editor.perform({ type: "style", patch: { stroke: fill }, transaction: "tx_renk" });
+    }
+    expect(h.undoSteps()).toBe(before + 1);
+    expect(h.shapes()[0]?.style.stroke).toBe("#333333");
+    h.store.undo();
+    expect(h.shapes()[0]?.style.stroke).not.toBe("#333333");
+  });
+});
