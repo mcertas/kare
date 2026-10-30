@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // Araçlar DOM olaylarını değil, soyut olayları alır; böylece Node'da test edilebilir.
+  "compilerOptions": {
+    "lib": ["ES2022"]
+  },
+  "include": ["src", "test"]
+}

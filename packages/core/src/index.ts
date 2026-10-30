@@ -4,4 +4,7 @@ export * from "./command";
 export * from "./history";
 export * from "./store";
 export * from "./scene";
+export * from "./hit-test";
+export * from "./overlay";
 export * from "./commands/document";
+export * from "./commands/vector";

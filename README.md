@@ -14,6 +14,17 @@ pnpm dev
 
 Ardından http://localhost:5173 adresini açın.
 
+## Araçlar
+
+| Araç       | Kısayol | Kullanım                                                            |
+| ---------- | ------- | ------------------------------------------------------------------- |
+| Seç        | V       | Tıkla, Shift ile ekle/çıkar, boş alanda sürükle: kutu seçim         |
+| Nokta ekle | A       | Art arda tıkla; ilk noktaya tıkla: kapat; çizgiye tıkla: araya ekle |
+| Taşı       | T       | Herhangi bir yerden sürükle: seçimi taşı                            |
+
+Delete: seçili noktaları sil · Esc: seçimi kaldır / çizimi bitir · Ctrl+A: tümünü seç ·
+Ok tuşları: 1 birim kaydır (Shift ile 10)
+
 ## Tuval kısayolları
 
 | Eylem    | Kısayol                               |

@@ -122,6 +122,12 @@ input:focus-visible {
   border-color: transparent;
 }
 
+.tool-button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
 .canvas-area {
   grid-area: canvas;
   position: relative;
@@ -156,6 +162,16 @@ input:focus-visible {
   padding: 12px;
   border-left: 1px solid var(--border);
   overflow-y: auto;
+}
+
+.side-panel section + section {
+  margin-top: 20px;
+}
+
+.hint {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--text-muted);
 }
 
 .side-panel h2 {

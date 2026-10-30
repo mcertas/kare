@@ -44,6 +44,9 @@ importers:
       '@kare/render':
         specifier: workspace:*
         version: link:../render
+      '@kare/tools':
+        specifier: workspace:*
+        version: link:../tools
       react:
         specifier: ^19.1.0
         version: 19.3.1
@@ -66,6 +69,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@kare/geometry':
+        specifier: workspace:*
+        version: link:../geometry
       nanoid:
         specifier: ^5.1.5
         version: 5.1.16
@@ -73,6 +79,15 @@ importers:
   packages/geometry: {}
 
   packages/render:
+    dependencies:
+      '@kare/core':
+        specifier: workspace:*
+        version: link:../core
+      '@kare/geometry':
+        specifier: workspace:*
+        version: link:../geometry
+
+  packages/tools:
     dependencies:
       '@kare/core':
         specifier: workspace:*

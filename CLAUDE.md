@@ -15,11 +15,16 @@ pnpm 9 global olarak kurulu (`npm install -g pnpm@9`); kök betikler iç içe `p
 
 ## Paketler
 
-- `packages/core` — doküman modeli, ID, Command, undo/redo, `evaluate`. DOM'suz.
-- `packages/geometry` — Vec2, Mat2D; ileride bezier/kesişim. DOM'suz.
+Bağımlılık yönü: `geometry` ← `core` ← `tools`; `render` ← `core`; `app` hepsini kullanır.
+
+- `packages/geometry` — Vec2, Mat2D, Rect, Segment; ileride bezier/kesişim. DOM'suz.
+- `packages/core` — doküman modeli, ID, Command, undo/redo, vektör komutları, `evaluate`,
+  hit-test, `Overlay` tipi. DOM'suz.
+- `packages/tools` — araç registry'si, `Editor` (seçim, etkin araç), araçlar. DOM'suz; soyut
+  olaylar alır, Node'da uçtan uca test edilir.
 - `packages/render` — `Renderer` arayüzü, Canvas2D uygulaması, viewport matematiği.
-- `packages/app` — React arayüzü (Vite).
-- `io` ve `tools` paketleri ihtiyaç duyulduğunda (v0.6 / v0.2) eklenecek.
+- `packages/app` — React arayüzü (Vite); DOM olaylarını editöre çevirir.
+- `io` paketi dosya kaydetme ile (v0.6) eklenecek.
 
 Paketler derlenmeden kaynak olarak kullanılır (`exports` → `src/index.ts`).
 

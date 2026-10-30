@@ -1,0 +1,26 @@
+import type { Tool } from "./tool";
+
+/** Araçlar burada kayıtlıdır; yeni araç eklemek editörü değiştirmeyi gerektirmez. */
+export interface ToolRegistry {
+  register(tool: Tool): void;
+  get(id: string): Tool | undefined;
+  list(): readonly Tool[];
+}
+
+export function createToolRegistry(tools: readonly Tool[] = []): ToolRegistry {
+  const byId = new Map<string, Tool>();
+
+  const registry: ToolRegistry = {
+    register(tool) {
+      if (byId.has(tool.id)) throw new Error(`Araç zaten kayıtlı: ${tool.id}`);
+      const clash = [...byId.values()].find((t) => t.shortcut === tool.shortcut);
+      if (clash) throw new Error(`"${tool.shortcut}" kısayolu ${clash.id} aracında kullanılıyor`);
+      byId.set(tool.id, tool);
+    },
+    get: (id) => byId.get(id),
+    list: () => [...byId.values()],
+  };
+
+  for (const tool of tools) registry.register(tool);
+  return registry;
+}

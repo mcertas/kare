@@ -19,8 +19,14 @@ describe("createDocument", () => {
 });
 
 describe("evaluate", () => {
-  it("doküman boyutunda sahne üretir", () => {
+  it("doküman boyutunda, katmanlarıyla sahne üretir", () => {
     const doc = createDocument({ width: 800, height: 600 });
-    expect(evaluate(doc, 12)).toEqual({ frame: 12, width: 800, height: 600 });
+    const layer = doc.layers[0];
+    expect(evaluate(doc, 12)).toEqual({
+      frame: 12,
+      width: 800,
+      height: 600,
+      layers: [{ id: layer?.id, visible: true, shapes: [] }],
+    });
   });
 });

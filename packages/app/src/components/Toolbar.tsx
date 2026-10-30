@@ -1,35 +1,35 @@
-interface ToolPlaceholder {
-  id: string;
-  label: string;
-  icon: string;
+import type { Tool } from "@kare/tools";
+
+// Araç simgeleri arayüze aittir; araç kaydı yalnızca davranışı tanımlar.
+const ICONS: Record<string, string> = {
+  select: "M5 3l14 8-6 1.5L10 19z",
+  "add-point": "M12 4v16M4 12h16",
+  move: "M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3",
+};
+const FALLBACK_ICON = "M5 5h14v14H5z";
+
+interface ToolbarProps {
+  tools: readonly Tool[];
+  activeId: string;
+  onSelect: (id: string) => void;
 }
 
-// Araç sistemi v0.2'de registry olarak gelecek; şimdilik yalnızca yer tutucular.
-const TOOLS: ToolPlaceholder[] = [
-  { id: "select", label: "Seç", icon: "M5 3l14 8-6 1.5L10 19z" },
-  { id: "add-point", label: "Nokta ekle", icon: "M12 4v16M4 12h16" },
-  {
-    id: "transform",
-    label: "Taşı",
-    icon: "M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3",
-  },
-];
-
-export function Toolbar() {
+export function Toolbar({ tools, activeId, onSelect }: ToolbarProps) {
   return (
     <nav className="toolbar" aria-label="Araçlar">
-      {TOOLS.map((tool) => (
+      {tools.map((tool) => (
         <button
           key={tool.id}
           type="button"
           className="tool-button"
-          disabled
-          title={`${tool.label} (v0.2'de gelecek)`}
+          aria-pressed={tool.id === activeId}
+          title={`${tool.label} (${tool.shortcut.toUpperCase()})`}
           aria-label={tool.label}
+          onClick={() => onSelect(tool.id)}
         >
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
             <path
-              d={tool.icon}
+              d={ICONS[tool.id] ?? FALLBACK_ICON}
               fill="none"
               stroke="currentColor"
               strokeWidth="1.8"

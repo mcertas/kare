@@ -1,4 +1,4 @@
-import type { Mat2D, Vec2 } from "@kare/geometry";
+import type { Mat2D, Rect, Vec2 } from "@kare/geometry";
 
 /**
  * Tuvalin kamerası. Ekran koordinatları CSS pikselidir ve tuvalin sol üstünden ölçülür.
@@ -14,13 +14,6 @@ export interface Viewport {
   readonly panX: number;
   readonly panY: number;
   readonly zoom: number;
-}
-
-export interface Rect {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
 }
 
 export const MIN_ZOOM = 0.05;

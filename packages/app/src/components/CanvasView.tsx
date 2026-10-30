@@ -6,10 +6,12 @@ import {
   fitRect,
   panBy,
   resizeViewport,
+  screenToWorld,
   zoomAt,
   type Renderer,
   type Viewport,
 } from "@kare/render";
+import type { Editor, ToolPointerEvent } from "@kare/tools";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { isTypingTarget } from "../keyboard";
 
@@ -21,7 +23,14 @@ function sceneRect(scene: ResolvedScene) {
   return { x: 0, y: 0, width: scene.width, height: scene.height };
 }
 
-export function CanvasView({ scene }: { scene: ResolvedScene }) {
+interface CanvasViewProps {
+  scene: ResolvedScene;
+  editor: Editor;
+  /** Etkin aracın imleci; kaydırma sırasında el imleci öncelikli. */
+  toolCursor: string;
+}
+
+export function CanvasView({ scene, editor, toolCursor }: CanvasViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<Renderer | null>(null);
@@ -30,9 +39,17 @@ export function CanvasView({ scene }: { scene: ResolvedScene }) {
   const frameRef = useRef(0);
   const spaceHeldRef = useRef(false);
   const panPointerRef = useRef<{ id: number; x: number; y: number } | null>(null);
+  const toolPointerRef = useRef<number | null>(null);
 
   const [zoom, setZoom] = useState(1);
-  const [cursor, setCursor] = useState<"default" | "grab" | "grabbing">("default");
+  const [panCursor, setPanCursor] = useState<"grab" | "grabbing" | null>(null);
+
+  const draw = useCallback(
+    (viewport: Viewport) => {
+      rendererRef.current?.render(sceneRef.current, viewport, editor.getOverlay());
+    },
+    [editor],
+  );
 
   // Fare her hareket ettiğinde değil, kare başına en fazla bir kez çiz.
   const requestRender = useCallback(() => {
@@ -40,9 +57,9 @@ export function CanvasView({ scene }: { scene: ResolvedScene }) {
     frameRef.current = requestAnimationFrame(() => {
       frameRef.current = 0;
       const viewport = viewportRef.current;
-      if (viewport) rendererRef.current?.render(sceneRef.current, viewport);
+      if (viewport) draw(viewport);
     });
-  }, []);
+  }, [draw]);
 
   const setViewport = useCallback(
     (viewport: Viewport) => {
@@ -63,6 +80,8 @@ export function CanvasView({ scene }: { scene: ResolvedScene }) {
     requestRender();
   }, [scene, requestRender]);
 
+  useEffect(() => editor.subscribeOverlay(requestRender), [editor, requestRender]);
+
   // Renderer kurulumu ve tuval boyutunun kapsayıcıya uydurulması.
   useEffect(() => {
     const container = containerRef.current;
@@ -70,8 +89,7 @@ export function CanvasView({ scene }: { scene: ResolvedScene }) {
     const ctx = canvas?.getContext("2d");
     if (!container || !canvas || !ctx) return;
 
-    const renderer = createCanvas2DRenderer(ctx);
-    rendererRef.current = renderer;
+    rendererRef.current = createCanvas2DRenderer(ctx);
 
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
@@ -87,7 +105,7 @@ export function CanvasView({ scene }: { scene: ResolvedScene }) {
       viewportRef.current = next;
       setZoom(next.zoom);
       // Boyut değişince tuval silinir; titremesin diye hemen çiz.
-      renderer.render(sceneRef.current, next);
+      draw(next);
     });
     observer.observe(container);
 
@@ -97,7 +115,7 @@ export function CanvasView({ scene }: { scene: ResolvedScene }) {
       frameRef.current = 0;
       rendererRef.current = null;
     };
-  }, []);
+  }, [draw]);
 
   // Tekerlek ile imleç etrafında zoom. React'in onWheel'i pasif olduğu için
   // preventDefault yapabilmek adına dinleyiciyi elle ekliyoruz.
@@ -130,7 +148,7 @@ export function CanvasView({ scene }: { scene: ResolvedScene }) {
         e.preventDefault();
         if (!spaceHeldRef.current) {
           spaceHeldRef.current = true;
-          if (!panPointerRef.current) setCursor("grab");
+          if (!panPointerRef.current) setPanCursor("grab");
         }
       } else if (e.code === "Digit1" && e.shiftKey && !e.ctrlKey && !e.metaKey) {
         e.preventDefault();
@@ -139,7 +157,7 @@ export function CanvasView({ scene }: { scene: ResolvedScene }) {
     };
     const release = () => {
       spaceHeldRef.current = false;
-      if (!panPointerRef.current) setCursor("default");
+      if (!panPointerRef.current) setPanCursor(null);
     };
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.code === "Space") release();
@@ -155,27 +173,62 @@ export function CanvasView({ scene }: { scene: ResolvedScene }) {
     };
   }, [fit]);
 
+  const toToolEvent = (
+    e: React.PointerEvent<HTMLCanvasElement>,
+    viewport: Viewport,
+  ): ToolPointerEvent => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return {
+      point: screenToWorld(viewport, vec2(e.clientX - rect.left, e.clientY - rect.top)),
+      pixelSize: 1 / viewport.zoom,
+      shiftKey: e.shiftKey,
+      altKey: e.altKey,
+      modKey: e.ctrlKey || e.metaKey,
+    };
+  };
+
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const isPan = e.button === 1 || (e.button === 0 && spaceHeldRef.current);
-    if (!isPan) return;
-    e.preventDefault();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    panPointerRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
-    setCursor("grabbing");
+    const viewport = viewportRef.current;
+    if (!viewport || panPointerRef.current || toolPointerRef.current !== null) return;
+
+    if (e.button === 1 || (e.button === 0 && spaceHeldRef.current)) {
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      panPointerRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      setPanCursor("grabbing");
+    } else if (e.button === 0) {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      toolPointerRef.current = e.pointerId;
+      editor.pointerDown(toToolEvent(e, viewport));
+    }
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    const pan = panPointerRef.current;
     const viewport = viewportRef.current;
-    if (!pan || pan.id !== e.pointerId || !viewport) return;
-    setViewport(panBy(viewport, e.clientX - pan.x, e.clientY - pan.y));
-    panPointerRef.current = { ...pan, x: e.clientX, y: e.clientY };
+    if (!viewport) return;
+    const pan = panPointerRef.current;
+    if (pan) {
+      if (pan.id !== e.pointerId) return;
+      setViewport(panBy(viewport, e.clientX - pan.x, e.clientY - pan.y));
+      panPointerRef.current = { ...pan, x: e.clientX, y: e.clientY };
+      return;
+    }
+    if (toolPointerRef.current === null || toolPointerRef.current === e.pointerId) {
+      editor.pointerMove(toToolEvent(e, viewport));
+    }
   };
 
-  const endPan = (e: React.PointerEvent<HTMLCanvasElement>) => {
-    if (panPointerRef.current?.id !== e.pointerId) return;
-    panPointerRef.current = null;
-    setCursor(spaceHeldRef.current ? "grab" : "default");
+  const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (panPointerRef.current?.id === e.pointerId) {
+      panPointerRef.current = null;
+      setPanCursor(spaceHeldRef.current ? "grab" : null);
+      return;
+    }
+    const viewport = viewportRef.current;
+    if (toolPointerRef.current === e.pointerId && viewport) {
+      toolPointerRef.current = null;
+      editor.pointerUp(toToolEvent(e, viewport));
+    }
   };
 
   return (
@@ -183,11 +236,14 @@ export function CanvasView({ scene }: { scene: ResolvedScene }) {
       <canvas
         ref={canvasRef}
         className="canvas"
-        style={{ cursor }}
+        style={{ cursor: panCursor ?? toolCursor }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={endPan}
-        onPointerCancel={endPan}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerUp}
+        onPointerLeave={() => {
+          if (toolPointerRef.current === null) editor.pointerLeave();
+        }}
         // Orta tuşun Windows'taki otomatik kaydırma moduna geçmesini engelle.
         onMouseDown={(e) => {
           if (e.button === 1) e.preventDefault();
