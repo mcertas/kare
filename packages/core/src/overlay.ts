@@ -32,6 +32,8 @@ export interface Overlay {
   readonly handles: readonly OverlayHandle[];
   readonly highlightedCurves: readonly Cubic[];
   readonly previewLine: Segment | null;
+  /** Serbest çizim sırasında fareyle çizilen yol. */
+  readonly previewPolyline: readonly Vec2[] | null;
   /** Kutu seçim; katman döndürülmüşse dikdörtgen yerine dörtgen olabilir. */
   readonly selectionPolygon: readonly Vec2[] | null;
   readonly layerBox: OverlayLayerBox | null;
@@ -42,6 +44,7 @@ export const EMPTY_OVERLAY: Overlay = {
   handles: [],
   highlightedCurves: [],
   previewLine: null,
+  previewPolyline: null,
   selectionPolygon: null,
   layerBox: null,
 };

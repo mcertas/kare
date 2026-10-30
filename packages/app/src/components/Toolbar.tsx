@@ -4,6 +4,7 @@ import type { Tool } from "@kare/tools";
 const ICONS: Record<string, string> = {
   select: "M5 3l14 8-6 1.5L10 19z",
   "add-point": "M12 4v16M4 12h16",
+  pencil: "M4 20l1.5-5.5L16 4l4 4L9.5 18.5zM14 6l4 4M4 20l5.5-1.5",
   curve: "M4 19C4 9 20 15 20 5M4 19h0M20 5h0M14 4l6 1-1 6",
   "transform-layer":
     "M5 5h14v14H5zM3 3h4v4H3zM17 3h4v4h-4zM17 17h4v4h-4zM3 17h4v4H3zM12 9v6M9 12h6",
@@ -27,7 +28,7 @@ export function Toolbar({ tools, activeId, onSelect }: ToolbarProps) {
           type="button"
           className="tool-button"
           aria-pressed={tool.id === activeId}
-          title={`${tool.label} (${tool.shortcut.toUpperCase()})`}
+          title={`${tool.label} (${tool.shortcut.toUpperCase()})\n${tool.hint}`}
           aria-label={tool.label}
           onClick={() => onSelect(tool.id)}
         >

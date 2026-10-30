@@ -3,6 +3,24 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [0.6.1] — 2026-10-30
+
+### Eklendi
+
+- **Kalem aracı (P):** serbest çizim. Fare yolu sadeleştirilir (Ramer–Douglas–Peucker, ekranda
+  2,5 piksel tolerans) ve otomatik yumuşak kollu eğriye dönüşür. Başlangıca dönen çizim
+  kapanır ve geçerli dolguyla boyanır. Her çizim tek undo adımı; Esc iptal eder.
+- **Menü çubuğu:** Dosya menüsü (Yeni, Aç, Kaydet, Farklı kaydet, Dışa aktar, Önizle) ve
+  kısayolları. Klavyeyle gezilebilir (↑/↓/←/→, Enter, Esc). Düzen, Pencere ve Yardım menüleri
+  için hazır.
+- `geometry`: `simplifyPolyline`, `polylineLength`.
+
+### Değişti
+
+- Geri al / yinele düğmeleri simge oldu.
+- Sağ panel sırası: Renk en üstte, altında Katmanlar ve katman özellikleri.
+- Araç açıklaması panelden kaldırıldı; araç çubuğundaki simgenin ipucunda gösteriliyor.
+
 ## [0.6.0] — 2026-10-30 · Alpha 1
 
 ### Eklendi

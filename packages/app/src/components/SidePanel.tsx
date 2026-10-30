@@ -69,28 +69,12 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
 
   return (
     <aside className="side-panel">
-      <LayerPanel doc={doc} store={store} editor={editor} activeLayerId={activeLayerId} />
-      {layer && (
-        <LayerProperties
-          doc={doc}
-          store={store}
-          layer={layer}
-          resolved={editor.getScene().layers.find((l) => l.id === layer.id)}
-          frame={editorState.frame}
-          interpolation={editorState.interpolation}
-        />
+      {layer && layer.type !== "vector" && tool.showsPoints !== false && (
+        <p className="hint warn">
+          {tool.label} aracı yalnızca vektör katmanında çalışır. Katmanın tamamını taşımak için
+          Katman dönüştür (L) aracını kullanın.
+        </p>
       )}
-
-      <section>
-        <h2>{tool.label}</h2>
-        <p className="hint">{tool.hint}</p>
-        {layer && layer.type !== "vector" && tool.showsPoints !== false && (
-          <p className="hint warn">
-            Bu araç yalnızca vektör katmanında çalışır. Katmanın tamamını taşımak için Katman
-            dönüştür (L) aracını kullanın.
-          </p>
-        )}
-      </section>
 
       <section>
         <h2>{shapes.length > 0 ? `Renk · ${shapes.length} şekil` : "Renk · yeni şekiller"}</h2>
@@ -123,6 +107,18 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
           ))}
         </div>
       </section>
+
+      <LayerPanel doc={doc} store={store} editor={editor} activeLayerId={activeLayerId} />
+      {layer && (
+        <LayerProperties
+          doc={doc}
+          store={store}
+          layer={layer}
+          resolved={editor.getScene().layers.find((l) => l.id === layer.id)}
+          frame={editorState.frame}
+          interpolation={editorState.interpolation}
+        />
+      )}
 
       {shapes.length > 0 && (
         <section>

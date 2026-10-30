@@ -478,12 +478,13 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
         }
       }
 
-      const { previewLine, selectionRect, handles } = toolOverlay;
+      const { previewLine, previewPolyline, selectionRect, handles } = toolOverlay;
       return {
         points,
         handles: (handles ?? []).map((h) => ({ ...h, anchor: world(h.anchor), tip: world(h.tip) })),
         highlightedCurves,
         previewLine: previewLine ? { a: world(previewLine.a), b: world(previewLine.b) } : null,
+        previewPolyline: previewPolyline ? previewPolyline.map(world) : null,
         selectionPolygon: selectionRect ? rectCorners(selectionRect).map(world) : null,
         layerBox,
       };

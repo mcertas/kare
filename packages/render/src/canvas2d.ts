@@ -167,6 +167,21 @@ function drawOverlay(ctx: Context2D, overlay: Overlay, viewport: Viewport, theme
     ctx.restore();
   }
 
+  if (overlay.previewPolyline && overlay.previewPolyline.length > 1) {
+    ctx.save();
+    ctx.lineWidth = 2;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    overlay.previewPolyline.forEach((p, i) => {
+      const s = screen(p);
+      if (i === 0) ctx.moveTo(s.x, s.y);
+      else ctx.lineTo(s.x, s.y);
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
+
   const polygon = (points: readonly Vec2[]) => {
     ctx.beginPath();
     points.forEach((p, i) => {

@@ -200,6 +200,89 @@ input:focus-visible {
   color: var(--text-muted);
 }
 
+/* --- Menü çubuğu --- */
+
+.menubar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.menu {
+  position: relative;
+}
+
+.menu-title {
+  padding: 4px 10px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.menu-title:hover,
+.menu-title[aria-expanded="true"] {
+  background: var(--bg-raised);
+  border-color: var(--border);
+}
+
+.menu-popup {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 40;
+  min-width: 240px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.menu-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.menu-item:hover:not(:disabled),
+.menu-item:focus-visible {
+  background: var(--accent);
+  color: #fff;
+  outline: none;
+}
+
+.menu-item kbd {
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.menu-item:hover kbd,
+.menu-item:focus-visible kbd {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.menu-separator {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--border);
+}
+
+.icon-only {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+}
+
 .file-name {
   color: var(--text-muted);
   white-space: nowrap;

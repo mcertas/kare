@@ -8,6 +8,7 @@ import {
 import { useState } from "react";
 import type { SaveStatus } from "../App";
 import { clearAutosave } from "../autosave";
+import { MenuBar, type Menu } from "./MenuBar";
 
 export interface FileActions {
   open(): void;
@@ -55,12 +56,30 @@ export function TopBar({ store, state, saveStatus, fileName, dirty, actions }: T
     if (trimmed && trimmed !== name) store.execute(renameDocument(store.getState().doc, trimmed));
   };
 
+  // Düzen, Pencere ve Yardım menüleri ileride buraya eklenecek.
+  const menus: Menu[] = [
+    {
+      label: "Dosya",
+      entries: [
+        { label: "Yeni", onSelect: () => void startNewDocument(dirty) },
+        { label: "Aç…", shortcut: "Ctrl+O", onSelect: actions.open },
+        "separator",
+        { label: "Kaydet", shortcut: "Ctrl+S", onSelect: actions.save },
+        { label: "Farklı kaydet…", shortcut: "Ctrl+Shift+S", onSelect: actions.saveAs },
+        "separator",
+        { label: "Dışa aktar…", shortcut: "Ctrl+E", onSelect: actions.export },
+        { label: "Önizle", onSelect: actions.preview },
+      ],
+    },
+  ];
+
   return (
     <header className="topbar">
       <span className="logo">
         <img src="/icon-192.png" alt="" width={24} height={24} />
         kare
       </span>
+      <MenuBar menus={menus} />
       {/* key: undo/redo ile ad değişince alan yeni değerle yeniden kurulur. */}
       <NameField key={name} value={name} onCommit={rename} />
       <span className="file-name" title={dirty ? "Kaydedilmemiş değişiklikler var" : undefined}>
@@ -73,49 +92,48 @@ export function TopBar({ store, state, saveStatus, fileName, dirty, actions }: T
       <div className="topbar-actions">
         <button
           type="button"
-          title="Boş bir dokümanla baştan başla"
-          onClick={() => void startNewDocument(dirty)}
-        >
-          Yeni
-        </button>
-        <button type="button" title="Proje dosyası aç (Ctrl+O)" onClick={actions.open}>
-          Aç
-        </button>
-        <button type="button" title="Kaydet (Ctrl+S)" onClick={actions.save}>
-          Kaydet
-        </button>
-        <button type="button" title="Farklı kaydet (Ctrl+Shift+S)" onClick={actions.saveAs}>
-          Farklı kaydet
-        </button>
-        <button
-          type="button"
-          title="Resim dizisi, GIF veya video olarak dışa aktar (Ctrl+E)"
-          onClick={actions.export}
-        >
-          Dışa aktar
-        </button>
-        <button type="button" title="Oynatıcıda yeni sekmede aç" onClick={actions.preview}>
-          Önizle
-        </button>
-        <span className="divider" />
-        <button
-          type="button"
+          className="icon-only"
           onClick={store.undo}
           disabled={!canUndo(state)}
+          aria-label="Geri al"
           title={undoLabel ? `Geri al: ${undoLabel} (Ctrl+Z)` : "Geri al (Ctrl+Z)"}
         >
-          Geri al
+          <HistoryIcon direction="undo" />
         </button>
         <button
           type="button"
+          className="icon-only"
           onClick={store.redo}
           disabled={!canRedo(state)}
+          aria-label="Yinele"
           title={redoLabel ? `Yinele: ${redoLabel} (Ctrl+Y)` : "Yinele (Ctrl+Y)"}
         >
-          Yinele
+          <HistoryIcon direction="redo" />
         </button>
       </div>
     </header>
+  );
+}
+
+/** Standart geri al / yinele simgesi: kıvrık ok; yinele, geri alın aynası. */
+function HistoryIcon({ direction }: { direction: "undo" | "redo" }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      aria-hidden="true"
+      style={direction === "redo" ? { transform: "scaleX(-1)" } : undefined}
+    >
+      <path
+        d="M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 

@@ -33,6 +33,7 @@ kayıtları da ayrıdır.
 | --------------- | ------- | -------------------------------------------------------------------- |
 | Seç             | V       | Tıkla, Shift ile ekle/çıkar, boş alanda sürükle: kutu seçim          |
 | Nokta ekle      | A       | Art arda tıkla; ilk noktaya tıkla: kapat; çizgiye tıkla: araya ekle  |
+| Kalem           | P       | Sürükleyerek serbest çiz; başlangıca dönersen şekil kapanır          |
 | Eğri            | C       | Seçili noktanın kolunu sürükle; Alt: kolları ayır / noktadan kol çek |
 | Taşı            | T       | Herhangi bir yerden sürükle: seçimi taşı                             |
 | Boya kovası     | B       | İçe tıkla: dolgu; çizgiye tıkla: çizgi rengi; Alt+tıkla: renk al     |

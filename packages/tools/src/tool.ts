@@ -91,6 +91,7 @@ export interface ToolContext {
 /** Aracın editör katmanına eklediği çizimler. `layerBox` dışındakiler katman koordinatındadır. */
 export interface ToolOverlay {
   readonly previewLine?: Segment;
+  readonly previewPolyline?: readonly Vec2[];
   readonly selectionRect?: Rect;
   readonly handles?: readonly OverlayHandle[];
   /** Dünya koordinatında. */
