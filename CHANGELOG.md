@@ -20,6 +20,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 - `core`: katman ağacı yardımcıları, katman dönüşüm matrisi ve dünya matrisi, katman komutları
   (`addLayer`, `deleteLayer`, `updateLayer`, `moveLayer`), sınır kutusu hesabı.
 - `render`: katman dönüşümleri ve saydamlık, resim katmanları (`createImageBitmap` ile).
+- Uygulama logosu: sekme simgesi (favicon), Apple dokunmatik simgesi ve üst bardaki logo.
 
 ### Değişti
 

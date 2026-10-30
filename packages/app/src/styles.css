@@ -75,9 +75,16 @@ input:focus-visible {
 }
 
 .logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-weight: 700;
   font-size: 16px;
   letter-spacing: 0.5px;
+}
+
+.logo img {
+  border-radius: 6px;
 }
 
 .doc-name {

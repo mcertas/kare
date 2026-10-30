@@ -24,7 +24,10 @@ export function TopBar({ store, state }: TopBarProps) {
 
   return (
     <header className="topbar">
-      <span className="logo">kare</span>
+      <span className="logo">
+        <img src="/icon-192.png" alt="" width={24} height={24} />
+        kare
+      </span>
       {/* key: undo/redo ile ad değişince alan yeni değerle yeniden kurulur. */}
       <NameField key={name} value={name} onCommit={rename} />
       <div className="topbar-actions">
