@@ -1,0 +1,176 @@
+import { lerp, type Vec2 } from "@kare/geometry";
+import { DEFAULT_INTERPOLATION, getInterpolation } from "./interpolation";
+import type {
+  AnimatableLayerProperty,
+  Animation,
+  Channel,
+  KareDocument,
+  Keyframe,
+  Layer,
+  LayerTransform,
+} from "./document";
+import type { Id } from "./ids";
+
+/** Bir kanalın adresi. */
+export type ChannelRef =
+  | { readonly kind: "layer"; readonly layerId: Id; readonly property: AnimatableLayerProperty }
+  | { readonly kind: "point"; readonly pointId: Id };
+
+export type ChannelValue = number | Vec2;
+
+export function channelKey(ref: ChannelRef): string {
+  return ref.kind === "layer" ? `layer:${ref.layerId}:${ref.property}` : `point:${ref.pointId}`;
+}
+
+function mix<T extends ChannelValue>(a: T, b: T, t: number): T {
+  if (typeof a === "number" && typeof b === "number") return (a + (b - a) * t) as T;
+  return lerp(a as Vec2, b as Vec2, t) as T;
+}
+
+/**
+ * Kanalın `frame` karesindeki değeri. İlk anahtardan önce ilk, sonuncudan sonra son değer;
+ * arada iki anahtar, öndeki anahtarın geçiş türüyle karıştırılır.
+ */
+export function channelValue<T extends ChannelValue>(
+  channel: Channel<T>,
+  frame: number,
+): T | undefined {
+  const { keys } = channel;
+  const first = keys[0];
+  const last = keys.at(-1);
+  if (!first || !last) return undefined;
+  if (frame <= first.frame) return first.value;
+  if (frame >= last.frame) return last.value;
+
+  // Anahtar sayısı küçük; doğrusal arama yeterli.
+  for (let i = 0; i < keys.length - 1; i++) {
+    const a = keys[i];
+    const b = keys[i + 1];
+    if (!a || !b || frame >= b.frame) continue;
+    const t = (frame - a.frame) / (b.frame - a.frame);
+    return mix(a.value, b.value, getInterpolation(a.interpolation).easing(t));
+  }
+  return last.value;
+}
+
+export function getChannel(
+  animation: Animation,
+  ref: ChannelRef,
+): Channel<number> | Channel<Vec2> | undefined {
+  return ref.kind === "layer"
+    ? animation.layers[ref.layerId]?.[ref.property]
+    : animation.points[ref.pointId];
+}
+
+/** Anahtarı ekler veya aynı karedeki anahtarı değiştirir; sıralamayı korur. */
+export function upsertKey<T>(channel: Channel<T> | undefined, key: Keyframe<T>): Channel<T> {
+  const keys = (channel?.keys ?? []).filter((k) => k.frame !== key.frame);
+  const index = keys.findIndex((k) => k.frame > key.frame);
+  return {
+    keys: index === -1 ? [...keys, key] : [...keys.slice(0, index), key, ...keys.slice(index)],
+  };
+}
+
+/** Kaydın bir anahtarı çıkarılmış kopyası (değiştirilemez veri için `delete` yerine). */
+export function omitKeys<T>(
+  record: Readonly<Record<string, T>>,
+  keys: Iterable<string>,
+): Record<string, T> {
+  const omit = new Set(keys);
+  return Object.fromEntries(Object.entries(record).filter(([key]) => !omit.has(key)));
+}
+
+/** Kanalı değiştirir; boş ya da `undefined` kanal silinir (özellik kayıtlı değerine döner). */
+export function withChannel(
+  animation: Animation,
+  ref: ChannelRef,
+  channel: Channel<ChannelValue> | undefined,
+): Animation {
+  const keep = !!channel && channel.keys.length > 0;
+  if (ref.kind === "point") {
+    const points = keep
+      ? { ...animation.points, [ref.pointId]: channel as Channel<Vec2> }
+      : omitKeys(animation.points, [ref.pointId]);
+    return { ...animation, points };
+  }
+  const current = animation.layers[ref.layerId] ?? {};
+  const layerChannels = keep
+    ? { ...current, [ref.property]: channel as Channel<number> }
+    : omitKeys(current, [ref.property]);
+  const layers =
+    Object.keys(layerChannels).length > 0
+      ? { ...animation.layers, [ref.layerId]: layerChannels }
+      : omitKeys(animation.layers, [ref.layerId]);
+  return { ...animation, layers };
+}
+
+/**
+ * Bir özelliğe `frame` karesinde değer yazar (otomatik anahtar):
+ * - Kanalı yoksa ve kare 0 ise kayıtlı değer değişmeli; `null` döner, çağıran bunu yapar.
+ * - Kanalı yoksa ve kare 0 değilse kanal açılır: 0. kareye eski değer, bu kareye yeni değer.
+ * - Kanalı varsa bu karedeki anahtar eklenir veya güncellenir.
+ */
+export function autoKey<T extends ChannelValue>(
+  channel: Channel<T> | undefined,
+  base: T,
+  frame: number,
+  value: T,
+  interpolation = DEFAULT_INTERPOLATION,
+): Channel<T> | null {
+  if (!channel && frame === 0) return null;
+  const start = channel ?? { keys: [{ frame: 0, value: base, interpolation }] };
+  const existing = start.keys.find((k) => k.frame === frame);
+  return upsertKey(start, {
+    frame,
+    value,
+    interpolation: existing?.interpolation ?? interpolation,
+  });
+}
+
+const TRANSFORM_PROPERTIES = ["x", "y", "rotation", "scaleX", "scaleY"] as const;
+
+export function baseLayerValue(layer: Layer, property: AnimatableLayerProperty): number {
+  return property === "opacity" ? layer.opacity : layer.transform[property];
+}
+
+/** Katmanın `frame` karesindeki dönüşümü ve saydamlığı. */
+export function evaluateLayerProperties(
+  animation: Animation,
+  layer: Layer,
+  frame: number,
+): { transform: LayerTransform; opacity: number } {
+  const channels = animation.layers[layer.id];
+  if (!channels) return { transform: layer.transform, opacity: layer.opacity };
+  const value = (property: AnimatableLayerProperty) => {
+    const channel = channels[property];
+    return (channel && channelValue(channel, frame)) ?? baseLayerValue(layer, property);
+  };
+  const transform = { ...layer.transform };
+  for (const property of TRANSFORM_PROPERTIES) transform[property] = value(property);
+  return { transform, opacity: value("opacity") };
+}
+
+/** Katmanın veya noktalarının herhangi bir kanalı var mı? */
+export function isLayerTransformAnimated(doc: KareDocument, layerId: Id): boolean {
+  const channels = doc.animation.layers[layerId];
+  return !!channels && TRANSFORM_PROPERTIES.some((p) => channels[p] !== undefined);
+}
+
+/** Bir katmanın (ve vektörse noktalarının) bütün kanalları. */
+export function layerChannelRefs(doc: KareDocument, layer: Layer): ChannelRef[] {
+  const refs: ChannelRef[] = [];
+  const channels = doc.animation.layers[layer.id] ?? {};
+  for (const property of Object.keys(channels) as AnimatableLayerProperty[]) {
+    refs.push({ kind: "layer", layerId: layer.id, property });
+  }
+  if (layer.type === "vector") {
+    for (const shape of layer.shapes) {
+      for (const contour of shape.contours) {
+        for (const point of contour.points) {
+          if (doc.animation.points[point.id]) refs.push({ kind: "point", pointId: point.id });
+        }
+      }
+    }
+  }
+  return refs;
+}

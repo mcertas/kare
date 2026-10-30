@@ -1,0 +1,397 @@
+import {
+  channelKey,
+  copyKeys,
+  deleteKeys,
+  findLayer,
+  getChannel,
+  keyLayer,
+  layerChannelRefs,
+  listInterpolations,
+  moveKeys,
+  pasteKeys,
+  setKeysInterpolation,
+  updateMeta,
+  ANIMATABLE_LAYER_PROPERTIES,
+  type AnimatableLayerProperty,
+  type ChannelRef,
+  type ClipboardKey,
+  type DocumentStore,
+  type KareDocument,
+  type KeyRef,
+  type Layer,
+} from "@kare/core";
+import type { Vec2 } from "@kare/geometry";
+import type { Editor, EditorState } from "@kare/tools";
+import { useRef, useState } from "react";
+import type { Playback } from "../usePlayback";
+import { NumberField } from "./NumberField";
+
+const FRAME_WIDTH = 12;
+const RULER_HEIGHT = 22;
+
+const PROPERTY_LABELS: Record<AnimatableLayerProperty, string> = {
+  x: "Konum X",
+  y: "Konum Y",
+  rotation: "Açı",
+  scaleX: "Ölçek X",
+  scaleY: "Ölçek Y",
+  opacity: "Saydamlık",
+};
+
+interface Row {
+  id: string;
+  label: string;
+  channels: ChannelRef[];
+}
+
+/** Etkin katmanın satırları: hepsi (özet), canlandırılmış her özellik, noktalar. */
+function rowsFor(doc: KareDocument, layer: Layer): Row[] {
+  const refs = layerChannelRefs(doc, layer);
+  if (refs.length === 0) return [];
+  const rows: Row[] = [{ id: "all", label: "Tümü", channels: refs }];
+  for (const property of ANIMATABLE_LAYER_PROPERTIES) {
+    const ref = refs.find((r) => r.kind === "layer" && r.property === property);
+    if (ref) rows.push({ id: property, label: PROPERTY_LABELS[property], channels: [ref] });
+  }
+  const points = refs.filter((r) => r.kind === "point");
+  if (points.length > 0) rows.push({ id: "points", label: "Noktalar", channels: points });
+  return rows;
+}
+
+/** Satırdaki anahtar kareleri (sıralı, tekil). */
+function rowFrames(doc: KareDocument, row: Row): number[] {
+  const frames = new Set<number>();
+  for (const ref of row.channels) {
+    for (const key of getChannel(doc.animation, ref)?.keys ?? []) frames.add(key.frame);
+  }
+  return [...frames].sort((a, b) => a - b);
+}
+
+function rowKeysAt(doc: KareDocument, row: Row, frame: number): KeyRef[] {
+  return row.channels.flatMap((channel) =>
+    getChannel(doc.animation, channel)?.keys.some((k) => k.frame === frame)
+      ? [{ channel, frame }]
+      : [],
+  );
+}
+
+const refId = (ref: KeyRef) => `${channelKey(ref.channel)}@${ref.frame}`;
+
+interface TimelineProps {
+  doc: KareDocument;
+  store: DocumentStore;
+  editor: Editor;
+  editorState: EditorState;
+  playback: Playback;
+}
+
+export function Timeline({ doc, store, editor, editorState, playback }: TimelineProps) {
+  const { frame, activeLayerId } = editorState;
+  const { fps, duration } = doc.meta;
+  const layer = activeLayerId === null ? undefined : findLayer(doc, activeLayerId);
+  const rows = layer ? rowsFor(doc, layer) : [];
+
+  const [selected, setSelected] = useState<ReadonlyMap<string, KeyRef>>(new Map());
+  const [dragDelta, setDragDelta] = useState(0);
+  const clipboard = useRef<ClipboardKey[]>([]);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // Silinmiş/taşınmış anahtarlar seçimde kalmasın.
+  const selection = [...selected.values()].filter((ref) =>
+    getChannel(doc.animation, ref.channel)?.keys.some((k) => k.frame === ref.frame),
+  );
+  const selectedIds = new Set(selection.map(refId));
+
+  const frameAt = (clientX: number) => {
+    const el = scrollRef.current;
+    if (!el) return 0;
+    const x = clientX - el.getBoundingClientRect().left + el.scrollLeft;
+    return Math.floor(x / FRAME_WIDTH);
+  };
+
+  /** Cetvelde veya boş alanda sürükleyerek kare değiştir. */
+  const scrub = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.button !== 0) return;
+    playback.stop();
+    if (!e.shiftKey) setSelected(new Map());
+    e.currentTarget.setPointerCapture(e.pointerId);
+    editor.setFrame(frameAt(e.clientX));
+  };
+
+  const scrubMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.buttons === 1) editor.setFrame(frameAt(e.clientX));
+  };
+
+  const keyPointerDown = (e: React.PointerEvent<HTMLElement>, refs: KeyRef[]) => {
+    e.stopPropagation();
+    if (e.button !== 0) return;
+    playback.stop();
+    const ids = refs.map(refId);
+    const allSelected = ids.every((id) => selectedIds.has(id));
+    let next = new Map(selection.map((r) => [refId(r), r]));
+    if (e.shiftKey) {
+      for (const ref of refs) {
+        if (allSelected) next.delete(refId(ref));
+        else next.set(refId(ref), ref);
+      }
+    } else if (!allSelected) {
+      next = new Map(refs.map((r) => [refId(r), r]));
+    }
+    setSelected(next);
+    const first = refs[0];
+    if (first) editor.setFrame(first.frame);
+    if (e.shiftKey) return;
+
+    // Sürükleyerek seçili anahtarları taşı; bırakınca tek komut (tek undo adımı).
+    const target = e.currentTarget;
+    target.setPointerCapture(e.pointerId);
+    const startX = e.clientX;
+    const moving = [...next.values()];
+    const move = (ev: PointerEvent) =>
+      setDragDelta(Math.round((ev.clientX - startX) / FRAME_WIDTH));
+    const up = (ev: PointerEvent) => {
+      target.removeEventListener("pointermove", move);
+      target.removeEventListener("pointerup", up);
+      const delta = Math.round((ev.clientX - startX) / FRAME_WIDTH);
+      setDragDelta(0);
+      if (delta === 0) return;
+      const current = store.getState().doc;
+      store.execute(moveKeys(current, moving, delta));
+      setSelected(
+        new Map(
+          moving.map((r) => {
+            const moved = { ...r, frame: Math.max(0, r.frame + delta) };
+            return [refId(moved), moved];
+          }),
+        ),
+      );
+      editor.setFrame(Math.max(0, (first?.frame ?? 0) + delta));
+    };
+    target.addEventListener("pointermove", move);
+    target.addEventListener("pointerup", up);
+  };
+
+  /** Etkin katmanın bu karedeki değerlerini anahtar yap. */
+  const addKeys = () => {
+    if (!layer) return;
+    const resolved = editor.getScene().layers.find((l) => l.id === layer.id);
+    if (!resolved) return;
+    const { x, y, rotation, scaleX, scaleY } = resolved.transform;
+    const points = new Map<string, Vec2>();
+    if (resolved.kind === "vector") {
+      // Yalnızca seçili noktalar; seçim yoksa katmanın tüm noktaları.
+      const selectedPoints = editorState.selection;
+      for (const shape of resolved.shapes) {
+        for (const contour of shape.contours) {
+          for (const p of contour.points) {
+            if (selectedPoints.size === 0 || selectedPoints.has(p.id)) points.set(p.id, p);
+          }
+        }
+      }
+    }
+    store.execute(
+      keyLayer(
+        doc,
+        layer.id,
+        frame,
+        { layer: { x, y, rotation, scaleX, scaleY, opacity: resolved.ownOpacity }, points },
+        editorState.interpolation,
+      ),
+    );
+  };
+
+  const removeKeys = () => {
+    const refs = selection.length > 0 ? selection : rows[0] ? rowKeysAt(doc, rows[0], frame) : [];
+    if (refs.length > 0) store.execute(deleteKeys(doc, refs));
+    setSelected(new Map());
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (e.key === "Delete" || e.key === "Backspace") {
+      removeKeys();
+    } else if (mod && e.key.toLowerCase() === "c" && selection.length > 0) {
+      clipboard.current = copyKeys(doc, selection);
+    } else if (mod && e.key.toLowerCase() === "v" && clipboard.current.length > 0) {
+      store.execute(pasteKeys(doc, clipboard.current, frame));
+    } else {
+      return;
+    }
+    // Editörün aynı tuşlarla nokta silmesini/yapıştırmasını engelle.
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const lastFrame = duration - 1;
+  const width = duration * FRAME_WIDTH;
+
+  return (
+    <section className="timeline" tabIndex={0} onKeyDown={onKeyDown} aria-label="Zaman çizelgesi">
+      <div className="timeline-controls">
+        <button type="button" title="Başa (Home)" onClick={() => editor.setFrame(0)}>
+          ⏮
+        </button>
+        <button type="button" title="Önceki kare (,)" onClick={() => editor.setFrame(frame - 1)}>
+          ◀
+        </button>
+        <button
+          type="button"
+          className="play-button"
+          title="Oynat / durdur (Enter)"
+          aria-pressed={playback.playing}
+          onClick={playback.toggle}
+        >
+          {playback.playing ? "⏸" : "▶"}
+        </button>
+        <button type="button" title="Sonraki kare (.)" onClick={() => editor.setFrame(frame + 1)}>
+          ▶
+        </button>
+        <button type="button" title="Sona (End)" onClick={() => editor.setFrame(lastFrame)}>
+          ⏭
+        </button>
+        <button
+          type="button"
+          title="Döngü"
+          aria-pressed={playback.loop}
+          onClick={() => playback.setLoop(!playback.loop)}
+        >
+          ⟳
+        </button>
+        <span className="frame-readout" title="Geçerli kare / son kare">
+          {frame} / {lastFrame} · {(frame / fps).toFixed(2)} sn
+        </span>
+
+        <span className="divider" />
+        <button
+          type="button"
+          disabled={!layer}
+          title="Etkin katmanın bu karedeki değerlerini anahtar yap"
+          onClick={addKeys}
+        >
+          ◆ Anahtar ekle
+        </button>
+        <button
+          type="button"
+          disabled={rows.length === 0}
+          title="Seçili anahtarları (yoksa bu karedekileri) sil"
+          onClick={removeKeys}
+        >
+          Anahtar sil
+        </button>
+        <label className="inline-field" title="Yeni anahtarların ve seçili anahtarların geçişi">
+          Geçiş
+          <select
+            value={editorState.interpolation}
+            onChange={(e) => {
+              editor.setInterpolation(e.target.value);
+              if (selection.length > 0) {
+                store.execute(setKeysInterpolation(doc, selection, e.target.value));
+              }
+            }}
+          >
+            {listInterpolations().map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <span className="divider" />
+        <div className="meta-fields">
+          <NumberField
+            label="FPS"
+            value={fps}
+            min={1}
+            max={120}
+            onCommit={(value) => store.execute(updateMeta(doc, { fps: Math.round(value) }))}
+          />
+          <NumberField
+            label="Süre"
+            value={duration}
+            min={1}
+            max={100000}
+            onCommit={(value) => store.execute(updateMeta(doc, { duration: Math.round(value) }))}
+          />
+        </div>
+      </div>
+
+      <div className="timeline-body">
+        <div className="timeline-labels">
+          <div className="timeline-label ruler-label" style={{ height: RULER_HEIGHT }}>
+            {layer ? layer.name : "Katman yok"}
+          </div>
+          {rows.map((row) => (
+            <div key={row.id} className="timeline-label">
+              {row.label}
+            </div>
+          ))}
+        </div>
+
+        <div className="timeline-scroll" ref={scrollRef}>
+          <div className="timeline-content" style={{ width }}>
+            <div
+              className="ruler"
+              style={{ height: RULER_HEIGHT }}
+              onPointerDown={scrub}
+              onPointerMove={scrubMove}
+            >
+              {Array.from({ length: Math.ceil(duration / 5) }, (_, i) => i * 5).map((f) => (
+                <span
+                  key={f}
+                  className={`tick ${f % fps === 0 ? "major" : ""}`}
+                  style={{ left: f * FRAME_WIDTH }}
+                >
+                  {f % 10 === 0 || f % fps === 0 ? f : ""}
+                </span>
+              ))}
+            </div>
+
+            {rows.length === 0 && (
+              <p className="timeline-empty">
+                {layer
+                  ? "Bu katmanda anahtar yok. 0 dışındaki bir kareye gidip katmanı veya noktaları değiştirin; anahtar kendiliğinden oluşur."
+                  : "Bir katman seçin."}
+              </p>
+            )}
+
+            {rows.map((row) => (
+              <div
+                key={row.id}
+                className={`track ${row.id === "all" ? "summary" : ""}`}
+                onPointerDown={scrub}
+                onPointerMove={scrubMove}
+              >
+                {rowFrames(doc, row).map((keyFrame) => {
+                  const refs = rowKeysAt(doc, row, keyFrame);
+                  const isSelected = refs.every((r) => selectedIds.has(refId(r)));
+                  const shown = isSelected ? Math.max(0, keyFrame + dragDelta) : keyFrame;
+                  const interpolation = refs[0]
+                    ? getChannel(doc.animation, refs[0].channel)?.keys.find(
+                        (k) => k.frame === keyFrame,
+                      )?.interpolation
+                    : undefined;
+                  return (
+                    <span
+                      key={keyFrame}
+                      className={`key ${isSelected ? "selected" : ""} interp-${interpolation ?? "linear"}`}
+                      style={{ left: shown * FRAME_WIDTH }}
+                      title={`Kare ${keyFrame}`}
+                      onPointerDown={(e) => keyPointerDown(e, refs)}
+                    />
+                  );
+                })}
+              </div>
+            ))}
+
+            <div
+              className="playhead"
+              style={{ left: frame * FRAME_WIDTH + FRAME_WIDTH / 2 }}
+              aria-hidden="true"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

@@ -1,9 +1,12 @@
 import type { Command } from "../command";
 import type { KareDocument, Layer, LayerBase } from "../document";
 import type { Id } from "../ids";
+import { omitKeys } from "../animation";
+import { patchDocument } from "./animation";
 import {
   containsLayer,
   findLayer,
+  flattenLayers,
   insertLayer,
   locateLayer,
   mapLayer,
@@ -34,9 +37,27 @@ export function addLayer(
   return editLayers(doc, "Katman ekle", (layers) => insertLayer(layers, parentId, index, layer));
 }
 
+/** Katmanı (grupsa içindekilerle birlikte) ve kanallarını siler. */
 export function deleteLayer(doc: KareDocument, id: Id): Command {
-  if (!findLayer(doc, id)) throw new Error(`Katman bulunamadı: ${id}`);
-  return editLayers(doc, "Katmanı sil", (layers) => removeLayer(layers, id));
+  const layer = findLayer(doc, id);
+  if (!layer) throw new Error(`Katman bulunamadı: ${id}`);
+
+  const removed = flattenLayers([layer]).map((entry) => entry.layer);
+  const pointIds = removed.flatMap((l) =>
+    l.type === "vector"
+      ? l.shapes.flatMap((s) => s.contours.flatMap((c) => c.points.map((p) => p.id)))
+      : [],
+  );
+  return patchDocument(doc, "Katmanı sil", {
+    layers: removeLayer(doc.layers, id),
+    animation: {
+      layers: omitKeys(
+        doc.animation.layers,
+        removed.map((l) => l.id),
+      ),
+      points: omitKeys(doc.animation.points, pointIds),
+    },
+  });
 }
 
 export type LayerPatch = Partial<

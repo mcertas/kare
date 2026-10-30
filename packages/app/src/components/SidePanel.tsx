@@ -70,7 +70,16 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
   return (
     <aside className="side-panel">
       <LayerPanel doc={doc} store={store} editor={editor} activeLayerId={activeLayerId} />
-      {layer && <LayerProperties doc={doc} store={store} layer={layer} />}
+      {layer && (
+        <LayerProperties
+          doc={doc}
+          store={store}
+          layer={layer}
+          resolved={editor.getScene().layers.find((l) => l.id === layer.id)}
+          frame={editorState.frame}
+          interpolation={editorState.interpolation}
+        />
+      )}
 
       <section>
         <h2>{tool.label}</h2>

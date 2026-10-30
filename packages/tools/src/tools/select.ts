@@ -68,7 +68,8 @@ export function createSelectTool(): Tool {
         mode.drag?.update(e.point);
       } else if (mode?.kind === "box") {
         mode = { ...mode, current: e.point };
-        const layer = ctx.activeLayer();
+        // Geçerli karedeki (canlandırılmış) konumlara göre seç.
+        const layer = ctx.resolvedLayer();
         if (!layer) return;
         const rect = rectFromPoints(mode.start, mode.current);
         const next = new Set(mode.base);

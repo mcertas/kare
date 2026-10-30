@@ -123,12 +123,52 @@ export interface ImageLayer extends LayerBase {
 export type Layer = VectorLayer | GroupLayer | ImageLayer;
 export type LayerType = Layer["type"];
 
+/** Bir anahtar kare. `interpolation`, bu anahtardan bir sonrakine geçişin türüdür. */
+export interface Keyframe<T> {
+  /** Tam sayı kare numarası, 0'dan başlar. */
+  readonly frame: number;
+  readonly value: T;
+  readonly interpolation: string;
+}
+
+/** Bir özelliğin zaman içindeki değeri; anahtarlar kare numarasına göre sıralı ve tekildir. */
+export interface Channel<T> {
+  readonly keys: readonly Keyframe<T>[];
+}
+
+/** Katmanın canlandırılabilen özellikleri. Pivot canlandırılmaz. */
+export type AnimatableLayerProperty = "x" | "y" | "rotation" | "scaleX" | "scaleY" | "opacity";
+
+export const ANIMATABLE_LAYER_PROPERTIES: readonly AnimatableLayerProperty[] = [
+  "x",
+  "y",
+  "rotation",
+  "scaleX",
+  "scaleY",
+  "opacity",
+];
+
+/**
+ * Kanalı olan özellik, değerini katmandaki/noktadaki kayıtlı değer yerine kanaldan alır.
+ * Kanalı olmayan özellik her karede kayıtlı değerindedir.
+ */
+export interface Animation {
+  readonly layers: Readonly<
+    Record<Id, Readonly<Partial<Record<AnimatableLayerProperty, Channel<number>>>>>
+  >;
+  /** Nokta konumu kanalları; nokta kimlikleri doküman genelinde tekildir. */
+  readonly points: Readonly<Record<Id, Channel<Vec2>>>;
+}
+
+export const EMPTY_ANIMATION: Animation = { layers: {}, points: {} };
+
 /** Doküman düz veridir: JSON'a çevrilebilir, değiştirilmez (immutable) ve sınıf içermez. */
 export interface KareDocument {
   readonly formatVersion: typeof FORMAT_VERSION;
   readonly id: Id;
   readonly meta: DocumentMeta;
   readonly layers: readonly Layer[];
+  readonly animation: Animation;
 }
 
 export const DEFAULT_META: DocumentMeta = {
@@ -206,5 +246,6 @@ export function createDocument(meta: Partial<DocumentMeta> = {}): KareDocument {
     id: createId("doc"),
     meta: fullMeta,
     layers: [{ ...createVectorLayer("Katman 1"), transform: centeredTransform(fullMeta) }],
+    animation: EMPTY_ANIMATION,
   };
 }

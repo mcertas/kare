@@ -8,8 +8,10 @@ import {
   type Shape,
   type ShapeStyle,
 } from "../document";
+import { withChannel } from "../animation";
 import type { Id } from "../ids";
 import { findLayer, mapLayer } from "../layers";
+import { keyPointPositions, patchDocument } from "./animation";
 import { isStraight, resolveAutoHandles, segmentCubic, segmentEnds } from "../path";
 
 type ShapeList = readonly Shape[];
@@ -140,47 +142,92 @@ export function splitSegment(
   );
 }
 
-/** Verilen noktaları yeni halleriyle değiştirir (kol, mod, konum). */
+export type PointPatch = Partial<Omit<PathPoint, "id">>;
+
+/** Noktaların verilen alanlarını değiştirir (ör. yalnızca kollar ve mod). */
 export function updatePoints(
   doc: KareDocument,
   layerId: Id,
-  points: ReadonlyMap<Id, PathPoint>,
+  patches: ReadonlyMap<Id, PointPatch>,
   label = "Noktaları düzenle",
 ): Command {
-  return editShapes(doc, layerId, label, (shapes) => mapPoints(shapes, (p) => points.get(p.id)));
+  return editShapes(doc, layerId, label, (shapes) =>
+    mapPoints(shapes, (p) => {
+      const patch = patches.get(p.id);
+      return patch ? { ...p, ...patch } : undefined;
+    }),
+  );
 }
 
-/** Noktaları taşır; kollar noktaya bağıl olduğu için onunla birlikte gider. */
+function vectorShapes(doc: KareDocument, layerId: Id): ShapeList {
+  const layer = findLayer(doc, layerId);
+  if (layer?.type !== "vector") throw new Error(`Vektör katmanı bulunamadı: ${layerId}`);
+  return layer.shapes;
+}
+
+/**
+ * Noktaları taşır; kollar noktaya bağıl olduğu için onunla birlikte gider. `frame` verilirse
+ * otomatik anahtar kuralı uygulanır: kanalı olan veya 0 dışındaki karede taşınan nokta
+ * konumu kanala yazılır, diğerlerinin kayıtlı konumu değişir.
+ */
 export function setPointPositions(
   doc: KareDocument,
   layerId: Id,
   positions: ReadonlyMap<Id, Vec2>,
+  frame = 0,
+  interpolation?: string,
 ): Command {
-  return editShapes(doc, layerId, "Noktaları taşı", (shapes) =>
-    mapPoints(shapes, (p) => {
-      const to = positions.get(p.id);
-      return to ? { ...p, x: to.x, y: to.y } : undefined;
-    }),
-  );
+  const shapes = vectorShapes(doc, layerId);
+  const bases = new Map<Id, Vec2>();
+  for (const s of shapes) {
+    for (const c of s.contours)
+      for (const p of c.points) if (positions.has(p.id)) bases.set(p.id, p);
+  }
+  const { animation, baseChanges } = keyPointPositions(doc, positions, bases, frame, interpolation);
+  const nextShapes =
+    baseChanges.size === 0
+      ? shapes
+      : mapPoints(shapes, (p) => {
+          const to = baseChanges.get(p.id);
+          return to ? { ...p, x: to.x, y: to.y } : undefined;
+        });
+  return patchDocument(doc, "Noktaları taşı", {
+    ...(animation !== doc.animation ? { animation } : {}),
+    ...(nextShapes !== shapes
+      ? {
+          layers: mapLayer(doc.layers, layerId, (l) =>
+            l.type === "vector" ? { ...l, shapes: nextShapes } : l,
+          ),
+        }
+      : {}),
+  });
 }
 
 /**
  * Noktaları siler; komşu noktalar birbirine bağlanır. Noktası kalmayan kontur, konturu
- * kalmayan şekil silinir; 3'ten az noktası kalan kapalı kontur açılır.
+ * kalmayan şekil silinir; 3'ten az noktası kalan kapalı kontur açılır. Noktaların konum
+ * kanalları da silinir.
  */
 export function deletePoints(doc: KareDocument, layerId: Id, pointIds: ReadonlySet<Id>): Command {
-  return editShapes(doc, layerId, "Noktaları sil", (shapes) =>
-    shapes.flatMap((s) => {
-      if (!s.contours.some((c) => c.points.some((p) => pointIds.has(p.id)))) return [s];
-      const contours = s.contours.flatMap((c) => {
-        const points = c.points.filter((p) => !pointIds.has(p.id));
-        if (points.length === c.points.length) return [c];
-        if (points.length === 0) return [];
-        return [{ ...c, points, closed: c.closed && points.length >= 3 }];
-      });
-      return contours.length === 0 ? [] : [{ ...s, contours }];
-    }),
-  );
+  const shapes = vectorShapes(doc, layerId).flatMap((s) => {
+    if (!s.contours.some((c) => c.points.some((p) => pointIds.has(p.id)))) return [s];
+    const contours = s.contours.flatMap((c) => {
+      const points = c.points.filter((p) => !pointIds.has(p.id));
+      if (points.length === c.points.length) return [c];
+      if (points.length === 0) return [];
+      return [{ ...c, points, closed: c.closed && points.length >= 3 }];
+    });
+    return contours.length === 0 ? [] : [{ ...s, contours }];
+  });
+  let animation = doc.animation;
+  for (const pointId of pointIds) {
+    if (animation.points[pointId])
+      animation = withChannel(animation, { kind: "point", pointId }, undefined);
+  }
+  return patchDocument(doc, "Noktaları sil", {
+    layers: mapLayer(doc.layers, layerId, (l) => (l.type === "vector" ? { ...l, shapes } : l)),
+    ...(animation !== doc.animation ? { animation } : {}),
+  });
 }
 
 export function setContourClosed(

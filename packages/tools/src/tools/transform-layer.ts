@@ -1,7 +1,10 @@
 import {
+  isLayerTransformAnimated,
   layerLocalBounds,
+  setLayerValues,
   updateLayer,
   type Id,
+  type LayerValues,
   type Layer,
   type LayerTransform,
   type OverlayLayerBox,
@@ -46,8 +49,14 @@ function linear(m: Mat2D, v: Vec2): Vec2 {
   return { x: a * v.x + c * v.y, y: b * v.x + d * v.y };
 }
 
-function localBox(layer: Layer): Rect {
-  const bounds = layerLocalBounds(layer);
+function localBox(ctx: ToolContext, layer: Layer): Rect {
+  // Vektör katmanın kutusu geçerli karedeki (canlandırılmış) noktalardan hesaplanır.
+  const resolved = ctx.resolvedNode(layer.id);
+  const current =
+    layer.type === "vector" && resolved?.kind === "vector"
+      ? { ...layer, shapes: resolved.shapes }
+      : layer;
+  const bounds = layerLocalBounds(current);
   if (bounds && (bounds.width > 0 || bounds.height > 0)) return bounds;
   const { pivotX, pivotY } = layer.transform;
   const s = EMPTY_BOX_HALF;
@@ -56,7 +65,7 @@ function localBox(layer: Layer): Rect {
 
 function computeBox(ctx: ToolContext, layer: Layer, pixelSize: number): OverlayLayerBox {
   const m = ctx.worldMatrix(layer.id);
-  const corners = rectCorners(localBox(layer)).map((p) => transformPoint(m, p));
+  const corners = rectCorners(localBox(ctx, layer)).map((p) => transformPoint(m, p));
   const [tl, tr, br, bl] = corners as [Vec2, Vec2, Vec2, Vec2];
   const topMid = { x: (tl.x + tr.x) / 2, y: (tl.y + tr.y) / 2 };
   const bottomMid = { x: (bl.x + br.x) / 2, y: (bl.y + br.y) / 2 };
@@ -91,9 +100,17 @@ export function createTransformLayerTool(): Tool {
     return "move";
   };
 
-  const apply = (ctx: ToolContext, d: Drag, transform: LayerTransform) => {
+  /** Konum, açı ve ölçek geçerli kareye yazılır (otomatik anahtar). */
+  const apply = (ctx: ToolContext, d: Drag, values: LayerValues) => {
     ctx.execute(
-      updateLayer(ctx.doc(), d.layerId, { transform }, "Katmanı dönüştür"),
+      setLayerValues(
+        ctx.doc(),
+        d.layerId,
+        values,
+        ctx.frame(),
+        "Katmanı dönüştür",
+        ctx.interpolation(),
+      ),
       d.transaction,
     );
   };
@@ -108,17 +125,23 @@ export function createTransformLayerTool(): Tool {
 
     pointerDown(e, ctx) {
       const layer = ctx.activeNode();
-      if (!layer) return;
+      const resolved = layer && ctx.resolvedNode(layer.id);
+      if (!layer || !resolved) return;
       const box = computeBox(ctx, layer, ctx.viewPixelSize());
       const parentInverse = invert(ctx.parentMatrix(layer.id));
       const layerInverse = invert(ctx.worldMatrix(layer.id));
       if (!parentInverse || !layerInverse) return;
+      const kind = pick(box, e);
+      // Canlandırılmış katmanda pivotu taşımak her karede farklı düzeltme gerektirir;
+      // desteklenmiyor (pivot canlandırılmadan önce ayarlanmalı).
+      if (kind === "pivot" && isLayerTransformAnimated(ctx.doc(), layer.id)) return;
       drag = {
-        kind: pick(box, e),
+        kind,
         layerId: layer.id,
         transaction: ctx.beginTransaction(),
         start: e.worldPoint,
-        startTransform: layer.transform,
+        // Geçerli karedeki (canlandırılmış) dönüşümden başla.
+        startTransform: resolved.transform,
         pivotWorld: box.pivot,
         parentInverse,
         layerInverse,
@@ -133,21 +156,21 @@ export function createTransformLayerTool(): Tool {
       switch (drag.kind) {
         case "move": {
           const delta = linear(drag.parentInverse, sub(p, drag.start));
-          apply(ctx, drag, { ...t, x: t.x + delta.x, y: t.y + delta.y });
+          apply(ctx, drag, { x: t.x + delta.x, y: t.y + delta.y });
           break;
         }
         case "rotate": {
           let rotation =
             t.rotation + angle(drag.pivotWorld, p) - angle(drag.pivotWorld, drag.start);
           if (e.shiftKey) rotation = Math.round(rotation / ROTATION_SNAP_DEG) * ROTATION_SNAP_DEG;
-          apply(ctx, drag, { ...t, rotation });
+          apply(ctx, drag, { rotation });
           break;
         }
         case "scale": {
           const from = distance(drag.pivotWorld, drag.start);
           if (from === 0) return;
           const factor = distance(drag.pivotWorld, p) / from;
-          apply(ctx, drag, { ...t, scaleX: t.scaleX * factor, scaleY: t.scaleY * factor });
+          apply(ctx, drag, { scaleX: t.scaleX * factor, scaleY: t.scaleY * factor });
           break;
         }
         case "pivot": {
@@ -163,13 +186,18 @@ export function createTransformLayerTool(): Tool {
             x: cos * t.scaleX * diff.x - sin * t.scaleY * diff.y,
             y: sin * t.scaleX * diff.x + cos * t.scaleY * diff.y,
           };
-          apply(ctx, drag, {
+          // Katman canlandırılmamış (pointerDown'da denetlendi): kayıtlı dönüşüm değişir.
+          const transform = {
             ...t,
             pivotX: pivot.x,
             pivotY: pivot.y,
             x: t.x + diff.x - rs.x,
             y: t.y + diff.y - rs.y,
-          });
+          };
+          ctx.execute(
+            updateLayer(ctx.doc(), drag.layerId, { transform }, "Pivotu taşı"),
+            drag.transaction,
+          );
           break;
         }
       }

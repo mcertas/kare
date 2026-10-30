@@ -1,0 +1,248 @@
+import type { Vec2 } from "@kare/geometry";
+import {
+  autoKey,
+  baseLayerValue,
+  channelKey,
+  getChannel,
+  layerChannelRefs,
+  upsertKey,
+  withChannel,
+  type ChannelRef,
+  type ChannelValue,
+} from "../animation";
+import type { Command } from "../command";
+import type {
+  AnimatableLayerProperty,
+  Animation,
+  Channel,
+  KareDocument,
+  Keyframe,
+  Layer,
+} from "../document";
+import type { Id } from "../ids";
+import { DEFAULT_INTERPOLATION } from "../interpolation";
+import { findLayer, mapLayer } from "../layers";
+
+/**
+ * Dokümanın verilen alanlarını değiştiren komut; önceki ve sonraki değerleri yakalar.
+ * Yalnızca dokunulan alanlar (ör. `animation`, `layers`) geri yüklenir.
+ */
+export function patchDocument(
+  doc: KareDocument,
+  label: string,
+  next: Partial<Pick<KareDocument, "layers" | "animation">>,
+): Command {
+  const previous: Partial<Pick<KareDocument, "layers" | "animation">> = {
+    ...(next.layers ? { layers: doc.layers } : {}),
+    ...(next.animation ? { animation: doc.animation } : {}),
+  };
+  return {
+    label,
+    apply: (d) => ({ ...d, ...next }),
+    revert: (d) => ({ ...d, ...previous }),
+  };
+}
+
+/** Bir anahtarın adresi. */
+export interface KeyRef {
+  readonly channel: ChannelRef;
+  readonly frame: number;
+}
+
+export type LayerValues = Partial<Record<AnimatableLayerProperty, number>>;
+
+/**
+ * Katman özelliklerini `frame` karesinde ayarlar (otomatik anahtar): kanalı olmayan özellik
+ * 0. karede kayıtlı değerini değiştirir, başka karede kanal açar; kanalı olan özellik bu
+ * karedeki anahtarını yazar.
+ */
+export function setLayerValues(
+  doc: KareDocument,
+  layerId: Id,
+  values: LayerValues,
+  frame: number,
+  label = "Katmanı dönüştür",
+  interpolation = DEFAULT_INTERPOLATION,
+): Command {
+  const layer = findLayer(doc, layerId);
+  if (!layer) throw new Error(`Katman bulunamadı: ${layerId}`);
+
+  let animation = doc.animation;
+  let baseTransform = layer.transform;
+  let baseOpacity = layer.opacity;
+  for (const [property, value] of Object.entries(values) as [AnimatableLayerProperty, number][]) {
+    const ref: ChannelRef = { kind: "layer", layerId, property };
+    const current = animation.layers[layerId]?.[property];
+    const keyed = autoKey(current, baseLayerValue(layer, property), frame, value, interpolation);
+    if (keyed) animation = withChannel(animation, ref, keyed);
+    else if (property === "opacity") baseOpacity = value;
+    else baseTransform = { ...baseTransform, [property]: value };
+  }
+
+  const baseChanged = baseTransform !== layer.transform || baseOpacity !== layer.opacity;
+  return patchDocument(doc, label, {
+    ...(animation !== doc.animation ? { animation } : {}),
+    ...(baseChanged
+      ? {
+          layers: mapLayer(doc.layers, layerId, (l) => ({
+            ...l,
+            transform: baseTransform,
+            opacity: baseOpacity,
+          })),
+        }
+      : {}),
+  });
+}
+
+/**
+ * Nokta konumlarını otomatik anahtar kuralıyla günceller. Kayıtlı (taban) konumları değişen
+ * noktalar için `editBase` çağrılır; animasyonlu konumlar kanallara yazılır.
+ */
+export function keyPointPositions(
+  doc: KareDocument,
+  positions: ReadonlyMap<Id, Vec2>,
+  basePositions: ReadonlyMap<Id, Vec2>,
+  frame: number,
+  interpolation = DEFAULT_INTERPOLATION,
+): { animation: Animation; baseChanges: Map<Id, Vec2> } {
+  let animation = doc.animation;
+  const baseChanges = new Map<Id, Vec2>();
+  for (const [pointId, value] of positions) {
+    const base = basePositions.get(pointId);
+    if (!base) continue;
+    const keyed = autoKey(animation.points[pointId], base, frame, value, interpolation);
+    if (keyed) animation = withChannel(animation, { kind: "point", pointId }, keyed);
+    else baseChanges.set(pointId, value);
+  }
+  return { animation, baseChanges };
+}
+
+/**
+ * Katmanın verilen özelliklerine ve noktalarına bu karede anahtar koyar. Değerler genellikle
+ * katmanın bu karedeki çözülmüş değerleridir (görüntü değişmez, yalnızca anahtar eklenir).
+ */
+export function keyLayer(
+  doc: KareDocument,
+  layerId: Id,
+  frame: number,
+  values: {
+    layer: Partial<Record<AnimatableLayerProperty, number>>;
+    points: ReadonlyMap<Id, Vec2>;
+  },
+  interpolation = DEFAULT_INTERPOLATION,
+): Command {
+  let animation = doc.animation;
+  for (const [property, value] of Object.entries(values.layer) as [
+    AnimatableLayerProperty,
+    number,
+  ][]) {
+    const ref: ChannelRef = { kind: "layer", layerId, property };
+    const channel = animation.layers[layerId]?.[property];
+    animation = withChannel(animation, ref, upsertKey(channel, { frame, value, interpolation }));
+  }
+  for (const [pointId, value] of values.points) {
+    const channel = animation.points[pointId];
+    animation = withChannel(
+      animation,
+      { kind: "point", pointId },
+      upsertKey(channel, { frame, value, interpolation }),
+    );
+  }
+  return patchDocument(doc, "Anahtar ekle", { animation });
+}
+
+function editKeys(
+  doc: KareDocument,
+  refs: readonly KeyRef[],
+  label: string,
+  edit: <T extends ChannelValue>(channel: Channel<T>, frames: ReadonlySet<number>) => Channel<T>,
+): Command {
+  const byChannel = new Map<string, { channel: ChannelRef; frames: Set<number> }>();
+  for (const ref of refs) {
+    const key = channelKey(ref.channel);
+    const entry = byChannel.get(key) ?? { channel: ref.channel, frames: new Set<number>() };
+    entry.frames.add(ref.frame);
+    byChannel.set(key, entry);
+  }
+  let animation = doc.animation;
+  for (const { channel: ref, frames } of byChannel.values()) {
+    const channel = getChannel(animation, ref);
+    if (channel)
+      animation = withChannel(animation, ref, edit(channel as Channel<ChannelValue>, frames));
+  }
+  return patchDocument(doc, label, { animation });
+}
+
+/** Anahtarları siler; anahtarı kalmayan özellik kayıtlı değerine döner. */
+export function deleteKeys(doc: KareDocument, refs: readonly KeyRef[]): Command {
+  return editKeys(doc, refs, "Anahtarları sil", (channel, frames) => ({
+    keys: channel.keys.filter((k) => !frames.has(k.frame)),
+  }));
+}
+
+/**
+ * Anahtarları `delta` kare kaydırır (en erken 0. kare). Hedef karede seçili olmayan bir
+ * anahtar varsa taşınanla değiştirilir.
+ */
+export function moveKeys(doc: KareDocument, refs: readonly KeyRef[], delta: number): Command {
+  return editKeys(doc, refs, "Anahtarları taşı", (channel, frames) => {
+    const moving = channel.keys.filter((k) => frames.has(k.frame));
+    let next: Channel<(typeof moving)[number]["value"]> = {
+      keys: channel.keys.filter((k) => !frames.has(k.frame)),
+    };
+    for (const key of moving) {
+      next = upsertKey(next, { ...key, frame: Math.max(0, key.frame + delta) });
+    }
+    return next;
+  });
+}
+
+export function setKeysInterpolation(
+  doc: KareDocument,
+  refs: readonly KeyRef[],
+  interpolation: string,
+): Command {
+  return editKeys(doc, refs, "Geçişi değiştir", (channel, frames) => ({
+    keys: channel.keys.map((k) => (frames.has(k.frame) ? { ...k, interpolation } : k)),
+  }));
+}
+
+/** Panoya kopyalanmış anahtar: kanalı ve ilk kopyalanan kareye göre uzaklığı. */
+export interface ClipboardKey {
+  readonly channel: ChannelRef;
+  readonly offset: number;
+  readonly key: Keyframe<ChannelValue>;
+}
+
+export function copyKeys(doc: KareDocument, refs: readonly KeyRef[]): ClipboardKey[] {
+  const first = Math.min(...refs.map((r) => r.frame));
+  return refs.flatMap((ref) => {
+    const key = getChannel(doc.animation, ref.channel)?.keys.find((k) => k.frame === ref.frame);
+    return key ? [{ channel: ref.channel, offset: ref.frame - first, key }] : [];
+  });
+}
+
+/** Kopyalanan anahtarları `frame` karesinden başlayarak yapıştırır. */
+export function pasteKeys(
+  doc: KareDocument,
+  clipboard: readonly ClipboardKey[],
+  frame: number,
+): Command {
+  let animation = doc.animation;
+  for (const { channel: ref, offset, key } of clipboard) {
+    // Silinmiş katmana/noktaya ait anahtarlar yapıştırılmaz.
+    if (ref.kind === "layer" && !findLayer(doc, ref.layerId)) continue;
+    const channel = getChannel(animation, ref) as Channel<ChannelValue> | undefined;
+    animation = withChannel(animation, ref, upsertKey(channel, { ...key, frame: frame + offset }));
+  }
+  return patchDocument(doc, "Anahtarları yapıştır", { animation });
+}
+
+/** Katmanın ve vektörse noktalarının bu karedeki bütün anahtarlarının adresleri. */
+export function layerKeysAt(doc: KareDocument, layer: Layer, frame: number): KeyRef[] {
+  return layerChannelRefs(doc, layer).flatMap((channel) =>
+    getChannel(doc.animation, channel)?.keys.some((k) => k.frame === frame)
+      ? [{ channel, frame }]
+      : [],
+  );
+}

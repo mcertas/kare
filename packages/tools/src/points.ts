@@ -67,7 +67,10 @@ export interface DrawingEnd {
   readonly other: PathPoint;
 }
 
-export function drawingEnd(layer: VectorLayer, selection: ReadonlySet<Id>): DrawingEnd | null {
+export function drawingEnd(
+  layer: { readonly shapes: readonly Shape[] },
+  selection: ReadonlySet<Id>,
+): DrawingEnd | null {
   if (selection.size !== 1) return null;
   const [id] = selection;
   const found = id === undefined ? null : findPoint(layer, id);
@@ -97,7 +100,8 @@ export function beginPointDrag(
   start: Vec2,
   transaction: string = ctx.beginTransaction(),
 ): PointDrag | null {
-  const layer = ctx.activeLayer();
+  // Başlangıç konumları geçerli karedeki (canlandırılmış) konumlardır.
+  const layer = ctx.resolvedLayer();
   const selection = ctx.selection();
   if (!layer || selection.size === 0) return null;
 
@@ -120,7 +124,10 @@ export function beginPointDrag(
       moved = true;
       const positions = new Map<Id, Vec2>();
       for (const [id, o] of origins) positions.set(id, { x: o.x + dx, y: o.y + dy });
-      ctx.execute(setPointPositions(ctx.doc(), layer.id, positions), transaction);
+      ctx.execute(
+        setPointPositions(ctx.doc(), layer.id, positions, ctx.frame(), ctx.interpolation()),
+        transaction,
+      );
     },
   };
 }

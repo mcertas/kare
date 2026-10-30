@@ -31,6 +31,15 @@ Katmanlar sağ paneldedir: ekle (vektör, grup, resim), sürükle-bırak ile sı
 Delete: seçili noktaları sil · Esc: seçimi kaldır / çizimi bitir · Ctrl+A: tümünü seç ·
 Ok tuşları: 1 birim kaydır (Shift ile 10)
 
+## Animasyon
+
+Alttaki zaman çizelgesinde bir kareye gidin ve katmanı veya noktaları değiştirin; o karede
+anahtar kendiliğinden oluşur. Enter: oynat/durdur · `,` / `.`: önceki/sonraki kare ·
+Home / End: başa/sona. Anahtarlar sürüklenebilir; zaman çizelgesi odaktayken Delete siler,
+Ctrl+C / Ctrl+V kopyalar/yapıştırır.
+
+Çalışma tarayıcıya otomatik kaydedilir (dosyaya kaydetme v0.6'da gelecek).
+
 ## Tuval kısayolları
 
 | Eylem    | Kısayol                               |

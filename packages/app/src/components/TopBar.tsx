@@ -6,13 +6,33 @@ import {
   type HistoryState,
 } from "@kare/core";
 import { useState } from "react";
+import type { SaveStatus } from "../App";
+import { clearAutosave } from "../autosave";
 
 interface TopBarProps {
   store: DocumentStore;
   state: HistoryState;
+  saveStatus: SaveStatus;
 }
 
-export function TopBar({ store, state }: TopBarProps) {
+function statusText(status: SaveStatus): string {
+  if (!status) return "";
+  if (status.kind === "restored") return "Önceki çalışma geri yüklendi";
+  if (status.kind === "error") return "Tarayıcıya kaydedilemedi";
+  const time = status.at.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
+  return `Tarayıcıya kaydedildi · ${time}`;
+}
+
+async function startNewDocument() {
+  const ok = window.confirm(
+    "Yeni dokümana başlansın mı? Şu anki çalışma silinir (dosyaya kaydetme v0.6'da gelecek).",
+  );
+  if (!ok) return;
+  await clearAutosave();
+  window.location.reload();
+}
+
+export function TopBar({ store, state, saveStatus }: TopBarProps) {
   const name = state.doc.meta.name;
   const undoLabel = state.past.at(-1)?.label;
   const redoLabel = state.future[0]?.label;
@@ -30,7 +50,13 @@ export function TopBar({ store, state }: TopBarProps) {
       </span>
       {/* key: undo/redo ile ad değişince alan yeni değerle yeniden kurulur. */}
       <NameField key={name} value={name} onCommit={rename} />
+      <span className={`save-status ${saveStatus?.kind === "error" ? "error" : ""}`}>
+        {statusText(saveStatus)}
+      </span>
       <div className="topbar-actions">
+        <button type="button" title="Boş bir dokümanla baştan başla" onClick={startNewDocument}>
+          Yeni
+        </button>
         <button
           type="button"
           onClick={store.undo}

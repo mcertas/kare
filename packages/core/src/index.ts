@@ -1,6 +1,8 @@
 export * from "./ids";
 export * from "./document";
 export * from "./layers";
+export * from "./interpolation";
+export * from "./animation";
 export * from "./command";
 export * from "./history";
 export * from "./store";
@@ -11,3 +13,4 @@ export * from "./overlay";
 export * from "./commands/document";
 export * from "./commands/vector";
 export * from "./commands/layers";
+export * from "./commands/animation";

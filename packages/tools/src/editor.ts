@@ -2,15 +2,14 @@ import {
   combineShapes,
   createId,
   DEFAULT_STYLE,
+  DEFAULT_INTERPOLATION,
   deletePoints,
   EMPTY_OVERLAY,
   evaluate,
   findLayer,
   hitTestLayer,
   isLayerEditable,
-  layerWorldMatrix,
   matrixScale,
-  parentWorldMatrix,
   reorderShapes,
   segmentCubic,
   segmentEnds,
@@ -25,7 +24,8 @@ import {
   type OrderDirection,
   type Overlay,
   type OverlayPoint,
-  type PathPoint,
+  type PointPatch,
+  type ResolvedLayer,
   type ResolvedScene,
   type ResolvedVectorLayer,
   type ShapeStyle,
@@ -69,6 +69,10 @@ export interface EditorState {
   readonly selection: ReadonlySet<Id>;
   /** Yeni şekillerin ve boya kovasının renkleri. Seçili şeklin renkleri dokümandadır. */
   readonly style: CurrentStyle;
+  /** Geçerli kare (0'dan başlar); oynatma sırasında da değişir. */
+  readonly frame: number;
+  /** Yeni anahtarların geçiş türü. */
+  readonly interpolation: string;
 }
 
 /** Arayüzün (panel, menü) seçime uyguladığı işlemler. */
@@ -99,6 +103,11 @@ export interface Editor {
    * boyutlu tutamaçların konumu buna göre hesaplanır.
    */
   setViewPixelSize(pixelSize: number): void;
+  /** Geçerli kareyi değiştirir (0 ile doküman süresi arasında tutulur). */
+  setFrame(frame: number): void;
+  setInterpolation(id: string): void;
+  /** Geçerli karede çözülmüş sahne (önbellekli). */
+  getScene(): ResolvedScene;
   pointerDown(e: EditorPointerEvent): void;
   pointerMove(e: EditorPointerEvent): void;
   pointerUp(e: EditorPointerEvent): void;
@@ -140,11 +149,13 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
     activeLayerId: store.getState().doc.layers[0]?.id ?? null,
     selection: new Set(),
     style: DEFAULT_CURRENT_STYLE,
+    frame: 0,
+    interpolation: DEFAULT_INTERPOLATION,
   };
   let hover: HitResult | null = null;
   let pointerDown = false;
   let viewPixelSize = 1;
-  let cachedScene: { doc: KareDocument; scene: ResolvedScene } | null = null;
+  let cachedScene: { doc: KareDocument; frame: number; scene: ResolvedScene } | null = null;
 
   const stateListeners = new Set<() => void>();
   const overlayListeners = new Set<() => void>();
@@ -163,9 +174,15 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
 
   const scene = (): ResolvedScene => {
     const doc = store.getState().doc;
-    if (cachedScene?.doc !== doc) cachedScene = { doc, scene: evaluate(doc, 0) };
+    const { frame } = state;
+    if (cachedScene?.doc !== doc || cachedScene.frame !== frame) {
+      cachedScene = { doc, frame, scene: evaluate(doc, frame) };
+    }
     return cachedScene.scene;
   };
+
+  const resolvedNode = (id: Id): ResolvedLayer | null =>
+    scene().layers.find((l) => l.id === id) ?? null;
 
   const activeNode = () => editableLayer(store.getState().doc, state.activeLayerId);
 
@@ -209,8 +226,14 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
     activeLayer,
     activeNode,
     resolvedLayer,
-    worldMatrix: (id) => layerWorldMatrix(store.getState().doc, id),
-    parentMatrix: (id) => parentWorldMatrix(store.getState().doc, id),
+    resolvedNode,
+    frame: () => state.frame,
+    interpolation: () => state.interpolation,
+    worldMatrix: (id) => resolvedNode(id)?.matrix ?? IDENTITY,
+    parentMatrix: (id) => {
+      const parentId = resolvedNode(id)?.parentId;
+      return (parentId && resolvedNode(parentId)?.matrix) || IDENTITY;
+    },
     selection: () => state.selection,
     setSelection,
     currentStyle: () => state.style,
@@ -293,16 +316,11 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
     return true;
   };
 
-  /** Seçili noktaları dönüştüren komut; değişen yoksa hiçbir şey yapmaz. */
-  const updateSelectedPoints = (label: string, edit: (p: PathPoint) => PathPoint) => {
+  /** Seçili noktaların kol ve modlarını değiştirir (konumlara dokunmaz). */
+  const updateSelectedPoints = (label: string, patch: PointPatch) => {
     const layer = activeLayer();
     if (!layer || state.selection.size === 0) return;
-    const changes = new Map<Id, PathPoint>();
-    for (const shape of layer.shapes) {
-      for (const contour of shape.contours) {
-        for (const p of contour.points) if (state.selection.has(p.id)) changes.set(p.id, edit(p));
-      }
-    }
+    const changes = new Map<Id, PointPatch>([...state.selection].map((id) => [id, patch]));
     store.execute(updatePoints(store.getState().doc, layer.id, changes, label));
   };
 
@@ -313,10 +331,10 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
 
     switch (action.type) {
       case "smooth":
-        updateSelectedPoints("Yumuşat", (p) => ({ ...p, mode: "auto" }));
+        updateSelectedPoints("Yumuşat", { mode: "auto" });
         return;
       case "sharpen":
-        updateSelectedPoints("Keskinleştir", (p) => ({ ...p, mode: "corner", ...ZERO_HANDLES }));
+        updateSelectedPoints("Keskinleştir", { mode: "corner", ...ZERO_HANDLES });
         return;
       case "style": {
         const { fill, stroke, strokeWidth } = action.patch;
@@ -375,6 +393,20 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
     setViewPixelSize(pixelSize) {
       viewPixelSize = pixelSize;
     },
+
+    setFrame(frame) {
+      const last = Math.max(0, store.getState().doc.meta.duration - 1);
+      const next = Math.min(last, Math.max(0, Math.round(frame)));
+      if (next === state.frame) return;
+      hover = null;
+      setState({ ...state, frame: next });
+    },
+
+    setInterpolation(id) {
+      if (id !== state.interpolation) setState({ ...state, interpolation: id });
+    },
+
+    getScene: scene,
 
     pointerDown(worldEvent) {
       viewPixelSize = worldEvent.pixelSize;

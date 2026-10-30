@@ -1,5 +1,14 @@
 import { IDENTITY, multiply, type Mat2D } from "@kare/geometry";
-import type { Contour, KareDocument, Layer, ShapeStyle } from "./document";
+import { channelValue, evaluateLayerProperties } from "./animation";
+import type {
+  Animation,
+  Contour,
+  KareDocument,
+  Layer,
+  LayerTransform,
+  Shape,
+  ShapeStyle,
+} from "./document";
 import type { Id } from "./ids";
 import { layerMatrix } from "./layers";
 import { resolveAutoHandles } from "./path";
@@ -18,6 +27,10 @@ interface ResolvedLayerBase {
   readonly visible: boolean;
   /** Üst grupların saydamlığıyla çarpılmış. */
   readonly opacity: number;
+  /** Bu karedeki kendi saydamlığı (üst gruplarınki hariç). */
+  readonly ownOpacity: number;
+  /** Bu karedeki kendi dönüşümü (üst katmana göre). */
+  readonly transform: LayerTransform;
   /** Katman koordinatından dünya koordinatına. */
   readonly matrix: Mat2D;
 }
@@ -53,30 +66,66 @@ export interface ResolvedScene {
   readonly layers: readonly ResolvedLayer[];
 }
 
-function resolveShapes(shapes: readonly ResolvedShape[]): readonly ResolvedShape[] {
+/** Canlandırılmış nokta konumlarını uygular; değişmeyen konturlar aynı nesne kalır. */
+function animateContour(contour: Contour, animation: Animation, frame: number): Contour {
+  let changed = false;
+  const points = contour.points.map((p) => {
+    const channel = animation.points[p.id];
+    const position = channel && channelValue(channel, frame);
+    if (!position || (position.x === p.x && position.y === p.y)) return p;
+    changed = true;
+    return { ...p, x: position.x, y: position.y };
+  });
+  return changed ? { ...contour, points } : contour;
+}
+
+function resolveShapes(
+  shapes: readonly Shape[],
+  animation: Animation,
+  frame: number,
+): readonly ResolvedShape[] {
   return shapes.map((shape) => {
-    const contours = shape.contours.map(resolveAutoHandles);
-    // Otomatik kol yoksa aynı nesneyi kullan (gereksiz kopya yapma).
+    // Önce konumlar canlandırılır, sonra otomatik kollar yeni konumlardan hesaplanır.
+    const contours = shape.contours.map((c) =>
+      resolveAutoHandles(animateContour(c, animation, frame)),
+    );
+    // Değişen kontur yoksa aynı nesneyi kullan (gereksiz kopya yapma).
     return contours.every((c, i) => c === shape.contours[i]) ? shape : { ...shape, contours };
   });
 }
 
+interface ParentState {
+  id: Id | null;
+  matrix: Mat2D;
+  opacity: number;
+  visible: boolean;
+}
+
 function resolveLayers(
   layers: readonly Layer[],
-  parent: { id: Id | null; matrix: Mat2D; opacity: number; visible: boolean },
+  parent: ParentState,
+  animation: Animation,
+  frame: number,
   out: ResolvedLayer[],
 ): void {
   for (const layer of layers) {
+    const { transform, opacity } = evaluateLayerProperties(animation, layer, frame);
     const base = {
       id: layer.id,
       parentId: parent.id,
       visible: parent.visible && layer.visible,
-      opacity: parent.opacity * layer.opacity,
-      matrix: multiply(parent.matrix, layerMatrix(layer.transform)),
+      opacity: parent.opacity * opacity,
+      ownOpacity: opacity,
+      transform,
+      matrix: multiply(parent.matrix, layerMatrix(transform)),
     };
     switch (layer.type) {
       case "vector":
-        out.push({ ...base, kind: "vector", shapes: resolveShapes(layer.shapes) });
+        out.push({
+          ...base,
+          kind: "vector",
+          shapes: resolveShapes(layer.shapes, animation, frame),
+        });
         break;
       case "image": {
         const { src, width, height } = layer;
@@ -85,18 +134,20 @@ function resolveLayers(
       }
       case "group":
         out.push({ ...base, kind: "group" });
-        resolveLayers(layer.children, base, out);
+        resolveLayers(layer.children, base, animation, frame, out);
         break;
     }
   }
 }
 
 /**
- * Saf fonksiyon: aynı doküman ve kare her zaman aynı sahneyi verir. Katman dönüşümleri
- * birleştirilir ve otomatik kollar hesaplanır; animasyon kanalları v0.5'te eklenecek.
+ * Saf fonksiyon: aynı doküman ve kare her zaman aynı sahneyi verir. Kanallar bu karedeki
+ * değerlerine çözülür, katman dönüşümleri birleştirilir ve otomatik kollar hesaplanır.
+ * Kare tam sayı olmak zorunda değildir (ara değer).
  */
 export function evaluate(doc: KareDocument, frame: number): ResolvedScene {
   const layers: ResolvedLayer[] = [];
-  resolveLayers(doc.layers, { id: null, matrix: IDENTITY, opacity: 1, visible: true }, layers);
+  const root: ParentState = { id: null, matrix: IDENTITY, opacity: 1, visible: true };
+  resolveLayers(doc.layers, root, doc.animation, frame, layers);
   return { frame, width: doc.meta.width, height: doc.meta.height, layers };
 }

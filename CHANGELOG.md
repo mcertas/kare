@@ -3,6 +3,40 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [0.5.0] — 2026-10-30
+
+### Eklendi
+
+- **Animasyon kanalları:** katmanın konumu, açısı, ölçeği ve saydamlığı ile şekil noktalarının
+  konumları anahtar karelerle canlandırılabilir.
+- **Otomatik anahtar:** 0 dışındaki bir karede bir şeyi değiştirmek o karede anahtar oluşturur
+  (0. kareye eski değer de anahtarlanır). Kanalı olan özellik her karede anahtara yazılır.
+- **Geçiş türleri:** doğrusal, yumuşak, yavaş başla, yavaş bitir, basamak. Geçişler bir kayıt
+  listesindedir (`registerInterpolation`); yenileri çekirdeğe dokunmadan eklenebilir.
+- **Zaman çizelgesi paneli:** kare cetveli ve oynatma başlığı (tıkla/sürükle), oynat/durdur,
+  döngü, kare ileri/geri, FPS ve süre ayarı. Etkin katmanın satırları: Tümü, canlandırılmış her
+  özellik, Noktalar. Anahtar seçme (Shift ile çoklu), sürükleyerek taşıma (tek undo adımı),
+  silme, kopyalama/yapıştırma (Ctrl+C / Ctrl+V), geçiş türü değiştirme, "Anahtar ekle".
+- **Kısayollar:** Enter oynat/durdur, `,` / `.` önceki/sonraki kare, Home / End.
+- **Katman özellikleri** geçerli karedeki değerleri gösterir ve o kareye yazar; canlandırılmış
+  alanlar ◆ (bu karede anahtar) veya ◇ işaretiyle gösterilir.
+- **Geçici otomatik kayıt:** çalışma tarayıcıya (IndexedDB) kaydedilir ve sayfa yenilenince
+  geri yüklenir; "Yeni" düğmesi baştan başlar. Dosyaya kaydetme v0.6'da gelecek.
+
+### Değişti
+
+- `evaluate(doc, frame)` kareye göre değer üretir; çözülmüş katmanlar bu karedeki dönüşümü
+  (`transform`) ve kendi saydamlığını (`ownOpacity`) da taşır.
+- Araçlar konumları geçerli karedeki (canlandırılmış) değerlerden okur ve geçerli kareye yazar.
+  `updatePoints` artık yalnızca verilen alanları değiştirir (Eğri aracı konumu yazmaz).
+- Nokta ve katman silmek kanallarını da siler.
+
+### Bilinen sınırlamalar
+
+- Kollar ve stiller canlandırılmaz; her karede aynıdır.
+- Canlandırılmış katmanın pivotu taşınamaz (önce pivotu ayarlayın, sonra canlandırın).
+- 0 dışındaki karede eklenen nokta canlandırılmamış (sabit) olarak eklenir.
+
 ## [0.4.0] — 2026-10-30
 
 ### Eklendi

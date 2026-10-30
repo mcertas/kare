@@ -7,6 +7,7 @@ import type {
   Layer,
   OverlayHandle,
   OverlayLayerBox,
+  ResolvedLayer,
   ResolvedScene,
   ResolvedVectorLayer,
   ShapeStyle,
@@ -49,16 +50,26 @@ export type CurrentStyle = Pick<ShapeStyle, "fill" | "stroke" | "strokeWidth">;
 /** Editörün araçlara sunduğu her şey. Araçlar dokümanı yalnızca `execute` ile değiştirir. */
 export interface ToolContext {
   doc(): KareDocument;
+  /** Geçerli karede çözülmüş sahne. */
   scene(): ResolvedScene;
+  /** Geçerli kare; düzenlemeler bu kareye yazılır (otomatik anahtar). */
+  frame(): number;
+  /** Yeni anahtarların geçiş türü. */
+  interpolation(): string;
   /** Etkin katman düzenlenebilir (kendisi ve üst grupları görünür, kilitsiz) bir vektörse. */
   activeLayer(): VectorLayer | null;
   /** Etkin katman (her türden), düzenlenebilirse. */
   activeNode(): Layer | null;
-  /** Etkin vektör katmanının çözülmüş hali (katman koordinatında, otomatik kollar hesaplanmış). */
+  /**
+   * Etkin vektör katmanının geçerli karede çözülmüş hali (katman koordinatında; canlandırılmış
+   * konumlar ve otomatik kollar uygulanmış). Araçlar konumları buradan okumalıdır.
+   */
   resolvedLayer(): ResolvedVectorLayer | null;
-  /** Katman koordinatından dünya koordinatına. */
+  /** Herhangi bir katmanın geçerli karede çözülmüş hali (dönüşüm, saydamlık, matris). */
+  resolvedNode(layerId: Id): ResolvedLayer | null;
+  /** Geçerli karede katman koordinatından dünya koordinatına. */
   worldMatrix(layerId: Id): Mat2D;
-  /** Üst katmanların dünya matrisi (kök katman için birim matris). */
+  /** Geçerli karede üst katmanların dünya matrisi (kök katman için birim matris). */
   parentMatrix(layerId: Id): Mat2D;
   selection(): ReadonlySet<Id>;
   setSelection(ids: Iterable<Id>): void;

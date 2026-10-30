@@ -6,6 +6,7 @@ import {
   type Id,
   type OverlayHandle,
   type PathPoint,
+  type PointPatch,
 } from "@kare/core";
 import { add, distance, isZero, sub, type Vec2 } from "@kare/geometry";
 import { beginPointDrag, findPoint, hitPointIds, type PointDrag } from "../points";
@@ -71,6 +72,14 @@ function handleAt(ctx: ToolContext, e: ToolPointerEvent): HandleRef | null {
   return best;
 }
 
+/**
+ * Yalnızca kol ve mod yazılır; konum çözülmüş (canlandırılmış) değer olabileceği için
+ * kayıtlı konumun üzerine yazılmamalıdır.
+ */
+function handlesOf(p: PathPoint): PointPatch {
+  return { mode: p.mode, handleIn: p.handleIn, handleOut: p.handleOut };
+}
+
 function resolvedPoint(ctx: ToolContext, pointId: Id): PathPoint | null {
   const layer = ctx.resolvedLayer();
   if (!layer) return null;
@@ -100,7 +109,7 @@ export function createCurveTool(): Tool {
     if (!layer || !point) return;
     const next = withHandle(point, side, offset, breakTangent);
     ctx.execute(
-      updatePoints(ctx.doc(), layer.id, new Map([[pointId, next]]), "Kolu düzenle"),
+      updatePoints(ctx.doc(), layer.id, new Map([[pointId, handlesOf(next)]]), "Kolu düzenle"),
       transaction,
     );
   };
@@ -169,7 +178,7 @@ export function createCurveTool(): Tool {
         if (!layer) return;
         const next = withHandle(symmetric, "out", offset);
         ctx.execute(
-          updatePoints(ctx.doc(), layer.id, new Map([[point.id, next]]), "Kol çek"),
+          updatePoints(ctx.doc(), layer.id, new Map([[point.id, handlesOf(next)]]), "Kol çek"),
           mode.transaction,
         );
       }

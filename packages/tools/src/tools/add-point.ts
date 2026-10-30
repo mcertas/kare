@@ -95,10 +95,10 @@ export function createAddPointTool(): Tool {
     },
 
     overlay(ctx) {
-      const layer = ctx.activeLayer();
+      // Önizleme, ucun geçerli karedeki (canlandırılmış) konumundan başlar.
+      const layer = ctx.resolvedLayer();
       if (drag || !hover || !layer) return {};
       const end = drawingEnd(layer, ctx.selection());
-      // v0.3'te katman dönüşümü yok: doküman koordinatı dünya koordinatıdır.
       return end ? { previewLine: { a: end.from, b: hover } } : {};
     },
 

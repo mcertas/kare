@@ -13,6 +13,19 @@ Henüz dosyaya kaydetme yok (v0.6'da gelecek); şema `packages/core/src/document
   "formatVersion": 1,
   "id": "doc_x8k2m1q9z0ab",
   "meta": { "name": "Adsız", "fps": 24, "width": 1920, "height": 1080, "duration": 240 },
+  "animation": {
+    "layers": {
+      "lyr_3fj9a0c1b2de": {
+        "x": {
+          "keys": [
+            { "frame": 0, "value": 0, "interpolation": "ease" },
+            { "frame": 24, "value": 600, "interpolation": "linear" }
+          ]
+        }
+      }
+    },
+    "points": {}
+  },
   "layers": [
     {
       "id": "lyr_3fj9a0c1b2de",
@@ -78,6 +91,13 @@ Henüz dosyaya kaydetme yok (v0.6'da gelecek); şema `packages/core/src/document
 }
 ```
 
+- `animation` (dokümanın en üst düzeyinde):
+  `{ "layers": { "<katmanId>": { "x": Kanal, "rotation": Kanal, ... } }, "points": { "<noktaId>": Kanal } }`.
+  Kanal: `{ "keys": [{ "frame": 0, "value": 0, "interpolation": "linear" }, ...] }` — anahtarlar
+  kareye göre sıralı ve tekil. Katman özellikleri: `x`, `y`, `rotation`, `scaleX`, `scaleY`,
+  `opacity` (sayı). Nokta kanalının değeri `{ "x": .., "y": .. }`. Geçiş türleri: `linear`,
+  `ease`, `ease-in`, `ease-out`, `step`; bilinmeyen tür doğrusal sayılır. Kanalı olan özellik
+  değerini kanaldan alır, katmandaki/noktadaki değer yok sayılır.
 - `layers`: alttan üste çizim sırası. `shapes`: aynı katmanda alttan üste.
 - Her katmanda `opacity` (0–1) ve `transform` bulunur:
   `{ "x": 0, "y": 0, "rotation": 0, "scaleX": 1, "scaleY": 1, "pivotX": 960, "pivotY": 540 }`.
