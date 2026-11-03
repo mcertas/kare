@@ -28,6 +28,7 @@ import {
 } from "./files";
 import { isTypingTarget } from "./keyboard";
 import { readPreference, usePreference, writePreference } from "./preferences";
+import { setupPoseBanner } from "./setupPose";
 import { useTheme } from "./theme";
 import { usePlayback } from "./usePlayback";
 
@@ -325,6 +326,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
         theme={theme.resolved}
         apiRef={canvasApi}
         showStats={perfStats}
+        banner={setupPoseBanner(doc, editorState.activeLayerId, editorState.frame)}
       />
       {layout.showPanel && (
         <div className="panel-column">

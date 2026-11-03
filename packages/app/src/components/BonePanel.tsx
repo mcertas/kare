@@ -138,6 +138,12 @@ export function BonePanel({
         </ul>
       )}
 
+      {frame === 0 && layer.bones.length > 0 && (
+        <p className="hint warn">
+          Frame 0 is the setup pose: bones moved here change where shapes are bound, so bound shapes
+          stay put. Go to frame 1 or later to animate.
+        </p>
+      )}
       {bone && values && (
         <>
           <div className="prop-row">

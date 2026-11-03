@@ -3,6 +3,14 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [0.8.1] — 2026-11-03
+
+### Eklendi
+
+- 0. kare kemiklerin kurulum duruşudur (Moho'daki gibi): burada kemik oynatmak bağlı şekilleri
+     hareket ettirmez. Kemik katmanında veya altındaki bir katmandayken 0. karede tuvalin
+     üstünde ve kemik panelinde bunu hatırlatan bir uyarı görünür.
+
 ## [0.8.0] — 2026-11-03 · Kemik sistemi
 
 ### Eklendi

@@ -47,6 +47,8 @@ interface CanvasViewProps {
   apiRef: MutableRefObject<CanvasApi | null>;
   /** Çizim süresi ve FPS göstergesi. */
   showStats: boolean;
+  /** Tuvalin üstünde gösterilen kısa durum uyarısı (ör. kemiklerin kurulum duruşu). */
+  banner?: string | null;
 }
 
 export function CanvasView({
@@ -56,6 +58,7 @@ export function CanvasView({
   theme,
   apiRef,
   showStats,
+  banner,
 }: CanvasViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -310,6 +313,11 @@ export function CanvasView({
         }}
         onContextMenu={(e) => e.preventDefault()}
       />
+      {banner && (
+        <div className="canvas-banner" role="status">
+          {banner}
+        </div>
+      )}
       {showStats && stats && (
         <div className="perf-stats" aria-live="off">
           {stats.fps} FPS · render {stats.renderMs.toFixed(1)} ms · worst {stats.worstMs.toFixed(1)}{" "}

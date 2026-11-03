@@ -192,6 +192,22 @@ input:focus-visible {
   touch-action: none;
 }
 
+/* Tuvalin üstünde ortada kısa durum uyarısı. */
+.canvas-banner {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  padding: 6px 12px;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--bg-raised);
+  border: 1px solid #ffc83d;
+  border-radius: var(--radius);
+  pointer-events: none;
+}
+
 .perf-stats {
   position: absolute;
   left: 12px;
