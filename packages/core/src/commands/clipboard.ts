@@ -31,6 +31,7 @@ export interface LayerClip {
   readonly layerChannels: Readonly<Record<Id, LayerChannels>>;
   readonly pointChannels: Readonly<Record<Id, Channel<Vec2>>>;
   readonly boneChannels: Readonly<Record<Id, BoneChannels>>;
+  readonly switchChannels: Readonly<Record<Id, Channel<Id>>>;
 }
 
 export type Clip = ShapesClip | LayerClip;
@@ -70,6 +71,10 @@ export function copyLayer(doc: KareDocument, layerId: Id): LayerClip | null {
     ),
     pointChannels: pickChannels(doc.animation.points, pointIds),
     boneChannels: pickChannels(doc.animation.bones, boneIds),
+    switchChannels: pickChannels(
+      doc.animation.switches,
+      subtree.map((l) => l.id),
+    ),
   };
 }
 
@@ -189,6 +194,11 @@ function cloneLayer(
         pointBindings: remap(layer.pointBindings, pointMap),
       };
     }
+    case "switch": {
+      const children = cloneChildren(layer.children);
+      const current = layer.current === null ? null : (layerMap.get(layer.current) ?? null);
+      return { ...layer, id, name, children, current };
+    }
     case "image":
       return { ...layer, id, name };
   }
@@ -222,6 +232,18 @@ export function pasteLayer(
     points: {
       ...doc.animation.points,
       ...remapPointChannels(clip.pointChannels, pointMap, { x: 0, y: 0 }),
+    },
+    // Switch kanalının değerleri alt katman kimlikleridir; onlar da yeni kimliklere taşınır.
+    switches: {
+      ...doc.animation.switches,
+      ...Object.fromEntries(
+        Object.entries(clip.switchChannels).flatMap(([oldId, channel]) => {
+          const newId = layerMap.get(oldId);
+          if (!newId) return [];
+          const keys = channel.keys.map((k) => ({ ...k, value: layerMap.get(k.value) ?? k.value }));
+          return [[newId, { keys }]];
+        }),
+      ),
     },
     bones: { ...doc.animation.bones, ...boneChannels },
   };

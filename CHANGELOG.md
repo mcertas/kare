@@ -3,6 +3,28 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [Yayımlanmamış] — v0.9 (1. bölüm): switch, kare kare, onion skin
+
+### Eklendi
+
+- **Switch katmanı** (Layers → + More → Switch): alt katmanlarından her karede yalnızca biri
+  görünür (ağız şekilleri, el pozları). Sağ paneldeki Switch bölümünde bir alt katmana tıklamak
+  onu o kareden itibaren gösterir (anahtar kendiliğinden oluşur); çift tıklamak onu düzenlemeye
+  açar. Zaman çizelgesinde "Switch" satırı.
+- **Kare kare çizim:** Animation → New Drawing at Frame (Shift+N) switch'e o karede boş bir
+  çizim ekler; Duplicate Drawing at Frame (Alt+Shift+N) görünen çizimin kopyasıyla başlar.
+- **Onion skin** (Animation → Toggle Onion Skin, Shift+O; zaman çizelgesinde "Onion" ve ±kare):
+  etkin katmanın önceki kareleri kırmızı, sonraki kareleri yeşil ve soluk görünür. Oynatırken
+  gizlenir.
+- **Animation menüsü:** oynatma, kare kare ve onion skin komutları.
+
+### Değişti
+
+- **Dosya formatı 3:** switch katmanı ve `animation.switches`. Eski dosyalar açılırken
+  otomatik dönüştürülür.
+- Katman ekleme: "+ Vector" ve diğer türler için "+ More" menüsü (Group, Bone, Switch, Image).
+- Üst çubukta dosya adı ve kayıt durumu sağa, geri al/yinele düğmelerinin yanına taşındı.
+
 ## [0.8.1] — 2026-11-03
 
 ### Eklendi

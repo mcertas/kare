@@ -231,6 +231,7 @@ describe("silme kanalları temizler", () => {
     expect(deleteLayer(d, layerId).apply(d).animation).toEqual({
       layers: {},
       points: {},
+      switches: {},
       bones: {},
     });
   });

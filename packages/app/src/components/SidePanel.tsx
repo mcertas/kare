@@ -1,5 +1,6 @@
 import {
   findLayer,
+  parentSwitch,
   rigOf,
   type DocumentStore,
   type KareDocument,
@@ -14,6 +15,7 @@ import { ColorSwatch } from "./ColorPicker";
 import { LayerPanel } from "./LayerPanel";
 import { LayerProperties } from "./LayerProperties";
 import { PanelSection } from "./PanelSection";
+import { SwitchPanel } from "./SwitchPanel";
 import { NumberField } from "./NumberField";
 
 /** Hızlı seçim için 8 renk (tek satır). */
@@ -40,9 +42,11 @@ interface SidePanelProps {
   store: DocumentStore;
   editor: Editor;
   editorState: EditorState;
+  /** Kare kare: etkin switch'e bu karede çizim ekle. */
+  onAddDrawing: (copyCurrent: boolean) => void;
 }
 
-export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
+export function SidePanel({ doc, store, editor, editorState, onAddDrawing }: SidePanelProps) {
   const tool = editor.activeTool();
   const { activeLayerId } = editorState;
   const layer = activeLayerId === null ? undefined : findLayer(doc, activeLayerId);
@@ -136,6 +140,22 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
               layer={layer}
               rig={rig}
               selection={editorState.selection}
+            />
+          )
+        );
+      })()}
+      {(() => {
+        const switchLayer =
+          layer?.type === "switch" ? layer : layer ? parentSwitch(doc, layer.id) : null;
+        return (
+          switchLayer && (
+            <SwitchPanel
+              doc={doc}
+              store={store}
+              editor={editor}
+              layer={switchLayer}
+              frame={editorState.frame}
+              onAddDrawing={onAddDrawing}
             />
           )
         );

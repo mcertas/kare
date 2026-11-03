@@ -58,6 +58,10 @@ export function deleteLayer(doc: KareDocument, id: Id): Command {
         removed.map((l) => l.id),
       ),
       points: omitKeys(doc.animation.points, pointIds),
+      switches: omitKeys(
+        doc.animation.switches,
+        removed.map((l) => l.id),
+      ),
       bones: omitKeys(doc.animation.bones, boneIds),
     },
   });

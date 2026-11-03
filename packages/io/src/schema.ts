@@ -4,7 +4,7 @@ import { z } from "zod";
 // Hata iletileri İngilizce olsun.
 z.config(z.locales.en());
 
-// Dosya formatı v2 şeması. Nesneler `looseObject`: bilinmeyen alanlar silinmez, korunur
+// Dosya formatı v3 şeması. Nesneler `looseObject`: bilinmeyen alanlar silinmez, korunur
 // (ileri uyumluluk: daha yeni bir sürümün eklediği alanlar eski sürümde kaybolmasın).
 
 const id = z.string().min(1);
@@ -69,6 +69,12 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
     z.looseObject({ ...layerBase, type: z.literal("group"), children: z.array(layer) }),
     z.looseObject({
       ...layerBase,
+      type: z.literal("switch"),
+      children: z.array(layer),
+      current: id.nullable(),
+    }),
+    z.looseObject({
+      ...layerBase,
       type: z.literal("bone"),
       bones: z.array(bone),
       children: z.array(layer),
@@ -121,6 +127,7 @@ const animation = z.looseObject({
     }),
   ),
   points: z.record(z.string(), channel(vec2)),
+  switches: z.record(z.string(), channel(id)),
   bones: z.record(
     z.string(),
     z.looseObject({

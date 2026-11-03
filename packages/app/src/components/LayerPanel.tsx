@@ -5,6 +5,7 @@ import {
   createBoneLayer,
   createGroupLayer,
   createImageLayer,
+  createSwitchLayer,
   createVectorLayer,
   deleteLayer,
   flattenLayers,
@@ -22,7 +23,7 @@ import type { Editor } from "@kare/tools";
 import { treeRows } from "../tree";
 import { PanelSection } from "./PanelSection";
 import { TreeGuides } from "./TreeGuides";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface LayerPanelProps {
   doc: KareDocument;
@@ -36,6 +37,7 @@ const TYPE_LABELS: Record<Layer["type"], string> = {
   group: "Group",
   image: "Image",
   bone: "Bone",
+  switch: "Switch",
 };
 
 function nextName(doc: KareDocument, prefix: string): string {
@@ -130,6 +132,12 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
     return ratio < 0.5 ? "above" : "below";
   };
 
+  /** Yeni katmanın pivotu doküman merkezinde. */
+  const withCenter = <T extends Layer>(layer: T): T => ({
+    ...layer,
+    transform: centeredTransform(doc.meta),
+  });
+
   const rows = visibleRows(doc.layers, collapsed);
 
   return (
@@ -138,46 +146,34 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
         <button
           type="button"
           title="New vector layer"
-          onClick={() =>
-            insert({
-              ...createVectorLayer(nextName(doc, "Layer")),
-              transform: centeredTransform(doc.meta),
-            })
-          }
+          onClick={() => insert(withCenter(createVectorLayer(nextName(doc, "Layer"))))}
         >
           + Vector
         </button>
-        <button
-          type="button"
-          title="New empty group; drag layers into it"
-          onClick={() =>
-            insert({
-              ...createGroupLayer(nextName(doc, "Group")),
-              transform: centeredTransform(doc.meta),
-            })
-          }
-        >
-          + Group
-        </button>
-        <button
-          type="button"
-          title="New bone layer: add bones with the Add Bone tool, then drag layers into it"
-          onClick={() =>
-            insert({
-              ...createBoneLayer(nextName(doc, "Skeleton")),
-              transform: centeredTransform(doc.meta),
-            })
-          }
-        >
-          + Bone
-        </button>
-        <button
-          type="button"
-          title="Import a PNG or JPG"
-          onClick={() => fileInput.current?.click()}
-        >
-          + Image
-        </button>
+        <AddLayerMenu
+          items={[
+            {
+              label: "Group",
+              hint: "Empty group; drag layers into it",
+              onSelect: () => insert(withCenter(createGroupLayer(nextName(doc, "Group")))),
+            },
+            {
+              label: "Bone",
+              hint: "Skeleton: draw bones with Add Bone (N), then drag layers into it",
+              onSelect: () => insert(withCenter(createBoneLayer(nextName(doc, "Skeleton")))),
+            },
+            {
+              label: "Switch",
+              hint: "Shows one of its layers at a time: mouth shapes, poses, frame-by-frame drawings",
+              onSelect: () => insert(withCenter(createSwitchLayer(nextName(doc, "Switch")))),
+            },
+            {
+              label: "Image…",
+              hint: "Import a PNG or JPG",
+              onSelect: () => fileInput.current?.click(),
+            },
+          ]}
+        />
         <button
           type="button"
           title="Delete the active layer"
@@ -317,5 +313,66 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
         })}
       </ul>
     </PanelSection>
+  );
+}
+
+interface AddLayerItem {
+  label: string;
+  hint: string;
+  onSelect: () => void;
+}
+
+/** Az kullanılan katman türleri için açılır menü; dışarı tıklayınca veya Esc ile kapanır. */
+function AddLayerMenu({ items }: { items: readonly AddLayerItem[] }) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", escape);
+    };
+  }, [open]);
+
+  return (
+    <div className="add-layer-menu" ref={rootRef}>
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        title="Other layer types: group, bone, switch, image"
+        onClick={() => setOpen(!open)}
+      >
+        + More ▾
+      </button>
+      {open && (
+        <div className="menu-popup" role="menu">
+          {items.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              role="menuitem"
+              className="menu-item"
+              title={item.hint}
+              onClick={() => {
+                setOpen(false);
+                item.onSelect();
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

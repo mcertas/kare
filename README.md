@@ -58,6 +58,14 @@ Ok tuşları: 1 birim kaydır (Shift ile 10)
 4. Kemik katmanını seçin, **Kemik oynat (M)** ile başka bir karede kemikleri döndürün: bağlı
    şekiller birlikte hareket eder ve anahtarlar kendiliğinden oluşur.
 
+## Kare kare ve switch
+
+Layers → **+ More → Switch** ile switch katmanı ekleyin. Bir kareye gidip **Shift+N** ile o karede
+yeni bir çizim açın ve çizin; sonraki karelerde tekrarlayın. **Shift+O** onion skin'i açar:
+önceki kareler kırmızı, sonrakiler yeşil görünür. Ağız şekilleri gibi hazır çizimler için
+switch'in içine katmanlar sürükleyin ve sağ paneldeki Switch bölümünden hangisinin hangi karede
+görüneceğini seçin.
+
 ## Animasyon
 
 Alttaki zaman çizelgesinde bir kareye gidin ve katmanı veya noktaları değiştirin; o karede

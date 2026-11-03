@@ -183,7 +183,7 @@ describe("format 2: kemikler", () => {
     const v1 = JSON.parse(serializeJson(createDocument())) as Record<string, unknown>;
     const animation = { layers: {}, points: {} };
     const result = readJson(JSON.stringify({ ...v1, formatVersion: 1, animation }));
-    expect(result.ok && result.doc.formatVersion).toBe(2);
+    expect(result.ok && result.doc.formatVersion).toBe(3);
     expect(result.ok && result.doc.animation.bones).toEqual({});
   });
 

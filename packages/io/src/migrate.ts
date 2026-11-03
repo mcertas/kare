@@ -17,6 +17,12 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     if (typeof animation !== "object" || animation === null || Array.isArray(animation)) return doc;
     return { ...doc, animation: { bones: {}, ...animation } };
   },
+  // 2 → 3 (v0.9): switch katmanı ve `animation.switches` kanalları eklendi.
+  2: (doc) => {
+    const animation = doc["animation"];
+    if (typeof animation !== "object" || animation === null || Array.isArray(animation)) return doc;
+    return { ...doc, animation: { switches: {}, ...animation } };
+  },
 };
 
 export type MigrationResult = { ok: true; doc: RawDocument } | { ok: false; error: string };

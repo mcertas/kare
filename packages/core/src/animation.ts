@@ -16,9 +16,11 @@ import type { Id } from "./ids";
 export type ChannelRef =
   | { readonly kind: "layer"; readonly layerId: Id; readonly property: AnimatableLayerProperty }
   | { readonly kind: "point"; readonly pointId: Id }
-  | { readonly kind: "bone"; readonly boneId: Id; readonly property: AnimatableBoneProperty };
+  | { readonly kind: "bone"; readonly boneId: Id; readonly property: AnimatableBoneProperty }
+  | { readonly kind: "switch"; readonly layerId: Id };
 
-export type ChannelValue = number | Vec2;
+/** Kanal değeri: sayı, konum veya (switch kanalında) alt katman kimliği. */
+export type ChannelValue = number | Vec2 | string;
 
 export function channelKey(ref: ChannelRef): string {
   switch (ref.kind) {
@@ -28,10 +30,14 @@ export function channelKey(ref: ChannelRef): string {
       return `point:${ref.pointId}`;
     case "bone":
       return `bone:${ref.boneId}:${ref.property}`;
+    case "switch":
+      return `switch:${ref.layerId}`;
   }
 }
 
 function mix<T extends ChannelValue>(a: T, b: T, t: number): T {
+  // Metin (switch) değerleri karışmaz: sonraki anahtara kadar öndeki geçerlidir.
+  if (typeof a === "string" || typeof b === "string") return a;
   if (typeof a === "number" && typeof b === "number") return (a + (b - a) * t) as T;
   return lerp(a as Vec2, b as Vec2, t) as T;
 }
@@ -65,7 +71,7 @@ export function channelValue<T extends ChannelValue>(
 export function getChannel(
   animation: Animation,
   ref: ChannelRef,
-): Channel<number> | Channel<Vec2> | undefined {
+): Channel<number> | Channel<Vec2> | Channel<string> | undefined {
   switch (ref.kind) {
     case "layer":
       return animation.layers[ref.layerId]?.[ref.property];
@@ -73,6 +79,8 @@ export function getChannel(
       return animation.points[ref.pointId];
     case "bone":
       return animation.bones[ref.boneId]?.[ref.property];
+    case "switch":
+      return animation.switches[ref.layerId];
   }
 }
 
@@ -106,6 +114,12 @@ export function withChannel(
       ? { ...animation.points, [ref.pointId]: channel as Channel<Vec2> }
       : omitKeys(animation.points, [ref.pointId]);
     return { ...animation, points };
+  }
+  if (ref.kind === "switch") {
+    const switches = keep
+      ? { ...animation.switches, [ref.layerId]: channel as Channel<string> }
+      : omitKeys(animation.switches, [ref.layerId]);
+    return { ...animation, switches };
   }
   if (ref.kind === "bone") {
     const current = animation.bones[ref.boneId] ?? {};
@@ -196,6 +210,9 @@ export function layerChannelRefs(doc: KareDocument, layer: Layer): ChannelRef[] 
         }
       }
     }
+  }
+  if (layer.type === "switch" && doc.animation.switches[layer.id]) {
+    refs.push({ kind: "switch", layerId: layer.id });
   }
   if (layer.type === "bone") {
     for (const bone of layer.bones) {

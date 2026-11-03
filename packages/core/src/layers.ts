@@ -16,9 +16,9 @@ import type { Id } from "./ids";
 // Katman ağacı yardımcıları. Katmanlar iç içe gruplar halinde bir ağaçtır; her dizi alttan
 // üste çizim sırasıdır. Tüm fonksiyonlar saftır ve değişmeyen dalları aynı nesne olarak bırakır.
 
-/** Grup ve kemik katmanları alt katman taşır. */
+/** Grup, kemik ve switch katmanları alt katman taşır. */
 export function isContainer(layer: Layer): layer is ContainerLayer {
-  return layer.type === "group" || layer.type === "bone";
+  return layer.type === "group" || layer.type === "bone" || layer.type === "switch";
 }
 
 export interface LayerLocation {
@@ -193,6 +193,7 @@ export function layerLocalBounds(layer: Layer): Rect | null {
       );
     case "group":
     case "bone":
+    case "switch":
       return boundsOf(
         layer.children.flatMap((child) => {
           const bounds = layerLocalBounds(child);

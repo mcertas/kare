@@ -3,6 +3,7 @@ import { vec2 } from "@kare/geometry";
 import {
   createCanvas2DRenderer,
   DEFAULT_CANVAS_THEME,
+  type SceneGhost,
   createViewport,
   fitRect,
   panBy,
@@ -24,6 +25,8 @@ const LINE_HEIGHT_PX = 16;
 function sceneRect(scene: ResolvedScene) {
   return { x: 0, y: 0, width: scene.width, height: scene.height };
 }
+
+const NO_GHOSTS: readonly SceneGhost[] = [];
 
 /** Tuvalin dışarıdan (menü, komut paleti) çağrılabilen işlemleri. */
 export interface CanvasApi {
@@ -49,6 +52,8 @@ interface CanvasViewProps {
   showStats: boolean;
   /** Tuvalin üstünde gösterilen kısa durum uyarısı (ör. kemiklerin kurulum duruşu). */
   banner?: string | null;
+  /** Onion skin: komşu karelerin soluk sahneleri. */
+  ghosts?: readonly SceneGhost[];
 }
 
 export function CanvasView({
@@ -59,12 +64,14 @@ export function CanvasView({
   apiRef,
   showStats,
   banner,
+  ghosts = NO_GHOSTS,
 }: CanvasViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<Renderer | null>(null);
   const viewportRef = useRef<Viewport | null>(null);
   const sceneRef = useRef(scene);
+  const ghostsRef = useRef(ghosts);
   const frameRef = useRef(0);
   const spaceHeldRef = useRef(false);
   const panPointerRef = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -79,7 +86,12 @@ export function CanvasView({
     (viewport: Viewport) => {
       editor.setViewPixelSize(1 / viewport.zoom);
       const start = performance.now();
-      rendererRef.current?.render(sceneRef.current, viewport, editor.getOverlay());
+      rendererRef.current?.render(
+        sceneRef.current,
+        viewport,
+        editor.getOverlay(),
+        ghostsRef.current,
+      );
       statsRecorder.record(start, performance.now() - start);
     },
     [editor, statsRecorder],
@@ -111,8 +123,9 @@ export function CanvasView({
 
   useEffect(() => {
     sceneRef.current = scene;
+    ghostsRef.current = ghosts;
     requestRender();
-  }, [scene, requestRender]);
+  }, [scene, ghosts, requestRender]);
 
   useEffect(() => editor.subscribeOverlay(requestRender), [editor, requestRender]);
 

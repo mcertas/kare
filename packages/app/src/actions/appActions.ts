@@ -19,11 +19,14 @@ export interface ActionContext {
     preview(): void;
   };
   readonly playback: { toggle(): void; stop(): void };
+  /** Kare kare çizim (etkin katman bir switch ya da onun içindeyse). */
+  readonly frameByFrame: { canAdd(): boolean; add(copyCurrent: boolean): void };
   readonly view: {
     fit(): void;
     toggleTheme(): void;
     useSystemTheme(): void;
     togglePerfStats(): void;
+    toggleOnion(): void;
     commandPalette(): void;
   };
   readonly window: {
@@ -222,6 +225,31 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: goToFrame((_, last) => last),
     },
 
+    // Kare kare
+    {
+      id: "animation.newDrawing",
+      label: "New Drawing at Frame",
+      category: "Animation",
+      shortcuts: ["Shift+N"],
+      run: () => ctx.frameByFrame.add(false),
+      enabled: ctx.frameByFrame.canAdd,
+    },
+    {
+      id: "animation.duplicateDrawing",
+      label: "Duplicate Drawing at Frame",
+      category: "Animation",
+      shortcuts: ["Alt+Shift+N"],
+      run: () => ctx.frameByFrame.add(true),
+      enabled: ctx.frameByFrame.canAdd,
+    },
+    {
+      id: "animation.onionSkin",
+      label: "Toggle Onion Skin",
+      category: "Animation",
+      shortcuts: ["Shift+O"],
+      run: ctx.view.toggleOnion,
+    },
+
     // Görünüm
     {
       id: "view.fit",
@@ -329,6 +357,19 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "edit.selectAll",
     "edit.deselect",
+  ],
+  Animation: [
+    "playback.toggle",
+    "-",
+    "playback.previous",
+    "playback.next",
+    "playback.first",
+    "playback.last",
+    "-",
+    "animation.newDrawing",
+    "animation.duplicateDrawing",
+    "-",
+    "animation.onionSkin",
   ],
   View: [
     "view.commandPalette",

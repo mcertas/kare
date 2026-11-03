@@ -18,6 +18,11 @@ yavaş ve değişken olduğundan test **bütçenin iki katında** (8 ms) başar�
 
 İlk ölçüm (2026-11-03, geliştirme makinesi, Node 24): medyan 0,41 ms, p95 1,13 ms.
 
+### Onion skin
+
+Aynı test dokümanında ±3 kare onion skin (6 komşu kare) hazırlanır; bütçe kare başına
+6 × 4 ms, test iki katında başarısız olur. İlk ölçüm: medyan 1,84 ms.
+
 ## Uygulamada ölçüm
 
 View → **Show Performance Stats** tuvalin sol altında son bir saniyedeki çizim sayısını (FPS),

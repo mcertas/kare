@@ -1,4 +1,13 @@
-import { createDocument, createDocumentStore, type KareDocument } from "@kare/core";
+import {
+  addDrawingAtFrame,
+  createDocument,
+  createDocumentStore,
+  findLayer,
+  onionSkin,
+  parentSwitch,
+  type Id,
+  type KareDocument,
+} from "@kare/core";
 import { createDefaultTools, createEditor } from "@kare/tools";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { shortcutMap, type ShortcutOverrides } from "./actions/actions";
@@ -46,6 +55,26 @@ export interface Layout {
   readonly showPanel: boolean;
   readonly showTimeline: boolean;
   readonly showHistory: boolean;
+}
+
+export interface OnionSettings {
+  readonly enabled: boolean;
+  /** Önceki ve sonraki kaç kare (1–5). */
+  readonly frames: number;
+}
+
+export const DEFAULT_ONION: OnionSettings = { enabled: false, frames: 2 };
+
+/** Onion skin renkleri: önceki kareler kırmızı, sonrakiler yeşil (geleneksel). */
+const ONION_BEFORE = "#e5484d";
+const ONION_AFTER = "#30a46c";
+const ONION_OPACITY = 0.4;
+
+/** Etkin katman switch'se kendisi, switch'in alt katmanıysa üstündeki switch. */
+function activeSwitchId(doc: KareDocument, layerId: Id | null): Id | null {
+  if (layerId === null) return null;
+  if (findLayer(doc, layerId)?.type === "switch") return layerId;
+  return parentSwitch(doc, layerId)?.id ?? null;
 }
 
 export const DEFAULT_LAYOUT: Layout = {
@@ -99,6 +128,9 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
   );
   const theme = useTheme();
   const [perfStats, setPerfStats] = usePreference("perfStats", false);
+  const [onion, setOnion] = usePreference<OnionSettings>("onion", DEFAULT_ONION);
+  const onionRef = useRef(onion);
+  onionRef.current = onion;
   const perfStatsRef = useRef(perfStats);
   perfStatsRef.current = perfStats;
 
@@ -189,6 +221,22 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
     writePreference("tourSeen", true);
   }, []);
 
+  /** Kare kare: etkin switch'e bu karede yeni (veya görünenin kopyası) çizim; onu etkin yap. */
+  const addDrawing = useCallback(
+    (copyCurrent: boolean) => {
+      const current = store.getState().doc;
+      const switchId = activeSwitchId(current, editor.getState().activeLayerId);
+      if (switchId === null) return;
+      stopPlayback();
+      const { command, layerId } = addDrawingAtFrame(current, switchId, editor.getState().frame, {
+        copyCurrent,
+      });
+      store.execute(command);
+      editor.setActiveLayer(layerId);
+    },
+    [store, editor, stopPlayback],
+  );
+
   const actions = useMemo(
     () =>
       createAppActions({
@@ -219,11 +267,17 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
             }),
         },
         playback: { toggle: togglePlayback, stop: stopPlayback },
+        frameByFrame: {
+          canAdd: () =>
+            activeSwitchId(store.getState().doc, editor.getState().activeLayerId) !== null,
+          add: addDrawing,
+        },
         view: {
           fit: () => canvasApi.current?.fit(),
           toggleTheme: theme.toggle,
           useSystemTheme: theme.useSystem,
           togglePerfStats: () => setPerfStats(!perfStatsRef.current),
+          toggleOnion: () => setOnion({ ...onionRef.current, enabled: !onionRef.current.enabled }),
           commandPalette: () => setDialog((d) => (d === "palette" ? null : "palette")),
         },
         window: {
@@ -256,8 +310,22 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
       updateLayout,
       setLayout,
       setPerfStats,
+      setOnion,
+      addDrawing,
     ],
   );
+
+  // Onion skin oynatma sırasında gösterilmez (hem dikkat dağıtır hem yavaşlatır).
+  const ghosts = useMemo(() => {
+    const { activeLayerId, frame } = editorState;
+    if (!onion.enabled || playback.playing || activeLayerId === null) return [];
+    return onionSkin(doc, frame, activeLayerId, onion.frames).map((ghost) => ({
+      scene: ghost.scene,
+      color: ghost.offset < 0 ? ONION_BEFORE : ONION_AFTER,
+      // Uzaklaştıkça soluklaşır.
+      opacity: ONION_OPACITY * (1 - (Math.abs(ghost.offset) - 1) / (onion.frames + 1)),
+    }));
+  }, [doc, editorState, onion, playback.playing]);
 
   const keymap = useMemo(() => shortcutMap(actions, overrides), [actions, overrides]);
 
@@ -327,6 +395,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
         apiRef={canvasApi}
         showStats={perfStats}
         banner={setupPoseBanner(doc, editorState.activeLayerId, editorState.frame)}
+        ghosts={ghosts}
       />
       {layout.showPanel && (
         <div className="panel-column">
@@ -340,7 +409,13 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
             direction={-1}
             onChange={(panelWidth) => updateLayout({ panelWidth })}
           />
-          <SidePanel doc={doc} store={store} editor={editor} editorState={editorState} />
+          <SidePanel
+            doc={doc}
+            store={store}
+            editor={editor}
+            editorState={editorState}
+            onAddDrawing={addDrawing}
+          />
           {layout.showHistory && <HistoryPanel state={state} store={store} />}
         </div>
       )}
@@ -362,6 +437,8 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
             editor={editor}
             editorState={editorState}
             playback={playback}
+            onion={onion}
+            onOnionChange={setOnion}
           />
         </div>
       )}

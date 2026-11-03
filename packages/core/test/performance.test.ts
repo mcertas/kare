@@ -5,6 +5,7 @@ import {
   createShape,
   createVectorLayer,
   evaluate,
+  onionSkin,
   type Animation,
   type Channel,
   type KareDocument,
@@ -69,7 +70,11 @@ function benchmarkDocument(): KareDocument {
     };
     layers.push(layer);
   }
-  return { ...createDocument(), layers, animation: { layers: layerChannels, points, bones: {} } };
+  return {
+    ...createDocument(),
+    layers,
+    animation: { layers: layerChannels, points, switches: {}, bones: {} },
+  };
 }
 
 describe("performans bütçesi", () => {
@@ -92,5 +97,24 @@ describe("performans bütçesi", () => {
       `evaluate ${SHAPES} şekil: medyan ${median.toFixed(2)} ms, p95 ${p95.toFixed(2)} ms`,
     );
     expect(median).toBeLessThan(EVALUATE_BUDGET_MS * 2);
+  });
+});
+
+describe("onion skin performansı", () => {
+  it(`${SHAPES} şekil, ±3 kare: komşu karelerin hazırlanması kare bütçesi içinde`, () => {
+    const doc = benchmarkDocument();
+    const layerId = doc.layers[0]?.id ?? "";
+    for (let f = 0; f < 5; f++) onionSkin(doc, 60, layerId, 3);
+    const times: number[] = [];
+    for (let f = 10; f < 40; f++) {
+      const start = performance.now();
+      onionSkin(doc, f, layerId, 3);
+      times.push(performance.now() - start);
+    }
+    times.sort((a, b) => a - b);
+    const median = times[Math.floor(times.length / 2)] ?? 0;
+    console.info(`onion skin ±3: medyan ${median.toFixed(2)} ms`);
+    // 6 komşu kare; her biri evaluate bütçesinde. Test makinesi payı: iki kat.
+    expect(median).toBeLessThan(6 * EVALUATE_BUDGET_MS * 2);
   });
 });

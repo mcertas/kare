@@ -131,6 +131,8 @@ export function keyLayer(
     points: ReadonlyMap<Id, Vec2>;
     /** Kemik katmanında kemiklerin değerleri. */
     bones?: ReadonlyMap<Id, Partial<Record<AnimatableBoneProperty, number>>>;
+    /** Switch katmanında görünen alt katman. */
+    switchChild?: Id;
   },
   interpolation = DEFAULT_INTERPOLATION,
 ): Command {
@@ -163,6 +165,17 @@ export function keyLayer(
         upsertKey(channel, { frame, value, interpolation }),
       );
     }
+  }
+  if (values.switchChild !== undefined) {
+    animation = withChannel(
+      animation,
+      { kind: "switch", layerId },
+      upsertKey(animation.switches[layerId], {
+        frame,
+        value: values.switchChild,
+        interpolation: "step",
+      }),
+    );
   }
   return patchDocument(doc, "Add keys", { animation });
 }

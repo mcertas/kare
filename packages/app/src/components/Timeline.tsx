@@ -25,6 +25,7 @@ import type { Vec2 } from "@kare/geometry";
 import type { Editor, EditorState } from "@kare/tools";
 import { useRef, useState } from "react";
 import type { Playback } from "../usePlayback";
+import type { OnionSettings } from "../App";
 import { NumberField } from "./NumberField";
 
 const FRAME_WIDTH = 12;
@@ -54,6 +55,8 @@ function rowsFor(doc: KareDocument, layer: Layer): Row[] {
     const ref = refs.find((r) => r.kind === "layer" && r.property === property);
     if (ref) rows.push({ id: property, label: PROPERTY_LABELS[property], channels: [ref] });
   }
+  const switchRef = refs.find((r) => r.kind === "switch");
+  if (switchRef) rows.push({ id: "switch", label: "Switch", channels: [switchRef] });
   const points = refs.filter((r) => r.kind === "point");
   if (points.length > 0) rows.push({ id: "points", label: "Points", channels: points });
   // Kemik katmanında her canlandırılmış kemik bir satır.
@@ -91,9 +94,19 @@ interface TimelineProps {
   editor: Editor;
   editorState: EditorState;
   playback: Playback;
+  onion: OnionSettings;
+  onOnionChange: (onion: OnionSettings) => void;
 }
 
-export function Timeline({ doc, store, editor, editorState, playback }: TimelineProps) {
+export function Timeline({
+  doc,
+  store,
+  editor,
+  editorState,
+  playback,
+  onion,
+  onOnionChange,
+}: TimelineProps) {
   const { frame, activeLayerId } = editorState;
   const { fps, duration } = doc.meta;
   const layer = activeLayerId === null ? undefined : findLayer(doc, activeLayerId);
@@ -210,7 +223,14 @@ export function Timeline({ doc, store, editor, editorState, playback }: Timeline
         doc,
         layer.id,
         frame,
-        { layer: { x, y, rotation, scaleX, scaleY, opacity: resolved.ownOpacity }, points, bones },
+        {
+          layer: { x, y, rotation, scaleX, scaleY, opacity: resolved.ownOpacity },
+          points,
+          bones,
+          ...(resolved.kind === "switch" && resolved.activeChildId
+            ? { switchChild: resolved.activeChildId }
+            : {}),
+        },
         editorState.interpolation,
       ),
     );
@@ -273,6 +293,27 @@ export function Timeline({ doc, store, editor, editorState, playback }: Timeline
         >
           ⟳
         </button>
+        <button
+          type="button"
+          title="Onion skin: show nearby frames faintly (Shift+O)"
+          aria-pressed={onion.enabled}
+          onClick={() => onOnionChange({ ...onion, enabled: !onion.enabled })}
+        >
+          Onion
+        </button>
+        <select
+          className="onion-frames"
+          aria-label="Onion skin frames"
+          title="Frames shown before and after"
+          value={onion.frames}
+          onChange={(e) => onOnionChange({ ...onion, frames: Number(e.target.value) })}
+        >
+          {[1, 2, 3, 4, 5].map((n) => (
+            <option key={n} value={n}>
+              ±{n}
+            </option>
+          ))}
+        </select>
         <span className="frame-readout" title="Current frame / last frame">
           {frame} / {lastFrame} · {(frame / fps).toFixed(2)} s
         </span>

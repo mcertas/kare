@@ -2,7 +2,7 @@ import { ZERO, type FillRule, type Vec2 } from "@kare/geometry";
 import { createId, type Id } from "./ids";
 
 /** Dosya formatı sürümü. Uygulama sürümünden bağımsızdır; her artış bir migrasyon gerektirir. */
-export const FORMAT_VERSION = 2;
+export const FORMAT_VERSION = 3;
 
 export interface DocumentMeta {
   readonly name: string;
@@ -164,9 +164,21 @@ export interface BoneLayer extends LayerBase {
   readonly pointBindings?: Readonly<Record<Id, Id>>;
 }
 
-export type Layer = VectorLayer | GroupLayer | ImageLayer | BoneLayer;
+/**
+ * Switch katmanı: alt katmanlarından her karede yalnızca biri görünür (ağız şekilleri, el
+ * pozları, kare kare çizimler). Hangisinin görüneceği `animation.switches` kanalından gelir;
+ * kanal yoksa `current`, o da yoksa en üstteki alt katman.
+ */
+export interface SwitchLayer extends LayerBase {
+  readonly type: "switch";
+  readonly children: readonly Layer[];
+  /** Kanalsız durumda görünen alt katmanın kimliği. */
+  readonly current: Id | null;
+}
+
+export type Layer = VectorLayer | GroupLayer | ImageLayer | BoneLayer | SwitchLayer;
 /** Alt katmanı olabilen katmanlar. */
-export type ContainerLayer = GroupLayer | BoneLayer;
+export type ContainerLayer = GroupLayer | BoneLayer | SwitchLayer;
 export type LayerType = Layer["type"];
 
 /** Bir anahtar kare. `interpolation`, bu anahtardan bir sonrakine geçişin türüdür. */
@@ -204,6 +216,11 @@ export interface Animation {
   >;
   /** Nokta konumu kanalları; nokta kimlikleri doküman genelinde tekildir. */
   readonly points: Readonly<Record<Id, Channel<Vec2>>>;
+  /**
+   * Switch katmanlarının kanalları: değer, o karede görünen alt katmanın kimliği. Değerler
+   * karışmaz; bir anahtar bir sonrakine kadar geçerlidir.
+   */
+  readonly switches: Readonly<Record<Id, Channel<Id>>>;
   /** Kemik kanalları; kemik kimlikleri doküman genelinde tekildir. */
   readonly bones: Readonly<
     Record<Id, Readonly<Partial<Record<AnimatableBoneProperty, Channel<number>>>>>
@@ -221,7 +238,7 @@ export const ANIMATABLE_BONE_PROPERTIES: readonly AnimatableBoneProperty[] = [
   "scale",
 ];
 
-export const EMPTY_ANIMATION: Animation = { layers: {}, points: {}, bones: {} };
+export const EMPTY_ANIMATION: Animation = { layers: {}, points: {}, switches: {}, bones: {} };
 
 /** Doküman düz veridir: JSON'a çevrilebilir, değiştirilmez (immutable) ve sınıf içermez. */
 export interface KareDocument {
@@ -296,6 +313,10 @@ export function createImageLayer(
 
 export function createBoneLayer(name: string, children: readonly Layer[] = []): BoneLayer {
   return { ...layerBase(name), type: "bone", bones: [], children };
+}
+
+export function createSwitchLayer(name: string, children: readonly Layer[] = []): SwitchLayer {
+  return { ...layerBase(name), type: "switch", children, current: null };
 }
 
 export const DEFAULT_BONE_COLOR = "#e5484d";

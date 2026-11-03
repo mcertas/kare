@@ -82,8 +82,36 @@ export interface ResolvedBoneLayer extends ResolvedLayerBase {
   readonly bones: readonly ResolvedBone[];
 }
 
+/** Switch katmanının kendisi çizilmez; yalnızca seçili alt katmanı görünür. */
+export interface ResolvedSwitchLayer extends ResolvedLayerBase {
+  readonly kind: "switch";
+  /** Bu karede görünen alt katman; alt katman yoksa `null`. */
+  readonly activeChildId: Id | null;
+}
+
 export type ResolvedLayer =
-  ResolvedVectorLayer | ResolvedImageLayer | ResolvedGroupLayer | ResolvedBoneLayer;
+  | ResolvedVectorLayer
+  | ResolvedImageLayer
+  | ResolvedGroupLayer
+  | ResolvedBoneLayer
+  | ResolvedSwitchLayer;
+
+/**
+ * Switch katmanında `frame` karesinde görünen alt katman: kanal varsa kanaldaki, yoksa
+ * kayıtlı `current`; bunlar artık yoksa en üstteki alt katman.
+ */
+export function activeSwitchChild(
+  layer: Layer & { type: "switch" },
+  animation: Animation,
+  frame: number,
+): Id | null {
+  const channel = animation.switches[layer.id];
+  const keyed = channel ? channelValue(channel, frame) : undefined;
+  const ids = new Set(layer.children.map((c) => c.id));
+  if (keyed !== undefined && ids.has(keyed)) return keyed;
+  if (layer.current !== null && ids.has(layer.current)) return layer.current;
+  return layer.children.at(-1)?.id ?? null;
+}
 
 /**
  * Belirli bir karede çözülmüş, çizilmeye hazır sahne. Renderer yalnızca bunu görür;
@@ -285,6 +313,16 @@ function resolveLayers(
         out.push({ ...base, kind: "group" });
         resolveLayers(layer.children, state, animation, frame, out);
         break;
+      case "switch": {
+        const activeChildId = activeSwitchChild(layer, animation, frame);
+        out.push({ ...base, kind: "switch", activeChildId });
+        // Seçili olmayan alt katmanlar da çözülür (düzenlenebilsinler) ama görünmez.
+        for (const child of layer.children) {
+          const visible = state.visible && child.id === activeChildId;
+          resolveLayers([child], { ...state, visible }, animation, frame, out);
+        }
+        break;
+      }
       case "bone": {
         const bones = resolveBones(layer.bones, animation, frame);
         out.push({ ...base, kind: "bone", bones });

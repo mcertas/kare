@@ -5,16 +5,18 @@ Her artışta bu belge güncellenir, bir migrasyon fonksiyonu ve testi eklenir.
 
 ## Sürüm geçmişi
 
-| formatVersion | Uygulama | Değişiklik                                                         |
-| ------------- | -------- | ------------------------------------------------------------------ |
-| 1             | v0.6     | İlk kararlı biçim.                                                 |
-| 2             | v0.8     | Kemik katmanı (`type: "bone"`), kemik kanalları ve kemiğe bağlama. |
+| formatVersion | Uygulama | Değişiklik                                                           |
+| ------------- | -------- | -------------------------------------------------------------------- |
+| 1             | v0.6     | İlk kararlı biçim.                                                   |
+| 2             | v0.8     | Kemik katmanı (`type: "bone"`), kemik kanalları ve kemiğe bağlama.   |
+| 3             | v0.9     | Switch katmanı (`type: "switch"`) ve `animation.switches` kanalları. |
 
 Geçiş 1 → 2: `animation` nesnesine boş `bones: {}` eklenir; başka bir şey değişmez.
+Geçiş 2 → 3: `animation` nesnesine boş `switches: {}` eklenir; başka bir şey değişmez.
 
-## formatVersion 2
+## formatVersion 3
 
-v0.6 ile kesinleşen biçime v0.8'de kemikler eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDocument`), doğrulama
+v0.6 ile kesinleşen biçime v0.8'de kemikler, v0.9'da switch katmanı eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDocument`), doğrulama
 şeması `packages/io/src/schema.ts`. Bundan sonraki her değişiklik `formatVersion`'ı artırır ve
 `packages/io/src/migrate.ts` içine bir geçiş ekler.
 
@@ -36,7 +38,7 @@ v0.6 ile kesinleşen biçime v0.8'de kemikler eklendi. Tip tanımı `packages/co
 
 ```json
 {
-  "formatVersion": 2,
+  "formatVersion": 3,
   "id": "doc_x8k2m1q9z0ab",
   "meta": { "name": "Adsız", "fps": 24, "width": 1920, "height": 1080, "duration": 240 },
   "animation": {
@@ -51,6 +53,7 @@ v0.6 ile kesinleşen biçime v0.8'de kemikler eklendi. Tip tanımı `packages/co
       }
     },
     "points": {},
+    "switches": {},
     "bones": {}
   },
   "layers": [
@@ -133,6 +136,11 @@ v0.6 ile kesinleşen biçime v0.8'de kemikler eklendi. Tip tanımı `packages/co
 - Katman türleri: `vector` (`shapes`), `group` (`children`: alt katmanlar, alttan üste),
   `image` (`src`: data URL, `width`, `height`; resim katman koordinatında (0,0)–(width,height)
   alanını kaplar), `bone` (`bones`: iskelet, `children`: alt katmanlar, grup gibi).
+- Switch katmanı: `{ "type": "switch", "children": [...], "current": "<katmanId>" | null }`. Her
+  karede alt katmanlarından yalnızca biri görünür: `animation.switches[<switchId>]` kanalı
+  varsa o karedeki değer (alt katman kimliği), yoksa `current`, o da yoksa veya alt katman artık
+  yoksa dizideki son (en üstteki) alt katman. Switch kanalı değerleri karışmaz: bir anahtar bir
+  sonrakine kadar geçerlidir (anahtarlara `"step"` yazılır).
 - Kemik: `{ "id", "name", "parentId", "x", "y", "angle", "length", "scale", "color", "hidden" }`.
   Kök kemiğin `x`, `y`'si katman koordinatında, `angle`'ı katmana göredir; çocuk kemikte ise
   ebeveyn kemiğin koordinatındadır (x ekseni ebeveyn boyunca, ebeveynin başlangıcından).

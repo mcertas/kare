@@ -87,7 +87,19 @@ function drawPaper(ctx: Context2D, scene: ResolvedScene, theme: Canvas2DTheme, v
   ctx.strokeRect(0, 0, scene.width, scene.height);
 }
 
-function drawScene(ctx: Context2D, scene: ResolvedScene, images: ImageSource, clip: boolean) {
+/** Onion skin için: tüm dolgu ve çizgiler bu renkte, saydamlık bu oranda. */
+interface Tint {
+  readonly color: string;
+  readonly opacity: number;
+}
+
+function drawScene(
+  ctx: Context2D,
+  scene: ResolvedScene,
+  images: ImageSource,
+  clip: boolean,
+  tint?: Tint,
+) {
   ctx.save();
   if (clip) {
     ctx.beginPath();
@@ -100,13 +112,13 @@ function drawScene(ctx: Context2D, scene: ResolvedScene, images: ImageSource, cl
   ctx.lineCap = "round";
   for (const layer of scene.layers) {
     if (!layer.visible || layer.opacity <= 0) continue;
-    // Grup ve kemik katmanlarının kendisi çizilmez (kemikler editör katmanında çizilir).
-    if (layer.kind === "group" || layer.kind === "bone") continue;
+    // Grup, kemik ve switch katmanlarının kendisi çizilmez (kemikler editör katmanında çizilir).
+    if (layer.kind === "group" || layer.kind === "bone" || layer.kind === "switch") continue;
     ctx.setTransform(view);
     ctx.transform(...layer.matrix);
     // Not: grup saydamlığı alt katmanlara çarpılarak uygulanır; üst üste binen alt katmanlarda
     // gerçek grup saydamlığından (önce birleştir, sonra soldur) biraz farklı görünür.
-    ctx.globalAlpha = layer.opacity;
+    ctx.globalAlpha = layer.opacity * (tint?.opacity ?? 1);
 
     if (layer.kind === "image") {
       const image = images(layer.src);
@@ -122,14 +134,14 @@ function drawScene(ctx: Context2D, scene: ResolvedScene, images: ImageSource, cl
       if (fill !== null && closed.length > 0) {
         ctx.beginPath();
         for (const contour of closed) traceContour(ctx, contour);
-        ctx.fillStyle = fill;
+        ctx.fillStyle = tint?.color ?? fill;
         ctx.fill(fillRule);
       }
 
       if (stroke !== null && strokeWidth > 0) {
         ctx.beginPath();
         for (const contour of shape.contours) traceContour(ctx, contour);
-        ctx.strokeStyle = stroke;
+        ctx.strokeStyle = tint?.color ?? stroke;
         ctx.lineWidth = strokeWidth;
         ctx.stroke();
       }
@@ -371,7 +383,7 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
   };
 
   return {
-    render(scene, viewport, overlay = EMPTY_OVERLAY) {
+    render(scene, viewport, overlay = EMPTY_OVERLAY, ghosts = []) {
       const { pixelRatio: dpr, zoom, panX, panY } = viewport;
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -389,6 +401,10 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
         // Zemin yalnızca doküman alanına; oynatıcıda dışı boş kalır.
         ctx.fillStyle = background;
         ctx.fillRect(0, 0, scene.width, scene.height);
+      }
+      // Onion skin: komşu karelerin soluk, renklendirilmiş kopyaları asıl sahnenin altında.
+      for (const ghost of ghosts) {
+        drawScene(ctx, ghost.scene, images, output, ghost);
       }
       drawScene(ctx, scene, images, output);
 
