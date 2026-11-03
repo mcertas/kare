@@ -1,0 +1,98 @@
+import {
+  flattenLayers,
+  isContainer,
+  layerChannelRefs,
+  ANIMATABLE_LAYER_PROPERTIES,
+  type AnimatableLayerProperty,
+  type ChannelRef,
+  type Id,
+  type KareDocument,
+  type Layer,
+} from "@kare/core";
+import { treeRows, type TreeRow } from "../tree";
+
+// Zaman çizelgesinin satırları: katman ağacı ve katmanların kanal satırları (saf, test edilebilir).
+
+const PROPERTY_LABELS: Record<AnimatableLayerProperty, string> = {
+  x: "Position X",
+  y: "Position Y",
+  rotation: "Angle",
+  scaleX: "Scale X",
+  scaleY: "Scale Y",
+  opacity: "Opacity",
+};
+
+export interface Row {
+  id: string;
+  label: string;
+  channels: ChannelRef[];
+}
+
+/** Zaman çizelgesi ağacında bir satır: katman (özet) ya da katmanın bir kanalı. */
+export type TimelineItem =
+  | {
+      readonly kind: "layer";
+      readonly layer: Layer;
+      readonly row: Row;
+      readonly expandable: boolean;
+    }
+  | { readonly kind: "channel"; readonly row: Row };
+
+/** Katmanın kanal satırları: canlandırılmış her özellik, switch, noktalar, kemikler. */
+export function rowsFor(doc: KareDocument, layer: Layer): Row[] {
+  const refs = layerChannelRefs(doc, layer);
+  if (refs.length === 0) return [];
+  const rows: Row[] = [];
+  for (const property of ANIMATABLE_LAYER_PROPERTIES) {
+    const ref = refs.find((r) => r.kind === "layer" && r.property === property);
+    if (ref) rows.push({ id: property, label: PROPERTY_LABELS[property], channels: [ref] });
+  }
+  const switchRef = refs.find((r) => r.kind === "switch");
+  if (switchRef) rows.push({ id: "switch", label: "Switch", channels: [switchRef] });
+  const points = refs.filter((r) => r.kind === "point");
+  if (points.length > 0) rows.push({ id: "points", label: "Points", channels: points });
+  // Kemik katmanında her canlandırılmış kemik bir satır.
+  if (layer.type === "bone") {
+    for (const bone of layer.bones) {
+      const channels = refs.filter((r) => r.kind === "bone" && r.boneId === bone.id);
+      if (channels.length > 0) rows.push({ id: `bone:${bone.id}`, label: bone.name, channels });
+    }
+  }
+  return rows.map((row) => ({ ...row, id: `${layer.id}:${row.id}` }));
+}
+
+/** Katmanın ve alt katmanlarının bütün kanalları (kapalı satırın özeti için). */
+function subtreeChannels(doc: KareDocument, layer: Layer): ChannelRef[] {
+  return flattenLayers([layer]).flatMap((entry) => layerChannelRefs(doc, entry.layer));
+}
+
+/**
+ * Zaman çizelgesi ağacı: katmanlar katman panelindeki sırayla (üstteki başta). Açık katmanın
+ * altında önce kendi kanal satırları, sonra (grupsa) alt katmanları. Kapalı katmanın satırı
+ * altındakilerin de anahtarlarını özetler.
+ */
+export function timelineTree(doc: KareDocument, open: ReadonlySet<Id>): TreeRow<TimelineItem>[] {
+  const layerItem = (layer: Layer): TimelineItem => {
+    const isOpen = open.has(layer.id);
+    const channels = isOpen ? layerChannelRefs(doc, layer) : subtreeChannels(doc, layer);
+    const expandable =
+      rowsFor(doc, layer).length > 0 || (isContainer(layer) && layer.children.length > 0);
+    return {
+      kind: "layer",
+      layer,
+      row: { id: "layer:" + layer.id, label: layer.name, channels },
+      expandable,
+    };
+  };
+  return treeRows([...doc.layers].reverse().map(layerItem), (item) => {
+    if (item.kind !== "layer" || !open.has(item.layer.id)) return [];
+    const channels = rowsFor(doc, item.layer).map((row): TimelineItem => ({
+      kind: "channel",
+      row,
+    }));
+    const children = isContainer(item.layer)
+      ? [...item.layer.children].reverse().map(layerItem)
+      : [];
+    return [...channels, ...children];
+  });
+}

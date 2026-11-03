@@ -7,20 +7,17 @@ import {
   keyLayer,
   layerChannelRefs,
   listInterpolations,
+  locateLayer,
   moveKeys,
   pasteKeys,
   setKeysInterpolation,
   updateMeta,
-  ANIMATABLE_LAYER_PROPERTIES,
-  type AnimatableLayerProperty,
   type BoneValues,
-  type ChannelRef,
   type ClipboardKey,
   type DocumentStore,
   type Id,
   type KareDocument,
   type KeyRef,
-  type Layer,
 } from "@kare/core";
 import type { Vec2 } from "@kare/geometry";
 import type { Editor, EditorState } from "@kare/tools";
@@ -30,49 +27,14 @@ import type { OnionSettings } from "../App";
 import { useWaveforms } from "../audio/useWaveforms";
 import { AudioTrackLabel, AudioTrackRow, MarkerTrack } from "./TimelineTracks";
 import { NumberField } from "./NumberField";
+import { TreeGuides } from "./TreeGuides";
+import { usePreference } from "../preferences";
+import { timelineTree, type Row } from "./timelineRows";
 
 const FRAME_WIDTH = 12;
 const RULER_HEIGHT = 22;
 /** Ses izi satırının yüksekliği (dalga formu). */
 const AUDIO_HEIGHT = 40;
-
-const PROPERTY_LABELS: Record<AnimatableLayerProperty, string> = {
-  x: "Position X",
-  y: "Position Y",
-  rotation: "Angle",
-  scaleX: "Scale X",
-  scaleY: "Scale Y",
-  opacity: "Opacity",
-};
-
-interface Row {
-  id: string;
-  label: string;
-  channels: ChannelRef[];
-}
-
-/** Etkin katmanın satırları: hepsi (özet), canlandırılmış her özellik, noktalar. */
-function rowsFor(doc: KareDocument, layer: Layer): Row[] {
-  const refs = layerChannelRefs(doc, layer);
-  if (refs.length === 0) return [];
-  const rows: Row[] = [{ id: "all", label: "All", channels: refs }];
-  for (const property of ANIMATABLE_LAYER_PROPERTIES) {
-    const ref = refs.find((r) => r.kind === "layer" && r.property === property);
-    if (ref) rows.push({ id: property, label: PROPERTY_LABELS[property], channels: [ref] });
-  }
-  const switchRef = refs.find((r) => r.kind === "switch");
-  if (switchRef) rows.push({ id: "switch", label: "Switch", channels: [switchRef] });
-  const points = refs.filter((r) => r.kind === "point");
-  if (points.length > 0) rows.push({ id: "points", label: "Points", channels: points });
-  // Kemik katmanında her canlandırılmış kemik bir satır.
-  if (layer.type === "bone") {
-    for (const bone of layer.bones) {
-      const channels = refs.filter((r) => r.kind === "bone" && r.boneId === bone.id);
-      if (channels.length > 0) rows.push({ id: `bone:${bone.id}`, label: bone.name, channels });
-    }
-  }
-  return rows;
-}
 
 /** Satırdaki anahtar kareleri (sıralı, tekil). */
 function rowFrames(doc: KareDocument, row: Row): number[] {
@@ -118,7 +80,17 @@ export function Timeline({
   const { frame, activeLayerId } = editorState;
   const { fps, duration } = doc.meta;
   const layer = activeLayerId === null ? undefined : findLayer(doc, activeLayerId);
-  const rows = layer ? rowsFor(doc, layer) : [];
+  // Açık katmanlar tarayıcıda saklanır; etkin katmanın üst katmanları her zaman açık görünür
+  // ki etkin katman listede bulunsun.
+  const [openIds, setOpenIds] = usePreference<readonly Id[]>("timeline.open", []);
+  const open = new Set(openIds);
+  const ancestors = activeLayerId ? (locateLayer(doc.layers, activeLayerId)?.ancestors ?? []) : [];
+  for (const ancestor of ancestors) open.add(ancestor.id);
+  const tree = timelineTree(doc, open);
+  const rows = tree.map((entry) => entry.item.row);
+  const toggleOpen = (id: Id) =>
+    setOpenIds(openIds.includes(id) ? openIds.filter((o) => o !== id) : [...openIds, id]);
+  const activeRefs = layer ? layerChannelRefs(doc, layer) : [];
 
   const [selected, setSelected] = useState<ReadonlyMap<string, KeyRef>>(new Map());
   const [dragDelta, setDragDelta] = useState(0);
@@ -246,7 +218,8 @@ export function Timeline({
   };
 
   const removeKeys = () => {
-    const refs = selection.length > 0 ? selection : rows[0] ? rowKeysAt(doc, rows[0], frame) : [];
+    const activeRow = { id: "active", label: "", channels: activeRefs };
+    const refs = selection.length > 0 ? selection : rowKeysAt(doc, activeRow, frame);
     if (refs.length > 0) store.execute(deleteKeys(doc, refs));
     setSelected(new Map());
   };
@@ -338,8 +311,8 @@ export function Timeline({
         </button>
         <button
           type="button"
-          disabled={rows.length === 0}
-          title="Delete the selected keys (or the keys at this frame)"
+          disabled={selection.length === 0 && activeRefs.length === 0}
+          title="Delete the selected keys (or the active layer's keys at this frame)"
           onClick={removeKeys}
         >
           Delete key
@@ -385,7 +358,7 @@ export function Timeline({
       <div className="timeline-body">
         <div className="timeline-labels">
           <div className="timeline-label ruler-label" style={{ height: RULER_HEIGHT }}>
-            {layer ? layer.name : "No layer"}
+            Layers
           </div>
           <div className="timeline-label" title="Markers: Shift+M adds one at the current frame">
             Markers
@@ -393,11 +366,47 @@ export function Timeline({
           {doc.audio.map((track) => (
             <AudioTrackLabel key={track.id} store={store} track={track} height={AUDIO_HEIGHT} />
           ))}
-          {rows.map((row) => (
-            <div key={row.id} className="timeline-label">
-              {row.label}
-            </div>
-          ))}
+          {tree.map((entry) => {
+            const { item } = entry;
+            if (item.kind === "channel") {
+              return (
+                <div key={item.row.id} className="timeline-label tree-label">
+                  <TreeGuides row={entry} />
+                  <span className="tl-toggle" />
+                  <span className="tl-name">{item.row.label}</span>
+                </div>
+              );
+            }
+            const isOpen = open.has(item.layer.id);
+            const active = item.layer.id === activeLayerId;
+            return (
+              <div
+                key={item.row.id}
+                className={"timeline-label tree-label layer-label" + (active ? " active" : "")}
+                title={item.layer.name + " · click to select"}
+                onClick={() => editor.setActiveLayer(item.layer.id)}
+              >
+                <TreeGuides row={entry} />
+                {item.expandable ? (
+                  <button
+                    type="button"
+                    className="tl-toggle"
+                    aria-expanded={isOpen}
+                    aria-label={isOpen ? "Collapse" : "Expand"}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleOpen(item.layer.id);
+                    }}
+                  >
+                    {isOpen ? "▾" : "▸"}
+                  </button>
+                ) : (
+                  <span className="tl-toggle" />
+                )}
+                <span className="tl-name">{item.layer.name}</span>
+              </div>
+            );
+          })}
         </div>
 
         <div className="timeline-scroll" ref={scrollRef}>
@@ -440,18 +449,14 @@ export function Timeline({
               />
             ))}
 
-            {rows.length === 0 && (
-              <p className="timeline-empty">
-                {layer
-                  ? "This layer has no keys. Go to a frame other than 0 and change the layer or its points; a key is created automatically."
-                  : "Select a layer."}
-              </p>
-            )}
-
             {rows.map((row) => (
               <div
                 key={row.id}
-                className={`track ${row.id === "all" ? "summary" : ""}`}
+                className={
+                  "track" +
+                  (row.id.startsWith("layer:") ? " summary" : "") +
+                  (row.id === "layer:" + activeLayerId ? " active" : "")
+                }
                 onPointerDown={scrub}
                 onPointerMove={scrubMove}
               >
@@ -476,6 +481,13 @@ export function Timeline({
                 })}
               </div>
             ))}
+
+            {rows.every((row) => row.channels.length === 0) && (
+              <p className="timeline-empty">
+                No keys yet. Go to a frame other than 0 and change a layer or its points; a key is
+                created automatically.
+              </p>
+            )}
 
             <div
               className="playhead"

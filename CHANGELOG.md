@@ -31,6 +31,11 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 
 ### Değişti
 
+- **Zaman çizelgesi katman ağacı:** yalnızca etkin katman yerine bütün katmanlar katman
+  panelindeki sırayla ve ağaç çizgileriyle listelenir. ▸/▾ ile bir katmanın kanal satırları
+  (konum, açı, noktalar, kemikler, switch) ve grupların alt katmanları açılıp kapanır; kapalı
+  satır altındakilerin anahtarlarını özetler. Açık satırlar tarayıcıda saklanır; etkin katman
+  her zaman görünür ve vurgulanır. Satıra tıklamak katmanı seçer.
 - **Dosya formatı 3:** switch katmanı, `animation.switches`, ses izleri ve işaretçiler. Eski dosyalar açılırken
   otomatik dönüştürülür.
 - Katman ekleme: "+ Vector" ve diğer türler için "+ More" menüsü (Group, Bone, Switch, Image).
