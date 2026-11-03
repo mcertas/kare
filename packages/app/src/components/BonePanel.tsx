@@ -1,7 +1,9 @@
 import {
+  canMoveBone,
   canReparentBone,
   deleteBone,
   getChannel,
+  moveBone,
   reparentBone,
   setBoneValues,
   updateBone,
@@ -10,14 +12,17 @@ import {
   type BoneLayer,
   type BoneValuePatch,
   type DocumentStore,
+  type DropPosition,
   type Id,
   type KareDocument,
   type ResolvedBoneLayer,
 } from "@kare/core";
 import type { Editor } from "@kare/tools";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { treeRows, type TreeRow } from "../tree";
 import { ColorSwatch } from "./ColorPicker";
 import { PanelSection } from "./PanelSection";
+import { TreeGuides } from "./TreeGuides";
 import { NumberField } from "./NumberField";
 
 interface BonePanelProps {
@@ -33,16 +38,19 @@ interface BonePanelProps {
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
 
-/** Kemik ağacı görünüm sırasıyla: her kemik, altında çocukları. */
-function boneRows(bones: readonly Bone[]): { bone: Bone; depth: number }[] {
+/** Kemik ağacı görünüm sırasıyla: her kemik, altında çocukları (dizideki sırayla). */
+function boneRows(bones: readonly Bone[]): TreeRow<Bone>[] {
   const ids = new Set(bones.map((b) => b.id));
-  const childrenOf = (parentId: Id | null) =>
-    bones.filter((b) =>
-      parentId === null ? b.parentId === null || !ids.has(b.parentId) : b.parentId === parentId,
-    );
-  const walk = (parentId: Id | null, depth: number): { bone: Bone; depth: number }[] =>
-    childrenOf(parentId).flatMap((bone) => [{ bone, depth }, ...walk(bone.id, depth + 1)]);
-  return walk(null, 0);
+  const roots = bones.filter((b) => b.parentId === null || !ids.has(b.parentId));
+  return treeRows(roots, (bone) => bones.filter((b) => b.parentId === bone.id));
+}
+
+/** Satırın neresine bırakıldığı: orta bölge içine, üst/alt yarı üstüne/altına. */
+function dropPosition(e: React.DragEvent<HTMLElement>): DropPosition {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const ratio = (e.clientY - rect.top) / rect.height;
+  if (ratio > 0.3 && ratio < 0.7) return "into";
+  return ratio < 0.5 ? "above" : "below";
 }
 
 /** Kemik katmanının kemikleri: liste (seç, gizle) ve seçili kemiğin ayarları. */
@@ -57,6 +65,8 @@ export function BonePanel({
   interpolation,
 }: BonePanelProps) {
   const [renaming, setRenaming] = useState<Id | null>(null);
+  const [drop, setDrop] = useState<{ id: Id; position: DropPosition } | null>(null);
+  const dragId = useRef<Id | null>(null);
   const bone = layer.bones.find((b) => b.id === selectedBoneId);
   const values = resolved?.bones.find((b) => b.id === selectedBoneId)?.values;
 
@@ -92,49 +102,84 @@ export function BonePanel({
         </p>
       ) : (
         <ul className="layer-list bone-list" aria-label="Bones">
-          {boneRows(layer.bones).map(({ bone: b, depth }) => (
-            <li
-              key={b.id}
-              className={`layer-row ${b.id === selectedBoneId ? "active" : ""}`}
-              style={{ paddingLeft: 6 + depth * 14 }}
-              aria-selected={b.id === selectedBoneId}
-              onClick={() => editor.setSelectedBone(b.id)}
-            >
-              <span className="bone-color" style={{ background: b.color }} />
-              {renaming === b.id ? (
-                <input
-                  className="layer-name-input"
-                  defaultValue={b.name}
-                  autoFocus
-                  onClick={(e) => e.stopPropagation()}
-                  onBlur={(e) => rename(b, e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") e.currentTarget.blur();
-                    if (e.key === "Escape") setRenaming(null);
-                    e.stopPropagation();
-                  }}
-                />
-              ) : (
-                <span className="layer-name" onDoubleClick={() => setRenaming(b.id)}>
-                  {b.name}
-                </span>
-              )}
-              <button
-                type="button"
-                className="icon-button"
-                aria-pressed={!b.hidden}
-                title={b.hidden ? "Show bone" : "Hide bone"}
-                aria-label={b.hidden ? "Show bone" : "Hide bone"}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  const label = b.hidden ? "Show bone" : "Hide bone";
-                  store.execute(updateBone(doc, layer.id, b.id, { hidden: !b.hidden }, label));
+          {boneRows(layer.bones).map((row) => {
+            const b = row.item;
+            const dropHere = drop?.id === b.id ? `drop-${drop.position}` : "";
+            return (
+              <li
+                key={b.id}
+                className={`layer-row ${b.id === selectedBoneId ? "active" : ""} ${dropHere}`}
+                aria-level={row.depth + 1}
+                aria-selected={b.id === selectedBoneId}
+                draggable={renaming !== b.id}
+                onClick={() => editor.setSelectedBone(b.id)}
+                onDragStart={(e) => {
+                  dragId.current = b.id;
+                  e.dataTransfer.effectAllowed = "move";
+                }}
+                onDragOver={(e) => {
+                  const source = dragId.current;
+                  if (!source) return;
+                  const position = dropPosition(e);
+                  if (!canMoveBone(layer.bones, source, b.id, position)) {
+                    setDrop(null);
+                    return;
+                  }
+                  e.preventDefault();
+                  setDrop({ id: b.id, position });
+                }}
+                onDragLeave={() => setDrop((d) => (d?.id === b.id ? null : d))}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const source = dragId.current;
+                  const position = dropPosition(e);
+                  setDrop(null);
+                  if (source && canMoveBone(layer.bones, source, b.id, position)) {
+                    store.execute(moveBone(doc, layer.id, source, b.id, position));
+                  }
+                }}
+                onDragEnd={() => {
+                  dragId.current = null;
+                  setDrop(null);
                 }}
               >
-                {b.hidden ? "◌" : "●"}
-              </button>
-            </li>
-          ))}
+                <TreeGuides row={row} />
+                <span className="bone-color" style={{ background: b.color }} />
+                {renaming === b.id ? (
+                  <input
+                    className="layer-name-input"
+                    defaultValue={b.name}
+                    autoFocus
+                    onClick={(e) => e.stopPropagation()}
+                    onBlur={(e) => rename(b, e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") e.currentTarget.blur();
+                      if (e.key === "Escape") setRenaming(null);
+                      e.stopPropagation();
+                    }}
+                  />
+                ) : (
+                  <span className="layer-name" onDoubleClick={() => setRenaming(b.id)}>
+                    {b.name}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-pressed={!b.hidden}
+                  title={b.hidden ? "Show bone" : "Hide bone"}
+                  aria-label={b.hidden ? "Show bone" : "Hide bone"}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const label = b.hidden ? "Show bone" : "Hide bone";
+                    store.execute(updateBone(doc, layer.id, b.id, { hidden: !b.hidden }, label));
+                  }}
+                >
+                  {b.hidden ? "◌" : "●"}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
 

@@ -910,7 +910,7 @@ button.primary {
   gap: 4px;
   height: var(--layer-row-height);
   flex: none;
-  padding-right: 4px;
+  padding: 0 4px 0 6px;
   cursor: pointer;
   border-bottom: 1px solid var(--border);
   border-top: 2px solid transparent;
@@ -952,6 +952,56 @@ button.primary {
   line-height: 1;
 }
 
+/* Ağaç çizgileri. Her sütun bir üst düzey; çizgi, üst satırdaki ilk simgenin ortasından
+   iner (--tree-indent sütun genişliği, --tree-line-x çizginin sütundaki yeri). */
+.tree-guides {
+  display: flex;
+  align-self: stretch;
+  flex: none;
+  /* Satırın üst/alt kenarlığını da kaplasın ki çizgi kesintisiz görünsün. */
+  margin: -2px 0 -1px;
+}
+
+.tree-guide {
+  position: relative;
+  width: var(--tree-indent, 22px);
+  flex: none;
+}
+
+.tree-guide.line::before,
+.tree-guide.branch::before,
+.tree-guide.branch::after {
+  content: "";
+  position: absolute;
+  left: var(--tree-line-x, 11px);
+  border-color: var(--text-muted);
+  border-style: solid;
+  border-width: 0;
+}
+
+.tree-guide.line::before {
+  top: 0;
+  bottom: 0;
+  border-left-width: 1px;
+}
+
+/* Dirsek: yukarıdan ortaya inip sağa döner. */
+.tree-guide.branch::before {
+  top: 0;
+  height: 50%;
+  right: 2px;
+  border-left-width: 1px;
+  border-bottom-width: 1px;
+  border-bottom-left-radius: 3px;
+}
+
+/* Son çocuk değilse dikey çizgi aşağı sürer. */
+.tree-guide.branch:not(.last)::after {
+  top: 50%;
+  bottom: 0;
+  border-left-width: 1px;
+}
+
 .icon-spacer {
   width: 22px;
   flex: none;
@@ -976,6 +1026,12 @@ button.primary {
 
 .layer-type.type-image {
   color: #26a69a;
+}
+
+/* Kemik satırında ilk simge 10 piksellik renk kutusu; çizgiler onun ortasından iner. */
+.bone-list {
+  --tree-indent: 16px;
+  --tree-line-x: 5px;
 }
 
 .bone-color {

@@ -19,7 +19,9 @@ import {
   type Layer,
 } from "@kare/core";
 import type { Editor } from "@kare/tools";
+import { treeRows } from "../tree";
 import { PanelSection } from "./PanelSection";
+import { TreeGuides } from "./TreeGuides";
 import { useRef, useState } from "react";
 
 interface LayerPanelProps {
@@ -41,15 +43,10 @@ function nextName(doc: KareDocument, prefix: string): string {
 }
 
 /** Görünüm sırası: üstteki katman listenin başında. Kapalı grupların içi gizlenir. */
-function visibleRows(layers: readonly Layer[], collapsed: ReadonlySet<Id>, depth = 0) {
-  return [...layers]
-    .reverse()
-    .flatMap((layer): { layer: Layer; depth: number }[] => [
-      { layer, depth },
-      ...(isContainer(layer) && !collapsed.has(layer.id)
-        ? visibleRows(layer.children, collapsed, depth + 1)
-        : []),
-    ]);
+function visibleRows(layers: readonly Layer[], collapsed: ReadonlySet<Id>) {
+  return treeRows([...layers].reverse(), (layer) =>
+    isContainer(layer) && !collapsed.has(layer.id) ? [...layer.children].reverse() : [],
+  );
 }
 
 function readImage(file: File): Promise<{ src: string; width: number; height: number }> {
@@ -204,16 +201,17 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
       {error && <p className="error">{error}</p>}
 
       <ul className="layer-list" role="tree" aria-label="Layers">
-        {rows.map(({ layer, depth }) => {
+        {rows.map((row) => {
+          const layer = row.item;
           const active = layer.id === activeLayerId;
           const dropHere = drop?.id === layer.id ? `drop-${drop.position}` : "";
           return (
             <li
               key={layer.id}
               role="treeitem"
+              aria-level={row.depth + 1}
               aria-selected={active}
               className={`layer-row ${active ? "active" : ""} ${dropHere}`}
-              style={{ paddingLeft: 6 + depth * 14 }}
               draggable={renaming !== layer.id}
               onClick={() => editor.setActiveLayer(layer.id)}
               onDragStart={(e) => {
@@ -246,6 +244,7 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
                 setDrop(null);
               }}
             >
+              <TreeGuides row={row} />
               {isContainer(layer) ? (
                 <button
                   type="button"

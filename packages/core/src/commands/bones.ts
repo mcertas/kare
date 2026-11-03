@@ -14,6 +14,7 @@ import type { Id } from "../ids";
 import { DEFAULT_INTERPOLATION } from "../interpolation";
 import { findLayer, layerMatrix, locateLayer, mapLayer } from "../layers";
 import { patchDocument } from "./animation";
+import type { DropPosition } from "./layers";
 
 function boneLayer(doc: KareDocument, layerId: Id): BoneLayer {
   const layer = findLayer(doc, layerId);
@@ -269,4 +270,47 @@ export function autoBindPoints(doc: KareDocument, layerId: Id): Command {
       l.type === "bone" ? { ...l, pointBindings: bindings } : l,
     ),
   });
+}
+
+/**
+ * Kemiği listede `targetId` kemiğinin üstüne/altına (aynı ebeveynin çocuğu olarak) ya da
+ * içine (onun çocuğu olarak) taşır. Kemik dinlenme duruşunda yerinde kalır.
+ */
+export function canMoveBone(
+  bones: readonly Bone[],
+  boneId: Id,
+  targetId: Id,
+  position: DropPosition,
+): boolean {
+  const target = bones.find((b) => b.id === targetId);
+  if (!target || boneId === targetId) return false;
+  const parentId = position === "into" ? target.id : target.parentId;
+  return canReparentBone(bones, boneId, parentId);
+}
+
+export function moveBone(
+  doc: KareDocument,
+  layerId: Id,
+  boneId: Id,
+  targetId: Id,
+  position: DropPosition,
+): Command {
+  const layer = boneLayer(doc, layerId);
+  const bone = requireBone(layer, boneId);
+  const target = requireBone(layer, targetId);
+  if (!canMoveBone(layer.bones, boneId, targetId, position)) {
+    throw new Error(`Cannot move bone ${boneId} ${position} ${targetId}`);
+  }
+  const parentId = position === "into" ? target.id : target.parentId;
+  const reparented =
+    parentId === bone.parentId
+      ? layer.bones
+      : keepRestPose(layer.bones, new Set([boneId]), () => parentId);
+  const moved = reparented.find((b) => b.id === boneId) ?? bone;
+  const without = reparented.filter((b) => b.id !== boneId);
+  // Listede kardeşler dizideki sırayla görünür: üstüne = hedeften önce, altına = sonra.
+  const targetIndex = without.findIndex((b) => b.id === targetId);
+  const index = position === "into" ? without.length : targetIndex + (position === "below" ? 1 : 0);
+  const bones = [...without.slice(0, index), moved, ...without.slice(index)];
+  return patchDocument(doc, "Move bone in list", { layers: withBones(doc, layerId, bones) });
 }

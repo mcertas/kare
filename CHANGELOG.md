@@ -10,6 +10,11 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 - 0. kare kemiklerin kurulum duruşudur (Moho'daki gibi): burada kemik oynatmak bağlı şekilleri
      hareket ettirmez. Kemik katmanında veya altındaki bir katmandayken 0. karede tuvalin
      üstünde ve kemik panelinde bunu hatırlatan bir uyarı görünür.
+- **Ağaç çizgileri:** katman ve kemik listelerinde alt öğeler üst öğelerine çizgilerle
+  bağlanır (├, └).
+- **Kemik listesinde sürükle-bırak:** kemik bir kemiğin üzerine (ortasına) bırakılınca onun
+  çocuğu olur, üstüne/altına bırakılınca onun kardeşi olur ve sırası değişir. Kemik dinlenme
+  duruşunda yerinde kalır; kendi alt kemiğine taşınamaz. `core`: `moveBone`, `canMoveBone`.
 
 ## [0.8.0] — 2026-11-03 · Kemik sistemi
 

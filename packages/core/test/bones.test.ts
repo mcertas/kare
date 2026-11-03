@@ -7,6 +7,7 @@ import {
   autoBindPoints,
   bindLayer,
   bindPoints,
+  canMoveBone,
   copyLayer,
   createPoint,
   createShape,
@@ -20,6 +21,7 @@ import {
   deleteBone,
   evaluate,
   findLayer,
+  moveBone,
   reparentBone,
   restBoneMatrices,
   setBoneValues,
@@ -288,5 +290,44 @@ describe("bağlama", () => {
     expect(pointId).not.toBe("p1");
     expect(boneId).toBe(pasted.bones[0]?.id);
     expect(boneId).not.toBe("kol");
+  });
+});
+
+describe("kemik listesinde sürükle-bırak", () => {
+  it("içine bırakınca çocuğu olur ve yerinde kalır; geri alınabilir", () => {
+    const bones = [
+      createBone({ length: 10 }, "a"),
+      createBone({ x: 50, y: 20, angle: 30, length: 10 }, "b"),
+    ];
+    const { doc, layerId } = docWithBones(bones);
+    const before = endsOf(restBoneMatrices(bones).get("b"));
+    const command = moveBone(doc, layerId, "b", "a", "into");
+    const d = command.apply(doc);
+    const moved = bonesOf(d, layerId);
+    expect(moved.find((b) => b.id === "b")?.parentId).toBe("a");
+    const after = endsOf(restBoneMatrices(moved).get("b"));
+    expectPoint(after.tip, before.tip.x, before.tip.y);
+    expect(command.revert(d)).toEqual(doc);
+  });
+
+  it("üstüne/altına bırakınca hedefin kardeşi olur ve sırası değişir", () => {
+    const { doc, layerId } = docWithBones([...chain(2), createBone({}, "c")]);
+    // c, b1'in üstüne: b0'ın çocuğu olur ve dizide b1'den önce gelir.
+    const d = moveBone(doc, layerId, "c", "b1", "above").apply(doc);
+    expect(bonesOf(d, layerId).map((b) => [b.id, b.parentId])).toEqual([
+      ["b0", null],
+      ["c", "b0"],
+      ["b1", "b0"],
+    ]);
+    // b1'i kökteki b0'ın altına: kök olur.
+    const e = moveBone(d, layerId, "b1", "b0", "below").apply(d);
+    expect(bonesOf(e, layerId).find((b) => b.id === "b1")?.parentId).toBeNull();
+  });
+
+  it("kendi alt kemiğine taşınamaz", () => {
+    const bones = chain(3);
+    expect(canMoveBone(bones, "b0", "b2", "into")).toBe(false);
+    expect(canMoveBone(bones, "b0", "b2", "above")).toBe(false);
+    expect(canMoveBone(bones, "b2", "b0", "into")).toBe(true);
   });
 });
