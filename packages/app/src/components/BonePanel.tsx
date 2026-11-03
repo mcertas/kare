@@ -17,6 +17,7 @@ import {
 import type { Editor } from "@kare/tools";
 import { useState } from "react";
 import { ColorSwatch } from "./ColorPicker";
+import { PanelSection } from "./PanelSection";
 import { NumberField } from "./NumberField";
 
 interface BonePanelProps {
@@ -83,8 +84,7 @@ export function BonePanel({
   };
 
   return (
-    <section className="bone-panel">
-      <h2>Bones</h2>
+    <PanelSection id="bones" title="Bones" className="bone-panel">
       {layer.bones.length === 0 ? (
         <p className="hint">
           Pick the Add Bone tool (N) and drag on the canvas to draw bones. Then drag layers into
@@ -236,6 +236,6 @@ export function BonePanel({
           </button>
         </>
       )}
-    </section>
+    </PanelSection>
   );
 }

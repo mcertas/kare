@@ -12,6 +12,7 @@ import {
   type ResolvedLayer,
 } from "@kare/core";
 import { useRef } from "react";
+import { PanelSection } from "./PanelSection";
 import { NumberField } from "./NumberField";
 
 interface LayerPropertiesProps {
@@ -99,8 +100,7 @@ export function LayerProperties({
 
   return (
     // Katman listesinin hemen altında, ayırıcı çizgisiz: hangi katmanın ayarları olduğu belli olsun.
-    <section className="attached">
-      <h2>{layer.name} settings</h2>
+    <PanelSection id="layerSettings" title={`${layer.name} settings`} className="attached">
       <div className="prop-row">
         <span className="prop-label">
           Opacity<span className="key-mark">{keyMark("opacity")}</span>
@@ -151,6 +151,6 @@ export function LayerProperties({
       >
         Reset transform
       </button>
-    </section>
+    </PanelSection>
   );
 }

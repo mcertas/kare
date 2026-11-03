@@ -11,6 +11,7 @@ import { BonePanel } from "./BonePanel";
 import { ColorSwatch } from "./ColorPicker";
 import { LayerPanel } from "./LayerPanel";
 import { LayerProperties } from "./LayerProperties";
+import { PanelSection } from "./PanelSection";
 import { NumberField } from "./NumberField";
 
 /** Hızlı seçim için 8 renk (tek satır). */
@@ -67,12 +68,14 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
         </p>
       )}
 
-      <section>
-        <h2>
-          {shapes.length > 0
+      <PanelSection
+        id="color"
+        title={
+          shapes.length > 0
             ? `Color · ${shapes.length} ${shapes.length === 1 ? "shape" : "shapes"}`
-            : "Color · new shapes"}
-        </h2>
+            : "Color · new shapes"
+        }
+      >
         <div className="color-row">
           <ColorSwatch
             label="Fill"
@@ -107,7 +110,7 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
             />
           ))}
         </div>
-      </section>
+      </PanelSection>
 
       <LayerPanel doc={doc} store={store} editor={editor} activeLayerId={activeLayerId} />
       {layer && (
@@ -137,8 +140,7 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
       )}
 
       {shapes.length > 0 && (
-        <section>
-          <h2>Shape</h2>
+        <PanelSection id="shape" title="Shape">
           <div className="button-grid">
             {ORDER_BUTTONS.map(({ direction, label }) => (
               <button
@@ -169,12 +171,11 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
           >
             Combine (cut holes)
           </button>
-        </section>
+        </PanelSection>
       )}
 
       {editorState.selection.size > 0 && (
-        <section>
-          <h2>Points · {editorState.selection.size} selected</h2>
+        <PanelSection id="points" title={`Points · ${editorState.selection.size} selected`}>
           <div className="button-grid">
             <button
               type="button"
@@ -191,7 +192,7 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
               Sharpen
             </button>
           </div>
-        </section>
+        </PanelSection>
       )}
     </aside>
   );

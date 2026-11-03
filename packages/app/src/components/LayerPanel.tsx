@@ -19,6 +19,7 @@ import {
   type Layer,
 } from "@kare/core";
 import type { Editor } from "@kare/tools";
+import { PanelSection } from "./PanelSection";
 import { useRef, useState } from "react";
 
 interface LayerPanelProps {
@@ -135,8 +136,7 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
   const rows = visibleRows(doc.layers, collapsed);
 
   return (
-    <section className="layer-panel">
-      <h2>Layers</h2>
+    <PanelSection id="layers" title="Layers" className="layer-panel">
       <div className="layer-actions">
         <button
           type="button"
@@ -317,6 +317,6 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
           );
         })}
       </ul>
-    </section>
+    </PanelSection>
   );
 }

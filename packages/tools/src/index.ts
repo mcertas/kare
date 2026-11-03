@@ -7,6 +7,7 @@ import { createMoveTool } from "./tools/move";
 import { createPaintBucketTool } from "./tools/paint-bucket";
 import { createPencilTool } from "./tools/pencil";
 import { createSelectTool } from "./tools/select";
+import { createShapeTool } from "./tools/shapes";
 import { createTransformLayerTool } from "./tools/transform-layer";
 
 export * from "./tool";
@@ -23,8 +24,10 @@ export {
   createPaintBucketTool,
   createPencilTool,
   createSelectTool,
+  createShapeTool,
   createTransformLayerTool,
 };
+export { dragBox, ellipsePoints, rectanglePoints, type ShapeKind } from "./tools/shapes";
 
 /** Varsayılan araçlar, araç çubuğundaki sırayla. */
 export function createDefaultTools(): ToolRegistry {
@@ -33,6 +36,8 @@ export function createDefaultTools(): ToolRegistry {
     createAddPointTool(),
     createPencilTool(),
     createCurveTool(),
+    createShapeTool("rectangle"),
+    createShapeTool("ellipse"),
     createMoveTool(),
     createPaintBucketTool(),
     createTransformLayerTool(),

@@ -351,6 +351,35 @@ input:focus-visible {
   color: var(--text-muted);
 }
 
+/* Katlanabilir bölüm başlığı: başlık gibi görünen, tüm satırı kaplayan düğme. */
+.section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 2px 0;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+}
+
+.section-toggle:hover {
+  color: var(--text);
+}
+
+.section-chevron {
+  width: 10px;
+  font-size: 10px;
+}
+
+.panel-section.collapsed h2 {
+  margin-bottom: 0;
+}
+
 .side-panel h2 {
   margin: 0 0 8px;
   font-size: 11px;

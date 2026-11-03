@@ -19,6 +19,10 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
   kemikler (dinlenme duruşunda) yerinde kalır.
 - **Kemik animasyonu:** konum, açı, boy ve ölçek kanalları; zaman çizelgesinde her
   canlandırılmış kemik bir satır. Add key seçili kemiğe (seçim yoksa hepsine) anahtar koyar.
+- **Rectangle (R) ve Ellipse (E) araçları:** sürükleyerek dikdörtgen ve elips; Shift: kare/daire,
+  Alt: merkezden. Şekil geçerli renklerle oluşur ve noktaları seçili gelir.
+- **Katlanabilir panel bölümleri:** Color, Layers, katman ayarları, Bones, Shape ve Points
+  başlıklarına tıklayınca kapanır/açılır; durum tarayıcıda saklanır.
 - `core`: `Bone`, `BoneLayer`, ileri kinematik (`solveBones`, `boneLocalMatrix`), kemik
   komutları (`addBone`, `deleteBone`, `updateBone`, `reparentBone`, `setBoneValues`).
 

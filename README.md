@@ -35,6 +35,8 @@ kayıtları da ayrıdır.
 | Nokta ekle      | A       | Art arda tıkla; ilk noktaya tıkla: kapat; çizgiye tıkla: araya ekle     |
 | Kalem           | P       | Sürükleyerek serbest çiz; başlangıca dönersen şekil kapanır             |
 | Eğri            | C       | Seçili noktanın kolunu sürükle; Alt: kolları ayır / noktadan kol çek    |
+| Dikdörtgen      | R       | Sürükle; Shift: kare; Alt: merkezden                                    |
+| Elips           | E       | Sürükle; Shift: daire; Alt: merkezden                                   |
 | Taşı            | T       | Herhangi bir yerden sürükle: seçimi taşı                                |
 | Boya kovası     | B       | İçe tıkla: dolgu; çizgiye tıkla: çizgi rengi; Alt+tıkla: renk al        |
 | Katman dönüştür | L       | Sürükle: taşı; köşe: ölçekle; üst tutamaç: döndür; artı: pivot          |
