@@ -85,6 +85,9 @@ Zaman çizelgesinde anahtarları seçip **Interpolation** listesinden geçiş t�
 Linear, Ease, Step, Bezier, Bounce (sekme), Elastic (yay), Back (taşıp geri gelme). Seçili
 anahtarların türüne göre ayarları (ör. Elastic'in genliği) yanında çıkar. **Scale %** seçili
 anahtarların arasını açar ya da kısar; **Ripple** açıkken anahtar taşımak sonrakileri de kaydırır.
+**Curves** görünümü hareket eğrilerini gösterir: anahtarları sürükleyin, Bezier anahtarlarının
+kollarıyla hareketin hızlanıp yavaşlamasını biçimlendirin; kanal adlarına tıklayarak hangi
+eğrilerin görüneceğini seçin.
 
 ## Animasyon
 

@@ -25,6 +25,11 @@ dokunmadan eklenebilmeli.
 4. **Bilinmeyen tür doğrusal sayılır;** böylece eklentiyle kaydedilmiş bir türü bilmeyen sürüm
    dosyayı yine açar.
 
+5. **Eğri editörü hesap yapmaz, örnekler.** Eğriler `sampleCurve` ile `channelValue`'dan
+   (oynatmanın kullandığı fonksiyon) çeyrek kare aralıkla örneklenir; bu yüzden editörde
+   görülen eğri oynatmadakiyle aynıdır (`core/test/interpolation.test.ts`). Bezier kolları
+   anahtarlar arasındaki orana çevrilip `setKeysParams` ile yazılır; x 0–1'e sıkıştırılır.
+
 ## Sonuçlar
 
 - Dosya formatı 4 (geçiş 3 → 4 yapısal değişiklik yapmaz).

@@ -3,9 +3,18 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
-## [Yayımlanmamış] — v0.10 (1. bölüm): geçiş türleri, ölçekleme, ripple
+## [0.10.0] — 2026-11-03 · Eğri editörü ve gelişmiş geçişler
 
 ### Eklendi
+
+- **Eğri editörü** (zaman çizelgesinde **Curves**): etkin katmanın kanalları renkli hareket
+  eğrileri olarak çizilir; eğriler oynatmanın kullandığı aynı hesapla örneklenir (editörde
+  görülen = oynatmada görülen). Anahtarı dikey sürüklemek değerini, yatay sürüklemek karesini
+  değiştirir. Bezier geçişli seçili anahtarın iki kolu sürüklenerek eğri biçimlenir. Değer
+  ekseni görünen eğrilere göre ölçeklenir ve ızgarayla etiketlenir.
+- **Kanal filtresi:** Curves görünümünde soldaki kanal adlarına tıklayarak eğriler gösterilir
+  veya gizlenir (başka katmanların kanalları da ▸ ile açılıp eklenebilir). Noktaların konum
+  kanalları X ve Y olarak iki eğridir.
 
 - **Yeni geçiş türleri:** Bezier (CSS `cubic-bezier` gibi iki kollu eğri), Bounce (yere düşüp
   sekme), Elastic (yay gibi salınma), Back (hedefi geçip geri gelme). Zaman çizelgesindeki

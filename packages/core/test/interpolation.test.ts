@@ -3,13 +3,16 @@ import {
   channelValue,
   createDocument,
   cubicBezierEasing,
+  curveNumber,
   ease,
   evaluate,
   listInterpolations,
   moveKeys,
   registerInterpolation,
+  sampleCurve,
   scaleKeys,
   setKeysInterpolation,
+  setKeyValue,
   setKeysParams,
   setLayerValues,
   type Channel,
@@ -123,5 +126,29 @@ describe("anahtar zamanlama", () => {
     d = setKeysInterpolation(d, [refs(10)], "bezier").apply(d);
     const key = Object.values(d.animation.layers)[0]?.x?.keys.find((k) => k.frame === 10);
     expect(key).toEqual({ frame: 10, value: 10, interpolation: "bezier" });
+  });
+});
+
+describe("eğri editörü = oynatma", () => {
+  it("örneklenen eğri her karede evaluate'in verdiği değerle aynı; anahtar değeri değişir", () => {
+    let doc = createDocument();
+    const layerId = doc.layers[0]?.id ?? "";
+    doc = setLayerValues(doc, layerId, { x: 100, rotation: 30 }, 12, "Move", "bezier").apply(doc);
+    doc = setLayerValues(doc, layerId, { x: -40 }, 30, "Move", "elastic").apply(doc);
+    const ref: KeyRef = { channel: { kind: "layer", layerId, property: "x" }, frame: 0 };
+    doc = setKeysParams(doc, [ref], [0.1, 1.5, 0.3, 0.9]).apply(doc);
+    const curve = sampleCurve(doc.animation, { channel: ref.channel }, 0, 40, 0.5);
+    for (const point of curve) {
+      const layer = evaluate(doc, point.x).layers.find((l) => l.id === layerId);
+      expect(point.y).toBeCloseTo(layer?.transform.x ?? NaN, 9);
+    }
+    const moved = setKeyValue(doc, { ...ref, frame: 12 }, 250).apply(doc);
+    expect(channelValue(moved.animation.layers[layerId]?.x ?? { keys: [] }, 12)).toBe(250);
+  });
+
+  it("konum kanalı bileşen bileşen, switch kanalı eğrisiz", () => {
+    expect(curveNumber({ x: 3, y: 4 }, "y")).toBe(4);
+    expect(curveNumber(7)).toBe(7);
+    expect(curveNumber("agiz")).toBeNull();
   });
 });

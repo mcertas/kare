@@ -10,6 +10,7 @@ export * from "./path";
 export * from "./bones";
 export * from "./scene";
 export * from "./onion";
+export * from "./curves";
 export * from "./hit-test";
 export * from "./overlay";
 export * from "./commands/document";

@@ -734,6 +734,17 @@ button.primary {
   color: var(--text-muted);
 }
 
+/* Zaman çizelgesindeki sayı alanları (ölçek, geçiş ayarları) kısa. */
+.inline-field input[type="number"] {
+  width: 60px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 3px 6px;
+}
+
 .inline-field select {
   font: inherit;
   color: var(--text);
@@ -899,10 +910,6 @@ button.primary {
   background: #c792ea;
 }
 
-.scale-field input {
-  width: 56px;
-}
-
 .key.interp-step {
   border-radius: 0;
   background: #9aa0a6;
@@ -994,6 +1001,78 @@ button.primary {
 
 .audio-name:hover {
   color: var(--text);
+}
+
+/* Zaman çizelgesi görünüm seçici: Keys / Curves. */
+.view-switch {
+  display: flex;
+}
+
+.view-switch button:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.view-switch button:last-child {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: none;
+}
+
+/* Eğri editörü. */
+.curve-editor {
+  display: block;
+  background: var(--subtle);
+  touch-action: none;
+}
+
+.curve-grid line {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.curve-grid text {
+  font-size: 10px;
+  fill: var(--text-muted);
+}
+
+.curve-line {
+  fill: none;
+  stroke-width: 1.6;
+}
+
+.curve-key {
+  fill: var(--bg-raised);
+  stroke-width: 1.5;
+  cursor: grab;
+}
+
+.curve-key.selected {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+.curve-handles line {
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+
+.curve-handles circle {
+  fill: var(--bg-raised);
+  cursor: grab;
+}
+
+.curve-label {
+  cursor: pointer;
+}
+
+.curve-label:hover {
+  background: var(--hover);
+}
+
+.curve-dot {
+  font-size: 9px;
+  text-align: center;
 }
 
 .playhead {

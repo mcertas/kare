@@ -328,3 +328,12 @@ export function layerKeysAt(doc: KareDocument, layer: Layer, frame: number): Key
       : [],
   );
 }
+
+/** Tek anahtarın değerini değiştirir (ör. eğri editöründe anahtarı yukarı/aşağı sürüklemek). */
+export function setKeyValue(doc: KareDocument, ref: KeyRef, value: ChannelValue): Command {
+  return editKeys(doc, [ref], "Edit key value", (channel, frames) => ({
+    keys: channel.keys.map((k) =>
+      frames.has(k.frame) ? { ...k, value: value as typeof k.value } : k,
+    ),
+  }));
+}

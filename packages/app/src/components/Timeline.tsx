@@ -1,5 +1,4 @@
 import {
-  channelKey,
   copyKeys,
   deleteKeys,
   findLayer,
@@ -32,7 +31,10 @@ import { AudioDialog, AudioTrackLabel, AudioTrackRow, MarkerTrack } from "./Time
 import { NumberField } from "./NumberField";
 import { TreeGuides } from "./TreeGuides";
 import { usePreference } from "../preferences";
-import { timelineTree, type Row } from "./timelineRows";
+import { rowsFor, timelineTree, type Row } from "./timelineRows";
+import { CurveEditor, refId } from "./CurveEditor";
+import { curvesFor } from "./curves";
+import { useElementHeight } from "../useElementHeight";
 
 const FRAME_WIDTH = 12;
 const RULER_HEIGHT = 22;
@@ -55,8 +57,6 @@ function rowKeysAt(doc: KareDocument, row: Row, frame: number): KeyRef[] {
       : [],
   );
 }
-
-const refId = (ref: KeyRef) => `${channelKey(ref.channel)}@${ref.frame}`;
 
 interface TimelineProps {
   doc: KareDocument;
@@ -103,6 +103,12 @@ export function Timeline({
   const [editingAudio, setEditingAudio] = useState<Id | null>(null);
   // Ripple: taşınan anahtarlardan sonrakiler de birlikte kayar.
   const [ripple, setRipple] = usePreference("timeline.ripple", false);
+  // Görünüm: anahtar satırları ya da hareket eğrileri.
+  const [view, setView] = usePreference<"keys" | "curves">("timeline.view", "keys");
+  // Eğri görünümünde seçilen kanal satırları; boşsa etkin katmanın bütün kanalları.
+  const [curveRows, setCurveRows] = useState<readonly string[]>([]);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const bodyHeight = useElementHeight(bodyRef);
   const rippleRef = useRef(ripple);
   rippleRef.current = ripple;
 
@@ -262,6 +268,31 @@ export function Timeline({
       : [];
   const firstSelectedFrame = selection.length > 0 ? Math.min(...selection.map((r) => r.frame)) : 0;
 
+  const activeRows = layer ? rowsFor(doc, layer) : [];
+  const allChannelRows = [
+    ...activeRows,
+    ...tree.flatMap((entry) => (entry.item.kind === "channel" ? [entry.item.row] : [])),
+  ];
+  const chosenRows =
+    curveRows.length > 0
+      ? allChannelRows.filter(
+          (row, i, list) => curveRows.includes(row.id) && list.indexOf(row) === i,
+        )
+      : activeRows;
+  const curves = curvesFor(chosenRows);
+  const curveColor = new Map(curves.map((c) => [c.rowId, c.color]));
+  const toggleCurve = (rowId: string) => {
+    const current = curveRows.length > 0 ? curveRows : activeRows.map((r) => r.id);
+    setCurveRows(
+      current.includes(rowId) ? current.filter((id) => id !== rowId) : [...current, rowId],
+    );
+  };
+  // Eğri alanı, zaman çizelgesinde cetvel, işaretçi ve ses satırlarından kalan yükseklik.
+  const curveHeight = Math.max(
+    120,
+    bodyHeight - RULER_HEIGHT - 23 - doc.audio.length * (AUDIO_HEIGHT + 1) - 4,
+  );
+
   const lastFrame = duration - 1;
   const width = duration * FRAME_WIDTH;
 
@@ -318,6 +349,24 @@ export function Timeline({
             </option>
           ))}
         </select>
+        <div className="view-switch" role="group" aria-label="Timeline view">
+          <button
+            type="button"
+            aria-pressed={view === "keys"}
+            title="Key rows"
+            onClick={() => setView("keys")}
+          >
+            Keys
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === "curves"}
+            title="Motion curves: drag keys to change values, drag Bezier handles to shape the motion"
+            onClick={() => setView("curves")}
+          >
+            Curves
+          </button>
+        </div>
         <span className="frame-readout" title="Current frame / last frame">
           {frame} / {lastFrame} · {(frame / fps).toFixed(2)} s
         </span>
@@ -411,7 +460,7 @@ export function Timeline({
         </div>
       </div>
 
-      <div className="timeline-body">
+      <div className="timeline-body" ref={bodyRef}>
         <div className="timeline-labels">
           <div className="timeline-label ruler-label" style={{ height: RULER_HEIGHT }}>
             Layers
@@ -432,9 +481,21 @@ export function Timeline({
             const { item } = entry;
             if (item.kind === "channel") {
               return (
-                <div key={item.row.id} className="timeline-label tree-label">
+                <div
+                  key={item.row.id}
+                  className={
+                    "timeline-label tree-label" + (view === "curves" ? " curve-label" : "")
+                  }
+                  title={view === "curves" ? "Click to show or hide this curve" : undefined}
+                  onClick={view === "curves" ? () => toggleCurve(item.row.id) : undefined}
+                >
                   <TreeGuides row={entry} />
-                  <span className="tl-toggle" />
+                  <span
+                    className="tl-toggle curve-dot"
+                    style={{ color: curveColor.get(item.row.id) }}
+                  >
+                    {view === "curves" ? (curveColor.has(item.row.id) ? "●" : "○") : ""}
+                  </span>
                   <span className="tl-name">{item.row.label}</span>
                 </div>
               );
@@ -511,40 +572,70 @@ export function Timeline({
               />
             ))}
 
-            {rows.map((row) => (
-              <div
-                key={row.id}
-                className={
-                  "track" +
-                  (row.id.startsWith("layer:") ? " summary" : "") +
-                  (row.id === "layer:" + activeLayerId ? " active" : "")
+            {view === "curves" && (
+              <CurveEditor
+                doc={doc}
+                store={store}
+                curves={curves}
+                frameWidth={FRAME_WIDTH}
+                height={curveHeight}
+                selectedIds={selectedIds}
+                onSelect={(refs, additive) =>
+                  setSelected(
+                    new Map([
+                      ...(additive ? selection.map((r) => [refId(r), r] as const) : []),
+                      ...refs.map((r) => [refId(r), r] as const),
+                    ]),
+                  )
                 }
-                onPointerDown={scrub}
-                onPointerMove={scrubMove}
-              >
-                {rowFrames(doc, row).map((keyFrame) => {
-                  const refs = rowKeysAt(doc, row, keyFrame);
-                  const isSelected = refs.every((r) => selectedIds.has(refId(r)));
-                  const shown = isSelected ? Math.max(0, keyFrame + dragDelta) : keyFrame;
-                  const interpolation = refs[0]
-                    ? getChannel(doc.animation, refs[0].channel)?.keys.find(
-                        (k) => k.frame === keyFrame,
-                      )?.interpolation
-                    : undefined;
-                  return (
-                    <span
-                      key={keyFrame}
-                      className={`key ${isSelected ? "selected" : ""} interp-${interpolation ?? "linear"}`}
-                      style={{ left: shown * FRAME_WIDTH }}
-                      title={`Frame ${keyFrame}`}
-                      onPointerDown={(e) => keyPointerDown(e, refs)}
-                    />
-                  );
-                })}
-              </div>
-            ))}
+                onFrame={(f) => {
+                  playback.stop();
+                  editor.setFrame(f);
+                }}
+              />
+            )}
+            {view === "curves" && curves.length === 0 && (
+              <p className="timeline-empty">
+                No curves to show. Select an animated layer, or click channel names (open a layer
+                with ▸) to pick curves.
+              </p>
+            )}
 
-            {rows.every((row) => row.channels.length === 0) && (
+            {view === "keys" &&
+              rows.map((row) => (
+                <div
+                  key={row.id}
+                  className={
+                    "track" +
+                    (row.id.startsWith("layer:") ? " summary" : "") +
+                    (row.id === "layer:" + activeLayerId ? " active" : "")
+                  }
+                  onPointerDown={scrub}
+                  onPointerMove={scrubMove}
+                >
+                  {rowFrames(doc, row).map((keyFrame) => {
+                    const refs = rowKeysAt(doc, row, keyFrame);
+                    const isSelected = refs.every((r) => selectedIds.has(refId(r)));
+                    const shown = isSelected ? Math.max(0, keyFrame + dragDelta) : keyFrame;
+                    const interpolation = refs[0]
+                      ? getChannel(doc.animation, refs[0].channel)?.keys.find(
+                          (k) => k.frame === keyFrame,
+                        )?.interpolation
+                      : undefined;
+                    return (
+                      <span
+                        key={keyFrame}
+                        className={`key ${isSelected ? "selected" : ""} interp-${interpolation ?? "linear"}`}
+                        style={{ left: shown * FRAME_WIDTH }}
+                        title={`Frame ${keyFrame}`}
+                        onPointerDown={(e) => keyPointerDown(e, refs)}
+                      />
+                    );
+                  })}
+                </div>
+              ))}
+
+            {view === "keys" && rows.every((row) => row.channels.length === 0) && (
               <p className="timeline-empty">
                 No keys yet. Go to a frame other than 0 and change a layer or its points; a key is
                 created automatically.
