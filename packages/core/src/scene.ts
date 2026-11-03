@@ -1,4 +1,11 @@
 import { IDENTITY, invert, multiply, transformPoint, type Mat2D, type Vec2 } from "@kare/geometry";
+import {
+  activeActions,
+  applyBoneActions,
+  layerActionDeltas,
+  pointActionDelta,
+  type ActiveAction,
+} from "./actions";
 import { channelValue, evaluateLayerProperties } from "./animation";
 import { evaluateBoneValues, restBoneMatrices, type BoneValues } from "./bones";
 import { poseBones } from "./constraints";
@@ -37,9 +44,12 @@ interface ResolvedLayerBase {
   readonly visible: boolean;
   /** Üst grupların saydamlığıyla çarpılmış. */
   readonly opacity: number;
-  /** Bu karedeki kendi saydamlığı (üst gruplarınki hariç). */
+  /** Bu karedeki kendi saydamlığı (üst gruplarınki ve aksiyon farkları hariç). */
   readonly ownOpacity: number;
-  /** Bu karedeki kendi dönüşümü (üst katmana göre). */
+  /**
+   * Bu karedeki kendi dönüşümü (üst katmana göre), kanallardan; aksiyon farkları hariç.
+   * Araçlar bunu yazar; aksiyonların katkısı `matrix`'e dahildir.
+   */
   readonly transform: LayerTransform;
   /** Katman koordinatından dünya koordinatına. */
   readonly matrix: Mat2D;
@@ -60,6 +70,11 @@ export interface ResolvedVectorLayer extends ResolvedLayerBase {
    * ağırlıkları göstermek ve boyamak için kullanır; renderer bakmaz.
    */
   readonly boneWeights: ReadonlyMap<Id, BoneWeights>;
+  /**
+   * Aksiyonların noktalara eklediği konum farkları (katman koordinatında, kemik dönüşümünden
+   * önce). Araçlar sürüklenen noktayı kaydederken bunu düşer.
+   */
+  readonly pointOffsets: ReadonlyMap<Id, Vec2>;
 }
 
 export interface ResolvedImageLayer extends ResolvedLayerBase {
@@ -144,16 +159,42 @@ export interface ResolvedScene {
 }
 
 /** Canlandırılmış nokta konumlarını uygular; değişmeyen konturlar aynı nesne kalır. */
-function animateContour(contour: Contour, animation: Animation, frame: number): Contour {
+function animateContour(
+  contour: Contour,
+  animation: Animation,
+  frame: number,
+  offsets: ReadonlyMap<Id, Vec2>,
+): Contour {
   let changed = false;
   const points = contour.points.map((p) => {
     const channel = animation.points[p.id];
-    const position = channel && channelValue(channel, frame);
-    if (!position || (position.x === p.x && position.y === p.y)) return p;
+    const keyed = channel && channelValue(channel, frame);
+    const offset = offsets.get(p.id);
+    const base = keyed ?? p;
+    const position = offset ? { x: base.x + offset.x, y: base.y + offset.y } : base;
+    if (position.x === p.x && position.y === p.y) return p;
     changed = true;
     return { ...p, x: position.x, y: position.y };
   });
   return changed ? { ...contour, points } : contour;
+}
+
+/** Katmandaki noktalara aksiyonların eklediği konum farkları. */
+function pointOffsetsFor(
+  layer: Layer & { type: "vector" },
+  actives: readonly ActiveAction[],
+): ReadonlyMap<Id, Vec2> {
+  const out = new Map<Id, Vec2>();
+  if (actives.length === 0) return out;
+  for (const shape of layer.shapes) {
+    for (const contour of shape.contours) {
+      for (const point of contour.points) {
+        const d = pointActionDelta(actives, point.id);
+        if (d) out.set(point.id, d);
+      }
+    }
+  }
+  return out;
 }
 
 /** Matrisin doğrusal kısmı (kollar gibi bağıl vektörler için). */
@@ -184,12 +225,13 @@ function resolveShapes(
   animation: Animation,
   frame: number,
   deforms: ReadonlyMap<Id, Mat2D>,
+  offsets: ReadonlyMap<Id, Vec2>,
 ): readonly ResolvedShape[] {
   return shapes.map((shape) => {
-    // Önce konumlar canlandırılır ve kemiklerle taşınır, sonra otomatik kollar yeni
-    // konumlardan hesaplanır.
+    // Önce konumlar canlandırılır (aksiyon farklarıyla) ve kemiklerle taşınır, sonra
+    // otomatik kollar yeni konumlardan hesaplanır.
     const contours = shape.contours.map((c) =>
-      resolveAutoHandles(deformContour(animateContour(c, animation, frame), deforms)),
+      resolveAutoHandles(deformContour(animateContour(c, animation, frame, offsets), deforms)),
     );
     // Değişen kontur yoksa aynı nesneyi kullan (gereksiz kopya yapma).
     return contours.every((c, i) => c === shape.contours[i]) ? shape : { ...shape, contours };
@@ -200,9 +242,15 @@ function resolveBones(
   bones: readonly Bone[],
   animation: Animation,
   frame: number,
+  actives: readonly ActiveAction[],
 ): readonly ResolvedBone[] {
   const own = new Map(bones.map((b) => [b.id, evaluateBoneValues(animation, b, frame)]));
-  const { values, matrices } = poseBones(bones, own);
+  // Aksiyon farkları kemiğin kendi değerlerine eklenir; kısıtlar bunların üstüne uygulanır.
+  const withActions =
+    actives.length === 0
+      ? own
+      : new Map([...own].map(([id, v]) => [id, applyBoneActions(actives, id, v)]));
+  const { values, matrices } = poseBones(bones, withActions);
   // Dinlenme duruşu kayıtlı değerlerdir; kısıtlar kurulum duruşunu değiştirmez.
   const rest = restBoneMatrices(bones);
   return bones.map((bone) => ({
@@ -385,11 +433,22 @@ function resolveLayers(
   parent: ParentState,
   animation: Animation,
   frame: number,
+  actives: readonly ActiveAction[],
   out: ResolvedLayer[],
 ): void {
   for (const layer of layers) {
-    const { transform, opacity } = evaluateLayerProperties(animation, layer, frame);
-    let matrix = multiply(parent.matrix, layerMatrix(transform));
+    const { transform, opacity: ownOpacity } = evaluateLayerProperties(animation, layer, frame);
+    const deltas = actives.length === 0 ? {} : layerActionDeltas(actives, layer.id);
+    const shown: LayerTransform = {
+      ...transform,
+      x: transform.x + (deltas.x ?? 0),
+      y: transform.y + (deltas.y ?? 0),
+      rotation: transform.rotation + (deltas.rotation ?? 0),
+      scaleX: transform.scaleX + (deltas.scaleX ?? 0),
+      scaleY: transform.scaleY + (deltas.scaleY ?? 0),
+    };
+    const opacity = Math.min(1, Math.max(0, ownOpacity + (deltas.opacity ?? 0)));
+    let matrix = multiply(parent.matrix, layerMatrix(shown));
     const rigRest = parent.rig
       ? multiply(
           parent.rigRest,
@@ -405,7 +464,7 @@ function resolveLayers(
       parentId: parent.id,
       visible: parent.visible && layer.visible,
       opacity: parent.opacity * opacity,
-      ownOpacity: opacity,
+      ownOpacity,
       transform,
       matrix,
     };
@@ -413,12 +472,14 @@ function resolveLayers(
     switch (layer.type) {
       case "vector": {
         const { deforms, weights } = pointDeformsFor(layer, matrix, rigRest, parent.rig);
+        const pointOffsets = pointOffsetsFor(layer, actives);
         out.push({
           ...base,
           kind: "vector",
-          shapes: resolveShapes(layer.shapes, animation, frame, deforms),
+          shapes: resolveShapes(layer.shapes, animation, frame, deforms, pointOffsets),
           pointDeforms: deforms,
           boneWeights: weights,
+          pointOffsets,
         });
         break;
       }
@@ -429,7 +490,7 @@ function resolveLayers(
       }
       case "group":
         out.push({ ...base, kind: "group" });
-        resolveLayers(layer.children, state, animation, frame, out);
+        resolveLayers(layer.children, state, animation, frame, actives, out);
         break;
       case "switch": {
         const activeChildId = activeSwitchChild(layer, animation, frame);
@@ -437,16 +498,23 @@ function resolveLayers(
         // Seçili olmayan alt katmanlar da çözülür (düzenlenebilsinler) ama görünmez.
         for (const child of layer.children) {
           const visible = state.visible && child.id === activeChildId;
-          resolveLayers([child], { ...state, visible }, animation, frame, out);
+          resolveLayers([child], { ...state, visible }, animation, frame, actives, out);
         }
         break;
       }
       case "bone": {
-        const bones = resolveBones(layer.bones, animation, frame);
+        const bones = resolveBones(layer.bones, animation, frame, actives);
         out.push({ ...base, kind: "bone", bones });
         // İç içe kemik katmanında alt katmanlar en yakın iskelete bağlanır.
         const rig = createRig(layer, matrix, bones);
-        resolveLayers(layer.children, { ...state, rig, rigRest: IDENTITY }, animation, frame, out);
+        resolveLayers(
+          layer.children,
+          { ...state, rig, rigRest: IDENTITY },
+          animation,
+          frame,
+          actives,
+          out,
+        );
         break;
       }
     }
@@ -468,6 +536,7 @@ export function evaluate(doc: KareDocument, frame: number): ResolvedScene {
     rig: null,
     rigRest: IDENTITY,
   };
-  resolveLayers(doc.layers, root, doc.animation, frame, layers);
+  // Aksiyonların karesi bir kez, ana kanallardaki sürücü açılarından hesaplanır.
+  resolveLayers(doc.layers, root, doc.animation, frame, activeActions(doc, frame), layers);
   return { frame, width: doc.meta.width, height: doc.meta.height, layers };
 }

@@ -1,5 +1,9 @@
 import {
+  actionView,
+  addAction,
   addAudioTrack,
+  commitActionView,
+  createAction,
   addBone,
   addDrawingAtFrame,
   addLayer,
@@ -294,6 +298,33 @@ describe("format 5: esnek bağlama", () => {
     doc = addShape(doc, "cizim", shape).apply(doc);
     doc = flexiBindLayer(doc, "cizim", null).apply(doc);
     doc = setPointWeights(doc, "cizim", new Map([["p1", { kol: 0.5 }]])).apply(doc);
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+  });
+});
+
+describe("format 6: aksiyonlar", () => {
+  it("v5 dosyası açılınca boş aksiyon listesi eklenir", () => {
+    const { actions: _unused, ...v5 } = JSON.parse(serializeJson(createDocument())) as Record<
+      string,
+      unknown
+    >;
+    void _unused;
+    const opened = readJson(JSON.stringify({ ...v5, formatVersion: 5 }));
+    expect(opened.ok && opened.doc.actions).toEqual([]);
+  });
+
+  it("aksiyon, kanalları ve sürücüsü kaydedilip aynen açılır", () => {
+    let doc = createDocument();
+    doc = addLayer(doc, { ...createBoneLayer("İskelet"), id: "iskelet" }, null, 1).apply(doc);
+    doc = addBone(doc, "iskelet", createBone({}, "kadran")).apply(doc);
+    doc = addBone(doc, "iskelet", createBone({ y: 50 }, "kol")).apply(doc);
+    doc = addAction(doc, createAction("Kaldır", { boneId: "kadran", from: 0, to: 90 }, 12)).apply(
+      doc,
+    );
+    const id = doc.actions[0]?.id ?? "";
+    let view = actionView(doc, id);
+    view = setBoneValues(view, "iskelet", "kol", { angle: 45 }, 12).apply(view);
+    doc = commitActionView(doc, id, view, "Lift").apply(doc);
     expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
   });
 });

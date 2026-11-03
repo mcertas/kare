@@ -29,7 +29,7 @@ import { findLayer, mapLayer } from "../layers";
  * Yalnızca dokunulan alanlar (ör. `animation`, `layers`) geri yüklenir.
  */
 export type DocumentPatch = Partial<
-  Pick<KareDocument, "layers" | "animation" | "audio" | "markers">
+  Pick<KareDocument, "layers" | "animation" | "audio" | "markers" | "actions">
 >;
 
 export function patchDocument(doc: KareDocument, label: string, next: DocumentPatch): Command {

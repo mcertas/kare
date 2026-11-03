@@ -133,7 +133,13 @@ export function beginPointDrag(
       for (const [id, o] of origins) {
         const shown = { x: o.x + dx, y: o.y + dy };
         const inverse = inverses.get(id);
-        positions.set(id, inverse ? transformPoint(inverse, shown) : shown);
+        const undeformed = inverse ? transformPoint(inverse, shown) : shown;
+        // Aksiyonların eklediği fark kayda yazılmaz.
+        const offset = layer.pointOffsets.get(id);
+        positions.set(
+          id,
+          offset ? { x: undeformed.x - offset.x, y: undeformed.y - offset.y } : undeformed,
+        );
       }
       ctx.execute(
         setPointPositions(ctx.doc(), layer.id, positions, ctx.frame(), ctx.interpolation()),

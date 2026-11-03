@@ -34,8 +34,10 @@ interface Drag {
   readonly transaction: string;
   /** Sürükleme başında kısıtlar uygulanmış değerler. */
   readonly start: BoneValues;
-  /** Kısıtların açıya katkısı (son açı − kemiğin kendi açısı); yazarken düşülür. */
-  readonly angleOffset: number;
+  /**
+   * Kısıtların ve aksiyonların katkısı (son değer − kemiğin kendi değeri); yazarken düşülür.
+   */
+  readonly offset: BoneValues;
   /** Ebeveyn kemiğin (kökte katmanın) dünya matrisi, sürükleme başında. */
   readonly parentWorld: Mat2D;
   readonly parentInverse: Mat2D;
@@ -127,7 +129,13 @@ export function createManipulateBonesTool(): Tool {
         ik: e.modKey && hit.part === "body",
         transaction: ctx.beginTransaction(),
         start: target.bone.values,
-        angleOffset: target.bone.values.angle - target.bone.ownValues.angle,
+        offset: {
+          x: target.bone.values.x - target.bone.ownValues.x,
+          y: target.bone.values.y - target.bone.ownValues.y,
+          angle: target.bone.values.angle - target.bone.ownValues.angle,
+          length: target.bone.values.length - target.bone.ownValues.length,
+          scale: target.bone.values.scale - target.bone.ownValues.scale,
+        },
         parentWorld,
         parentInverse,
         origin: target.origin,
@@ -146,13 +154,15 @@ export function createManipulateBonesTool(): Tool {
       }
       if (drag.part === "origin") {
         const local = transformPoint(drag.parentInverse, p);
-        apply(ctx, drag, { x: local.x, y: local.y });
+        apply(ctx, drag, { x: local.x - drag.offset.x, y: local.y - drag.offset.y });
         return;
       }
       if (drag.stretch) {
         // Kemik matrisi ebeveynin ve kendi ölçeğini içerir; boy ölçeksiz birimde.
         const scale = Math.hypot(drag.parentWorld[0], drag.parentWorld[1]) * drag.start.scale;
-        if (scale > 0) apply(ctx, drag, { length: distance(drag.origin, p) / scale });
+        if (scale > 0) {
+          apply(ctx, drag, { length: distance(drag.origin, p) / scale - drag.offset.length });
+        }
         return;
       }
       let angle = nearestAngle(
@@ -160,7 +170,7 @@ export function createManipulateBonesTool(): Tool {
         drag.start.angle,
       );
       if (e.shiftKey) angle = Math.round(angle / ANGLE_SNAP_DEG) * ANGLE_SNAP_DEG;
-      apply(ctx, drag, { angle: angle - drag.angleOffset });
+      apply(ctx, drag, { angle: angle - drag.offset.angle });
     },
 
     pointerUp() {

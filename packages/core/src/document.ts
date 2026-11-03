@@ -2,7 +2,7 @@ import { ZERO, type FillRule, type Vec2 } from "@kare/geometry";
 import { createId, type Id } from "./ids";
 
 /** Dosya formatı sürümü. Uygulama sürümünden bağımsızdır; her artış bir migrasyon gerektirir. */
-export const FORMAT_VERSION = 5;
+export const FORMAT_VERSION = 6;
 
 export interface DocumentMeta {
   readonly name: string;
@@ -317,6 +317,34 @@ export interface Marker {
   readonly note: string;
 }
 
+/**
+ * Aksiyonu süren kemik: kemiğin kendi açısı (kanallardan, kısıtsız) `from`'dan `to`'ya
+ * giderken aksiyon 0. karesinden son karesine ilerler; aralığın dışında uçlarda kalır.
+ */
+export interface ActionDriver {
+  readonly boneId: Id;
+  /** Derece; aksiyonun 0. karesine karşılık gelen açı. */
+  readonly from: number;
+  /** Derece; aksiyonun son karesine karşılık gelen açı. */
+  readonly to: number;
+}
+
+/**
+ * Aksiyon: kısa bir poz animasyonu (ör. "dirsek bük", "göz kırp"). Ana animasyonla aynı
+ * kanal yapısındadır (switch kanalları kullanılmaz). Sürücü kemik aksiyonun hangi karesinin
+ * uygulanacağını belirler; aksiyon o karedeki değerlerin 0. kareye göre farkını (toplamalı)
+ * ana animasyonun üstüne ekler. Birden çok aksiyonun farkları toplanır.
+ */
+export interface Action {
+  readonly id: Id;
+  readonly name: string;
+  /** Son kare (0'dan sayılır); aksiyon 0..duration karelerinden oluşur. */
+  readonly duration: number;
+  readonly animation: Animation;
+  /** `null`: hiçbir kemiğe bağlı değil, etkisiz (yalnızca düzenlenir). */
+  readonly driver: ActionDriver | null;
+}
+
 /** Doküman düz veridir: JSON'a çevrilebilir, değiştirilmez (immutable) ve sınıf içermez. */
 export interface KareDocument {
   readonly formatVersion: typeof FORMAT_VERSION;
@@ -327,6 +355,8 @@ export interface KareDocument {
   readonly audio: readonly AudioTrack[];
   /** Kare sırasına göre değil, eklenme sırasıyla. */
   readonly markers: readonly Marker[];
+  /** Aksiyonlar (smart bone pozları), eklenme sırasıyla. */
+  readonly actions: readonly Action[];
 }
 
 export const DEFAULT_META: DocumentMeta = {
@@ -440,5 +470,17 @@ export function createDocument(meta: Partial<DocumentMeta> = {}): KareDocument {
     animation: EMPTY_ANIMATION,
     audio: [],
     markers: [],
+    actions: [],
   };
+}
+
+/** Varsayılan aksiyon uzunluğu (son kare). */
+export const DEFAULT_ACTION_DURATION = 24;
+
+export function createAction(
+  name: string,
+  driver: ActionDriver | null = null,
+  duration = DEFAULT_ACTION_DURATION,
+): Action {
+  return { id: createId("act"), name, duration, animation: EMPTY_ANIMATION, driver };
 }

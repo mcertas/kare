@@ -130,6 +130,12 @@ export function deleteBone(doc: KareDocument, layerId: Id, boneId: Id): Command 
         : l,
     ),
     animation: { ...doc.animation, bones: omitKeys(doc.animation.bones, [boneId]) },
+    // Aksiyonlardan kemiğin kanalları çıkar; bu kemiğin sürdüğü aksiyon sürücüsüz kalır.
+    actions: doc.actions.map((action) => ({
+      ...action,
+      animation: { ...action.animation, bones: omitKeys(action.animation.bones, [boneId]) },
+      driver: action.driver?.boneId === boneId ? null : action.driver,
+    })),
   });
 }
 

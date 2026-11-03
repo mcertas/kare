@@ -32,6 +32,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     const layers = doc["layers"];
     return Array.isArray(layers) ? { ...doc, layers: layers.map(addBoneStrength) } : doc;
   },
+  // 5 → 6 (v0.12): aksiyonlar (`actions`) eklendi; eski dosyalarda boş.
+  5: (doc) => ({ actions: [], ...doc }),
 };
 
 function isRecord(value: unknown): value is RawDocument {

@@ -190,6 +190,16 @@ export const documentSchema = z.looseObject({
       }),
     )
     .default([]),
+  // Aksiyonlar (v0.12): ana animasyonla aynı kanal yapısında kısa poz animasyonları.
+  actions: z.array(
+    z.looseObject({
+      id,
+      name: z.string(),
+      duration: z.number().int().min(1),
+      animation,
+      driver: z.looseObject({ boneId: id, from: z.number(), to: z.number() }).nullable(),
+    }),
+  ),
   markers: z
     .array(
       z.looseObject({
@@ -284,5 +294,5 @@ function findDuplicateId(doc: KareDocument): string | null {
     }
     return null;
   };
-  return walk(doc.layers);
+  return walk(doc.layers) ?? doc.actions.map((a) => check(a.id)).find((d) => d !== null) ?? null;
 }

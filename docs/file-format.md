@@ -12,6 +12,7 @@ Her artışta bu belge güncellenir, bir migrasyon fonksiyonu ve testi eklenir.
 | 3             | v0.9     | Switch katmanı, `animation.switches`, ses izleri (`audio`) ve işaretçiler (`markers`). |
 | 4             | v0.10    | Anahtarlara isteğe bağlı geçiş ayarları (`params`); yeni geçiş türleri.                |
 | 5             | v0.11    | Kemik etki alanı (`strength`), esnek bağlama, ağırlıklar ve kemik kısıtları.           |
+| 6             | v0.12    | Aksiyonlar (`actions`): kemik açısıyla sürülen poz animasyonları.                      |
 
 Geçiş 1 → 2: `animation` nesnesine boş `bones: {}` eklenir; başka bir şey değişmez.
 Geçiş 2 → 3: `animation` nesnesine boş `switches: {}`, dokümana boş `audio: []` ve
@@ -19,11 +20,12 @@ Geçiş 2 → 3: `animation` nesnesine boş `switches: {}`, dokümana boş `audi
 Geçiş 3 → 4: yapı değişmez (yeni alan isteğe bağlıdır); yalnızca sürüm artar.
 Geçiş 4 → 5: her kemiğe `strength: length × 0,5` eklenir (alanı olan kemiğe dokunulmaz).
 Eski dosyalarda esnek bağ olmadığından görünüm değişmez.
+Geçiş 5 → 6: dokümana boş `actions: []` eklenir.
 
-## formatVersion 5
+## formatVersion 6
 
 v0.6 ile kesinleşen biçime v0.8'de kemikler, v0.9'da switch katmanı ve ses, v0.10'da anahtar
-geçiş ayarları, v0.11'de esnek bağlama ve kemik kısıtları eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDocument`), doğrulama
+geçiş ayarları, v0.11'de esnek bağlama ve kemik kısıtları, v0.12'de aksiyonlar eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDocument`), doğrulama
 şeması `packages/io/src/schema.ts`. Bundan sonraki her değişiklik `formatVersion`'ı artırır ve
 `packages/io/src/migrate.ts` içine bir geçiş ekler.
 
@@ -45,7 +47,7 @@ geçiş ayarları, v0.11'de esnek bağlama ve kemik kısıtları eklendi. Tip ta
 
 ```json
 {
-  "formatVersion": 5,
+  "formatVersion": 6,
   "id": "doc_x8k2m1q9z0ab",
   "meta": { "name": "Adsız", "fps": 24, "width": 1920, "height": 1080, "duration": 240 },
   "animation": {
@@ -189,6 +191,15 @@ null }`, liste boş olamaz, `null` tüm kemikler) esnek bağlamadır, ve `pointW
   (0. karedeki katman dönüşümleri ve kayıtlı nokta konumlarıyla) hesaplanır: kemik parçasına
   uzaklık `d`, yarıçap `r = strength × kemiğin dinlenme ölçeği` için `1 / (1 + (d/r)⁸)`;
   sonra toplamı 1 olacak şekilde bölünür ve %0,1'den küçükler atılır.
+- `actions`: aksiyonlar, `{ "id", "name", "duration", "animation", "driver" }`. `animation`
+  ana animasyonla aynı yapıdadır (`switches` kullanılmaz); kareler 0..`duration`. `driver`
+  `{ "boneId", "from", "to" }` ya da `null` (etkisiz): kemiğin kendi açısı (ana kanallardan,
+  aksiyon ve kısıtlar uygulanmadan) `from`'dan `to`'ya giderken aksiyon 0'dan `duration`
+  karesine doğrusal ilerler, aralık dışında uçta kalır. Aksiyonun etkisi kanallarının o
+  karedeki değerinin 0. kareye göre farkıdır; kemik değerlerine (kısıtlardan önce), nokta
+  konumlarına (kemik dönüşümünden önce) ve katman özelliklerine eklenir, aksiyonların
+  farkları toplanır. Kemik kendi sürdüğü aksiyondan etkilenmez. Aksiyon kimlikleri de
+  doküman genelinde tekildir.
 - Noktalar katmanın kendi koordinatındadır.
 - Kollar (`handleIn`, `handleOut`) noktaya göre bağıldır; sıfır vektör kol yok demektir. İki
   komşu kol da sıfırsa parça düz çizgidir, değilse kübik bezierdir.

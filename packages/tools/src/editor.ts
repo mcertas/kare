@@ -1,5 +1,9 @@
 import {
+  actionView,
   combineShapes,
+  commitActionView,
+  findAction,
+  type Command,
   createId,
   DEFAULT_STYLE,
   DEFAULT_INTERPOLATION,
@@ -88,6 +92,11 @@ export interface EditorState {
   readonly frame: number;
   /** Yeni anahtarların geçiş türü. */
   readonly interpolation: string;
+  /**
+   * Düzenlenen aksiyon; `null`: ana animasyon. Aksiyon düzenlenirken kare aksiyonun karesidir,
+   * araçlar aksiyonun kanallarına yazar ve 0. kare (dinlenme duruşu) kilitlidir.
+   */
+  readonly actionId: Id | null;
 }
 
 /** Arayüzün (panel, menü) seçime uyguladığı işlemler. */
@@ -143,6 +152,18 @@ export interface Editor {
   setSelection(ids: Iterable<Id>): void;
   /** Etkin kemik katmanında kemik seçer (`null`: seçimi kaldır). */
   setSelectedBone(id: Id | null): void;
+  /**
+   * Aksiyon düzenlemeye girer (`null`: ana animasyona döner). Girerken ana animasyonun karesi
+   * saklanır, çıkınca geri gelir; aksiyon 1. karesinden açılır.
+   */
+  setEditingAction(id: Id | null): void;
+  /** Düzenlenen doküman: aksiyon düzenlenirken aksiyon görünümü, değilse doküman. */
+  document(): KareDocument;
+  /**
+   * Komutu düzenlenen dokümana uygular. Paneller de bunu kullanmalı: aksiyon düzenlenirken
+   * komut aksiyona yazılır; aksiyonun 0. karesinde değişiklik yapılmaz (`false` döner).
+   */
+  execute(command: Command, transaction?: string): boolean;
   perform(action: EditorAction): void;
   getOverlay(): Overlay;
   dispose(): void;
@@ -193,6 +214,35 @@ export function createEditor(
     style: DEFAULT_CURRENT_STYLE,
     frame: 0,
     interpolation: DEFAULT_INTERPOLATION,
+    actionId: null,
+  };
+  /** Aksiyon düzenlemeye girmeden önceki ana animasyon karesi. */
+  let mainFrame = 0;
+  let cachedView: { doc: KareDocument; actionId: Id; view: KareDocument } | null = null;
+
+  /** Düzenlenen doküman (aksiyon görünümü önbellekli: aynı doküman aynı görünümü verir). */
+  const viewDoc = (): KareDocument => {
+    const doc = store.getState().doc;
+    const { actionId } = state;
+    if (actionId === null || !findAction(doc, actionId)) return doc;
+    if (cachedView?.doc !== doc || cachedView.actionId !== actionId) {
+      cachedView = { doc, actionId, view: actionView(doc, actionId) };
+    }
+    return cachedView.view;
+  };
+
+  /** Aksiyon düzenlenirken komutu aksiyona çevirir; 0. karede değişiklik yapılmaz. */
+  const run = (command: Command, transaction?: string): boolean => {
+    const { actionId } = state;
+    const doc = store.getState().doc;
+    if (actionId === null || !findAction(doc, actionId)) {
+      store.execute(command, transaction);
+      return true;
+    }
+    if (state.frame === 0) return false;
+    const next = command.apply(viewDoc());
+    store.execute(commitActionView(doc, actionId, next, command.label), transaction);
+    return true;
   };
   let hover: HitResult | null = null;
   let pointerDown = false;
@@ -215,7 +265,7 @@ export function createEditor(
   const activeTool = (): Tool => tools.get(state.toolId) ?? firstTool;
 
   const scene = (): ResolvedScene => {
-    const doc = store.getState().doc;
+    const doc = viewDoc();
     const { frame } = state;
     if (cachedScene?.doc !== doc || cachedScene.frame !== frame) {
       cachedScene = { doc, frame, scene: evaluate(doc, frame) };
@@ -295,7 +345,7 @@ export function createEditor(
   const tolerance = (e: ToolPointerEvent) => HIT_RADIUS_PX * e.pixelSize;
 
   const ctx: ToolContext = {
-    doc: () => store.getState().doc,
+    doc: viewDoc,
     scene,
     activeLayer,
     activeNode,
@@ -317,7 +367,9 @@ export function createEditor(
     setSelection,
     currentStyle: () => state.style,
     setCurrentStyle: (patch) => setState({ ...state, style: { ...state.style, ...patch } }),
-    execute: (command, transaction) => store.execute(command, transaction),
+    execute: (command, transaction) => {
+      run(command, transaction);
+    },
     hitTest(e, options) {
       const layer = resolvedLayer();
       return layer ? hitTestLayer(layer, e.point, tolerance(e), options) : null;
@@ -331,7 +383,10 @@ export function createEditor(
   // Undo/redo veya dosya açma gibi değişikliklerden sonra artık var olmayan katmanı ve
   // noktaları bırak; kareyi yeni süreye sığdır.
   const unsubscribeStore = store.subscribe(() => {
-    const doc = store.getState().doc;
+    if (state.actionId !== null && !findAction(store.getState().doc, state.actionId)) {
+      state = { ...state, actionId: null, frame: mainFrame };
+    }
+    const doc = viewDoc();
     if (state.activeLayerId === null || !findLayer(doc, state.activeLayerId)) {
       state = { ...state, activeLayerId: doc.layers.at(-1)?.id ?? null };
     }
@@ -369,13 +424,13 @@ export function createEditor(
   const deleteSelection = (): boolean => {
     const boneLayer = activeBoneLayer();
     if (boneLayer && state.selectedBoneId !== null) {
-      store.execute(deleteBone(store.getState().doc, boneLayer.id, state.selectedBoneId));
+      run(deleteBone(viewDoc(), boneLayer.id, state.selectedBoneId));
       setSelectedBone(null);
       return true;
     }
     const layer = activeLayer();
     if (!layer || state.selection.size === 0) return false;
-    store.execute(deletePoints(store.getState().doc, layer.id, state.selection));
+    run(deletePoints(viewDoc(), layer.id, state.selection));
     setSelection([]);
     return true;
   };
@@ -418,13 +473,13 @@ export function createEditor(
     const layer = activeLayer();
     if (!layer || state.selection.size === 0) return;
     const changes = new Map<Id, PointPatch>([...state.selection].map((id) => [id, patch]));
-    store.execute(updatePoints(store.getState().doc, layer.id, changes, label));
+    run(updatePoints(viewDoc(), layer.id, changes, label));
   };
 
   const perform = (action: EditorAction) => {
     const layer = activeLayer();
     const shapeIds = new Set(layer ? selectedShapes(layer, state.selection).map((s) => s.id) : []);
-    const doc = store.getState().doc;
+    const doc = viewDoc();
 
     switch (action.type) {
       case "smooth":
@@ -442,18 +497,18 @@ export function createEditor(
         };
         state = { ...state, style };
         if (layer && shapeIds.size > 0) {
-          store.execute(setShapeStyle(doc, layer.id, shapeIds, action.patch), action.transaction);
+          run(setShapeStyle(doc, layer.id, shapeIds, action.patch), action.transaction);
         }
         setState(state);
         return;
       }
       case "order":
         if (layer && shapeIds.size > 0) {
-          store.execute(reorderShapes(doc, layer.id, shapeIds, action.direction));
+          run(reorderShapes(doc, layer.id, shapeIds, action.direction));
         }
         return;
       case "combine":
-        if (layer && shapeIds.size > 1) store.execute(combineShapes(doc, layer.id, shapeIds));
+        if (layer && shapeIds.size > 1) run(combineShapes(doc, layer.id, shapeIds));
         return;
     }
   };
@@ -590,8 +645,23 @@ export function createEditor(
       viewPixelSize = pixelSize;
     },
 
+    setEditingAction(id) {
+      const doc = store.getState().doc;
+      if (id === state.actionId || (id !== null && !findAction(doc, id))) return;
+      activeTool().deactivate?.(ctx);
+      hover = null;
+      if (state.actionId === null) mainFrame = state.frame;
+      // Aksiyon 1. karesinden açılır (0. kare dinlenme duruşu, düzenlenemez).
+      const frame = id === null ? mainFrame : 1;
+      setState({ ...state, actionId: id, frame });
+    },
+
+    document: viewDoc,
+
+    execute: run,
+
     setFrame(frame) {
-      const last = Math.max(0, store.getState().doc.meta.duration - 1);
+      const last = Math.max(0, viewDoc().meta.duration - 1);
       const next = Math.min(last, Math.max(0, Math.round(frame)));
       if (next === state.frame) return;
       hover = null;

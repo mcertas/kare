@@ -3,6 +3,30 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [Yayımlanmamış] — v0.12 (1. bölüm): aksiyon altyapısı
+
+### Eklendi
+
+- **Aksiyonlar (smart bones) çekirdeği:** dokümanda kısa poz animasyonları (`actions`). Bir
+  kemiğin (sürücü, "kadran") açısı aksiyonun hangi karesinin uygulanacağını belirler; aksiyonun
+  o karedeki değerlerinin 0. kareye göre farkı ana animasyonun üstüne eklenir (toplamalı).
+  Aksiyonlar kemikleri, noktaları ve katman özelliklerini etkileyebilir; birden çok aksiyonun
+  farkları toplanır. Oynatıcı ve dışa aktarma aksiyonları gösterir.
+- **Aksiyon düzenleme modu** (editör): aksiyon düzenlenirken bütün araçlar aksiyonun
+  kanallarına yazar; aksiyon 1. karesinden açılır, 0. karesi (dinlenme duruşu) kilitlidir,
+  çıkınca ana animasyonun karesine dönülür.
+- Aksiyonun katkısı araçlarla düzenlerken ana anahtarlara yazılmaz (kemik, nokta, katman).
+- `core`: `addAction`, `updateAction`, `deleteAction`, `setActionDriver`, `actionView`,
+  `commitActionView`, `activeActions`, `actionFrame`; `ResolvedVectorLayer.pointOffsets`.
+  `tools`: `Editor.setEditingAction`, `document`, `execute`. ADR 0015.
+
+### Değişti
+
+- **Dosya formatı 6:** dokümanda `actions`. Eski dosyalar açılırken boş liste eklenir.
+- `ResolvedLayer.transform` ve `ownOpacity` katmanın kendi (aksiyonsuz) değerleridir;
+  aksiyonların katkısı `matrix` ve `opacity`'dedir.
+- Kemik silinince aksiyonlardaki kanalları kalkar; sürdüğü aksiyonlar sürücüsüz kalır.
+
 ## [0.11.0] — 2026-11-03 · Gelişmiş rigging: esnek bağlama ve IK
 
 ### Eklendi
