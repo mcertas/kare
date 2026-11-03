@@ -14,7 +14,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 - **Kare kare çizim:** Animation → New Drawing at Frame (Shift+N) switch'e o karede boş bir
   çizim ekler; Duplicate Drawing at Frame (Alt+Shift+N) görünen çizimin kopyasıyla başlar.
 - **Onion skin** (Animation → Toggle Onion Skin, Shift+O; zaman çizelgesinde "Onion" ve ±kare):
-  etkin katmanın önceki kareleri kırmızı, sonraki kareleri yeşil ve soluk görünür. Oynatırken
+  etkin katmanın önceki kareleri yeşil, sonraki kareleri gri ve soluk görünür. Oynatırken
   gizlenir.
 - **Animation menüsü:** oynatma, kare kare ve onion skin komutları.
 

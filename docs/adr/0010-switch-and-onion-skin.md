@@ -25,7 +25,7 @@ v0.9'un ilk bölümü geleneksel animasyonu getiriyor: aynı yerde kareye göre 
 4. **Onion skin bir çizim seçeneğidir, doküman verisi değildir.** `onionSkin` (core, saf) komşu
    karelerin yalnızca etkin katmanı (etkin katman bir switch'in içindeyse switch'in tamamı)
    içeren sahnelerini verir; renderer bunları tek renkte ve soluk olarak asıl sahnenin altına
-   çizer (`SceneGhost`). Önceki kareler kırmızı, sonrakiler yeşil. Oynatma sırasında çizilmez.
+   çizer (`SceneGhost`). Önceki kareler yeşil, sonrakiler gri. Oynatma sırasında çizilmez.
    Ayar (açık/kapalı, ±kare) tarayıcı tercihidir.
 
 ## Sonuçlar

@@ -65,9 +65,9 @@ export interface OnionSettings {
 
 export const DEFAULT_ONION: OnionSettings = { enabled: false, frames: 2 };
 
-/** Onion skin renkleri: önceki kareler kırmızı, sonrakiler yeşil (geleneksel). */
-const ONION_BEFORE = "#e5484d";
-const ONION_AFTER = "#30a46c";
+/** Onion skin renkleri: önceki kareler yeşil, sonrakiler gri. */
+const ONION_BEFORE = "#30a46c";
+const ONION_AFTER = "#8b8f98";
 const ONION_OPACITY = 0.4;
 
 /** Etkin katman switch'se kendisi, switch'in alt katmanıysa üstündeki switch. */
