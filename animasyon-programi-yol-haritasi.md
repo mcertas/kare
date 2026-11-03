@@ -402,7 +402,51 @@ Zorluk: ★ (kolay) … ★★★★★ (çok zor). Her sürümde **Kabul Kriter
 
 ---
 
-### v0.13 — Smart Warp / Mesh Deformasyon (★★★★★)
+### v0.13 — Fırça Motoru (★★★★) — ara sürüm
+**Hedef:** Çizgilere el çizimi karakteri vermek. Moho'daki PNG fırçalar gibi kendi
+görüntülerimizden fırça yapabilmek, ama daha esnek ve animasyonda kararlı.
+
+**Moho'dan alınan fikirler**
+- Fırça bir görüntüdür; çizgi boyunca aralıklarla tekrar tekrar basılır (damga).
+- Ayarlar: fırça aralığı, çizgi yönüne hizalama, açı titremesi, "kareden kareye
+  rastgeleliği azalt" (çizgi her karede titremesin).
+- Çizgi rengiyle renklendirme: PNG'nin siyahı çizgi renginde tam opak, beyazı ve saydamı
+  görünmez; kapalıyken PNG kendi renkleriyle basılır.
+- Moho'da eksik olan ve eklenecekler: boyut/saydamlık titremesi, dağılma, uçlarda incelme,
+  fırça önizlemesi ve fırçaların dosyanın içinde taşınması (başka bilgisayarda da açılsın).
+
+**Mimari fikir**
+- Damga yerleşimi çekirdekte saf bir fonksiyondur: çizgi yay uzunluğuna göre örneklenir; her
+  damganın konumu, boyutu, açısı ve saydamlığı tohumlu rastgele sayılarla hesaplanır. Aynı
+  şekil ve kare her zaman aynı damgaları verir; renderer yalnızca damgaları çizer.
+- Fırça = görüntü (yerleşik prosedürel veya içe aktarılmış PNG) + varsayılan ayarlar. Şeklin
+  stili hangi fırçayı ve hangi ayar değişikliklerini kullandığını tutar.
+- İçe aktarılan fırçalar dokümana gömülür (`.kare` paketinde `assets/` altında, JSON'da data
+  URL), resim katmanları gibi.
+
+**Kapsam**
+- Yerleşik fırçalar: Soft Round (yumuşak kenarlı), Pencil (grenli kurşun kalem), Ink (uçları
+  sivrilen mürekkep), Chalk (pürüzlü tebeşir/pastel), Dots (noktalı).
+- Fırça ayarları: aralık (çizgi kalınlığının yüzdesi), yöne hizalama, açı titremesi, boyut
+  titremesi, saydamlık titremesi, dağılma, başta/sonda incelme, renklendirme, kareden kareye
+  rastgeleliği azalt (kapalıyken çizgi her karede değişir: "kaynayan çizgi" efekti).
+- PNG'den fırça: dosyadan içe aktar, ad ver, büyükse küçült; fırça kütüphanesi (dokümandaki
+  fırçalar), sil/yeniden adlandır.
+- Fırça paneli: fırça seçimi, önizleme şeridi, ayarlar; seçili şekillere ve yeni şekillere
+  uygulanır.
+- Oynatıcı ve video dışa aktarmada aynı görünüm; damga sayısı sınırı ve önbellek.
+- Dosya formatı artışı, geçiş, test ve `docs/file-format.md`.
+
+**Kabul kriterleri**
+- [ ] Aynı şekil ve kare her zaman aynı fırça çizgisini verir (birim test); "rastgeleliği
+  azalt" kapalıyken kareler arasında değişir
+- [ ] Kendi PNG'mizden fırça yapılıp kaydedilip başka oturumda açılabiliyor; renklendirme
+  açık/kapalı doğru görünüyor
+- [ ] Fırçalı çizgiler oynatmada performans bütçesini aşmıyor (yüzlerce damgalı sahne)
+
+---
+
+### v0.14 — Smart Warp / Mesh Deformasyon (★★★★★)
 **Hedef:** Kafa dönüşü gibi karmaşık deformasyonlar.
 
 **Kapsam**
