@@ -888,6 +888,21 @@ button.primary {
   cursor: grab;
 }
 
+/* Hazır hareket eğrileri: Bézier yuvarlak köşeli, sekme/esneme/geri çekilme dışa taşan. */
+.key.interp-bezier {
+  border-radius: 35%;
+}
+
+.key.interp-bounce,
+.key.interp-elastic,
+.key.interp-back {
+  background: #c792ea;
+}
+
+.scale-field input {
+  width: 56px;
+}
+
 .key.interp-step {
   border-radius: 0;
   background: #9aa0a6;

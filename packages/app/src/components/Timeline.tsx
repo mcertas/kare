@@ -4,13 +4,16 @@ import {
   deleteKeys,
   findLayer,
   getChannel,
+  getInterpolation,
   keyLayer,
   layerChannelRefs,
   listInterpolations,
   locateLayer,
   moveKeys,
   pasteKeys,
+  scaleKeys,
   setKeysInterpolation,
+  setKeysParams,
   updateMeta,
   type BoneValues,
   type ClipboardKey,
@@ -98,6 +101,10 @@ export function Timeline({
   const scrollRef = useRef<HTMLDivElement>(null);
   const waveforms = useWaveforms(doc.audio, fps);
   const [editingAudio, setEditingAudio] = useState<Id | null>(null);
+  // Ripple: taşınan anahtarlardan sonrakiler de birlikte kayar.
+  const [ripple, setRipple] = usePreference("timeline.ripple", false);
+  const rippleRef = useRef(ripple);
+  rippleRef.current = ripple;
 
   // Silinmiş/taşınmış anahtarlar seçimde kalmasın.
   const selection = [...selected.values()].filter((ref) =>
@@ -159,7 +166,7 @@ export function Timeline({
       setDragDelta(0);
       if (delta === 0) return;
       const current = store.getState().doc;
-      store.execute(moveKeys(current, moving, delta));
+      store.execute(moveKeys(current, moving, delta, { ripple: rippleRef.current }));
       setSelected(
         new Map(
           moving.map((r) => {
@@ -241,6 +248,20 @@ export function Timeline({
     e.stopPropagation();
   };
 
+  // Seçili anahtarların hepsi aynı ayarlı geçişteyse ayarları gösterilir (ör. esneme genliği).
+  const selectedKeys = selection.flatMap((ref) => {
+    const key = getChannel(doc.animation, ref.channel)?.keys.find((k) => k.frame === ref.frame);
+    return key ? [key] : [];
+  });
+  const selectedTypes = new Set(selectedKeys.map((k) => k.interpolation));
+  const sharedType =
+    selectedTypes.size === 1 ? getInterpolation([...selectedTypes][0] ?? "") : undefined;
+  const paramValues =
+    sharedType?.params && selectedKeys[0]
+      ? (selectedKeys[0].params ?? sharedType.defaultParams ?? [])
+      : [];
+  const firstSelectedFrame = selection.length > 0 ? Math.min(...selection.map((r) => r.frame)) : 0;
+
   const lastFrame = duration - 1;
   const width = duration * FRAME_WIDTH;
 
@@ -318,6 +339,25 @@ export function Timeline({
         >
           Delete key
         </button>
+        <button
+          type="button"
+          title="Ripple: moving keys also moves the later keys of the same channels"
+          aria-pressed={ripple}
+          onClick={() => setRipple(!ripple)}
+        >
+          Ripple
+        </button>
+        <NumberField
+          className="inline-field scale-field"
+          label="Scale %"
+          value={100}
+          min={1}
+          max={10000}
+          onCommit={(percent) =>
+            selection.length > 1 &&
+            store.execute(scaleKeys(doc, selection, firstSelectedFrame, percent / 100))
+          }
+        />
         <label className="inline-field" title="Interpolation for new keys and the selected keys">
           Interpolation
           <select
@@ -336,6 +376,21 @@ export function Timeline({
             ))}
           </select>
         </label>
+        {sharedType?.params?.map((param, i) => (
+          <NumberField
+            key={`${sharedType.id}-${param.label}`}
+            className="inline-field"
+            label={param.label}
+            value={Math.round((paramValues[i] ?? 0) * 1000) / 1000}
+            min={param.min}
+            max={param.max}
+            onCommit={(value) => {
+              const next = [...paramValues];
+              next[i] = value;
+              store.execute(setKeysParams(doc, selection, next));
+            }}
+          />
+        ))}
 
         <span className="divider" />
         <div className="meta-fields">

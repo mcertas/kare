@@ -3,6 +3,28 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [Yayımlanmamış] — v0.10 (1. bölüm): geçiş türleri, ölçekleme, ripple
+
+### Eklendi
+
+- **Yeni geçiş türleri:** Bezier (CSS `cubic-bezier` gibi iki kollu eğri), Bounce (yere düşüp
+  sekme), Elastic (yay gibi salınma), Back (hedefi geçip geri gelme). Zaman çizelgesindeki
+  geçiş listesinde görünürler.
+- **Anahtar başına geçiş ayarları:** seçili anahtarlar aynı türdeyse türün ayarları (ör. Elastic
+  için Amplitude ve Period, Back için Overshoot, Bezier için kol koordinatları) zaman
+  çizelgesinde düzenlenir.
+- **Anahtar ölçekleme** ("Scale %"): seçili anahtarlar arasındaki süre, ilk seçili anahtara göre
+  yüzde olarak uzar veya kısalır (200: iki kat yavaş, 50: iki kat hızlı).
+- **Ripple** düğmesi: açıkken anahtar sürüklemek aynı kanaldaki sonraki anahtarları da kaydırır.
+- `core`: `ease`, `cubicBezierEasing`, `scaleKeys`, `setKeysParams`, `moveKeys` için `ripple`;
+  geçiş kaydı parametreli (`Interpolation.params`, `defaultParams`).
+
+### Değişti
+
+- **Dosya formatı 4:** anahtarlarda isteğe bağlı `params`. Eski dosyalar açılırken otomatik
+  dönüştürülür.
+- Geçiş türü değişince anahtarın eski türe ait ayarları silinir.
+
 ## [0.9.0] — 2026-11-03 · Kare kare animasyon, switch ve ses
 
 ### Eklendi

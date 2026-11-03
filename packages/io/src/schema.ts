@@ -4,7 +4,7 @@ import { z } from "zod";
 // Hata iletileri İngilizce olsun.
 z.config(z.locales.en());
 
-// Dosya formatı v3 şeması. Nesneler `looseObject`: bilinmeyen alanlar silinmez, korunur
+// Dosya formatı v4 şeması. Nesneler `looseObject`: bilinmeyen alanlar silinmez, korunur
 // (ileri uyumluluk: daha yeni bir sürümün eklediği alanlar eski sürümde kaybolmasın).
 
 const id = z.string().min(1);
@@ -96,7 +96,12 @@ function channel<T extends z.ZodType>(value: T) {
   return z
     .looseObject({
       keys: z.array(
-        z.looseObject({ frame: z.number().int().min(0), value, interpolation: z.string() }),
+        z.looseObject({
+          frame: z.number().int().min(0),
+          value,
+          interpolation: z.string(),
+          params: z.array(z.number()).optional(),
+        }),
       ),
     })
     .check((ctx) => {

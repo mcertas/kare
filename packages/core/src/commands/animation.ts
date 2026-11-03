@@ -212,17 +212,56 @@ export function deleteKeys(doc: KareDocument, refs: readonly KeyRef[]): Command 
  * Anahtarları `delta` kare kaydırır (en erken 0. kare). Hedef karede seçili olmayan bir
  * anahtar varsa taşınanla değiştirilir.
  */
-export function moveKeys(doc: KareDocument, refs: readonly KeyRef[], delta: number): Command {
-  return editKeys(doc, refs, "Move keys", (channel, frames) => {
-    const moving = channel.keys.filter((k) => frames.has(k.frame));
-    let next: Channel<(typeof moving)[number]["value"]> = {
-      keys: channel.keys.filter((k) => !frames.has(k.frame)),
-    };
-    for (const key of moving) {
-      next = upsertKey(next, { ...key, frame: Math.max(0, key.frame + delta) });
-    }
-    return next;
+export function moveKeys(
+  doc: KareDocument,
+  refs: readonly KeyRef[],
+  delta: number,
+  { ripple = false }: { ripple?: boolean } = {},
+): Command {
+  return editKeys(doc, refs, ripple ? "Ripple move keys" : "Move keys", (channel, frames) => {
+    // Ripple: aynı kanalda seçili son anahtardan sonrakiler de aynı miktarda kayar, aralar korunur.
+    const last = Math.max(...frames);
+    const moves = (k: { frame: number }) => frames.has(k.frame) || (ripple && k.frame > last);
+    return retime(channel, moves, (frame) => frame + delta);
   });
+}
+
+/**
+ * Anahtarları yeni karelerine taşır: `moves` seçili anahtarlar `to` ile yeni kareye gider (en
+ * erken 0). Hedef karede taşınmayan bir anahtar varsa taşınanla değiştirilir.
+ */
+function retime<T>(
+  channel: Channel<T>,
+  moves: (key: Keyframe<T>) => boolean,
+  to: (frame: number) => number,
+): Channel<T> {
+  const moving = channel.keys.filter(moves);
+  let next: Channel<T> = { keys: channel.keys.filter((k) => !moves(k)) };
+  for (const key of moving) {
+    next = upsertKey(next, { ...key, frame: Math.max(0, Math.round(to(key.frame))) });
+  }
+  return next;
+}
+
+/**
+ * Anahtarlar arasındaki süreyi `pivot` karesine göre `factor` katına çıkarır (2: iki kat yavaş,
+ * 0,5: iki kat hızlı). Kareler tam sayıya yuvarlanır; aynı kareye düşen anahtarlardan sonraki
+ * kalır.
+ */
+export function scaleKeys(
+  doc: KareDocument,
+  refs: readonly KeyRef[],
+  pivot: number,
+  factor: number,
+): Command {
+  if (!(factor > 0)) throw new Error(`Scale factor must be positive: ${factor}`);
+  return editKeys(doc, refs, "Scale keys", (channel, frames) =>
+    retime(
+      channel,
+      (k) => frames.has(k.frame),
+      (frame) => pivot + (frame - pivot) * factor,
+    ),
+  );
 }
 
 export function setKeysInterpolation(
@@ -231,7 +270,22 @@ export function setKeysInterpolation(
   interpolation: string,
 ): Command {
   return editKeys(doc, refs, "Change interpolation", (channel, frames) => ({
-    keys: channel.keys.map((k) => (frames.has(k.frame) ? { ...k, interpolation } : k)),
+    keys: channel.keys.map((k) => {
+      if (!frames.has(k.frame) || k.interpolation === interpolation) return k;
+      // Başka türün ayarları yeni türde anlamsızdır; varsayılanlara dönülür.
+      return { frame: k.frame, value: k.value, interpolation };
+    }),
+  }));
+}
+
+/** Anahtarların geçiş ayarlarını değiştirir (ör. eğri editöründe Bézier kolları). */
+export function setKeysParams(
+  doc: KareDocument,
+  refs: readonly KeyRef[],
+  params: readonly number[],
+): Command {
+  return editKeys(doc, refs, "Edit curve", (channel, frames) => ({
+    keys: channel.keys.map((k) => (frames.has(k.frame) ? { ...k, params: [...params] } : k)),
   }));
 }
 

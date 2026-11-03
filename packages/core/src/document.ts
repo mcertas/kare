@@ -2,7 +2,7 @@ import { ZERO, type FillRule, type Vec2 } from "@kare/geometry";
 import { createId, type Id } from "./ids";
 
 /** Dosya formatı sürümü. Uygulama sürümünden bağımsızdır; her artış bir migrasyon gerektirir. */
-export const FORMAT_VERSION = 3;
+export const FORMAT_VERSION = 4;
 
 export interface DocumentMeta {
   readonly name: string;
@@ -187,6 +187,11 @@ export interface Keyframe<T> {
   readonly frame: number;
   readonly value: T;
   readonly interpolation: string;
+  /**
+   * Geçişin bu anahtara özel ayarları (ör. Bézier kolları, esneme genliği). Yoksa geçişin
+   * varsayılanları kullanılır.
+   */
+  readonly params?: readonly number[];
 }
 
 /** Bir özelliğin zaman içindeki değeri; anahtarlar kare numarasına göre sıralı ve tekildir. */

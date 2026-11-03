@@ -17,6 +17,7 @@ import {
   createSwitchLayer,
   createVectorLayer,
   setBoneValues,
+  setKeysParams,
   setLayerValues,
   setPointPositions,
   type KareDocument,
@@ -189,7 +190,7 @@ describe("format 2: kemikler", () => {
     const v1 = JSON.parse(serializeJson(createDocument())) as Record<string, unknown>;
     const animation = { layers: {}, points: {} };
     const result = readJson(JSON.stringify({ ...v1, formatVersion: 1, animation }));
-    expect(result.ok && result.doc.formatVersion).toBe(3);
+    expect(result.ok && result.doc.formatVersion).toBe(4);
     expect(result.ok && result.doc.animation.bones).toEqual({});
   });
 
@@ -263,5 +264,22 @@ describe("ses ve işaretçiler", () => {
     delete draft["markers"];
     const result = readJson(JSON.stringify(draft));
     expect(result.ok && [result.doc.audio, result.doc.markers]).toEqual([[], []]);
+  });
+});
+
+describe("format 4: geçiş ayarları", () => {
+  it("anahtar ayarları kaydedilip aynen açılır; v3 dosyası açılır", () => {
+    let doc = createDocument();
+    const layerId = doc.layers[0]?.id ?? "";
+    doc = setLayerValues(doc, layerId, { x: 50 }, 10, "Move", "bezier").apply(doc);
+    doc = setKeysParams(
+      doc,
+      [{ channel: { kind: "layer", layerId, property: "x" }, frame: 0 }],
+      [0.1, 0.9, 0.2, 1.3],
+    ).apply(doc);
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const v3 = { ...JSON.parse(serializeJson(doc)), formatVersion: 3 };
+    const opened = readJson(JSON.stringify(v3));
+    expect(opened.ok && opened.doc.formatVersion).toBe(4);
   });
 });

@@ -10,14 +10,17 @@ Her artışta bu belge güncellenir, bir migrasyon fonksiyonu ve testi eklenir.
 | 1             | v0.6     | İlk kararlı biçim.                                                                     |
 | 2             | v0.8     | Kemik katmanı (`type: "bone"`), kemik kanalları ve kemiğe bağlama.                     |
 | 3             | v0.9     | Switch katmanı, `animation.switches`, ses izleri (`audio`) ve işaretçiler (`markers`). |
+| 4             | v0.10    | Anahtarlara isteğe bağlı geçiş ayarları (`params`); yeni geçiş türleri.                |
 
 Geçiş 1 → 2: `animation` nesnesine boş `bones: {}` eklenir; başka bir şey değişmez.
 Geçiş 2 → 3: `animation` nesnesine boş `switches: {}`, dokümana boş `audio: []` ve
 `markers: []` eklenir; başka bir şey değişmez.
+Geçiş 3 → 4: yapı değişmez (yeni alan isteğe bağlıdır); yalnızca sürüm artar.
 
-## formatVersion 3
+## formatVersion 4
 
-v0.6 ile kesinleşen biçime v0.8'de kemikler, v0.9'da switch katmanı eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDocument`), doğrulama
+v0.6 ile kesinleşen biçime v0.8'de kemikler, v0.9'da switch katmanı ve ses, v0.10'da anahtar
+geçiş ayarları eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDocument`), doğrulama
 şeması `packages/io/src/schema.ts`. Bundan sonraki her değişiklik `formatVersion`'ı artırır ve
 `packages/io/src/migrate.ts` içine bir geçiş ekler.
 
@@ -39,7 +42,7 @@ v0.6 ile kesinleşen biçime v0.8'de kemikler, v0.9'da switch katmanı eklendi. 
 
 ```json
 {
-  "formatVersion": 3,
+  "formatVersion": 4,
   "id": "doc_x8k2m1q9z0ab",
   "meta": { "name": "Adsız", "fps": 24, "width": 1920, "height": 1080, "duration": 240 },
   "animation": {
@@ -127,7 +130,11 @@ v0.6 ile kesinleşen biçime v0.8'de kemikler, v0.9'da switch katmanı eklendi. 
   Kanal: `{ "keys": [{ "frame": 0, "value": 0, "interpolation": "linear" }, ...] }` — anahtarlar
   kareye göre sıralı ve tekil. Katman özellikleri: `x`, `y`, `rotation`, `scaleX`, `scaleY`,
   `opacity` (sayı). Nokta kanalının değeri `{ "x": .., "y": .. }`. Geçiş türleri: `linear`,
-  `ease`, `ease-in`, `ease-out`, `step`; bilinmeyen tür doğrusal sayılır. Kanalı olan özellik
+  `ease`, `ease-in`, `ease-out`, `step`, `bezier`, `bounce`, `elastic`, `back`; bilinmeyen tür
+  doğrusal sayılır. Anahtarda isteğe bağlı `params` (sayı dizisi) o anahtardan sonrakine
+  geçişin ayarlarıdır; yoksa türün varsayılanları kullanılır: `bezier` için CSS
+  `cubic-bezier` gibi `[x1, y1, x2, y2]` (varsayılan `[0.42, 0, 0.58, 1]`), `elastic` için
+  `[genlik, periyot]` (`[1, 0.3]`), `back` için `[taşma]` (`[1.70158]`). Kanalı olan özellik
   değerini kanaldan alır, katmandaki/noktadaki değer yok sayılır.
 - `layers`: alttan üste çizim sırası. `shapes`: aynı katmanda alttan üste.
 - Her katmanda `opacity` (0–1) ve `transform` bulunur:

@@ -79,6 +79,13 @@ Hızlı yol: ağız şekillerini switch'te alttan üste kapalıdan açığa sır
 audio** ile ses yüksekliğine göre otomatik anahtarlayın. Ses düzeyi için zaman çizelgesinde ses
 izinin adına tıklayın. MP4/WebM dışa aktarmada ses videoya eklenir.
 
+## Hareketin hissi
+
+Zaman çizelgesinde anahtarları seçip **Interpolation** listesinden geçiş türünü değiştirin:
+Linear, Ease, Step, Bezier, Bounce (sekme), Elastic (yay), Back (taşıp geri gelme). Seçili
+anahtarların türüne göre ayarları (ör. Elastic'in genliği) yanında çıkar. **Scale %** seçili
+anahtarların arasını açar ya da kısar; **Ripple** açıkken anahtar taşımak sonrakileri de kaydırır.
+
 ## Animasyon
 
 Alttaki zaman çizelgesinde bir kareye gidin ve katmanı veya noktaları değiştirin; o karede

@@ -23,6 +23,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
     if (typeof animation !== "object" || animation === null || Array.isArray(animation)) return doc;
     return { audio: [], markers: [], ...doc, animation: { switches: {}, ...animation } };
   },
+  // 3 → 4 (v0.10): anahtarlara isteğe bağlı geçiş ayarları (`params`) eklendi; mevcut
+  // anahtarlar olduğu gibi geçerli.
+  3: (doc) => doc,
 };
 
 export type MigrationResult = { ok: true; doc: RawDocument } | { ok: false; error: string };

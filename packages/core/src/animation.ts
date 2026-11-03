@@ -1,5 +1,5 @@
 import { lerp, type Vec2 } from "@kare/geometry";
-import { DEFAULT_INTERPOLATION, getInterpolation } from "./interpolation";
+import { DEFAULT_INTERPOLATION, ease } from "./interpolation";
 import type {
   AnimatableBoneProperty,
   AnimatableLayerProperty,
@@ -63,7 +63,7 @@ export function channelValue<T extends ChannelValue>(
     const b = keys[i + 1];
     if (!a || !b || frame >= b.frame) continue;
     const t = (frame - a.frame) / (b.frame - a.frame);
-    return mix(a.value, b.value, getInterpolation(a.interpolation).easing(t));
+    return mix(a.value, b.value, ease(a.interpolation, t, a.params));
   }
   return last.value;
 }
@@ -159,10 +159,12 @@ export function autoKey<T extends ChannelValue>(
   if (!channel && frame === 0) return null;
   const start = channel ?? { keys: [{ frame: 0, value: base, interpolation }] };
   const existing = start.keys.find((k) => k.frame === frame);
+  // Var olan anahtarın geçişi ve ayarları korunur; yalnızca değeri değişir.
   return upsertKey(start, {
     frame,
     value,
     interpolation: existing?.interpolation ?? interpolation,
+    ...(existing?.params ? { params: existing.params } : {}),
   });
 }
 
