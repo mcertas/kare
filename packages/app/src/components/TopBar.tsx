@@ -32,16 +32,16 @@ interface TopBarProps {
 
 function statusText(status: SaveStatus): string {
   if (!status) return "";
-  if (status.kind === "restored") return "Önceki çalışma geri yüklendi";
-  if (status.kind === "error") return "Tarayıcıya kaydedilemedi";
-  const time = status.at.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" });
-  return `Tarayıcıya kaydedildi · ${time}`;
+  if (status.kind === "restored") return "Restored your previous work";
+  if (status.kind === "error") return "Couldn't save to the browser";
+  const time = status.at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  return `Saved in browser · ${time}`;
 }
 
 async function startNewDocument(dirty: boolean) {
   const message = dirty
-    ? "Yeni dokümana başlansın mı? Dosyaya kaydedilmemiş değişiklikler kaybolacak."
-    : "Yeni dokümana başlansın mı?";
+    ? "Start a new document? Unsaved changes will be lost."
+    : "Start a new document?";
   if (!window.confirm(message)) return;
   await clearAutosave();
   window.location.reload();
@@ -60,18 +60,18 @@ export function TopBar({ store, state, saveStatus, fileName, dirty, actions }: T
   // Düzen, Pencere ve Yardım menüleri ileride buraya eklenecek.
   const menus: Menu[] = [
     {
-      label: "Dosya",
+      label: "File",
       entries: [
-        { label: "Yeni", onSelect: () => void startNewDocument(dirty) },
-        { label: "Aç…", shortcut: "Ctrl+O", onSelect: actions.open },
+        { label: "New", onSelect: () => void startNewDocument(dirty) },
+        { label: "Open…", shortcut: "Ctrl+O", onSelect: actions.open },
         "separator",
-        { label: "Kaydet", shortcut: "Ctrl+S", onSelect: actions.save },
-        { label: "Farklı kaydet…", shortcut: "Ctrl+Shift+S", onSelect: actions.saveAs },
+        { label: "Save", shortcut: "Ctrl+S", onSelect: actions.save },
+        { label: "Save As…", shortcut: "Ctrl+Shift+S", onSelect: actions.saveAs },
         "separator",
-        { label: "Doküman ayarları…", onSelect: actions.documentSettings },
+        { label: "Document Settings…", onSelect: actions.documentSettings },
         "separator",
-        { label: "Dışa aktar…", shortcut: "Ctrl+E", onSelect: actions.export },
-        { label: "Önizle", onSelect: actions.preview },
+        { label: "Export…", shortcut: "Ctrl+E", onSelect: actions.export },
+        { label: "Preview", onSelect: actions.preview },
       ],
     },
   ];
@@ -85,8 +85,8 @@ export function TopBar({ store, state, saveStatus, fileName, dirty, actions }: T
       <MenuBar menus={menus} />
       {/* key: undo/redo ile ad değişince alan yeni değerle yeniden kurulur. */}
       <NameField key={name} value={name} onCommit={rename} />
-      <span className="file-name" title={dirty ? "Kaydedilmemiş değişiklikler var" : undefined}>
-        {fileName ?? "Kaydedilmedi"}
+      <span className="file-name" title={dirty ? "Unsaved changes" : undefined}>
+        {fileName ?? "Not saved"}
         {dirty && " •"}
       </span>
       <span className={`save-status ${saveStatus?.kind === "error" ? "error" : ""}`}>
@@ -98,8 +98,8 @@ export function TopBar({ store, state, saveStatus, fileName, dirty, actions }: T
           className="icon-only"
           onClick={store.undo}
           disabled={!canUndo(state)}
-          aria-label="Geri al"
-          title={undoLabel ? `Geri al: ${undoLabel} (Ctrl+Z)` : "Geri al (Ctrl+Z)"}
+          aria-label="Undo"
+          title={undoLabel ? `Undo: ${undoLabel} (Ctrl+Z)` : "Undo (Ctrl+Z)"}
         >
           <HistoryIcon direction="undo" />
         </button>
@@ -108,8 +108,8 @@ export function TopBar({ store, state, saveStatus, fileName, dirty, actions }: T
           className="icon-only"
           onClick={store.redo}
           disabled={!canRedo(state)}
-          aria-label="Yinele"
-          title={redoLabel ? `Yinele: ${redoLabel} (Ctrl+Y)` : "Yinele (Ctrl+Y)"}
+          aria-label="Redo"
+          title={redoLabel ? `Redo: ${redoLabel} (Ctrl+Y)` : "Redo (Ctrl+Y)"}
         >
           <HistoryIcon direction="redo" />
         </button>
@@ -151,7 +151,7 @@ function NameField({ value, onCommit }: NameFieldProps) {
   return (
     <input
       className="doc-name"
-      aria-label="Doküman adı"
+      aria-label="Document name"
       value={draft}
       spellCheck={false}
       onChange={(e) => setDraft(e.target.value)}

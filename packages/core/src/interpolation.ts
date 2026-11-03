@@ -16,7 +16,7 @@ const registry = new Map<string, Interpolation>();
  */
 export function registerInterpolation(interpolation: Interpolation): void {
   if (registry.has(interpolation.id)) {
-    throw new Error(`Geçiş türü zaten kayıtlı: ${interpolation.id}`);
+    throw new Error(`Interpolation already registered: ${interpolation.id}`);
   }
   registry.set(interpolation.id, interpolation);
 }
@@ -30,17 +30,17 @@ export function listInterpolations(): readonly Interpolation[] {
   return [...registry.values()];
 }
 
-const LINEAR: Interpolation = { id: "linear", label: "Doğrusal", easing: (t) => t };
+const LINEAR: Interpolation = { id: "linear", label: "Linear", easing: (t) => t };
 
 registerInterpolation(LINEAR);
 registerInterpolation({
   id: "ease",
-  label: "Yumuşak",
+  label: "Ease in-out",
   easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2),
 });
-registerInterpolation({ id: "ease-in", label: "Yavaş başla", easing: (t) => t * t * t });
-registerInterpolation({ id: "ease-out", label: "Yavaş bitir", easing: (t) => 1 - (1 - t) ** 3 });
+registerInterpolation({ id: "ease-in", label: "Ease in", easing: (t) => t * t * t });
+registerInterpolation({ id: "ease-out", label: "Ease out", easing: (t) => 1 - (1 - t) ** 3 });
 /** Ara değer yok: bir sonraki anahtara kadar değer sabit kalır. */
-registerInterpolation({ id: "step", label: "Basamak", easing: () => 0 });
+registerInterpolation({ id: "step", label: "Step", easing: () => 0 });
 
 export const DEFAULT_INTERPOLATION = "linear";

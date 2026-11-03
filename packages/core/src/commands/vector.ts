@@ -28,7 +28,7 @@ function editShapes(
   edit: (shapes: ShapeList) => ShapeList,
 ): Command {
   const layer = findLayer(doc, layerId);
-  if (layer?.type !== "vector") throw new Error(`Vektör katmanı bulunamadı: ${layerId}`);
+  if (layer?.type !== "vector") throw new Error(`Vector layer not found: ${layerId}`);
   const before = layer.shapes;
   const after = edit(before);
 
@@ -77,7 +77,7 @@ function findContour(shapes: ShapeList, contourId: Id): Contour | undefined {
 }
 
 export function addShape(doc: KareDocument, layerId: Id, shape: Shape): Command {
-  return editShapes(doc, layerId, "Şekil ekle", (shapes) => [...shapes, shape]);
+  return editShapes(doc, layerId, "Add shape", (shapes) => [...shapes, shape]);
 }
 
 /** `index` konumuna nokta ekler; sona eklemek için `points.length`, başa eklemek için 0. */
@@ -88,7 +88,7 @@ export function insertPoint(
   index: number,
   point: PathPoint,
 ): Command {
-  return editShapes(doc, layerId, "Nokta ekle", (shapes) =>
+  return editShapes(doc, layerId, "Add point", (shapes) =>
     mapContour(shapes, contourId, (c) => ({ ...c, points: insertAt(c.points, index, point) })),
   );
 }
@@ -106,7 +106,7 @@ export function splitSegment(
   t: number,
   pointId: Id,
 ): Command {
-  return editShapes(doc, layerId, "Nokta ekle", (shapes) =>
+  return editShapes(doc, layerId, "Add point", (shapes) =>
     mapContour(shapes, contourId, (contour) => {
       const resolved = segmentEnds(resolveAutoHandles(contour), index);
       const original = segmentEnds(contour, index);
@@ -149,7 +149,7 @@ export function updatePoints(
   doc: KareDocument,
   layerId: Id,
   patches: ReadonlyMap<Id, PointPatch>,
-  label = "Noktaları düzenle",
+  label = "Edit points",
 ): Command {
   return editShapes(doc, layerId, label, (shapes) =>
     mapPoints(shapes, (p) => {
@@ -161,7 +161,7 @@ export function updatePoints(
 
 function vectorShapes(doc: KareDocument, layerId: Id): ShapeList {
   const layer = findLayer(doc, layerId);
-  if (layer?.type !== "vector") throw new Error(`Vektör katmanı bulunamadı: ${layerId}`);
+  if (layer?.type !== "vector") throw new Error(`Vector layer not found: ${layerId}`);
   return layer.shapes;
 }
 
@@ -191,7 +191,7 @@ export function setPointPositions(
           const to = baseChanges.get(p.id);
           return to ? { ...p, x: to.x, y: to.y } : undefined;
         });
-  return patchDocument(doc, "Noktaları taşı", {
+  return patchDocument(doc, "Move points", {
     ...(animation !== doc.animation ? { animation } : {}),
     ...(nextShapes !== shapes
       ? {
@@ -224,7 +224,7 @@ export function deletePoints(doc: KareDocument, layerId: Id, pointIds: ReadonlyS
     if (animation.points[pointId])
       animation = withChannel(animation, { kind: "point", pointId }, undefined);
   }
-  return patchDocument(doc, "Noktaları sil", {
+  return patchDocument(doc, "Delete points", {
     layers: mapLayer(doc.layers, layerId, (l) => (l.type === "vector" ? { ...l, shapes } : l)),
     ...(animation !== doc.animation ? { animation } : {}),
   });
@@ -238,9 +238,9 @@ export function setContourClosed(
 ): Command {
   const layer = findLayer(doc, layerId);
   if (layer?.type === "vector" && !findContour(layer.shapes, contourId)) {
-    throw new Error(`Kontur bulunamadı: ${contourId}`);
+    throw new Error(`Contour not found: ${contourId}`);
   }
-  return editShapes(doc, layerId, closed ? "Şekli kapat" : "Şekli aç", (shapes) =>
+  return editShapes(doc, layerId, closed ? "Close shape" : "Open shape", (shapes) =>
     mapContour(shapes, contourId, (c) => ({ ...c, closed })),
   );
 }
@@ -251,7 +251,7 @@ export function setShapeStyle(
   shapeIds: ReadonlySet<Id>,
   patch: Partial<ShapeStyle>,
 ): Command {
-  return editShapes(doc, layerId, "Stili değiştir", (shapes) =>
+  return editShapes(doc, layerId, "Change style", (shapes) =>
     shapes.map((s) => (shapeIds.has(s.id) ? { ...s, style: { ...s.style, ...patch } } : s)),
   );
 }
@@ -259,10 +259,10 @@ export function setShapeStyle(
 export type OrderDirection = "front" | "forward" | "backward" | "back";
 
 const ORDER_LABELS: Record<OrderDirection, string> = {
-  front: "En öne getir",
-  forward: "Öne getir",
-  backward: "Arkaya gönder",
-  back: "En arkaya gönder",
+  front: "Bring to front",
+  forward: "Bring forward",
+  backward: "Send backward",
+  back: "Send to back",
 };
 
 /** Şekillerin çizim sırasını değiştirir; seçili şekillerin kendi aralarındaki sıra korunur. */
@@ -303,7 +303,7 @@ export function reorderShapes(
  * stilini alır. İç içe konturlar dolgu kuralına göre delik olur.
  */
 export function combineShapes(doc: KareDocument, layerId: Id, shapeIds: ReadonlySet<Id>): Command {
-  return editShapes(doc, layerId, "Şekilleri birleştir", (shapes) => {
+  return editShapes(doc, layerId, "Combine shapes", (shapes) => {
     const selected = shapes.filter((s) => shapeIds.has(s.id));
     const target = selected[0];
     if (!target || selected.length < 2) return shapes;

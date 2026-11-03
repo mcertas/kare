@@ -61,11 +61,11 @@ export function setLayerValues(
   layerId: Id,
   values: LayerValues,
   frame: number,
-  label = "Katmanı dönüştür",
+  label = "Transform layer",
   interpolation = DEFAULT_INTERPOLATION,
 ): Command {
   const layer = findLayer(doc, layerId);
-  if (!layer) throw new Error(`Katman bulunamadı: ${layerId}`);
+  if (!layer) throw new Error(`Layer not found: ${layerId}`);
 
   let animation = doc.animation;
   let baseTransform = layer.transform;
@@ -148,7 +148,7 @@ export function keyLayer(
       upsertKey(channel, { frame, value, interpolation }),
     );
   }
-  return patchDocument(doc, "Anahtar ekle", { animation });
+  return patchDocument(doc, "Add keys", { animation });
 }
 
 function editKeys(
@@ -175,7 +175,7 @@ function editKeys(
 
 /** Anahtarları siler; anahtarı kalmayan özellik kayıtlı değerine döner. */
 export function deleteKeys(doc: KareDocument, refs: readonly KeyRef[]): Command {
-  return editKeys(doc, refs, "Anahtarları sil", (channel, frames) => ({
+  return editKeys(doc, refs, "Delete keys", (channel, frames) => ({
     keys: channel.keys.filter((k) => !frames.has(k.frame)),
   }));
 }
@@ -185,7 +185,7 @@ export function deleteKeys(doc: KareDocument, refs: readonly KeyRef[]): Command 
  * anahtar varsa taşınanla değiştirilir.
  */
 export function moveKeys(doc: KareDocument, refs: readonly KeyRef[], delta: number): Command {
-  return editKeys(doc, refs, "Anahtarları taşı", (channel, frames) => {
+  return editKeys(doc, refs, "Move keys", (channel, frames) => {
     const moving = channel.keys.filter((k) => frames.has(k.frame));
     let next: Channel<(typeof moving)[number]["value"]> = {
       keys: channel.keys.filter((k) => !frames.has(k.frame)),
@@ -202,7 +202,7 @@ export function setKeysInterpolation(
   refs: readonly KeyRef[],
   interpolation: string,
 ): Command {
-  return editKeys(doc, refs, "Geçişi değiştir", (channel, frames) => ({
+  return editKeys(doc, refs, "Change interpolation", (channel, frames) => ({
     keys: channel.keys.map((k) => (frames.has(k.frame) ? { ...k, interpolation } : k)),
   }));
 }
@@ -235,7 +235,7 @@ export function pasteKeys(
     const channel = getChannel(animation, ref) as Channel<ChannelValue> | undefined;
     animation = withChannel(animation, ref, upsertKey(channel, { ...key, frame: frame + offset }));
   }
-  return patchDocument(doc, "Anahtarları yapıştır", { animation });
+  return patchDocument(doc, "Paste keys", { animation });
 }
 
 /** Katmanın ve vektörse noktalarının bu karedeki bütün anahtarlarının adresleri. */

@@ -172,7 +172,7 @@ export interface KareDocument {
 }
 
 export const DEFAULT_META: DocumentMeta = {
-  name: "Adsız",
+  name: "Untitled",
   fps: 24,
   width: 1920,
   height: 1080,
@@ -245,7 +245,7 @@ export function createDocument(meta: Partial<DocumentMeta> = {}): KareDocument {
     formatVersion: FORMAT_VERSION,
     id: createId("doc"),
     meta: fullMeta,
-    layers: [{ ...createVectorLayer("Katman 1"), transform: centeredTransform(fullMeta) }],
+    layers: [{ ...createVectorLayer("Layer 1"), transform: centeredTransform(fullMeta) }],
     animation: EMPTY_ANIMATION,
   };
 }

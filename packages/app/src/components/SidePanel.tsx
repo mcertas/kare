@@ -25,10 +25,10 @@ const PALETTE = [
 ];
 
 const ORDER_BUTTONS: { direction: OrderDirection; label: string }[] = [
-  { direction: "front", label: "En öne" },
-  { direction: "forward", label: "Öne" },
-  { direction: "backward", label: "Arkaya" },
-  { direction: "back", label: "En arkaya" },
+  { direction: "front", label: "To front" },
+  { direction: "forward", label: "Forward" },
+  { direction: "backward", label: "Backward" },
+  { direction: "back", label: "To back" },
 ];
 
 interface SidePanelProps {
@@ -55,42 +55,46 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
     <aside className="side-panel">
       {layer && layer.type !== "vector" && tool.showsPoints !== false && (
         <p className="hint warn">
-          {tool.label} aracı yalnızca vektör katmanında çalışır. Katmanın tamamını taşımak için
-          Katman dönüştür (L) aracını kullanın.
+          {tool.label} tool only works on vector layers. To move the whole layer, use the Transform
+          Layer (L) tool.
         </p>
       )}
 
       <section>
-        <h2>{shapes.length > 0 ? `Renk · ${shapes.length} şekil` : "Renk · yeni şekiller"}</h2>
+        <h2>
+          {shapes.length > 0
+            ? `Color · ${shapes.length} ${shapes.length === 1 ? "shape" : "shapes"}`
+            : "Color · new shapes"}
+        </h2>
         <div className="color-row">
           <ColorSwatch
-            label="Dolgu"
+            label="Fill"
             value={style.fill}
             onChange={(fill, tx) => setStyle({ fill }, tx)}
           />
           <ColorSwatch
-            label="Çizgi"
+            label="Stroke"
             value={style.stroke}
             onChange={(stroke, tx) => setStyle({ stroke }, tx)}
           />
         </div>
         <div className="style-rows">
           <NumberField
-            label="Kalınlık"
+            label="Width"
             value={style.strokeWidth}
             min={0}
             max={500}
             onCommit={(strokeWidth) => setStyle({ strokeWidth })}
           />
         </div>
-        <div className="palette" role="group" aria-label="Palet">
+        <div className="palette" role="group" aria-label="Palette">
           {PALETTE.map((color) => (
             <button
               key={color}
               type="button"
               className="swatch"
               style={{ background: color }}
-              title={`${color} · tıkla: dolgu, Shift+tıkla: çizgi`}
+              title={`${color} · click: fill, Shift+click: stroke`}
               aria-label={color}
               onClick={(e) => setStyle(e.shiftKey ? { stroke: color } : { fill: color })}
             />
@@ -112,7 +116,7 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
 
       {shapes.length > 0 && (
         <section>
-          <h2>Şekil</h2>
+          <h2>Shape</h2>
           <div className="button-grid">
             {ORDER_BUTTONS.map(({ direction, label }) => (
               <button
@@ -125,44 +129,44 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
             ))}
           </div>
           <label className="field">
-            <span>Dolgu kuralı</span>
+            <span>Fill rule</span>
             <select
               value={fillRule}
               onChange={(e) => setStyle({ fillRule: e.target.value as FillRule })}
             >
-              <option value="evenodd">Tek-çift (iç içe = delik)</option>
-              <option value="nonzero">Sıfır değil (yöne bağlı)</option>
+              <option value="evenodd">Even-odd (nested = hole)</option>
+              <option value="nonzero">Nonzero (direction-based)</option>
             </select>
           </label>
           <button
             type="button"
             className="wide"
             disabled={shapes.length < 2}
-            title="Seçili şekilleri tek şekilde birleştirir; iç içe olanlar delik olur"
+            title="Combines the selected shapes into one; nested ones become holes"
             onClick={() => editor.perform({ type: "combine" })}
           >
-            Birleştir (delik aç)
+            Combine (cut holes)
           </button>
         </section>
       )}
 
       {editorState.selection.size > 0 && (
         <section>
-          <h2>Noktalar · {editorState.selection.size} seçili</h2>
+          <h2>Points · {editorState.selection.size} selected</h2>
           <div className="button-grid">
             <button
               type="button"
-              title="Kolları komşu noktalardan otomatik hesapla"
+              title="Compute handles automatically from neighboring points"
               onClick={() => editor.perform({ type: "smooth" })}
             >
-              Yumuşat
+              Smooth
             </button>
             <button
               type="button"
-              title="Kolları kaldır, keskin köşe yap"
+              title="Remove handles and make a sharp corner"
               onClick={() => editor.perform({ type: "sharpen" })}
             >
-              Keskinleştir
+              Sharpen
             </button>
           </div>
         </section>

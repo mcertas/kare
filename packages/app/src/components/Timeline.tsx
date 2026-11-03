@@ -30,12 +30,12 @@ const FRAME_WIDTH = 12;
 const RULER_HEIGHT = 22;
 
 const PROPERTY_LABELS: Record<AnimatableLayerProperty, string> = {
-  x: "Konum X",
-  y: "Konum Y",
-  rotation: "Açı",
-  scaleX: "Ölçek X",
-  scaleY: "Ölçek Y",
-  opacity: "Saydamlık",
+  x: "Position X",
+  y: "Position Y",
+  rotation: "Angle",
+  scaleX: "Scale X",
+  scaleY: "Scale Y",
+  opacity: "Opacity",
 };
 
 interface Row {
@@ -48,13 +48,13 @@ interface Row {
 function rowsFor(doc: KareDocument, layer: Layer): Row[] {
   const refs = layerChannelRefs(doc, layer);
   if (refs.length === 0) return [];
-  const rows: Row[] = [{ id: "all", label: "Tümü", channels: refs }];
+  const rows: Row[] = [{ id: "all", label: "All", channels: refs }];
   for (const property of ANIMATABLE_LAYER_PROPERTIES) {
     const ref = refs.find((r) => r.kind === "layer" && r.property === property);
     if (ref) rows.push({ id: property, label: PROPERTY_LABELS[property], channels: [ref] });
   }
   const points = refs.filter((r) => r.kind === "point");
-  if (points.length > 0) rows.push({ id: "points", label: "Noktalar", channels: points });
+  if (points.length > 0) rows.push({ id: "points", label: "Points", channels: points });
   return rows;
 }
 
@@ -226,60 +226,60 @@ export function Timeline({ doc, store, editor, editorState, playback }: Timeline
   const width = duration * FRAME_WIDTH;
 
   return (
-    <section className="timeline" tabIndex={0} onKeyDown={onKeyDown} aria-label="Zaman çizelgesi">
+    <section className="timeline" tabIndex={0} onKeyDown={onKeyDown} aria-label="Timeline">
       <div className="timeline-controls">
-        <button type="button" title="Başa (Home)" onClick={() => editor.setFrame(0)}>
+        <button type="button" title="Go to start (Home)" onClick={() => editor.setFrame(0)}>
           ⏮
         </button>
-        <button type="button" title="Önceki kare (,)" onClick={() => editor.setFrame(frame - 1)}>
+        <button type="button" title="Previous frame (,)" onClick={() => editor.setFrame(frame - 1)}>
           ◀
         </button>
         <button
           type="button"
           className="play-button"
-          title="Oynat / durdur (Enter)"
+          title="Play / pause (Enter)"
           aria-pressed={playback.playing}
           onClick={playback.toggle}
         >
           {playback.playing ? "⏸" : "▶"}
         </button>
-        <button type="button" title="Sonraki kare (.)" onClick={() => editor.setFrame(frame + 1)}>
+        <button type="button" title="Next frame (.)" onClick={() => editor.setFrame(frame + 1)}>
           ▶
         </button>
-        <button type="button" title="Sona (End)" onClick={() => editor.setFrame(lastFrame)}>
+        <button type="button" title="Go to end (End)" onClick={() => editor.setFrame(lastFrame)}>
           ⏭
         </button>
         <button
           type="button"
-          title="Döngü"
+          title="Loop"
           aria-pressed={playback.loop}
           onClick={() => playback.setLoop(!playback.loop)}
         >
           ⟳
         </button>
-        <span className="frame-readout" title="Geçerli kare / son kare">
-          {frame} / {lastFrame} · {(frame / fps).toFixed(2)} sn
+        <span className="frame-readout" title="Current frame / last frame">
+          {frame} / {lastFrame} · {(frame / fps).toFixed(2)} s
         </span>
 
         <span className="divider" />
         <button
           type="button"
           disabled={!layer}
-          title="Etkin katmanın bu karedeki değerlerini anahtar yap"
+          title="Key the active layer's values at this frame"
           onClick={addKeys}
         >
-          ◆ Anahtar ekle
+          ◆ Add key
         </button>
         <button
           type="button"
           disabled={rows.length === 0}
-          title="Seçili anahtarları (yoksa bu karedekileri) sil"
+          title="Delete the selected keys (or the keys at this frame)"
           onClick={removeKeys}
         >
-          Anahtar sil
+          Delete key
         </button>
-        <label className="inline-field" title="Yeni anahtarların ve seçili anahtarların geçişi">
-          Geçiş
+        <label className="inline-field" title="Interpolation for new keys and the selected keys">
+          Interpolation
           <select
             value={editorState.interpolation}
             onChange={(e) => {
@@ -307,7 +307,7 @@ export function Timeline({ doc, store, editor, editorState, playback }: Timeline
             onCommit={(value) => store.execute(updateMeta(doc, { fps: Math.round(value) }))}
           />
           <NumberField
-            label="Süre"
+            label="Duration"
             value={duration}
             min={1}
             max={100000}
@@ -319,7 +319,7 @@ export function Timeline({ doc, store, editor, editorState, playback }: Timeline
       <div className="timeline-body">
         <div className="timeline-labels">
           <div className="timeline-label ruler-label" style={{ height: RULER_HEIGHT }}>
-            {layer ? layer.name : "Katman yok"}
+            {layer ? layer.name : "No layer"}
           </div>
           {rows.map((row) => (
             <div key={row.id} className="timeline-label">
@@ -350,8 +350,8 @@ export function Timeline({ doc, store, editor, editorState, playback }: Timeline
             {rows.length === 0 && (
               <p className="timeline-empty">
                 {layer
-                  ? "Bu katmanda anahtar yok. 0 dışındaki bir kareye gidip katmanı veya noktaları değiştirin; anahtar kendiliğinden oluşur."
-                  : "Bir katman seçin."}
+                  ? "This layer has no keys. Go to a frame other than 0 and change the layer or its points; a key is created automatically."
+                  : "Select a layer."}
               </p>
             )}
 
@@ -376,7 +376,7 @@ export function Timeline({ doc, store, editor, editorState, playback }: Timeline
                       key={keyFrame}
                       className={`key ${isSelected ? "selected" : ""} interp-${interpolation ?? "linear"}`}
                       style={{ left: shown * FRAME_WIDTH }}
-                      title={`Kare ${keyFrame}`}
+                      title={`Frame ${keyFrame}`}
                       onPointerDown={(e) => keyPointerDown(e, refs)}
                     />
                   );

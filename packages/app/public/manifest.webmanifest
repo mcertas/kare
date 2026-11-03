@@ -1,8 +1,8 @@
 {
   "name": "kare",
   "short_name": "kare",
-  "description": "2D vektör ve kemik animasyon programı",
-  "lang": "tr",
+  "description": "2D vector and bone animation editor",
+  "lang": "en",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -22,10 +22,10 @@ export function createPencilTool(): Tool {
 
   return {
     id: "pencil",
-    label: "Kalem",
+    label: "Pencil",
     shortcut: "p",
     cursor: "crosshair",
-    hint: "Sürükleyerek serbest çiz; bırakınca yumuşak bir eğri olur. Başladığın yere dönersen şekil kapanır ve boyanır. Esc: çizimi iptal et.",
+    hint: "Drag to draw freehand; on release it becomes a smooth curve. Return to where you started to close and fill the shape. Esc: cancel drawing.",
 
     pointerDown(e, ctx) {
       if (!ctx.activeLayer()) return;

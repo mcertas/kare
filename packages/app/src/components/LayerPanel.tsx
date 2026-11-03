@@ -27,9 +27,9 @@ interface LayerPanelProps {
 }
 
 const TYPE_LABELS: Record<Layer["type"], string> = {
-  vector: "Vektör",
-  group: "Grup",
-  image: "Resim",
+  vector: "Vector",
+  group: "Group",
+  image: "Image",
 };
 
 function nextName(doc: KareDocument, prefix: string): string {
@@ -51,7 +51,7 @@ function visibleRows(layers: readonly Layer[], collapsed: ReadonlySet<Id>, depth
 function readImage(file: File): Promise<{ src: string; width: number; height: number }> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(reader.error ?? new Error("Dosya okunamadı"));
+    reader.onerror = () => reject(reader.error ?? new Error("Couldn't read the file"));
     reader.onload = () => {
       const src = String(reader.result);
       createImageBitmap(file).then((bitmap) => {
@@ -105,12 +105,12 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
       };
       insert(layer);
     } catch {
-      setError("Resim açılamadı. PNG veya JPG dosyası seçin.");
+      setError("Couldn't open the image. Choose a PNG or JPG file.");
     }
   };
 
   const toggle = (layer: Layer, key: "visible" | "locked") => {
-    const label = key === "visible" ? "Görünürlüğü değiştir" : "Kilidi değiştir";
+    const label = key === "visible" ? "Toggle visibility" : "Toggle lock";
     store.execute(updateLayer(doc, layer.id, { [key]: !layer[key] }, label));
   };
 
@@ -118,7 +118,7 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
     setRenaming(null);
     const trimmed = name.trim();
     if (trimmed && trimmed !== layer.name) {
-      store.execute(updateLayer(doc, layer.id, { name: trimmed }, "Katmanı yeniden adlandır"));
+      store.execute(updateLayer(doc, layer.id, { name: trimmed }, "Rename layer"));
     }
   };
 
@@ -133,46 +133,46 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
 
   return (
     <section className="layer-panel">
-      <h2>Katmanlar</h2>
+      <h2>Layers</h2>
       <div className="layer-actions">
         <button
           type="button"
-          title="Yeni vektör katmanı"
+          title="New vector layer"
           onClick={() =>
             insert({
-              ...createVectorLayer(nextName(doc, "Katman")),
+              ...createVectorLayer(nextName(doc, "Layer")),
               transform: centeredTransform(doc.meta),
             })
           }
         >
-          + Vektör
+          + Vector
         </button>
         <button
           type="button"
-          title="Yeni boş grup; katmanları içine sürükleyin"
+          title="New empty group; drag layers into it"
           onClick={() =>
             insert({
-              ...createGroupLayer(nextName(doc, "Grup")),
+              ...createGroupLayer(nextName(doc, "Group")),
               transform: centeredTransform(doc.meta),
             })
           }
         >
-          + Grup
+          + Group
         </button>
         <button
           type="button"
-          title="PNG veya JPG içe aktar"
+          title="Import a PNG or JPG"
           onClick={() => fileInput.current?.click()}
         >
-          + Resim
+          + Image
         </button>
         <button
           type="button"
-          title="Etkin katmanı sil"
+          title="Delete the active layer"
           disabled={activeLayerId === null}
           onClick={() => activeLayerId && store.execute(deleteLayer(doc, activeLayerId))}
         >
-          Sil
+          Delete
         </button>
         <input
           ref={fileInput}
@@ -188,7 +188,7 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
       </div>
       {error && <p className="error">{error}</p>}
 
-      <ul className="layer-list" role="tree" aria-label="Katmanlar">
+      <ul className="layer-list" role="tree" aria-label="Layers">
         {rows.map(({ layer, depth }) => {
           const active = layer.id === activeLayerId;
           const dropHere = drop?.id === layer.id ? `drop-${drop.position}` : "";
@@ -235,7 +235,7 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
                 <button
                   type="button"
                   className="icon-button"
-                  aria-label={collapsed.has(layer.id) ? "Grubu aç" : "Grubu kapat"}
+                  aria-label={collapsed.has(layer.id) ? "Expand group" : "Collapse group"}
                   onClick={(e) => {
                     e.stopPropagation();
                     const next = new Set(collapsed);
@@ -266,7 +266,7 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
               ) : (
                 <span
                   className={`layer-name ${layer.visible ? "" : "hidden-layer"}`}
-                  title="Çift tıkla: yeniden adlandır"
+                  title="Double-click to rename"
                   onDoubleClick={() => setRenaming(layer.id)}
                 >
                   {layer.name}
@@ -276,8 +276,8 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
                 type="button"
                 className="icon-button"
                 aria-pressed={!layer.visible}
-                aria-label={layer.visible ? "Gizle" : "Göster"}
-                title={layer.visible ? "Gizle" : "Göster"}
+                aria-label={layer.visible ? "Hide" : "Show"}
+                title={layer.visible ? "Hide" : "Show"}
                 onClick={(e) => {
                   e.stopPropagation();
                   toggle(layer, "visible");
@@ -289,8 +289,8 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
                 type="button"
                 className="icon-button"
                 aria-pressed={layer.locked}
-                aria-label={layer.locked ? "Kilidi aç" : "Kilitle"}
-                title={layer.locked ? "Kilidi aç" : "Kilitle"}
+                aria-label={layer.locked ? "Unlock" : "Lock"}
+                title={layer.locked ? "Unlock" : "Lock"}
                 onClick={(e) => {
                   e.stopPropagation();
                   toggle(layer, "locked");

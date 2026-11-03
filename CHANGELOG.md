@@ -22,6 +22,11 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 
 ### Değişti
 
+- **Arayüz İngilizce oldu:** menüler, paneller, araç adları ve ipuçları, undo geçmişindeki
+  işlem adları, geçiş türleri, dosya açma hata iletileri, oynatıcı. Yeni dokümanın adı
+  "Untitled project", ilk katman "Layer 1".
+- **Katman ayarları satırlara toplandı:** Opacity, Move (X, Y), Scale (X, Y), Pivot (X, Y),
+  Angle; başlık "<katman adı> settings".
 - Geri al / yinele düğmeleri simge oldu.
 - Sağ panel sırası: Renk en üstte, altında Katmanlar ve katman özellikleri. Dolgu ve Çizgi
   aynı satırda, hex kodu yerine renk kutucuğu; hazır renkler tek satırda 8 renk. Doküman

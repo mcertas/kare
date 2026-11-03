@@ -5,7 +5,7 @@ import type { DocumentMeta, KareDocument } from "../document";
 export function updateMeta(
   doc: KareDocument,
   patch: Partial<Omit<DocumentMeta, "name">>,
-  label = "Doküman ayarlarını değiştir",
+  label = "Change document settings",
 ): Command {
   const previous = doc.meta;
   const next = { ...doc.meta, ...patch };
@@ -23,7 +23,7 @@ function withName(doc: KareDocument, name: string): KareDocument {
 export function renameDocument(doc: KareDocument, name: string): Command {
   const previous = doc.meta.name;
   return {
-    label: "Doküman adını değiştir",
+    label: "Rename document",
     apply: (d) => withName(d, name),
     revert: (d) => withName(d, previous),
   };

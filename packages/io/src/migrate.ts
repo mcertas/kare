@@ -21,22 +21,22 @@ export function migrate(
   target: number = FORMAT_VERSION,
 ): MigrationResult {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-    return { ok: false, error: "Dosya bir kare projesi değil." };
+    return { ok: false, error: "The file is not a kare project." };
   }
   let doc = raw as RawDocument;
   const version = doc["formatVersion"];
   if (typeof version !== "number" || !Number.isInteger(version) || version < 1) {
-    return { ok: false, error: "Dosya bir kare projesi değil (formatVersion yok)." };
+    return { ok: false, error: "The file is not a kare project (missing formatVersion)." };
   }
   if (version > target) {
     return {
       ok: false,
-      error: `Bu dosya kare'nin daha yeni bir sürümüyle kaydedilmiş (format ${version}, bu sürüm ${target}'e kadar açabiliyor).`,
+      error: `This file was saved with a newer version of kare (format ${version}; this version can open up to format ${target}).`,
     };
   }
   for (let v = version; v < target; v++) {
     const step = migrations[v];
-    if (!step) return { ok: false, error: `Format ${v} → ${v + 1} geçişi bulunamadı.` };
+    if (!step) return { ok: false, error: `No migration found from format ${v} to ${v + 1}.` };
     doc = { ...step(doc), formatVersion: v + 1 };
   }
   return { ok: true, doc };

@@ -1,7 +1,9 @@
 # Proje Kuralları (kare)
 
 Web tabanlı 2D vektör/kemik animasyon programı. Yol haritası: `animasyon-programi-yol-haritasi.md`.
-Kullanıcıyla Türkçe konuş; kod tanımlayıcıları İngilizce, yorumlar ve arayüz metinleri Türkçe.
+Kullanıcıyla Türkçe konuş. Programın arayüz metinleri (menüler, düğmeler, ipuçları, hata
+iletileri, undo geçmişindeki işlem adları) **İngilizce**; kod tanımlayıcıları İngilizce;
+kod yorumları, belgeler (`docs/`, CHANGELOG) ve commit mesajları Türkçe.
 
 ## Komutlar
 

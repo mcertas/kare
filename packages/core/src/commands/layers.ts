@@ -34,13 +34,13 @@ export function addLayer(
   parentId: Id | null,
   index: number,
 ): Command {
-  return editLayers(doc, "Katman ekle", (layers) => insertLayer(layers, parentId, index, layer));
+  return editLayers(doc, "Add layer", (layers) => insertLayer(layers, parentId, index, layer));
 }
 
 /** Katmanı (grupsa içindekilerle birlikte) ve kanallarını siler. */
 export function deleteLayer(doc: KareDocument, id: Id): Command {
   const layer = findLayer(doc, id);
-  if (!layer) throw new Error(`Katman bulunamadı: ${id}`);
+  if (!layer) throw new Error(`Layer not found: ${id}`);
 
   const removed = flattenLayers([layer]).map((entry) => entry.layer);
   const pointIds = removed.flatMap((l) =>
@@ -48,7 +48,7 @@ export function deleteLayer(doc: KareDocument, id: Id): Command {
       ? l.shapes.flatMap((s) => s.contours.flatMap((c) => c.points.map((p) => p.id)))
       : [],
   );
-  return patchDocument(doc, "Katmanı sil", {
+  return patchDocument(doc, "Delete layer", {
     layers: removeLayer(doc.layers, id),
     animation: {
       layers: omitKeys(
@@ -68,9 +68,9 @@ export function updateLayer(
   doc: KareDocument,
   id: Id,
   patch: LayerPatch,
-  label = "Katmanı düzenle",
+  label = "Edit layer",
 ): Command {
-  if (!findLayer(doc, id)) throw new Error(`Katman bulunamadı: ${id}`);
+  if (!findLayer(doc, id)) throw new Error(`Layer not found: ${id}`);
   return editLayers(doc, label, (layers) => mapLayer(layers, id, (l) => ({ ...l, ...patch })));
 }
 
@@ -100,9 +100,9 @@ export function moveLayer(
 ): Command {
   const layer = findLayer(doc, id);
   if (!layer || !canMoveLayer(doc, id, targetId, position)) {
-    throw new Error(`Katman taşınamaz: ${id} → ${targetId}`);
+    throw new Error(`Cannot move layer: ${id} → ${targetId}`);
   }
-  return editLayers(doc, "Katmanı taşı", (layers) => {
+  return editLayers(doc, "Move layer", (layers) => {
     const without = removeLayer(layers, id);
     if (position === "into") {
       const target = locateLayer(without, targetId)?.layer;

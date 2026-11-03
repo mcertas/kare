@@ -11,7 +11,7 @@ import { loadAutosave } from "../autosave";
 
 function element<T extends Element>(selector: string): T {
   const found = document.querySelector<T>(selector);
-  if (!found) throw new Error(`${selector} bulunamadı`);
+  if (!found) throw new Error(`${selector} not found`);
   return found;
 }
 
@@ -21,7 +21,7 @@ const playButton = element<HTMLButtonElement>(".player-play");
 const seek = element<HTMLInputElement>(".player-seek");
 const time = element<HTMLSpanElement>(".player-time");
 const ctx = canvas.getContext("2d");
-if (!ctx) throw new Error("Çizim bağlamı oluşturulamadı");
+if (!ctx) throw new Error("Couldn't create a drawing context");
 
 let doc: KareDocument | null = null;
 let frame = 0;
@@ -63,7 +63,7 @@ function draw() {
 function setPlaying(next: boolean) {
   playing = next;
   playButton.textContent = playing ? "⏸" : "▶";
-  playButton.setAttribute("aria-label", playing ? "Durdur" : "Oynat");
+  playButton.setAttribute("aria-label", playing ? "Pause" : "Play");
   cancelAnimationFrame(raf);
   if (!playing || !doc) return;
   // Zamana dayalı döngü: kare = başlangıç + geçen süre × FPS.
@@ -82,7 +82,7 @@ function load(next: KareDocument) {
   doc = next;
   frame = 0;
   seek.max = String(next.meta.duration - 1);
-  document.title = `${next.meta.name} — kare oynatıcı`;
+  document.title = `${next.meta.name} — kare player`;
   showMessage(null);
   draw();
   setPlaying(true);
@@ -91,7 +91,7 @@ function load(next: KareDocument) {
 async function loadFromBytes(bytes: Uint8Array, name: string) {
   const result = openProject(bytes);
   if (result.ok) load(result.doc);
-  else showMessage(`${name} açılamadı.\n${result.error}`);
+  else showMessage(`Couldn't open ${name}.\n${result.error}`);
 }
 
 playButton.addEventListener("click", () => setPlaying(!playing));
@@ -119,19 +119,19 @@ window.addEventListener("drop", (e) => {
 async function start() {
   const src = new URLSearchParams(window.location.search).get("src");
   if (src) {
-    showMessage("Yükleniyor…");
+    showMessage("Loading…");
     try {
       const response = await fetch(src);
       if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
       await loadFromBytes(new Uint8Array(await response.arrayBuffer()), src);
     } catch (error) {
-      showMessage(`${src} yüklenemedi: ${String(error)}`);
+      showMessage(`Couldn't load ${src}: ${String(error)}`);
     }
     return;
   }
   const draft = await loadAutosave();
   if (draft) load(draft);
-  else showMessage("Oynatılacak çalışma yok. Bir .kare veya .json dosyasını buraya sürükleyin.");
+  else showMessage("Nothing to play. Drop a .kare or .json file here.");
 }
 
 void start();

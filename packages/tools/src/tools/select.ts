@@ -28,10 +28,10 @@ export function createSelectTool(): Tool {
 
   return {
     id: "select",
-    label: "Seç",
+    label: "Select",
     shortcut: "v",
     cursor: "default",
-    hint: "Tıkla: nokta seç. Dolguya tıkla: şeklin tümünü seç. Shift: seçime ekle/çıkar. Boş alanda sürükle: kutu seçim. Seçimi sürükle: taşı.",
+    hint: "Click: select a point. Click a fill: select the whole shape. Shift: add to/remove from selection. Drag on empty space: box select. Drag the selection: move it.",
 
     pointerDown(e, ctx) {
       const layer = ctx.activeLayer();

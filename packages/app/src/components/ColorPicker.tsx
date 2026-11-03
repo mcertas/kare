@@ -44,9 +44,9 @@ export function ColorSwatch({ label, value, onChange }: ColorSwatchProps) {
         type="button"
         className={`color-swatch ${value === null ? "none" : ""}`}
         style={value === null ? undefined : { background: value }}
-        aria-label={`${label}: ${value ?? "yok"}`}
+        aria-label={`${label}: ${value ?? "none"}`}
         aria-expanded={open}
-        title={value ?? `${label} yok`}
+        title={value ?? `No ${label.toLowerCase()}`}
         onClick={() => setOpen(!open)}
       />
       {open && <ColorPicker label={label} value={value} onChange={onChange} />}
@@ -95,7 +95,7 @@ function ColorPicker({ label, value, onChange }: ColorSwatchProps) {
   };
 
   return (
-    <div className="color-picker" role="dialog" aria-label={`${label} rengi`}>
+    <div className="color-picker" role="dialog" aria-label={`${label} color`}>
       <div
         ref={areaRef}
         className="sv-area"
@@ -121,7 +121,7 @@ function ColorPicker({ label, value, onChange }: ColorSwatchProps) {
         min={0}
         max={359}
         value={Math.round(hsv.h)}
-        aria-label="Ton"
+        aria-label="Hue"
         onPointerDown={() => (transaction.current = createId("tx"))}
         onPointerUp={() => (transaction.current = undefined)}
         onChange={(e) => apply({ ...hsv, h: Number(e.target.value) })}
@@ -130,10 +130,10 @@ function ColorPicker({ label, value, onChange }: ColorSwatchProps) {
         <span className="picker-preview" style={{ background: value === null ? undefined : hex }} />
         <input
           className="hex-input"
-          aria-label="Hex kodu"
+          aria-label="Hex code"
           spellCheck={false}
           value={draft ?? (value === null ? "" : hex)}
-          placeholder="yok"
+          placeholder="none"
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commitDraft}
           onKeyDown={(e) => {
@@ -146,10 +146,10 @@ function ColorPicker({ label, value, onChange }: ColorSwatchProps) {
         <button
           type="button"
           aria-pressed={value === null}
-          title={value === null ? `${label} ekle` : `${label} yok`}
+          title={value === null ? `Add ${label.toLowerCase()}` : `No ${label.toLowerCase()}`}
           onClick={() => onChange(value === null ? hex : null)}
         >
-          Yok
+          None
         </button>
       </div>
     </div>

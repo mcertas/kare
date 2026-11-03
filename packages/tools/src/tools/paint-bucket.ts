@@ -8,10 +8,10 @@ import type { Tool } from "../tool";
 export function createPaintBucketTool(): Tool {
   return {
     id: "paint-bucket",
-    label: "Boya kovası",
+    label: "Paint Bucket",
     shortcut: "b",
     cursor: "copy",
-    hint: "Şeklin içine tıkla: dolgu rengini uygula. Çizgiye tıkla veya Shift: çizgi rengini uygula. Alt+tıkla: şeklin renklerini al.",
+    hint: "Click inside a shape: apply the fill color. Click a line or hold Shift: apply the stroke color. Alt+click: pick up the shape's colors.",
 
     pointerDown(e, ctx) {
       const layer = ctx.activeLayer();

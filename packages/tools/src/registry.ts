@@ -12,9 +12,9 @@ export function createToolRegistry(tools: readonly Tool[] = []): ToolRegistry {
 
   const registry: ToolRegistry = {
     register(tool) {
-      if (byId.has(tool.id)) throw new Error(`Araç zaten kayıtlı: ${tool.id}`);
+      if (byId.has(tool.id)) throw new Error(`Tool already registered: ${tool.id}`);
       const clash = [...byId.values()].find((t) => t.shortcut === tool.shortcut);
-      if (clash) throw new Error(`"${tool.shortcut}" kısayolu ${clash.id} aracında kullanılıyor`);
+      if (clash) throw new Error(`Shortcut "${tool.shortcut}" is already used by tool ${clash.id}`);
       byId.set(tool.id, tool);
     },
     get: (id) => byId.get(id),

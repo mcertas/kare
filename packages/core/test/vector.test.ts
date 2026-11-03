@@ -106,7 +106,7 @@ describe("vektör komutları", () => {
       ]),
     );
     const cmd = setContourClosed(doc, layerId, "s.c", true);
-    expect(cmd.label).toBe("Şekli kapat");
+    expect(cmd.label).toBe("Close shape");
     expect(shapesOf(cmd.apply(doc))[0]?.contours[0]?.closed).toBe(true);
     expect(() => setContourClosed(doc, layerId, "yok", true)).toThrow();
   });

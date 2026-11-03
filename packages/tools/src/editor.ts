@@ -147,7 +147,7 @@ function editableLayer(doc: KareDocument, id: Id | null): Layer | null {
  */
 export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor {
   const firstTool = tools.list()[0];
-  if (!firstTool) throw new Error("En az bir araç kayıtlı olmalı");
+  if (!firstTool) throw new Error("At least one tool must be registered");
 
   let state: EditorState = {
     toolId: firstTool.id,
@@ -339,10 +339,10 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
 
     switch (action.type) {
       case "smooth":
-        updateSelectedPoints("Yumuşat", { mode: "auto" });
+        updateSelectedPoints("Smooth", { mode: "auto" });
         return;
       case "sharpen":
-        updateSelectedPoints("Keskinleştir", { mode: "corner", ...ZERO_HANDLES });
+        updateSelectedPoints("Sharpen", { mode: "corner", ...ZERO_HANDLES });
         return;
       case "style": {
         const { fill, stroke, strokeWidth } = action.patch;

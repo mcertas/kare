@@ -15,9 +15,9 @@ type Status =
   | { kind: "error"; text: string };
 
 const SCALES = [
-  { value: 1, label: "%100" },
-  { value: 0.5, label: "%50" },
-  { value: 0.25, label: "%25" },
+  { value: 1, label: "100%" },
+  { value: 0.5, label: "50%" },
+  { value: 0.25, label: "25%" },
 ];
 
 export function ExportDialog({ doc, onClose }: ExportDialogProps) {
@@ -47,8 +47,8 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
       });
       downloadBlob(result.blob, result.name);
       const size = (result.blob.size / 1024 / 1024).toFixed(1);
-      const frames = format === "json" ? "" : ` · ${result.frames} kare`;
-      setStatus({ kind: "done", text: `${result.name} indirildi${frames} · ${size} MB` });
+      const frames = format === "json" ? "" : ` · ${result.frames} frames`;
+      setStatus({ kind: "done", text: `Downloaded ${result.name}${frames} · ${size} MB` });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
         setStatus({ kind: "idle" });
@@ -70,7 +70,7 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
       onPointerDown={(e) => e.target === e.currentTarget && !running && onClose()}
     >
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="export-title">
-        <h2 id="export-title">Dışa aktar</h2>
+        <h2 id="export-title">Export</h2>
 
         <fieldset className="format-list" disabled={running}>
           {EXPORT_FORMATS.map((f) => (
@@ -87,7 +87,7 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                 }}
               />
               {f.label}
-              {!f.supported() && " — bu tarayıcıda yok"}
+              {!f.supported() && " — not available in this browser"}
             </label>
           ))}
         </fieldset>
@@ -95,7 +95,7 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
         {isFrames && (
           <div className="export-options">
             <label className="inline-field">
-              Boyut
+              Size
               <select
                 value={scale}
                 disabled={running}
@@ -116,14 +116,14 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                   disabled={running}
                   onChange={(e) => setTransparent(e.target.checked)}
                 />
-                Saydam zemin
+                Transparent background
               </label>
             )}
             <p className="hint">
-              {outWidth} × {outHeight} piksel · {duration} kare · {fps} FPS ·{" "}
-              {(duration / fps).toFixed(1)} sn
+              {outWidth} × {outHeight} px · {duration} frames · {fps} FPS ·{" "}
+              {(duration / fps).toFixed(1)} s
               {format === "gif" &&
-                " · GIF kare süreleri 10 ms adımlıdır, hız biraz farklı olabilir"}
+                " · GIF frame delays use 10 ms steps, so the speed may differ slightly"}
             </p>
           </div>
         )}
@@ -132,7 +132,7 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
           <div className="progress">
             <progress value={status.done} max={status.total} />
             <span>
-              Kare {status.done} / {status.total}
+              Frame {status.done} / {status.total}
             </span>
           </div>
         )}
@@ -142,15 +142,15 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
         <div className="modal-actions">
           {running ? (
             <button type="button" onClick={() => abort.current?.abort()}>
-              İptal
+              Cancel
             </button>
           ) : (
             <>
               <button type="button" onClick={onClose}>
-                Kapat
+                Close
               </button>
               <button type="button" className="primary" onClick={() => void start()}>
-                Dışa aktar
+                Export
               </button>
             </>
           )}

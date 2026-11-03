@@ -108,7 +108,7 @@ export function createTransformLayerTool(): Tool {
         d.layerId,
         values,
         ctx.frame(),
-        "Katmanı dönüştür",
+        "Transform layer",
         ctx.interpolation(),
       ),
       d.transaction,
@@ -117,11 +117,11 @@ export function createTransformLayerTool(): Tool {
 
   return {
     id: "transform-layer",
-    label: "Katman dönüştür",
+    label: "Transform Layer",
     shortcut: "l",
     cursor: "move",
     showsPoints: false,
-    hint: "Etkin katmanı sürükle: taşı. Köşe: ölçekle. Üstteki tutamaç: döndür (Shift: 15°). Artı: pivotu taşı.",
+    hint: "Drag the active layer: move. Corner: scale. Top handle: rotate (Shift: 15°). Plus: move the pivot.",
 
     pointerDown(e, ctx) {
       const layer = ctx.activeNode();
@@ -195,7 +195,7 @@ export function createTransformLayerTool(): Tool {
             y: t.y + diff.y - rs.y,
           };
           ctx.execute(
-            updateLayer(ctx.doc(), drag.layerId, { transform }, "Pivotu taşı"),
+            updateLayer(ctx.doc(), drag.layerId, { transform }, "Move pivot"),
             drag.transaction,
           );
           break;

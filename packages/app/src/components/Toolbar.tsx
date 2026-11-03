@@ -21,7 +21,7 @@ interface ToolbarProps {
 
 export function Toolbar({ tools, activeId, onSelect }: ToolbarProps) {
   return (
-    <nav className="toolbar" aria-label="Araçlar">
+    <nav className="toolbar" aria-label="Tools">
       {tools.map((tool) => (
         <button
           key={tool.id}

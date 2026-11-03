@@ -1,8 +1,8 @@
 import { FORMAT_VERSION, type KareDocument } from "@kare/core";
 import { z } from "zod";
 
-// Hata iletileri Türkçe olsun.
-z.config(z.locales.tr());
+// Hata iletileri İngilizce olsun.
+z.config(z.locales.en());
 
 // Dosya formatı v1 şeması. Nesneler `looseObject`: bilinmeyen alanlar silinmez, korunur
 // (ileri uyumluluk: daha yeni bir sürümün eklediği alanlar eski sürümde kaybolmasın).
@@ -78,7 +78,7 @@ function channel<T extends z.ZodType>(value: T) {
           code: "custom",
           input: ctx.value,
           path: ["keys"],
-          message: "Anahtarlar kare numarasına göre sıralı ve tekil olmalı",
+          message: "Keys must be sorted by frame number and unique",
         });
       }
     });
@@ -131,14 +131,13 @@ export function validateDocument(
   if (!result.success) {
     const lines = result.error.issues
       .slice(0, 3)
-      .map((issue) => `${formatPath(issue.path) || "(kök)"}: ${issue.message}`);
+      .map((issue) => `${formatPath(issue.path) || "(root)"}: ${issue.message}`);
     return { ok: false, error: lines.join("\n") };
   }
   // Şema, `KareDocument` tipinin yapısını birebir doğruladı.
   const doc = result.data as unknown as KareDocument;
   const duplicate = findDuplicateId(doc);
-  if (duplicate)
-    return { ok: false, error: `Aynı kimlik birden fazla kez kullanılmış: ${duplicate}` };
+  if (duplicate) return { ok: false, error: `The same ID is used more than once: ${duplicate}` };
   return { ok: true, doc };
 }
 

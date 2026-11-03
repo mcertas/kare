@@ -23,10 +23,10 @@ interface Field {
 }
 
 const FIELDS: Field[] = [
-  { key: "width", label: "Genişlik", min: 1, max: 16384, unit: "px" },
-  { key: "height", label: "Yükseklik", min: 1, max: 16384, unit: "px" },
-  { key: "fps", label: "Kare hızı", min: 1, max: 120, unit: "FPS" },
-  { key: "duration", label: "Süre", min: 1, max: 100000, unit: "kare" },
+  { key: "width", label: "Width", min: 1, max: 16384, unit: "px" },
+  { key: "height", label: "Height", min: 1, max: 16384, unit: "px" },
+  { key: "fps", label: "Frame rate", min: 1, max: 120, unit: "FPS" },
+  { key: "duration", label: "Duration", min: 1, max: 100000, unit: "frames" },
 ];
 
 /** Doküman ayarları: ad, boyut, kare hızı, süre ve içerik özeti. Tek undo adımıyla uygulanır. */
@@ -106,10 +106,10 @@ export function DocumentDialog({ doc, store, onClose }: DocumentDialogProps) {
           e.stopPropagation();
         }}
       >
-        <h2 id="doc-title">Doküman ayarları</h2>
+        <h2 id="doc-title">Document settings</h2>
 
         <label className="field">
-          <span>Ad</span>
+          <span>Name</span>
           <input
             className="text-input"
             value={name}
@@ -136,28 +136,28 @@ export function DocumentDialog({ doc, store, onClose }: DocumentDialogProps) {
           ))}
         </div>
         <p className="hint">
-          {duration} kare = {(duration / fps).toFixed(2)} saniye. Anahtarlar kare numarasında kalır:
-          kare hızını değiştirmek animasyonu hızlandırır ya da yavaşlatır. Boyutu değiştirmek
-          çizimleri ölçeklemez, yalnızca sahne alanını değiştirir.
+          {duration} frames = {(duration / fps).toFixed(2)} seconds. Keys stay on their frame
+          numbers: changing the frame rate speeds the animation up or slows it down. Changing the
+          size doesn't scale the drawings; it only changes the stage area.
         </p>
 
         <dl className="props doc-stats">
-          <dt>Katman</dt>
+          <dt>Layers</dt>
           <dd>{layers.length}</dd>
-          <dt>Şekil / nokta</dt>
+          <dt>Shapes / points</dt>
           <dd>
             {shapes.length} / {points}
           </dd>
-          <dt>Anahtar</dt>
+          <dt>Keys</dt>
           <dd>{keys}</dd>
         </dl>
 
         <div className="modal-actions">
           <button type="button" onClick={onClose}>
-            İptal
+            Cancel
           </button>
           <button type="submit" className="primary" disabled={!valid}>
-            Uygula
+            Apply
           </button>
         </div>
       </form>

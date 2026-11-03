@@ -253,8 +253,8 @@ export function CanvasView({ scene, editor, toolCursor }: CanvasViewProps) {
       />
       <div className="canvas-status">
         <span>{Math.round(zoom * 100)}%</span>
-        <button type="button" onClick={fit} title="Ekrana sığdır (Shift+1)">
-          Sığdır
+        <button type="button" onClick={fit} title="Fit to screen (Shift+1)">
+          Fit
         </button>
       </div>
     </main>

@@ -2,6 +2,8 @@ import { useState } from "react";
 
 interface NumberFieldProps {
   label: string;
+  /** Varsayılan `field` (etiket solda, geniş). `axis-field`: satır içi kısa X/Y alanı. */
+  className?: string;
   value: number;
   min: number;
   max: number;
@@ -9,7 +11,14 @@ interface NumberFieldProps {
 }
 
 /** Sayı alanı; yazarken değil, Enter'a basınca veya alandan çıkınca uygular (tek undo adımı). */
-export function NumberField({ label, value, min, max, onCommit }: NumberFieldProps) {
+export function NumberField({
+  label,
+  className = "field",
+  value,
+  min,
+  max,
+  onCommit,
+}: NumberFieldProps) {
   const [draft, setDraft] = useState<string | null>(null);
 
   const commit = () => {
@@ -23,7 +32,7 @@ export function NumberField({ label, value, min, max, onCommit }: NumberFieldPro
   };
 
   return (
-    <label className="field">
+    <label className={className}>
       <span>{label}</span>
       <input
         type="number"

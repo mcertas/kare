@@ -24,10 +24,10 @@ export function createAddPointTool(): Tool {
 
   return {
     id: "add-point",
-    label: "Nokta ekle",
+    label: "Add Point",
     shortcut: "a",
     cursor: "crosshair",
-    hint: "Tıkla: nokta ekle ve öncekine bağla. Çizgiye tıkla: araya nokta ekle. İlk noktaya tıkla: şekli kapat ve boya. Esc: çizimi bitir.",
+    hint: "Click: add a point and connect it to the previous one. Click a line: insert a point. Click the first point: close and fill the shape. Esc: finish drawing.",
 
     pointerDown(e, ctx) {
       const layer = ctx.activeLayer();

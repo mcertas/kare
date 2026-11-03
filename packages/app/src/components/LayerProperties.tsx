@@ -24,16 +24,38 @@ interface LayerPropertiesProps {
   interpolation: string;
 }
 
-type Field = { key: keyof LayerTransform; label: string; min: number; max: number };
+type Axis = { key: keyof LayerTransform; label: string };
 
-const FIELDS: Field[] = [
-  { key: "x", label: "X", min: -100000, max: 100000 },
-  { key: "y", label: "Y", min: -100000, max: 100000 },
-  { key: "rotation", label: "Açı (°)", min: -36000, max: 36000 },
-  { key: "scaleX", label: "Ölçek X", min: -100, max: 100 },
-  { key: "scaleY", label: "Ölçek Y", min: -100, max: 100 },
-  { key: "pivotX", label: "Pivot X", min: -100000, max: 100000 },
-  { key: "pivotY", label: "Pivot Y", min: -100000, max: 100000 },
+/** Her satır bir işlev ve onun X/Y (veya tek) değerleri. */
+const ROWS: { label: string; min: number; max: number; axes: Axis[] }[] = [
+  {
+    label: "Move",
+    min: -100000,
+    max: 100000,
+    axes: [
+      { key: "x", label: "X" },
+      { key: "y", label: "Y" },
+    ],
+  },
+  {
+    label: "Scale",
+    min: -100,
+    max: 100,
+    axes: [
+      { key: "scaleX", label: "X" },
+      { key: "scaleY", label: "Y" },
+    ],
+  },
+  {
+    label: "Pivot",
+    min: -100000,
+    max: 100000,
+    axes: [
+      { key: "pivotX", label: "X" },
+      { key: "pivotY", label: "Y" },
+    ],
+  },
+  { label: "Angle", min: -36000, max: 36000, axes: [{ key: "rotation", label: "°" }] },
 ];
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
@@ -59,34 +81,37 @@ export function LayerProperties({
   /** Canlandırılabilen özellikler geçerli kareye yazılır (otomatik anahtar). */
   const setValues = (values: LayerValues, transaction?: string, current = doc) =>
     store.execute(
-      setLayerValues(current, layer.id, values, frame, "Katmanı dönüştür", interpolation),
+      setLayerValues(current, layer.id, values, frame, "Transform layer", interpolation),
       transaction,
     );
 
   const setPivot = (patch: Partial<LayerTransform>) =>
     store.execute(
-      updateLayer(doc, layer.id, { transform: { ...layer.transform, ...patch } }, "Pivotu taşı"),
+      updateLayer(doc, layer.id, { transform: { ...layer.transform, ...patch } }, "Move pivot"),
     );
 
   /** ◆ bu karede anahtar var, ◇ canlandırılmış ama bu karede anahtar yok. */
   const keyMark = (property: AnimatableLayerProperty) => {
     const channel = getChannel(doc.animation, { kind: "layer", layerId: layer.id, property });
     if (!channel) return "";
-    return channel.keys.some((k) => k.frame === frame) ? " ◆" : " ◇";
+    return channel.keys.some((k) => k.frame === frame) ? "◆" : "◇";
   };
 
   return (
     // Katman listesinin hemen altında, ayırıcı çizgisiz: hangi katmanın ayarları olduğu belli olsun.
     <section className="attached">
-      <h2>{layer.name} ayarları</h2>
-      <label className="field">
-        <span>Saydamlık{keyMark("opacity")}</span>
+      <h2>{layer.name} settings</h2>
+      <div className="prop-row">
+        <span className="prop-label">
+          Opacity<span className="key-mark">{keyMark("opacity")}</span>
+        </span>
         <div className="range-field">
           <input
             type="range"
             min={0}
             max={100}
             value={Math.round(opacity * 100)}
+            aria-label="Opacity"
             onPointerDown={() => (opacityTransaction.current = createId("tx"))}
             onPointerUp={() => (opacityTransaction.current = undefined)}
             onChange={(e) =>
@@ -99,28 +124,32 @@ export function LayerProperties({
           />
           <span>{Math.round(opacity * 100)}%</span>
         </div>
-      </label>
-      <div className="transform-grid">
-        {FIELDS.map(({ key, label, min, max }) => (
-          <NumberField
-            key={key}
-            label={isAnimatable(key) ? label + keyMark(key) : label}
-            value={round(transform[key])}
-            min={min}
-            max={max}
-            onCommit={(value) =>
-              isAnimatable(key) ? setValues({ [key]: value }) : setPivot({ [key]: value })
-            }
-          />
-        ))}
       </div>
+      {ROWS.map((row) => (
+        <div key={row.label} className="prop-row">
+          <span className="prop-label">{row.label}</span>
+          {row.axes.map(({ key, label }) => (
+            <NumberField
+              key={key}
+              className="axis-field"
+              label={isAnimatable(key) ? `${label}${keyMark(key)}` : label}
+              value={round(transform[key])}
+              min={row.min}
+              max={row.max}
+              onCommit={(value) =>
+                isAnimatable(key) ? setValues({ [key]: value }) : setPivot({ [key]: value })
+              }
+            />
+          ))}
+        </div>
+      ))}
       <button
         type="button"
         className="wide"
-        title="Konum, açı ve ölçeği bu karede sıfırla (pivot korunur)"
+        title="Reset position, angle and scale at this frame (pivot is kept)"
         onClick={() => setValues({ x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 })}
       >
-        Dönüşümü sıfırla
+        Reset transform
       </button>
     </section>
   );

@@ -109,17 +109,17 @@ export function createCurveTool(): Tool {
     if (!layer || !point) return;
     const next = withHandle(point, side, offset, breakTangent);
     ctx.execute(
-      updatePoints(ctx.doc(), layer.id, new Map([[pointId, handlesOf(next)]]), "Kolu düzenle"),
+      updatePoints(ctx.doc(), layer.id, new Map([[pointId, handlesOf(next)]]), "Edit handle"),
       transaction,
     );
   };
 
   return {
     id: "curve",
-    label: "Eğri",
+    label: "Curve",
     shortcut: "c",
     cursor: "default",
-    hint: "Seçili noktanın kol ucunu sürükle: eğriyi bük. Alt ile sürükle: kolları ayır. Alt ile noktadan sürükle: kol çek. Noktayı sürükle: taşı.",
+    hint: "Drag a selected point's handle tip: bend the curve. Alt+drag: break the handles. Alt+drag from a point: pull out a handle. Drag a point: move it.",
 
     pointerDown(e, ctx) {
       const layer = ctx.activeLayer();
@@ -178,7 +178,7 @@ export function createCurveTool(): Tool {
         if (!layer) return;
         const next = withHandle(symmetric, "out", offset);
         ctx.execute(
-          updatePoints(ctx.doc(), layer.id, new Map([[point.id, handlesOf(next)]]), "Kol çek"),
+          updatePoints(ctx.doc(), layer.id, new Map([[point.id, handlesOf(next)]]), "Pull handle"),
           mode.transaction,
         );
       }

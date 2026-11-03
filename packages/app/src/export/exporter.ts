@@ -23,8 +23,8 @@ export const EXPORT_FORMATS: readonly ExportFormatInfo[] = [
   { id: "mp4", label: "Video (MP4, H.264)", extension: "mp4", supported: hasVideoEncoder },
   { id: "webm", label: "Video (WebM, VP9)", extension: "webm", supported: hasVideoEncoder },
   { id: "gif", label: "GIF", extension: "gif", supported: () => true },
-  { id: "png", label: "PNG dizisi (.zip)", extension: "zip", supported: () => true },
-  { id: "json", label: "Proje (.json)", extension: "json", supported: () => true },
+  { id: "png", label: "PNG sequence (.zip)", extension: "zip", supported: () => true },
+  { id: "json", label: "Project (.json)", extension: "json", supported: () => true },
 ];
 
 export interface ExportOptions {
@@ -51,7 +51,7 @@ function createFrameRenderer(doc: KareDocument, scale: number, background: strin
   const height = Math.max(2, Math.round((doc.meta.height * scale) / 2) * 2);
   const canvas = new OffscreenCanvas(width, height);
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) throw new Error("Çizim bağlamı oluşturulamadı");
+  if (!ctx) throw new Error("Couldn't create a drawing context");
   const renderer = createCanvas2DRenderer(ctx, { mode: "output", background });
   const viewport = {
     width,
@@ -75,7 +75,7 @@ function createFrameRenderer(doc: KareDocument, scale: number, background: strin
 }
 
 function throwIfAborted(signal: AbortSignal) {
-  if (signal.aborted) throw new DOMException("İptal edildi", "AbortError");
+  if (signal.aborted) throw new DOMException("Cancelled", "AbortError");
 }
 
 /** Arayüz donmasın diye ara ara olay döngüsüne dön. */
@@ -183,9 +183,7 @@ async function encodeVideo(
     });
   }
   if (!config) {
-    throw new Error(
-      `Bu tarayıcı ${format.toUpperCase()} kodlamayı desteklemiyor. Başka bir biçim deneyin.`,
-    );
+    throw new Error(`This browser can't encode ${format.toUpperCase()}. Try another format.`);
   }
 
   let encoded = 0;
@@ -229,7 +227,7 @@ async function encodeVideo(
 }
 
 function fileBaseName(doc: KareDocument): string {
-  return (doc.meta.name.trim() || "Adsız").replace(/[\\/:*?"<>|]/g, "_");
+  return (doc.meta.name.trim() || "Untitled").replace(/[\\/:*?"<>|]/g, "_");
 }
 
 export async function exportDocument(
@@ -237,7 +235,7 @@ export async function exportDocument(
   options: ExportOptions,
 ): Promise<ExportResult> {
   const info = EXPORT_FORMATS.find((f) => f.id === options.format);
-  if (!info) throw new Error(`Bilinmeyen biçim: ${options.format}`);
+  if (!info) throw new Error(`Unknown format: ${options.format}`);
   const name = `${fileBaseName(doc)}.${info.extension}`;
   const frames = doc.meta.duration;
 

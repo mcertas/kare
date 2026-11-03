@@ -21,11 +21,11 @@ interface FileSystemApi {
 }
 
 const KARE_TYPE: PickerType = {
-  description: "kare projesi",
+  description: "kare project",
   accept: { "application/zip": [".kare"] },
 };
 const JSON_TYPE: PickerType = {
-  description: "kare projesi (JSON)",
+  description: "kare project (JSON)",
   accept: { "application/json": [".json"] },
 };
 
@@ -149,7 +149,7 @@ export async function saveProjectFile(
     return target;
   }
 
-  const baseName = (doc.meta.name.trim() || "Adsız").replace(/[\\/:*?"<>|]/g, "_");
+  const baseName = (doc.meta.name.trim() || "Untitled").replace(/[\\/:*?"<>|]/g, "_");
   if (api) {
     let handle: FileSystemFileHandle;
     try {

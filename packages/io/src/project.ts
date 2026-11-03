@@ -69,13 +69,15 @@ function parseRaw(raw: unknown, resolveAsset?: (path: string) => string | null):
         return url ?? layer.src;
       });
       if (missing.length > 0)
-        return { ok: false, error: `Pakette eksik dosya: ${missing.join(", ")}` };
+        return { ok: false, error: `Missing files in package: ${missing.join(", ")}` };
       doc = { ...doc, layers: resolved };
     }
   }
 
   const valid = validateDocument(doc);
-  return valid.ok ? valid : { ok: false, error: `Dosya bozuk veya eksik:\n${valid.error}` };
+  return valid.ok
+    ? valid
+    : { ok: false, error: `The file is corrupt or incomplete:\n${valid.error}` };
 }
 
 export function readJson(text: string): OpenResult {
@@ -83,7 +85,7 @@ export function readJson(text: string): OpenResult {
   try {
     raw = JSON.parse(text);
   } catch {
-    return { ok: false, error: "Dosya okunamadı: geçerli bir JSON değil." };
+    return { ok: false, error: "Couldn't read the file: not valid JSON." };
   }
   return parseRaw(raw);
 }
@@ -93,15 +95,15 @@ export function readKare(bytes: Uint8Array): OpenResult {
   try {
     entries = unzipSync(bytes);
   } catch {
-    return { ok: false, error: "Dosya okunamadı: paket (zip) bozuk." };
+    return { ok: false, error: "Couldn't read the file: the package (zip) is corrupt." };
   }
   const project = entries[PROJECT_ENTRY];
-  if (!project) return { ok: false, error: `Pakette ${PROJECT_ENTRY} yok.` };
+  if (!project) return { ok: false, error: `${PROJECT_ENTRY} is missing from the package.` };
   let raw: unknown;
   try {
     raw = JSON.parse(strFromU8(project));
   } catch {
-    return { ok: false, error: `Paketteki ${PROJECT_ENTRY} geçerli bir JSON değil.` };
+    return { ok: false, error: `${PROJECT_ENTRY} in the package is not valid JSON.` };
   }
   return parseRaw(raw, (path) => {
     const data = entries[path];

@@ -7,10 +7,10 @@ export function createMoveTool(): Tool {
 
   return {
     id: "move",
-    label: "Taşı",
+    label: "Move",
     shortcut: "t",
     cursor: "move",
-    hint: "Herhangi bir yerden sürükle: seçili noktaları taşı. Seçim yoksa tıklanan nokta ya da şekil taşınır. Ok tuşları: 1 birim, Shift ile 10.",
+    hint: "Drag anywhere: move the selected points. With no selection, the clicked point or shape is moved. Arrow keys: 1 unit, 10 with Shift.",
 
     pointerDown(e, ctx) {
       const layer = ctx.activeLayer();

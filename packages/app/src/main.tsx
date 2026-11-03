@@ -5,7 +5,7 @@ import { loadAutosave } from "./autosave";
 import "./styles.css";
 
 const root = document.getElementById("root");
-if (!root) throw new Error("#root bulunamadı");
+if (!root) throw new Error("#root not found");
 
 // Yüklü uygulama (PWA) sunucu kapalıyken de açılabilsin. Yalnızca derlenmiş sürümde:
 // geliştirme sunucusu modülleri her değişiklikte farklı adreslerle sunar ve önbellek

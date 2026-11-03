@@ -30,7 +30,7 @@ interface Notice {
 
 export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
   const [store] = useState(() =>
-    createDocumentStore(initialDoc ?? createDocument({ name: "Adsız proje" })),
+    createDocumentStore(initialDoc ?? createDocument({ name: "Untitled project" })),
   );
   const [editor] = useState(() => createEditor(store, createDefaultTools()));
   const state = useSyncExternalStore(store.subscribe, store.getState);
@@ -82,7 +82,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
     try {
       await task();
     } catch (error) {
-      setNotice({ kind: "error", text: `İşlem başarısız: ${String(error)}` });
+      setNotice({ kind: "error", text: `Something went wrong: ${String(error)}` });
     } finally {
       busy.current = false;
     }
@@ -96,7 +96,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
         if (!file) return;
         setProjectFile(file);
         setSavedDoc(current);
-        setNotice({ kind: "info", text: `${file.name} kaydedildi.` });
+        setNotice({ kind: "info", text: `Saved ${file.name}.` });
       }),
     [store, projectFile, runFileTask],
   );
@@ -107,9 +107,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
       runFileTask(async () => {
         if (
           store.getState().doc !== savedDoc &&
-          !window.confirm(
-            "Dosyaya kaydedilmemiş değişiklikler var. Yine de başka dosya açılsın mı?",
-          )
+          !window.confirm("You have unsaved changes. Open another file anyway?")
         ) {
           return;
         }
@@ -118,7 +116,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
         if (!opened.result.ok) {
           setNotice({
             kind: "error",
-            text: `${opened.file.name} açılamadı.\n${opened.result.error}`,
+            text: `Couldn't open ${opened.file.name}.\n${opened.result.error}`,
           });
           return;
         }
@@ -126,7 +124,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
         store.reset(opened.result.doc);
         setProjectFile(opened.file);
         setSavedDoc(opened.result.doc);
-        setNotice({ kind: "info", text: `${opened.file.name} açıldı.` });
+        setNotice({ kind: "info", text: `Opened ${opened.file.name}.` });
       }),
     [store, savedDoc, stopPlayback, runFileTask],
   );
@@ -243,7 +241,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
           role={notice.kind === "error" ? "alert" : "status"}
         >
           <span>{notice.text}</span>
-          <button type="button" aria-label="Kapat" onClick={() => setNotice(null)}>
+          <button type="button" aria-label="Close" onClick={() => setNotice(null)}>
             ×
           </button>
         </div>

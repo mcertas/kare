@@ -91,7 +91,7 @@ describe(".kare paketi", () => {
     if (!project) throw new Error();
     const result = readKare(zipSync({ "project.json": project }));
     expect(result.ok).toBe(false);
-    expect(!result.ok && result.error).toMatch(/eksik dosya/);
+    expect(!result.ok && result.error).toMatch(/Missing files/);
   });
 });
 
@@ -146,14 +146,14 @@ describe("bozuk dosyalar çökmeden anlaşılır hata verir", () => {
     const doc = richDocument();
     const twin = { ...doc, layers: [...doc.layers, doc.layers[0]] };
     const result = readJson(JSON.stringify(twin));
-    expect(!result.ok && result.error).toMatch(/Aynı kimlik/);
+    expect(!result.ok && result.error).toMatch(/same ID/);
   });
 });
 
 describe("migrate", () => {
   it("daha yeni format sürümünü reddeder", () => {
     const result = migrate({ formatVersion: 99 });
-    expect(!result.ok && result.error).toMatch(/daha yeni/);
+    expect(!result.ok && result.error).toMatch(/newer version/);
   });
 
   it("geçişleri sırayla uygular", () => {
