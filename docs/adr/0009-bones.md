@@ -23,7 +23,8 @@ kinematik (FK), kemik kanalları ve (2. bölümde) şekilleri kemiğe bağlama.
    matrisleri yalnızca taşıma, döndürme ve eşit ölçekten oluşur: herhangi bir duruştan yerel
    değerlere kesin olarak dönülebilir (`localValuesFor`).
 4. **Dinlenme duruşu = kayıtlı değerler.** Kanallar animasyonu verir; kayıtlı değerler
-   dinlenme duruşudur. Otomatik anahtar kuralı katmanlardakiyle aynıdır: kanalı olmayan değer 0. karede kayıtlı değeri değiştirir. 2. bölümdeki bağlama, şekli kemiğin dinlenme
+   dinlenme duruşudur. Otomatik anahtar kuralı katmanlardakiyle aynıdır: kanalı olmayan
+   değer ilk karede kayıtlı değeri değiştirir. 2. bölümdeki bağlama, şekli kemiğin dinlenme
    matrisinden şimdiki matrisine taşıyacaktır (`ResolvedBone.restMatrix` bunun için var).
 5. **Ebeveyn değiştirme ve silme duruşu korur.** Kemik dinlenme duruşunda dünyadaki yerinde
    kalacak şekilde yeni ebeveyne göre yerel değerleri yeniden hesaplanır. Kemiğin kanalları
