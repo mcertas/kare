@@ -1,5 +1,6 @@
 import {
   addBone,
+  addDrawingAtFrame,
   addLayer,
   addShape,
   bindLayer,
@@ -9,6 +10,7 @@ import {
   createImageLayer,
   createPoint,
   createShape,
+  createSwitchLayer,
   createVectorLayer,
   setBoneValues,
   setLayerValues,
@@ -213,5 +215,22 @@ describe("format 2: kemikler", () => {
       createBone({ parentId: "a" }, "b"),
     ]);
     expect(!loop.ok && loop.error).toMatch(/its own ancestor/);
+  });
+});
+
+describe("format 3: switch", () => {
+  it("v2 dosyası açılınca switch kanalları eklenir", () => {
+    const v2 = JSON.parse(serializeJson(createDocument())) as Record<string, unknown>;
+    const animation = { layers: {}, points: {}, bones: {} };
+    const result = readJson(JSON.stringify({ ...v2, formatVersion: 2, animation }));
+    expect(result.ok && result.doc.animation.switches).toEqual({});
+  });
+
+  it("switch katmanı, kare kare çizimleri ve anahtarları kaydedilip aynen açılır", () => {
+    let doc = createDocument();
+    doc = addLayer(doc, { ...createSwitchLayer("Ağız"), id: "agiz" }, null, 1).apply(doc);
+    doc = addDrawingAtFrame(doc, "agiz", 0).command.apply(doc);
+    doc = addDrawingAtFrame(doc, "agiz", 6).command.apply(doc);
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
   });
 });
