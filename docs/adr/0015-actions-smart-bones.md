@@ -42,4 +42,6 @@ değerlerde doğru karışmalı; aksiyon karışımı kanal sistemiyle çakışm
 - Dosya formatı 6 (geçiş: `actions: []`).
 - Oynatıcı ve dışa aktarma `evaluate` kullandığı için aksiyonları ek kod olmadan gösterir.
 - Kemik silinince aksiyonlardaki kanalları kalkar, sürdüğü aksiyonlar sürücüsüz kalır.
-- Kadran (dial) kaydırıcıları ve aksiyon zaman çizelgesi arayüzü 2. bölümde.
+- Arayüz `createEditingStore` ile panellere düzenlenen dokümanı verir; zaman çizelgesi ve
+  paneller aksiyonu ayrı kod olmadan düzenler. Aksiyon listesi ve kadranlar asıl dokümanla
+  çalışır.

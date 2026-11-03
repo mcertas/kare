@@ -14,7 +14,7 @@ import {
   type Id,
   type KareDocument,
 } from "@kare/core";
-import { createDefaultTools, createEditor } from "@kare/tools";
+import { createDefaultTools, createEditingStore, createEditor } from "@kare/tools";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { shortcutMap, type ShortcutOverrides } from "./actions/actions";
 import { buildMenus, createAppActions } from "./actions/appActions";
@@ -43,7 +43,7 @@ import {
 } from "./files";
 import { isTypingTarget } from "./keyboard";
 import { readPreference, usePreference, writePreference } from "./preferences";
-import { setupPoseBanner } from "./setupPose";
+import { actionBanner, setupPoseBanner } from "./setupPose";
 import { useTheme } from "./theme";
 import { audioEngine } from "./audio/engine";
 import { pickAudioFile, readAsDataUrl } from "./audio/importAudio";
@@ -102,14 +102,18 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
   );
   // Kısayolları uygulama yönetir (değiştirilebilir); editör yalnızca araca özgü tuşları işler.
   const [editor] = useState(() => createEditor(store, createDefaultTools(), { shortcuts: false }));
-  const [clipboard] = useState(() => createClipboard(store, editor));
+  // Paneller ve zaman çizelgesi düzenlenen dokümanla (aksiyon düzenlenirken aksiyonla) çalışır.
+  const [editStore] = useState(() => createEditingStore(store, editor));
+  const [clipboard] = useState(() => createClipboard(editStore, editor));
   const state = useSyncExternalStore(store.subscribe, store.getState);
   const editorState = useSyncExternalStore(editor.subscribe, editor.getState);
   const { doc } = state;
+  /** Düzenlenen doküman: aksiyon düzenlenirken aksiyon görünümü. */
+  const editDoc = editor.document();
   // Editör sahneyi doküman ve kareye göre önbelleğe alır; ikisi değişmedikçe aynı nesneyi döner.
   const scene = editor.getScene();
   const activeTool = editor.activeTool();
-  const playback = usePlayback(editor, doc.meta.fps, doc.meta.duration, doc.audio);
+  const playback = usePlayback(editor, editDoc.meta.fps, editDoc.meta.duration, editDoc.audio);
   const { toggle: togglePlayback, stop: stopPlayback } = playback;
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(
     initialDoc ? { kind: "restored" } : null,
@@ -385,13 +389,13 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
   const ghosts = useMemo(() => {
     const { activeLayerId, frame } = editorState;
     if (!onion.enabled || playback.playing || activeLayerId === null) return [];
-    return onionSkin(doc, frame, activeLayerId, onion.frames).map((ghost) => ({
+    return onionSkin(editDoc, frame, activeLayerId, onion.frames).map((ghost) => ({
       scene: ghost.scene,
       color: ghost.offset < 0 ? ONION_BEFORE : ONION_AFTER,
       // Uzaklaştıkça soluklaşır.
       opacity: ONION_OPACITY * (1 - (Math.abs(ghost.offset) - 1) / (onion.frames + 1)),
     }));
-  }, [doc, editorState, onion, playback.playing]);
+  }, [editDoc, editorState, onion, playback.playing]);
 
   // Oynatma dışında kare değişince o karenin sesinden kısa bir parça çal (ağız senkronu için).
   const scrubFrame = useRef(editorState.frame);
@@ -473,7 +477,11 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
         theme={theme.resolved}
         apiRef={canvasApi}
         showStats={perfStats}
-        banner={setupPoseBanner(doc, editorState.activeLayerId, editorState.frame)}
+        banner={
+          editorState.actionId !== null
+            ? actionBanner(doc, editorState.actionId, editorState.frame)
+            : setupPoseBanner(doc, editorState.activeLayerId, editorState.frame)
+        }
         ghosts={ghosts}
       />
       {layout.showPanel && (
@@ -489,8 +497,10 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
             onChange={(panelWidth) => updateLayout({ panelWidth })}
           />
           <SidePanel
-            doc={doc}
-            store={store}
+            doc={editDoc}
+            mainDoc={doc}
+            mainStore={store}
+            store={editStore}
             editor={editor}
             editorState={editorState}
             onAddDrawing={addDrawing}
@@ -511,8 +521,8 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
             onChange={(timelineHeight) => updateLayout({ timelineHeight })}
           />
           <Timeline
-            doc={doc}
-            store={store}
+            doc={editDoc}
+            store={editStore}
             editor={editor}
             editorState={editorState}
             playback={playback}

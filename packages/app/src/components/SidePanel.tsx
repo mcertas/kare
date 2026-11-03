@@ -9,9 +9,11 @@ import {
 } from "@kare/core";
 import type { FillRule } from "@kare/geometry";
 import { selectedShapes, type Editor, type EditorState } from "@kare/tools";
+import { ActionsPanel } from "./ActionsPanel";
 import { BindingPanel } from "./BindingPanel";
 import { BonePanel } from "./BonePanel";
 import { ColorSwatch } from "./ColorPicker";
+import { DialsPanel } from "./DialsPanel";
 import { LayerPanel } from "./LayerPanel";
 import { LayerProperties } from "./LayerProperties";
 import { PanelSection } from "./PanelSection";
@@ -38,15 +40,27 @@ const ORDER_BUTTONS: { direction: OrderDirection; label: string }[] = [
 ];
 
 interface SidePanelProps {
+  /** Düzenlenen doküman ve depo (aksiyon düzenlenirken aksiyon görünümü). */
   doc: KareDocument;
   store: DocumentStore;
+  /** Asıl doküman ve depo: aksiyon listesi ve kadranlar bunlarla çalışır. */
+  mainDoc: KareDocument;
+  mainStore: DocumentStore;
   editor: Editor;
   editorState: EditorState;
   /** Kare kare: etkin switch'e bu karede çizim ekle. */
   onAddDrawing: (copyCurrent: boolean) => void;
 }
 
-export function SidePanel({ doc, store, editor, editorState, onAddDrawing }: SidePanelProps) {
+export function SidePanel({
+  doc,
+  store,
+  mainDoc,
+  mainStore,
+  editor,
+  editorState,
+  onAddDrawing,
+}: SidePanelProps) {
   const tool = editor.activeTool();
   const { activeLayerId } = editorState;
   const layer = activeLayerId === null ? undefined : findLayer(doc, activeLayerId);
@@ -138,6 +152,16 @@ export function SidePanel({ doc, store, editor, editorState, onAddDrawing }: Sid
       </PanelSection>
 
       <LayerPanel doc={doc} store={store} editor={editor} activeLayerId={activeLayerId} />
+      {editorState.actionId === null && (
+        <DialsPanel
+          doc={mainDoc}
+          store={mainStore}
+          scene={editor.getScene()}
+          frame={editorState.frame}
+          interpolation={editorState.interpolation}
+        />
+      )}
+      <ActionsPanel doc={mainDoc} store={mainStore} editor={editor} editorState={editorState} />
       {layer && (
         <LayerProperties
           doc={doc}

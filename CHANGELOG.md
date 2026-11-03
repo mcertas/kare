@@ -3,10 +3,20 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
-## [Yayımlanmamış] — v0.12 (1. bölüm): aksiyon altyapısı
+## [0.12.0] — 2026-11-03 · Smart bones ve aksiyonlar
 
 ### Eklendi
 
+- **Actions paneli:** aksiyonları listeler. **New action** seçili kemiği smart bone yapan yeni
+  bir aksiyon açar ve düzenlemeye girer; **Edit** / **Done** aksiyon düzenleme moduna girip
+  çıkar. Seçili aksiyonun smart bone'u, açı aralığı (**From° / To°**) ve uzunluğu (**Length**)
+  ayarlanır; ad çift tıklamayla değişir.
+- **Dials paneli:** aksiyonları süren her kemik için bir kaydırıcı; çevirince kemiğin açısı
+  geçerli kareye yazılır (otomatik anahtar) ve aksiyonlar oynar.
+- Aksiyon düzenlenirken tuvalin üstünde hangi aksiyonun düzenlendiği yazar; zaman çizelgesi,
+  anahtar işlemleri, eğriler ve süre alanı aksiyonun kendisiyle çalışır (süre alanı aksiyonun
+  uzunluğunu değiştirir). Ses ve işaretçiler aksiyonda gösterilmez.
+- `tools`: `createEditingStore` (panellerin aksiyonu ek kod olmadan düzenlemesi için).
 - **Aksiyonlar (smart bones) çekirdeği:** dokümanda kısa poz animasyonları (`actions`). Bir
   kemiğin (sürücü, "kadran") açısı aksiyonun hangi karesinin uygulanacağını belirler; aksiyonun
   o karedeki değerlerinin 0. kareye göre farkı ana animasyonun üstüne eklenir (toplamalı).

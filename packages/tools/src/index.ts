@@ -15,6 +15,7 @@ import { createTransformLayerTool } from "./tools/transform-layer";
 export * from "./tool";
 export * from "./registry";
 export * from "./editor";
+export * from "./editing-store";
 export * from "./points";
 export * from "./bones";
 export {

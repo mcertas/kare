@@ -72,6 +72,19 @@ ayak yerinde kalır. Aynı bölümde açı sınırı (**Limit angle**) ve başka
 (**Follow**) var. Bir iskeleti başka bir iskeletin kemiğine bağlamak için kemik katmanını öteki
 kemik katmanının içine sürükleyip Bones bölümünden o kemiğe bağlayın.
 
+## Aksiyonlar ve smart bone'lar
+
+Bir kemiği çevirince oynayan kısa pozlar (göz kırpma, kaş kaldırma) için:
+
+1. Kemik katmanında "kadran" olarak kullanılacak bir kemik çizin ve seçin.
+2. Actions → **New action**: yeni aksiyon açılır ve düzenlenmeye başlar (tuvalin üstünde yazar).
+3. Aksiyonun son karesine gidip pozu verin (kemikleri döndürün, noktaları taşıyın). 0. kare
+   dinlenme duruşudur, değiştirilemez.
+4. **Done** ile ana animasyona dönün. **Dials** panelindeki kaydırıcıyı çevirdikçe aksiyon oynar;
+   istediğiniz karelerde kaydırıcıyla anahtar oluşturun.
+
+Aksiyonun etkisi ana animasyonun üstüne eklenir; birden çok aksiyon birlikte kullanılabilir.
+
 ## Kare kare ve switch
 
 Layers → **+ More → Switch** ile switch katmanı ekleyin. Bir kareye gidip **Shift+N** ile o karede

@@ -1284,6 +1284,48 @@ button.primary {
   border: 1px solid var(--swatch-border);
 }
 
+/* Aksiyon listesi: düzenlenen aksiyon vurgulu; sürücü kemik adı soluk. */
+.action-list .layer-row.editing {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.action-driver {
+  color: var(--text-muted);
+}
+
+.action-edit {
+  flex: none;
+  padding: 1px 8px;
+  font: inherit;
+  font-size: 11px;
+}
+
+.action-edit[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Kadran: adı ve değeri üstte, kaydırıcı tam genişlik. */
+.dial-row {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 6px;
+}
+
+.dial-name {
+  display: flex;
+  justify-content: space-between;
+}
+
+.dial-value {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.dial-row input[type="range"] {
+  width: 100%;
+}
+
 .constraint-heading {
   margin-top: 8px;
   font-weight: 600;

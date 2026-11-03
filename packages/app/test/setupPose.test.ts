@@ -1,6 +1,13 @@
-import { addLayer, createBoneLayer, createDocument, createVectorLayer } from "@kare/core";
+import {
+  addAction,
+  addLayer,
+  createAction,
+  createBoneLayer,
+  createDocument,
+  createVectorLayer,
+} from "@kare/core";
 import { describe, expect, it } from "vitest";
-import { setupPoseBanner } from "../src/setupPose";
+import { actionBanner, setupPoseBanner } from "../src/setupPose";
 
 describe("setupPoseBanner", () => {
   const plain = createDocument();
@@ -18,5 +25,15 @@ describe("setupPoseBanner", () => {
     expect(setupPoseBanner(doc, rig.id, 1)).toBeNull();
     expect(setupPoseBanner(doc, plain.layers[0]?.id ?? null, 0)).toBeNull();
     expect(setupPoseBanner(doc, null, 0)).toBeNull();
+  });
+});
+
+describe("actionBanner", () => {
+  it("düzenlenen aksiyonu adıyla, 0. karede kilitli olduğunu söyler", () => {
+    const action = createAction("Göz kırp");
+    const doc = addAction(createDocument(), action).apply(createDocument());
+    expect(actionBanner(doc, action.id, 0)).toMatch(/Göz kırp.*rest pose/);
+    expect(actionBanner(doc, action.id, 3)).toMatch(/Changes go into the action/);
+    expect(actionBanner(doc, "yok", 3)).toBeNull();
   });
 });
