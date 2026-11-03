@@ -3,6 +3,17 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [0.13.1] — 2026-11-03 · Fırça ayarları penceresi
+
+### Değişti
+
+- Fırça yine sağ paneldeki **Brush** listesinden seçilir; Width dışındaki fırça ayarları
+  (aralık, titreme, incelme, yöne hizalama, renklendirme, her karede aynı) ve önizleme artık
+  yanındaki **Settings…** düğmesiyle açılan **Brush settings** penceresinde. Değişiklikler
+  önizlemede görünür, **Apply** ile tek geri alma adımında uygulanır, **Cancel** ya da Esc
+  vazgeçer; **Reset** fırçanın kendi ayarlarına döner. İçe aktarılan fırçanın adı ve silinmesi
+  de bu pencerede.
+
 ## [0.13.0] — 2026-11-03 · Fırça motoru
 
 ### Eklendi

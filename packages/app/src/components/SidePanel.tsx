@@ -143,7 +143,7 @@ export function SidePanel({
           brush={style.brush}
           color={style.stroke}
           width={style.strokeWidth}
-          onChange={(patch) => setStyle(patch)}
+          onChange={(patch, tx) => setStyle(patch, tx)}
         />
         <div className="palette" role="group" aria-label="Palette">
           {PALETTE.map((color) => (

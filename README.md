@@ -76,7 +76,7 @@ kemik katmanının içine sürükleyip Bones bölümünden o kemiğe bağlayın.
 
 Color bölümündeki **Brush** listesinden bir fırça seçin (Soft Round, Pencil, Ink, Chalk, Dots);
 seçili şekillerin ve yeni çizilenlerin çizgisi fırçayla basılır. Aralık, titreme, incelme gibi
-ayarlar listenin altındadır; önizleme şeridi sonucu gösterir. **Same on every frame**
+ayarlar yanındaki **Settings…** düğmesiyle açılan pencerededir; önizleme sonucu gösterir. **Same on every frame**
 kapatılınca çizgi her karede hafifçe değişir (kaynayan çizgi).
 
 Kendi fırçanız için **Import brush image…** ile bir PNG seçin: saydam zeminde siyah bir şekil en
