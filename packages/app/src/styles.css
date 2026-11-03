@@ -834,14 +834,15 @@ button.primary {
 }
 
 .layer-actions {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
   gap: 4px;
 }
 
 .layer-actions button {
-  padding: 4px 2px;
+  flex: 1 1 auto;
+  padding: 4px;
   font-size: 12px;
+  white-space: nowrap;
 }
 
 /* Katman listesi panelden biraz açık zeminde; 10 satırdan sonra kendi içinde kayar ki
@@ -930,6 +931,33 @@ button.primary {
 
 .layer-type.type-image {
   color: #26a69a;
+}
+
+.bone-color {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid var(--swatch-border);
+}
+
+.prop-row > .prop-wide,
+.prop-row > .color-swatch-field {
+  grid-column: 2 / -1;
+}
+
+.bone-panel .prop-row select {
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 3px 4px;
+}
+
+.layer-type.type-bone {
+  color: #e5484d;
 }
 
 .layer-name {

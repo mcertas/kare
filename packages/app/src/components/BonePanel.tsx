@@ -1,0 +1,241 @@
+import {
+  canReparentBone,
+  deleteBone,
+  getChannel,
+  reparentBone,
+  setBoneValues,
+  updateBone,
+  type AnimatableBoneProperty,
+  type Bone,
+  type BoneLayer,
+  type BoneValuePatch,
+  type DocumentStore,
+  type Id,
+  type KareDocument,
+  type ResolvedBoneLayer,
+} from "@kare/core";
+import type { Editor } from "@kare/tools";
+import { useState } from "react";
+import { ColorSwatch } from "./ColorPicker";
+import { NumberField } from "./NumberField";
+
+interface BonePanelProps {
+  doc: KareDocument;
+  store: DocumentStore;
+  editor: Editor;
+  layer: BoneLayer;
+  resolved: ResolvedBoneLayer | undefined;
+  selectedBoneId: Id | null;
+  frame: number;
+  interpolation: string;
+}
+
+const round = (n: number) => Math.round(n * 1000) / 1000;
+
+/** Kemik ağacı görünüm sırasıyla: her kemik, altında çocukları. */
+function boneRows(bones: readonly Bone[]): { bone: Bone; depth: number }[] {
+  const ids = new Set(bones.map((b) => b.id));
+  const childrenOf = (parentId: Id | null) =>
+    bones.filter((b) =>
+      parentId === null ? b.parentId === null || !ids.has(b.parentId) : b.parentId === parentId,
+    );
+  const walk = (parentId: Id | null, depth: number): { bone: Bone; depth: number }[] =>
+    childrenOf(parentId).flatMap((bone) => [{ bone, depth }, ...walk(bone.id, depth + 1)]);
+  return walk(null, 0);
+}
+
+/** Kemik katmanının kemikleri: liste (seç, gizle) ve seçili kemiğin ayarları. */
+export function BonePanel({
+  doc,
+  store,
+  editor,
+  layer,
+  resolved,
+  selectedBoneId,
+  frame,
+  interpolation,
+}: BonePanelProps) {
+  const [renaming, setRenaming] = useState<Id | null>(null);
+  const bone = layer.bones.find((b) => b.id === selectedBoneId);
+  const values = resolved?.bones.find((b) => b.id === selectedBoneId)?.values;
+
+  const setValues = (patch: BoneValuePatch) => {
+    if (!bone) return;
+    store.execute(
+      setBoneValues(doc, layer.id, bone.id, patch, frame, "Transform bone", interpolation),
+    );
+  };
+
+  /** ◆ bu karede anahtar var, ◇ canlandırılmış ama bu karede anahtar yok. */
+  const keyMark = (property: AnimatableBoneProperty) => {
+    if (!bone) return "";
+    const channel = getChannel(doc.animation, { kind: "bone", boneId: bone.id, property });
+    if (!channel) return "";
+    return channel.keys.some((k) => k.frame === frame) ? "◆" : "◇";
+  };
+
+  const rename = (target: Bone, name: string) => {
+    setRenaming(null);
+    const trimmed = name.trim();
+    if (trimmed && trimmed !== target.name) {
+      store.execute(updateBone(doc, layer.id, target.id, { name: trimmed }, "Rename bone"));
+    }
+  };
+
+  return (
+    <section className="bone-panel">
+      <h2>Bones</h2>
+      {layer.bones.length === 0 ? (
+        <p className="hint">
+          Pick the Add Bone tool (N) and drag on the canvas to draw bones. Then drag layers into
+          this bone layer.
+        </p>
+      ) : (
+        <ul className="layer-list bone-list" aria-label="Bones">
+          {boneRows(layer.bones).map(({ bone: b, depth }) => (
+            <li
+              key={b.id}
+              className={`layer-row ${b.id === selectedBoneId ? "active" : ""}`}
+              style={{ paddingLeft: 6 + depth * 14 }}
+              aria-selected={b.id === selectedBoneId}
+              onClick={() => editor.setSelectedBone(b.id)}
+            >
+              <span className="bone-color" style={{ background: b.color }} />
+              {renaming === b.id ? (
+                <input
+                  className="layer-name-input"
+                  defaultValue={b.name}
+                  autoFocus
+                  onClick={(e) => e.stopPropagation()}
+                  onBlur={(e) => rename(b, e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.currentTarget.blur();
+                    if (e.key === "Escape") setRenaming(null);
+                    e.stopPropagation();
+                  }}
+                />
+              ) : (
+                <span className="layer-name" onDoubleClick={() => setRenaming(b.id)}>
+                  {b.name}
+                </span>
+              )}
+              <button
+                type="button"
+                className="icon-button"
+                aria-pressed={!b.hidden}
+                title={b.hidden ? "Show bone" : "Hide bone"}
+                aria-label={b.hidden ? "Show bone" : "Hide bone"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const label = b.hidden ? "Show bone" : "Hide bone";
+                  store.execute(updateBone(doc, layer.id, b.id, { hidden: !b.hidden }, label));
+                }}
+              >
+                {b.hidden ? "◌" : "●"}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {bone && values && (
+        <>
+          <div className="prop-row">
+            <span className="prop-label">Parent</span>
+            <select
+              className="prop-wide"
+              value={bone.parentId ?? ""}
+              aria-label="Parent bone"
+              onChange={(e) =>
+                store.execute(reparentBone(doc, layer.id, bone.id, e.target.value || null))
+              }
+            >
+              <option value="">None (root)</option>
+              {layer.bones
+                .filter((b) => canReparentBone(layer.bones, bone.id, b.id))
+                .map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+            </select>
+          </div>
+          <div className="prop-row">
+            <span className="prop-label">Color</span>
+            <ColorSwatch
+              label="Bone color"
+              value={bone.color}
+              onChange={(color, tx) =>
+                color &&
+                store.execute(
+                  updateBone(store.getState().doc, layer.id, bone.id, { color }, "Bone color"),
+                  tx,
+                )
+              }
+            />
+          </div>
+          <div className="prop-row">
+            <span className="prop-label">Move</span>
+            <NumberField
+              className="axis-field"
+              label={`X${keyMark("x")}`}
+              value={round(values.x)}
+              min={-100000}
+              max={100000}
+              onCommit={(x) => setValues({ x })}
+            />
+            <NumberField
+              className="axis-field"
+              label={`Y${keyMark("y")}`}
+              value={round(values.y)}
+              min={-100000}
+              max={100000}
+              onCommit={(y) => setValues({ y })}
+            />
+          </div>
+          <div className="prop-row">
+            <span className="prop-label">Angle</span>
+            <NumberField
+              className="axis-field"
+              label={`°${keyMark("angle")}`}
+              value={round(values.angle)}
+              min={-36000}
+              max={36000}
+              onCommit={(angle) => setValues({ angle })}
+            />
+          </div>
+          <div className="prop-row">
+            <span className="prop-label">Length</span>
+            <NumberField
+              className="axis-field"
+              label={keyMark("length")}
+              value={round(values.length)}
+              min={0}
+              max={100000}
+              onCommit={(length) => setValues({ length })}
+            />
+            <NumberField
+              className="axis-field"
+              label={`Scale${keyMark("scale")}`}
+              value={round(values.scale)}
+              min={-100}
+              max={100}
+              onCommit={(scale) => setValues({ scale })}
+            />
+          </div>
+          <button
+            type="button"
+            className="wide"
+            title="Delete the selected bone; its children stay where they are (Delete)"
+            onClick={() => {
+              store.execute(deleteBone(doc, layer.id, bone.id));
+              editor.setSelectedBone(null);
+            }}
+          >
+            Delete bone
+          </button>
+        </>
+      )}
+    </section>
+  );
+}

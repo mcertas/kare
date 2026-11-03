@@ -3,6 +3,8 @@ import {
   createId,
   DEFAULT_STYLE,
   DEFAULT_INTERPOLATION,
+  boneEnds,
+  deleteBone,
   deletePoints,
   EMPTY_OVERLAY,
   evaluate,
@@ -22,9 +24,12 @@ import {
   type KareDocument,
   type Layer,
   type OrderDirection,
+  type BoneLayer,
   type Overlay,
+  type OverlayBone,
   type OverlayPoint,
   type PointPatch,
+  type ResolvedBoneLayer,
   type ResolvedLayer,
   type ResolvedScene,
   type ResolvedVectorLayer,
@@ -34,6 +39,7 @@ import {
 import {
   IDENTITY,
   invert,
+  multiply,
   rectCorners,
   transformPoint,
   type Cubic,
@@ -67,6 +73,8 @@ export interface EditorState {
   readonly toolId: string;
   readonly activeLayerId: Id | null;
   readonly selection: ReadonlySet<Id>;
+  /** Etkin kemik katmanında seçili kemik. */
+  readonly selectedBoneId: Id | null;
   /** Yeni şekillerin ve boya kovasının renkleri. Seçili şeklin renkleri dokümandadır. */
   readonly style: CurrentStyle;
   /** Geçerli kare (0'dan başlar); oynatma sırasında da değişir. */
@@ -126,6 +134,8 @@ export interface Editor {
   deleteSelection(): boolean;
   /** Seçimi değiştirir (ör. yapıştırılan şekillerin noktalarını seçmek için). */
   setSelection(ids: Iterable<Id>): void;
+  /** Etkin kemik katmanında kemik seçer (`null`: seçimi kaldır). */
+  setSelectedBone(id: Id | null): void;
   perform(action: EditorAction): void;
   getOverlay(): Overlay;
   dispose(): void;
@@ -172,6 +182,7 @@ export function createEditor(
     toolId: firstTool.id,
     activeLayerId: store.getState().doc.layers[0]?.id ?? null,
     selection: new Set(),
+    selectedBoneId: null,
     style: DEFAULT_CURRENT_STYLE,
     frame: 0,
     interpolation: DEFAULT_INTERPOLATION,
@@ -221,6 +232,21 @@ export function createEditor(
     return resolved?.kind === "vector" ? resolved : null;
   };
 
+  const activeBoneLayer = (): BoneLayer | null => {
+    const layer = activeNode();
+    return layer?.type === "bone" ? layer : null;
+  };
+
+  const resolvedBoneLayer = (): ResolvedBoneLayer | null => {
+    const layer = activeBoneLayer();
+    const resolved = layer && scene().layers.find((l) => l.id === layer.id);
+    return resolved?.kind === "bone" ? resolved : null;
+  };
+
+  const setSelectedBone = (id: Id | null) => {
+    if (id !== state.selectedBoneId) setState({ ...state, selectedBoneId: id });
+  };
+
   /** Etkin vektör katmanının dünya matrisi; vektör değilse birim matris. */
   const activeMatrix = (): Mat2D => resolvedLayer()?.matrix ?? IDENTITY;
 
@@ -249,6 +275,10 @@ export function createEditor(
     scene,
     activeLayer,
     activeNode,
+    activeBoneLayer,
+    resolvedBoneLayer,
+    selectedBone: () => state.selectedBoneId,
+    setSelectedBone,
     resolvedLayer,
     resolvedNode,
     frame: () => state.frame,
@@ -285,6 +315,13 @@ export function createEditor(
     const layer = activeLayer();
     const existing = new Set(layer ? allPointIds(layer) : []);
     hover = null;
+    const boneLayer = activeBoneLayer();
+    if (
+      state.selectedBoneId !== null &&
+      !boneLayer?.bones.some((b) => b.id === state.selectedBoneId)
+    ) {
+      state = { ...state, selectedBoneId: null };
+    }
     const pruned = [...state.selection].filter((id) => existing.has(id));
     if (pruned.length !== state.selection.size) setSelection(pruned);
     else invalidate();
@@ -309,6 +346,12 @@ export function createEditor(
   };
 
   const deleteSelection = (): boolean => {
+    const boneLayer = activeBoneLayer();
+    if (boneLayer && state.selectedBoneId !== null) {
+      store.execute(deleteBone(store.getState().doc, boneLayer.id, state.selectedBoneId));
+      setSelectedBone(null);
+      return true;
+    }
     const layer = activeLayer();
     if (!layer || state.selection.size === 0) return false;
     store.execute(deletePoints(store.getState().doc, layer.id, state.selection));
@@ -339,6 +382,7 @@ export function createEditor(
     if (e.key === "Delete" || e.key === "Backspace") return deleteSelection();
     if (e.key === "Escape") {
       setSelection([]);
+      setSelectedBone(null);
       return true;
     }
     if (e.shiftKey || e.altKey) return false;
@@ -393,6 +437,29 @@ export function createEditor(
     }
   };
 
+  /** Etkin kemik katmanının görünür kemikleri (dünya koordinatında) ve aracın önizlemesi. */
+  const boneOverlay = (
+    hoverBoneId: Id | null,
+    preview: { origin: Vec2; tip: Vec2 } | undefined,
+  ): OverlayBone[] => {
+    const layer = resolvedBoneLayer();
+    const out: OverlayBone[] = [];
+    if (layer) {
+      for (const bone of layer.bones) {
+        const selected = bone.id === state.selectedBoneId;
+        if (bone.hidden && !selected) continue;
+        const ends = boneEnds(multiply(layer.matrix, bone.matrix), bone.values.length);
+        out.push({
+          ...ends,
+          color: bone.color,
+          state: selected ? "selected" : bone.id === hoverBoneId ? "hover" : "normal",
+        });
+      }
+    }
+    if (preview) out.push({ ...preview, color: "#ffffff", state: "preview" });
+    return out;
+  };
+
   const editor: Editor = {
     tools,
     getState: () => state,
@@ -401,7 +468,11 @@ export function createEditor(
     selectAll,
     deleteSelection,
     setSelection,
-    clearSelection: () => setSelection([]),
+    setSelectedBone,
+    clearSelection: () => {
+      setSelection([]);
+      setSelectedBone(null);
+    },
 
     subscribe(listener) {
       stateListeners.add(listener);
@@ -423,7 +494,7 @@ export function createEditor(
       if (id === state.activeLayerId || !findLayer(store.getState().doc, id)) return;
       activeTool().deactivate?.(ctx);
       hover = null;
-      setState({ ...state, activeLayerId: id, selection: new Set() });
+      setState({ ...state, activeLayerId: id, selection: new Set(), selectedBoneId: null });
     },
 
     setViewPixelSize(pixelSize) {
@@ -479,8 +550,9 @@ export function createEditor(
       const tool = activeTool();
       const toolOverlay = activeNode() ? (tool.overlay?.(ctx) ?? {}) : {};
       const layerBox = toolOverlay.layerBox ?? null;
+      const bones = boneOverlay(toolOverlay.hoverBoneId ?? null, toolOverlay.previewBone);
       const layer = resolvedLayer();
-      if (!layer) return { ...EMPTY_OVERLAY, layerBox };
+      if (!layer) return { ...EMPTY_OVERLAY, layerBox, bones };
 
       // Araçlar katman koordinatında çalışır; çizim için her şey dünyaya çevrilir.
       const m = layer.matrix;
@@ -520,6 +592,7 @@ export function createEditor(
         previewPolyline: previewPolyline ? previewPolyline.map(world) : null,
         selectionPolygon: selectionRect ? rectCorners(selectionRect).map(world) : null,
         layerBox,
+        bones,
       };
     },
 

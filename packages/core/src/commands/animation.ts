@@ -12,6 +12,7 @@ import {
 } from "../animation";
 import type { Command } from "../command";
 import type {
+  AnimatableBoneProperty,
   AnimatableLayerProperty,
   Animation,
   Channel,
@@ -128,6 +129,8 @@ export function keyLayer(
   values: {
     layer: Partial<Record<AnimatableLayerProperty, number>>;
     points: ReadonlyMap<Id, Vec2>;
+    /** Kemik katmanında kemiklerin değerleri. */
+    bones?: ReadonlyMap<Id, Partial<Record<AnimatableBoneProperty, number>>>;
   },
   interpolation = DEFAULT_INTERPOLATION,
 ): Command {
@@ -147,6 +150,19 @@ export function keyLayer(
       { kind: "point", pointId },
       upsertKey(channel, { frame, value, interpolation }),
     );
+  }
+  for (const [boneId, boneValues] of values.bones ?? []) {
+    for (const [property, value] of Object.entries(boneValues) as [
+      AnimatableBoneProperty,
+      number,
+    ][]) {
+      const channel = animation.bones[boneId]?.[property];
+      animation = withChannel(
+        animation,
+        { kind: "bone", boneId, property },
+        upsertKey(channel, { frame, value, interpolation }),
+      );
+    }
   }
   return patchDocument(doc, "Add keys", { animation });
 }

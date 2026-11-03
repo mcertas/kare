@@ -2,11 +2,13 @@ import {
   addLayer,
   canMoveLayer,
   centeredTransform,
+  createBoneLayer,
   createGroupLayer,
   createImageLayer,
   createVectorLayer,
   deleteLayer,
   flattenLayers,
+  isContainer,
   locateLayer,
   moveLayer,
   updateLayer,
@@ -30,6 +32,7 @@ const TYPE_LABELS: Record<Layer["type"], string> = {
   vector: "Vector",
   group: "Group",
   image: "Image",
+  bone: "Bone",
 };
 
 function nextName(doc: KareDocument, prefix: string): string {
@@ -42,7 +45,7 @@ function visibleRows(layers: readonly Layer[], collapsed: ReadonlySet<Id>, depth
     .reverse()
     .flatMap((layer): { layer: Layer; depth: number }[] => [
       { layer, depth },
-      ...(layer.type === "group" && !collapsed.has(layer.id)
+      ...(isContainer(layer) && !collapsed.has(layer.id)
         ? visibleRows(layer.children, collapsed, depth + 1)
         : []),
     ]);
@@ -125,7 +128,7 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
   const dropPosition = (e: React.DragEvent<HTMLElement>, layer: Layer): DropPosition => {
     const rect = e.currentTarget.getBoundingClientRect();
     const ratio = (e.clientY - rect.top) / rect.height;
-    if (layer.type === "group" && ratio > 0.3 && ratio < 0.7) return "into";
+    if (isContainer(layer) && ratio > 0.3 && ratio < 0.7) return "into";
     return ratio < 0.5 ? "above" : "below";
   };
 
@@ -158,6 +161,18 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
           }
         >
           + Group
+        </button>
+        <button
+          type="button"
+          title="New bone layer: add bones with the Add Bone tool, then drag layers into it"
+          onClick={() =>
+            insert({
+              ...createBoneLayer(nextName(doc, "Skeleton")),
+              transform: centeredTransform(doc.meta),
+            })
+          }
+        >
+          + Bone
         </button>
         <button
           type="button"
@@ -231,7 +246,7 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
                 setDrop(null);
               }}
             >
-              {layer.type === "group" ? (
+              {isContainer(layer) ? (
                 <button
                   type="button"
                   className="icon-button"

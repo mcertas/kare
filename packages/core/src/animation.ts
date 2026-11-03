@@ -1,6 +1,7 @@
 import { lerp, type Vec2 } from "@kare/geometry";
 import { DEFAULT_INTERPOLATION, getInterpolation } from "./interpolation";
 import type {
+  AnimatableBoneProperty,
   AnimatableLayerProperty,
   Animation,
   Channel,
@@ -14,12 +15,20 @@ import type { Id } from "./ids";
 /** Bir kanalın adresi. */
 export type ChannelRef =
   | { readonly kind: "layer"; readonly layerId: Id; readonly property: AnimatableLayerProperty }
-  | { readonly kind: "point"; readonly pointId: Id };
+  | { readonly kind: "point"; readonly pointId: Id }
+  | { readonly kind: "bone"; readonly boneId: Id; readonly property: AnimatableBoneProperty };
 
 export type ChannelValue = number | Vec2;
 
 export function channelKey(ref: ChannelRef): string {
-  return ref.kind === "layer" ? `layer:${ref.layerId}:${ref.property}` : `point:${ref.pointId}`;
+  switch (ref.kind) {
+    case "layer":
+      return `layer:${ref.layerId}:${ref.property}`;
+    case "point":
+      return `point:${ref.pointId}`;
+    case "bone":
+      return `bone:${ref.boneId}:${ref.property}`;
+  }
 }
 
 function mix<T extends ChannelValue>(a: T, b: T, t: number): T {
@@ -57,9 +66,14 @@ export function getChannel(
   animation: Animation,
   ref: ChannelRef,
 ): Channel<number> | Channel<Vec2> | undefined {
-  return ref.kind === "layer"
-    ? animation.layers[ref.layerId]?.[ref.property]
-    : animation.points[ref.pointId];
+  switch (ref.kind) {
+    case "layer":
+      return animation.layers[ref.layerId]?.[ref.property];
+    case "point":
+      return animation.points[ref.pointId];
+    case "bone":
+      return animation.bones[ref.boneId]?.[ref.property];
+  }
 }
 
 /** Anahtarı ekler veya aynı karedeki anahtarı değiştirir; sıralamayı korur. */
@@ -92,6 +106,17 @@ export function withChannel(
       ? { ...animation.points, [ref.pointId]: channel as Channel<Vec2> }
       : omitKeys(animation.points, [ref.pointId]);
     return { ...animation, points };
+  }
+  if (ref.kind === "bone") {
+    const current = animation.bones[ref.boneId] ?? {};
+    const boneChannels = keep
+      ? { ...current, [ref.property]: channel as Channel<number> }
+      : omitKeys(current, [ref.property]);
+    const bones =
+      Object.keys(boneChannels).length > 0
+        ? { ...animation.bones, [ref.boneId]: boneChannels }
+        : omitKeys(animation.bones, [ref.boneId]);
+    return { ...animation, bones };
   }
   const current = animation.layers[ref.layerId] ?? {};
   const layerChannels = keep
@@ -156,7 +181,7 @@ export function isLayerTransformAnimated(doc: KareDocument, layerId: Id): boolea
   return !!channels && TRANSFORM_PROPERTIES.some((p) => channels[p] !== undefined);
 }
 
-/** Bir katmanın (ve vektörse noktalarının) bütün kanalları. */
+/** Bir katmanın (vektörse noktalarının, kemik katmanıysa kemiklerinin) bütün kanalları. */
 export function layerChannelRefs(doc: KareDocument, layer: Layer): ChannelRef[] {
   const refs: ChannelRef[] = [];
   const channels = doc.animation.layers[layer.id] ?? {};
@@ -169,6 +194,14 @@ export function layerChannelRefs(doc: KareDocument, layer: Layer): ChannelRef[] 
         for (const point of contour.points) {
           if (doc.animation.points[point.id]) refs.push({ kind: "point", pointId: point.id });
         }
+      }
+    }
+  }
+  if (layer.type === "bone") {
+    for (const bone of layer.bones) {
+      const boneChannels = doc.animation.bones[bone.id] ?? {};
+      for (const property of Object.keys(boneChannels) as AnimatableBoneProperty[]) {
+        refs.push({ kind: "bone", boneId: bone.id, property });
       }
     }
   }

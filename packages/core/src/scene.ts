@@ -1,7 +1,9 @@
 import { IDENTITY, multiply, type Mat2D } from "@kare/geometry";
 import { channelValue, evaluateLayerProperties } from "./animation";
+import { evaluateBoneValues, restBoneMatrices, solveBones, type BoneValues } from "./bones";
 import type {
   Animation,
+  Bone,
   Contour,
   KareDocument,
   Layer,
@@ -52,7 +54,29 @@ export interface ResolvedGroupLayer extends ResolvedLayerBase {
   readonly kind: "group";
 }
 
-export type ResolvedLayer = ResolvedVectorLayer | ResolvedImageLayer | ResolvedGroupLayer;
+/** Bir karede çözülmüş kemik. */
+export interface ResolvedBone {
+  readonly id: Id;
+  readonly name: string;
+  readonly parentId: Id | null;
+  readonly color: string;
+  readonly hidden: boolean;
+  /** Bu karedeki değerler (kanallar uygulanmış). */
+  readonly values: BoneValues;
+  /** Kemik koordinatından katman koordinatına, bu karede. */
+  readonly matrix: Mat2D;
+  /** Aynısı, kayıtlı değerlerle (dinlenme duruşu). */
+  readonly restMatrix: Mat2D;
+}
+
+/** Kemikler çıktıda çizilmez; editör ve (ileride) bağlı şekiller için sahnede yer alır. */
+export interface ResolvedBoneLayer extends ResolvedLayerBase {
+  readonly kind: "bone";
+  readonly bones: readonly ResolvedBone[];
+}
+
+export type ResolvedLayer =
+  ResolvedVectorLayer | ResolvedImageLayer | ResolvedGroupLayer | ResolvedBoneLayer;
 
 /**
  * Belirli bir karede çözülmüş, çizilmeye hazır sahne. Renderer yalnızca bunu görür;
@@ -92,6 +116,29 @@ function resolveShapes(
     // Değişen kontur yoksa aynı nesneyi kullan (gereksiz kopya yapma).
     return contours.every((c, i) => c === shape.contours[i]) ? shape : { ...shape, contours };
   });
+}
+
+function resolveBones(
+  bones: readonly Bone[],
+  animation: Animation,
+  frame: number,
+): readonly ResolvedBone[] {
+  const values = new Map(bones.map((b) => [b.id, evaluateBoneValues(animation, b, frame)]));
+  const matrices = solveBones(
+    bones,
+    (b) => values.get(b.id) ?? evaluateBoneValues(animation, b, frame),
+  );
+  const rest = restBoneMatrices(bones);
+  return bones.map((bone) => ({
+    id: bone.id,
+    name: bone.name,
+    parentId: bone.parentId,
+    color: bone.color,
+    hidden: bone.hidden,
+    values: values.get(bone.id) ?? evaluateBoneValues(animation, bone, frame),
+    matrix: matrices.get(bone.id) ?? IDENTITY,
+    restMatrix: rest.get(bone.id) ?? IDENTITY,
+  }));
 }
 
 interface ParentState {
@@ -134,6 +181,10 @@ function resolveLayers(
       }
       case "group":
         out.push({ ...base, kind: "group" });
+        resolveLayers(layer.children, base, animation, frame, out);
+        break;
+      case "bone":
+        out.push({ ...base, kind: "bone", bones: resolveBones(layer.bones, animation, frame) });
         resolveLayers(layer.children, base, animation, frame, out);
         break;
     }

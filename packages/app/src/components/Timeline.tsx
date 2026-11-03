@@ -13,6 +13,7 @@ import {
   updateMeta,
   ANIMATABLE_LAYER_PROPERTIES,
   type AnimatableLayerProperty,
+  type BoneValues,
   type ChannelRef,
   type ClipboardKey,
   type DocumentStore,
@@ -55,6 +56,13 @@ function rowsFor(doc: KareDocument, layer: Layer): Row[] {
   }
   const points = refs.filter((r) => r.kind === "point");
   if (points.length > 0) rows.push({ id: "points", label: "Points", channels: points });
+  // Kemik katmanında her canlandırılmış kemik bir satır.
+  if (layer.type === "bone") {
+    for (const bone of layer.bones) {
+      const channels = refs.filter((r) => r.kind === "bone" && r.boneId === bone.id);
+      if (channels.length > 0) rows.push({ id: `bone:${bone.id}`, label: bone.name, channels });
+    }
+  }
   return rows;
 }
 
@@ -189,12 +197,20 @@ export function Timeline({ doc, store, editor, editorState, playback }: Timeline
         }
       }
     }
+    // Kemik katmanında seçili kemik; seçim yoksa bütün kemikler.
+    const bones = new Map<string, BoneValues>();
+    if (resolved.kind === "bone") {
+      for (const bone of resolved.bones) {
+        const { selectedBoneId } = editorState;
+        if (selectedBoneId === null || selectedBoneId === bone.id) bones.set(bone.id, bone.values);
+      }
+    }
     store.execute(
       keyLayer(
         doc,
         layer.id,
         frame,
-        { layer: { x, y, rotation, scaleX, scaleY, opacity: resolved.ownOpacity }, points },
+        { layer: { x, y, rotation, scaleX, scaleY, opacity: resolved.ownOpacity }, points, bones },
         editorState.interpolation,
       ),
     );

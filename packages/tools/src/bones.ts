@@ -1,0 +1,76 @@
+import { boneEnds, type Id, type ResolvedBone } from "@kare/core";
+import {
+  invert,
+  multiply,
+  projectOnSegment,
+  transformPoint,
+  type Mat2D,
+  type Vec2,
+} from "@kare/geometry";
+import type { ToolContext, ToolPointerEvent } from "./tool";
+
+/** Kemik tutamacı toleransı, ekran pikseli. */
+const BONE_HIT_PX = 7;
+
+/** Etkin kemik katmanındaki bir kemik, geçerli karede dünya koordinatında. */
+export interface WorldBone {
+  readonly layerId: Id;
+  readonly bone: ResolvedBone;
+  /** Kemik koordinatından dünya koordinatına. */
+  readonly matrix: Mat2D;
+  readonly origin: Vec2;
+  readonly tip: Vec2;
+}
+
+export function worldBones(ctx: ToolContext): WorldBone[] {
+  const layer = ctx.resolvedBoneLayer();
+  if (!layer) return [];
+  return layer.bones.map((bone) => {
+    const matrix = multiply(layer.matrix, bone.matrix);
+    return { layerId: layer.id, bone, matrix, ...boneEnds(matrix, bone.values.length) };
+  });
+}
+
+export interface BoneHit {
+  readonly boneId: Id;
+  /** Başlangıç noktası (taşıma) veya gövde/uç (döndürme). */
+  readonly part: "origin" | "body";
+}
+
+/** İmlecin altındaki görünür kemik; birden çoksa en yakını, başlangıç noktası öncelikli. */
+export function hitBone(ctx: ToolContext, e: ToolPointerEvent): BoneHit | null {
+  const tolerance = BONE_HIT_PX * e.worldPixelSize;
+  let best: { hit: BoneHit; distance: number } | null = null;
+  for (const wb of worldBones(ctx)) {
+    if (wb.bone.hidden && wb.bone.id !== ctx.selectedBone()) continue;
+    const toOrigin = Math.hypot(e.worldPoint.x - wb.origin.x, e.worldPoint.y - wb.origin.y);
+    const candidates: { part: BoneHit["part"]; distance: number }[] = [
+      // Başlangıç noktasını tutmayı kolaylaştırmak için biraz avantaj tanınır.
+      { part: "origin", distance: toOrigin - tolerance * 0.5 },
+      { part: "body", distance: projectOnSegment(e.worldPoint, wb.origin, wb.tip).distance },
+    ];
+    for (const c of candidates) {
+      if (c.distance > tolerance) continue;
+      if (!best || c.distance < best.distance) {
+        best = { hit: { boneId: wb.bone.id, part: c.part }, distance: c.distance };
+      }
+    }
+  }
+  return best?.hit ?? null;
+}
+
+/** Dünya noktasını etkin kemik katmanının koordinatına çevirir. */
+export function toBoneLayer(ctx: ToolContext, world: Vec2): Vec2 | null {
+  const layer = ctx.resolvedBoneLayer();
+  const inverse = layer && invert(layer.matrix);
+  return inverse ? transformPoint(inverse, world) : null;
+}
+
+export function angleOf(from: Vec2, to: Vec2): number {
+  return (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
+}
+
+/** `angle`'ı `reference`'a en yakın eşdeğerine getirir (359° → -1° sıçraması olmasın). */
+export function nearestAngle(angle: number, reference: number): number {
+  return angle - 360 * Math.round((angle - reference) / 360);
+}

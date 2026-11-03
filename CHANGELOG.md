@@ -3,6 +3,32 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [Yayımlanmamış] — v0.8 Kemik sistemi (1. bölüm)
+
+### Eklendi
+
+- **Kemik katmanı** (Layers → + Bone): iskeleti ve hareket ettireceği alt katmanları taşır;
+  alt katmanlar grup gibi sürüklenip bırakılır.
+- **Add Bone aracı (N):** sürükleyerek kemik çizilir. Seçili kemik varsa yeni kemik onun
+  çocuğu olur ve seçilir; art arda çizilen kemikler zincir oluşturur. Esc ile yeni zincir.
+- **Manipulate Bones aracı (M):** kemiğe tıkla: seç; sürükle: başlangıç noktası etrafında
+  döndür (Shift: 15°); Alt+sürükle: boy; yuvarlak uçtan sürükle: taşı. Çocuk kemikler
+  birlikte döner (ileri kinematik). Değerler geçerli kareye yazılır (otomatik anahtar).
+- **Kemik paneli:** kemik ağacı, gizle/göster, çift tıklayıp yeniden adlandır; seçili kemiğin
+  ebeveyni, rengi, konumu, açısı, boyu ve ölçeği. Ebeveyn değişince ve kemik silinince
+  kemikler (dinlenme duruşunda) yerinde kalır.
+- **Kemik animasyonu:** konum, açı, boy ve ölçek kanalları; zaman çizelgesinde her
+  canlandırılmış kemik bir satır. Add key seçili kemiğe (seçim yoksa hepsine) anahtar koyar.
+- `core`: `Bone`, `BoneLayer`, ileri kinematik (`solveBones`, `boneLocalMatrix`), kemik
+  komutları (`addBone`, `deleteBone`, `updateBone`, `reparentBone`, `setBoneValues`).
+
+### Değişti
+
+- **Dosya formatı 2:** kemik katmanı ve `animation.bones`. Eski dosyalar ve tarayıcıdaki kayıt
+  açılırken otomatik dönüştürülür.
+- Tarayıcıdaki otomatik kayıt da dosya açar gibi doğrulanıp güncel formata geçirilir.
+- Katman düğmeleri tek satırda.
+
 ## [0.7.1] — 2026-11-03
 
 ### Değişti

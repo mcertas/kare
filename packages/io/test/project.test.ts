@@ -1,10 +1,15 @@
 import {
+  addBone,
   addLayer,
   addShape,
+  createBone,
+  createBoneLayer,
   createDocument,
   createImageLayer,
   createPoint,
   createShape,
+  createVectorLayer,
+  setBoneValues,
   setLayerValues,
   setPointPositions,
   type KareDocument,
@@ -169,5 +174,41 @@ describe("migrate", () => {
 
   it("eksik geçişi bildirir", () => {
     expect(migrate({ formatVersion: 1 }, {}, 2).ok).toBe(false);
+  });
+});
+
+describe("format 2: kemikler", () => {
+  it("v1 dosyası açılınca kemik kanalları eklenir", () => {
+    const v1 = JSON.parse(serializeJson(createDocument())) as Record<string, unknown>;
+    const animation = { layers: {}, points: {} };
+    const result = readJson(JSON.stringify({ ...v1, formatVersion: 1, animation }));
+    expect(result.ok && result.doc.formatVersion).toBe(2);
+    expect(result.ok && result.doc.animation.bones).toEqual({});
+  });
+
+  it("kemik katmanı, alt katmanları ve kemik kanalları kaydedilip aynen açılır", () => {
+    let doc = createDocument();
+    const layer = { ...createBoneLayer("İskelet"), id: "iskelet" };
+    doc = addLayer(doc, layer, null, 1).apply(doc);
+    doc = addBone(doc, "iskelet", createBone({ name: "Kol" }, "kol")).apply(doc);
+    doc = addBone(doc, "iskelet", createBone({ parentId: "kol", x: 100 }, "el")).apply(doc);
+    doc = addLayer(doc, createVectorLayer("Çizim"), "iskelet", 0).apply(doc);
+    doc = setBoneValues(doc, "iskelet", "el", { angle: 45 }, 12).apply(doc);
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+  });
+
+  it("var olmayan ebeveyn ve döngü reddedilir", () => {
+    const withBones = (bones: unknown[]) => {
+      const doc = createDocument();
+      const layer = { ...createBoneLayer("İskelet"), bones };
+      return readJson(serializeJson({ ...doc, layers: [layer] } as KareDocument));
+    };
+    const bad = withBones([createBone({ parentId: "yok" }, "a")]);
+    expect(!bad.ok && bad.error).toMatch(/parent that doesn't exist/);
+    const loop = withBones([
+      createBone({ parentId: "b" }, "a"),
+      createBone({ parentId: "a" }, "b"),
+    ]);
+    expect(!loop.ok && loop.error).toMatch(/its own ancestor/);
   });
 });

@@ -1,4 +1,4 @@
-import type { KareDocument, Layer } from "@kare/core";
+import { isContainer, type KareDocument, type Layer } from "@kare/core";
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from "fflate";
 import { parseDataUrl, toDataUrl } from "./base64";
 import { migrate, type RawDocument } from "./migrate";
@@ -17,14 +17,13 @@ const EXTENSIONS: Record<string, string> = {
 };
 const MIME_BY_EXTENSION = Object.fromEntries(Object.entries(EXTENSIONS).map(([m, e]) => [e, m]));
 
-/** Resim katmanlarının `src` alanını dönüştürür (iç içe gruplar dahil). */
+/** Resim katmanlarının `src` alanını dönüştürür (iç içe gruplar ve kemik katmanları dahil). */
 function mapImageSources(
   layers: readonly Layer[],
   edit: (layer: Layer & { type: "image" }) => string,
 ): Layer[] {
   return layers.map((layer) => {
-    if (layer.type === "group")
-      return { ...layer, children: mapImageSources(layer.children, edit) };
+    if (isContainer(layer)) return { ...layer, children: mapImageSources(layer.children, edit) };
     if (layer.type === "image") return { ...layer, src: edit(layer) };
     return layer;
   });
@@ -52,7 +51,11 @@ export function writeKare(doc: KareDocument): Uint8Array {
   return zipSync(files);
 }
 
-function parseRaw(raw: unknown, resolveAsset?: (path: string) => string | null): OpenResult {
+/** Ham nesneyi (JSON'dan, tarayıcı kaydından) geçirir ve doğrular. */
+export function parseDocument(
+  raw: unknown,
+  resolveAsset?: (path: string) => string | null,
+): OpenResult {
   const migrated = migrate(raw);
   if (!migrated.ok) return migrated;
   let doc: RawDocument = migrated.doc;
@@ -87,7 +90,7 @@ export function readJson(text: string): OpenResult {
   } catch {
     return { ok: false, error: "Couldn't read the file: not valid JSON." };
   }
-  return parseRaw(raw);
+  return parseDocument(raw);
 }
 
 export function readKare(bytes: Uint8Array): OpenResult {
@@ -105,7 +108,7 @@ export function readKare(bytes: Uint8Array): OpenResult {
   } catch {
     return { ok: false, error: `${PROJECT_ENTRY} in the package is not valid JSON.` };
   }
-  return parseRaw(raw, (path) => {
+  return parseDocument(raw, (path) => {
     const data = entries[path];
     const extension = path.split(".").pop() ?? "";
     return data

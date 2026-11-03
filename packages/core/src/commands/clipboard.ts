@@ -17,6 +17,7 @@ import { patchDocument } from "./animation";
 // kimlik alır ve kanallar (animasyon) yeni kimliklere taşınır.
 
 type LayerChannels = Animation["layers"][string];
+type BoneChannels = Animation["bones"][string];
 
 export interface ShapesClip {
   readonly kind: "shapes";
@@ -29,6 +30,7 @@ export interface LayerClip {
   readonly layer: Layer;
   readonly layerChannels: Readonly<Record<Id, LayerChannels>>;
   readonly pointChannels: Readonly<Record<Id, Channel<Vec2>>>;
+  readonly boneChannels: Readonly<Record<Id, BoneChannels>>;
 }
 
 export type Clip = ShapesClip | LayerClip;
@@ -58,6 +60,7 @@ export function copyLayer(doc: KareDocument, layerId: Id): LayerClip | null {
   if (!layer) return null;
   const subtree = flattenLayers([layer]).map((entry) => entry.layer);
   const pointIds = subtree.flatMap((l) => (l.type === "vector" ? pointIdsOf(l.shapes) : []));
+  const boneIds = subtree.flatMap((l) => (l.type === "bone" ? l.bones.map((b) => b.id) : []));
   return {
     kind: "layer",
     layer,
@@ -66,6 +69,7 @@ export function copyLayer(doc: KareDocument, layerId: Id): LayerClip | null {
       subtree.map((l) => l.id),
     ),
     pointChannels: pickChannels(doc.animation.points, pointIds),
+    boneChannels: pickChannels(doc.animation.bones, boneIds),
   };
 }
 
@@ -140,8 +144,11 @@ function cloneLayer(
   layer: Layer,
   layerMap: Map<Id, Id>,
   pointMap: Map<Id, Id>,
+  boneMap: Map<Id, Id>,
   rename: boolean,
 ): Layer {
+  const cloneChildren = (children: readonly Layer[]) =>
+    children.map((child) => cloneLayer(child, layerMap, pointMap, boneMap, false));
   const id = createId("lyr");
   layerMap.set(layer.id, id);
   const name = rename ? `${layer.name} copy` : layer.name;
@@ -153,8 +160,17 @@ function cloneLayer(
         ...layer,
         id,
         name,
-        children: layer.children.map((child) => cloneLayer(child, layerMap, pointMap, false)),
+        children: cloneChildren(layer.children),
       };
+    case "bone": {
+      for (const bone of layer.bones) boneMap.set(bone.id, createId("bone"));
+      const bones = layer.bones.map((bone) => ({
+        ...bone,
+        id: boneMap.get(bone.id) ?? bone.id,
+        parentId: bone.parentId === null ? null : (boneMap.get(bone.parentId) ?? null),
+      }));
+      return { ...layer, id, name, bones, children: cloneChildren(layer.children) };
+    }
     case "image":
       return { ...layer, id, name };
   }
@@ -169,7 +185,13 @@ export function pasteLayer(
 ): { command: Command; layerId: Id } {
   const layerMap = new Map<Id, Id>();
   const pointMap = new Map<Id, Id>();
-  const layer = cloneLayer(clip.layer, layerMap, pointMap, true);
+  const boneMap = new Map<Id, Id>();
+  const layer = cloneLayer(clip.layer, layerMap, pointMap, boneMap, true);
+  const boneChannels: Record<Id, BoneChannels> = {};
+  for (const [oldId, channels] of Object.entries(clip.boneChannels)) {
+    const newId = boneMap.get(oldId);
+    if (newId) boneChannels[newId] = channels;
+  }
 
   const layerChannels: Record<Id, LayerChannels> = {};
   for (const [oldId, channels] of Object.entries(clip.layerChannels)) {
@@ -183,6 +205,7 @@ export function pasteLayer(
       ...doc.animation.points,
       ...remapPointChannels(clip.pointChannels, pointMap, { x: 0, y: 0 }),
     },
+    bones: { ...doc.animation.bones, ...boneChannels },
   };
   return {
     command: patchDocument(doc, "Paste layer", {

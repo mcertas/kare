@@ -1,4 +1,5 @@
 import type { DocumentStore, KareDocument } from "@kare/core";
+import { parseDocument } from "@kare/io";
 
 // Geçici otomatik kayıt: dosyaya kaydetme v0.6'da gelene kadar çalışma tarayıcıda (IndexedDB)
 // tutulur. Dosya formatı o zamana kadar taslak olduğu için kayıt anahtarı sürümlüdür; biçim
@@ -30,25 +31,13 @@ async function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) 
   }
 }
 
-/** Kaydın beklenen biçimde olduğunu kabaca doğrular; v0.6'da şema doğrulaması gelecek. */
-function looksLikeDocument(value: unknown): value is KareDocument {
-  if (typeof value !== "object" || value === null) return false;
-  const doc = value as Partial<KareDocument>;
-  return (
-    doc.formatVersion === 1 &&
-    Array.isArray(doc.layers) &&
-    typeof doc.meta === "object" &&
-    typeof doc.animation === "object" &&
-    doc.animation !== null &&
-    typeof doc.animation.layers === "object" &&
-    typeof doc.animation.points === "object"
-  );
-}
-
 export async function loadAutosave(): Promise<KareDocument | null> {
   try {
     const value = await run<unknown>("readonly", (store) => store.get(KEY));
-    return looksLikeDocument(value) ? value : null;
+    // Eski biçimdeki kayıt dosya açar gibi güncel formata geçirilir.
+    if (value === undefined) return null;
+    const parsed = parseDocument(value);
+    return parsed.ok ? parsed.doc : null;
   } catch {
     return null;
   }

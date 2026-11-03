@@ -10,29 +10,34 @@ import {
   type Rect,
   type Vec2,
 } from "@kare/geometry";
-import type { GroupLayer, KareDocument, Layer, LayerTransform } from "./document";
+import type { ContainerLayer, KareDocument, Layer, LayerTransform } from "./document";
 import type { Id } from "./ids";
 
 // Katman ağacı yardımcıları. Katmanlar iç içe gruplar halinde bir ağaçtır; her dizi alttan
 // üste çizim sırasıdır. Tüm fonksiyonlar saftır ve değişmeyen dalları aynı nesne olarak bırakır.
 
+/** Grup ve kemik katmanları alt katman taşır. */
+export function isContainer(layer: Layer): layer is ContainerLayer {
+  return layer.type === "group" || layer.type === "bone";
+}
+
 export interface LayerLocation {
   readonly layer: Layer;
   /** Kök düzeyindeyse `null`. */
-  readonly parent: GroupLayer | null;
+  readonly parent: ContainerLayer | null;
   readonly index: number;
-  /** Kökten ebeveyne kadar gruplar. */
-  readonly ancestors: readonly GroupLayer[];
+  /** Kökten ebeveyne kadar gruplar (ve kemik katmanları). */
+  readonly ancestors: readonly ContainerLayer[];
 }
 
 export function locateLayer(
   layers: readonly Layer[],
   id: Id,
-  ancestors: readonly GroupLayer[] = [],
+  ancestors: readonly ContainerLayer[] = [],
 ): LayerLocation | null {
   for (const [index, layer] of layers.entries()) {
     if (layer.id === id) return { layer, parent: ancestors.at(-1) ?? null, index, ancestors };
-    if (layer.type === "group") {
+    if (isContainer(layer)) {
       const found = locateLayer(layer.children, id, [...ancestors, layer]);
       if (found) return found;
     }
@@ -56,7 +61,7 @@ export function mapLayer(
       changed = true;
       return edit(layer);
     }
-    if (layer.type === "group") {
+    if (isContainer(layer)) {
       const children = mapLayer(layer.children, id, edit);
       if (children !== layer.children) {
         changed = true;
@@ -72,7 +77,7 @@ export function removeLayer(layers: readonly Layer[], id: Id): readonly Layer[] 
   if (layers.some((l) => l.id === id)) return layers.filter((l) => l.id !== id);
   let changed = false;
   const next = layers.map((layer) => {
-    if (layer.type !== "group") return layer;
+    if (!isContainer(layer)) return layer;
     const children = removeLayer(layer.children, id);
     if (children === layer.children) return layer;
     changed = true;
@@ -95,7 +100,7 @@ export function insertLayer(
   ];
   if (parentId === null) return insertInto(layers);
   return mapLayer(layers, parentId, (parent) =>
-    parent.type === "group" ? { ...parent, children: insertInto(parent.children) } : parent,
+    isContainer(parent) ? { ...parent, children: insertInto(parent.children) } : parent,
   );
 }
 
@@ -106,14 +111,14 @@ export function flattenLayers(
 ): { layer: Layer; depth: number }[] {
   return layers.flatMap((layer) => [
     { layer, depth },
-    ...(layer.type === "group" ? flattenLayers(layer.children, depth + 1) : []),
+    ...(isContainer(layer) ? flattenLayers(layer.children, depth + 1) : []),
   ]);
 }
 
 /** `id`, `layer`'ın kendisi veya alt katmanlarından biri mi? */
 export function containsLayer(layer: Layer, id: Id): boolean {
   if (layer.id === id) return true;
-  return layer.type === "group" && layer.children.some((child) => containsLayer(child, id));
+  return isContainer(layer) && layer.children.some((child) => containsLayer(child, id));
 }
 
 /** Katman koordinatından üst katman koordinatına dönüşüm matrisi. */
@@ -187,6 +192,7 @@ export function layerLocalBounds(layer: Layer): Rect | null {
         ),
       );
     case "group":
+    case "bone":
       return boundsOf(
         layer.children.flatMap((child) => {
           const bounds = layerLocalBounds(child);

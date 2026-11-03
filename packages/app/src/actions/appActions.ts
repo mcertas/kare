@@ -39,7 +39,10 @@ export interface ActionContext {
 /** Uygulamanın tüm eylemleri; sıra, paletteki ve kısayol listesindeki sıradır. */
 export function createAppActions(ctx: ActionContext): AppAction[] {
   const { store, editor, clipboard, playback } = ctx;
-  const hasSelection = () => editor.getState().selection.size > 0;
+  const hasSelection = () => {
+    const { selection, selectedBoneId } = editor.getState();
+    return selection.size > 0 || selectedBoneId !== null;
+  };
   const hasLayer = () => editor.getState().activeLayerId !== null;
   /** Kare değiştirmeden önce oynatma durur. */
   const goToFrame = (frame: (current: number, last: number) => number) => () => {

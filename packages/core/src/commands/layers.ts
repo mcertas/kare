@@ -8,6 +8,7 @@ import {
   findLayer,
   flattenLayers,
   insertLayer,
+  isContainer,
   locateLayer,
   mapLayer,
   removeLayer,
@@ -48,6 +49,7 @@ export function deleteLayer(doc: KareDocument, id: Id): Command {
       ? l.shapes.flatMap((s) => s.contours.flatMap((c) => c.points.map((p) => p.id)))
       : [],
   );
+  const boneIds = removed.flatMap((l) => (l.type === "bone" ? l.bones.map((b) => b.id) : []));
   return patchDocument(doc, "Delete layer", {
     layers: removeLayer(doc.layers, id),
     animation: {
@@ -56,6 +58,7 @@ export function deleteLayer(doc: KareDocument, id: Id): Command {
         removed.map((l) => l.id),
       ),
       points: omitKeys(doc.animation.points, pointIds),
+      bones: omitKeys(doc.animation.bones, boneIds),
     },
   });
 }
@@ -89,7 +92,7 @@ export function canMoveLayer(
   const layer = findLayer(doc, id);
   const target = findLayer(doc, targetId);
   if (!layer || !target || containsLayer(layer, targetId)) return false;
-  return position !== "into" || target.type === "group";
+  return position !== "into" || isContainer(target);
 }
 
 export function moveLayer(
@@ -106,7 +109,7 @@ export function moveLayer(
     const without = removeLayer(layers, id);
     if (position === "into") {
       const target = locateLayer(without, targetId)?.layer;
-      const end = target?.type === "group" ? target.children.length : 0;
+      const end = target && isContainer(target) ? target.children.length : 0;
       return insertLayer(without, targetId, end, layer);
     }
     const target = locateLayer(without, targetId);

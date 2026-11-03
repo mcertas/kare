@@ -29,17 +29,19 @@ kayıtları da ayrıdır.
 
 ## Araçlar
 
-| Araç            | Kısayol | Kullanım                                                             |
-| --------------- | ------- | -------------------------------------------------------------------- |
-| Seç             | V       | Tıkla, Shift ile ekle/çıkar, boş alanda sürükle: kutu seçim          |
-| Nokta ekle      | A       | Art arda tıkla; ilk noktaya tıkla: kapat; çizgiye tıkla: araya ekle  |
-| Kalem           | P       | Sürükleyerek serbest çiz; başlangıca dönersen şekil kapanır          |
-| Eğri            | C       | Seçili noktanın kolunu sürükle; Alt: kolları ayır / noktadan kol çek |
-| Taşı            | T       | Herhangi bir yerden sürükle: seçimi taşı                             |
-| Boya kovası     | B       | İçe tıkla: dolgu; çizgiye tıkla: çizgi rengi; Alt+tıkla: renk al     |
-| Katman dönüştür | L       | Sürükle: taşı; köşe: ölçekle; üst tutamaç: döndür; artı: pivot       |
+| Araç            | Kısayol | Kullanım                                                                |
+| --------------- | ------- | ----------------------------------------------------------------------- |
+| Seç             | V       | Tıkla, Shift ile ekle/çıkar, boş alanda sürükle: kutu seçim             |
+| Nokta ekle      | A       | Art arda tıkla; ilk noktaya tıkla: kapat; çizgiye tıkla: araya ekle     |
+| Kalem           | P       | Sürükleyerek serbest çiz; başlangıca dönersen şekil kapanır             |
+| Eğri            | C       | Seçili noktanın kolunu sürükle; Alt: kolları ayır / noktadan kol çek    |
+| Taşı            | T       | Herhangi bir yerden sürükle: seçimi taşı                                |
+| Boya kovası     | B       | İçe tıkla: dolgu; çizgiye tıkla: çizgi rengi; Alt+tıkla: renk al        |
+| Katman dönüştür | L       | Sürükle: taşı; köşe: ölçekle; üst tutamaç: döndür; artı: pivot          |
+| Kemik ekle      | N       | Kemik katmanında sürükle; seçili kemiğe çocuk eklenir, Esc: yeni zincir |
+| Kemik oynat     | M       | Kemiğe tıkla: seç; sürükle: döndür; Alt: boy; yuvarlak uç: taşı         |
 
-Katmanlar sağ paneldedir: ekle (vektör, grup, resim), sürükle-bırak ile sırala veya gruba taşı,
+Katmanlar sağ paneldedir: ekle (vektör, grup, kemik, resim), sürükle-bırak ile sırala veya gruba taşı,
 çift tıklayarak yeniden adlandır.
 
 Delete: seçili noktaları sil · Esc: seçimi kaldır / çizimi bitir · Ctrl+A: tümünü seç ·

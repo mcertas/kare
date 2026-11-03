@@ -6,6 +6,7 @@ import {
   segmentEnds,
   type Contour,
   type Overlay,
+  type OverlayBone,
   type OverlayPoint,
   type ResolvedScene,
 } from "@kare/core";
@@ -98,7 +99,9 @@ function drawScene(ctx: Context2D, scene: ResolvedScene, images: ImageSource, cl
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
   for (const layer of scene.layers) {
-    if (!layer.visible || layer.opacity <= 0 || layer.kind === "group") continue;
+    if (!layer.visible || layer.opacity <= 0) continue;
+    // Grup ve kemik katmanlarının kendisi çizilmez (kemikler editör katmanında çizilir).
+    if (layer.kind === "group" || layer.kind === "bone") continue;
     ctx.setTransform(view);
     ctx.transform(...layer.matrix);
     // Not: grup saydamlığı alt katmanlara çarpılarak uygulanır; üst üste binen alt katmanlarda
@@ -133,6 +136,58 @@ function drawScene(ctx: Context2D, scene: ResolvedScene, images: ImageSource, cl
     }
   }
   ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+/** Kemiğin ekrandaki en geniş yeri: boyunun %16'sı, en fazla bu kadar piksel. */
+const BONE_MAX_WIDTH = 9;
+const BONE_ORIGIN_RADIUS = 3.5;
+
+/**
+ * Kemik: başlangıçta küçük bir daire, oradan uca incelen baklava. Seçili kemik vurgu
+ * rengiyle, üzerine gelinen kalın kenarla, önizleme kesik çizgiyle çizilir.
+ */
+function drawBone(
+  ctx: Context2D,
+  bone: OverlayBone,
+  screen: (p: Vec2) => Vec2,
+  theme: Canvas2DTheme,
+) {
+  const o = screen(bone.origin);
+  const t = screen(bone.tip);
+  const dx = t.x - o.x;
+  const dy = t.y - o.y;
+  const length = Math.hypot(dx, dy);
+  const width = Math.min(BONE_MAX_WIDTH, length * 0.16);
+  // Kemik doğrultusunda birim vektör ve ona dik vektör.
+  const ux = length > 0 ? dx / length : 1;
+  const uy = length > 0 ? dy / length : 0;
+  const wide = { x: o.x + dx * 0.18, y: o.y + dy * 0.18 };
+
+  ctx.save();
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(o.x, o.y);
+  ctx.lineTo(wide.x - uy * width, wide.y + ux * width);
+  ctx.lineTo(t.x, t.y);
+  ctx.lineTo(wide.x + uy * width, wide.y - ux * width);
+  ctx.closePath();
+  const selected = bone.state === "selected";
+  ctx.globalAlpha = bone.state === "preview" ? 0.5 : 0.85;
+  ctx.fillStyle = selected ? theme.accent : bone.color;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = selected ? theme.handleFill : theme.handleStroke;
+  ctx.lineWidth = bone.state === "hover" ? 2 : 1;
+  if (bone.state === "preview") ctx.setLineDash([4, 3]);
+  ctx.stroke();
+
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(o.x, o.y, BONE_ORIGIN_RADIUS, 0, 2 * Math.PI);
+  ctx.fillStyle = theme.handleFill;
+  ctx.fill();
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -199,6 +254,8 @@ function drawOverlay(ctx: Context2D, overlay: Overlay, viewport: Viewport, theme
     ctx.lineWidth = 1;
     ctx.stroke();
   }
+
+  for (const bone of overlay.bones) drawBone(ctx, bone, screen, theme);
 
   const box = overlay.layerBox;
   if (box) {

@@ -1,10 +1,10 @@
-import { FORMAT_VERSION, type KareDocument } from "@kare/core";
+import { FORMAT_VERSION, isContainer, type KareDocument } from "@kare/core";
 import { z } from "zod";
 
 // Hata iletileri İngilizce olsun.
 z.config(z.locales.en());
 
-// Dosya formatı v1 şeması. Nesneler `looseObject`: bilinmeyen alanlar silinmez, korunur
+// Dosya formatı v2 şeması. Nesneler `looseObject`: bilinmeyen alanlar silinmez, korunur
 // (ileri uyumluluk: daha yeni bir sürümün eklediği alanlar eski sürümde kaybolmasın).
 
 const id = z.string().min(1);
@@ -49,11 +49,30 @@ const layerBase = {
   transform,
 };
 
+const bone = z.looseObject({
+  id,
+  name: z.string(),
+  parentId: id.nullable(),
+  x: z.number(),
+  y: z.number(),
+  angle: z.number(),
+  length: z.number().min(0),
+  scale: z.number(),
+  color: z.string(),
+  hidden: z.boolean(),
+});
+
 // Gruplar iç içe olabildiği için şema kendine başvurur.
 const layer: z.ZodType<unknown> = z.lazy(() =>
   z.discriminatedUnion("type", [
     z.looseObject({ ...layerBase, type: z.literal("vector"), shapes: z.array(shape) }),
     z.looseObject({ ...layerBase, type: z.literal("group"), children: z.array(layer) }),
+    z.looseObject({
+      ...layerBase,
+      type: z.literal("bone"),
+      bones: z.array(bone),
+      children: z.array(layer),
+    }),
     z.looseObject({
       ...layerBase,
       type: z.literal("image"),
@@ -99,6 +118,16 @@ const animation = z.looseObject({
     }),
   ),
   points: z.record(z.string(), channel(vec2)),
+  bones: z.record(
+    z.string(),
+    z.looseObject({
+      x: numberChannel.optional(),
+      y: numberChannel.optional(),
+      angle: numberChannel.optional(),
+      length: numberChannel.optional(),
+      scale: numberChannel.optional(),
+    }),
+  ),
 });
 
 export const documentSchema = z.looseObject({
@@ -138,10 +167,37 @@ export function validateDocument(
   const doc = result.data as unknown as KareDocument;
   const duplicate = findDuplicateId(doc);
   if (duplicate) return { ok: false, error: `The same ID is used more than once: ${duplicate}` };
+  const badParent = findBadBoneParent(doc.layers);
+  if (badParent) return { ok: false, error: badParent };
   return { ok: true, doc };
 }
 
-/** Katman, şekil, kontur ve nokta kimlikleri doküman genelinde tekil olmalı. */
+/** Kemiğin ebeveyni aynı katmanda olmalı ve kemik ağacında döngü olmamalı. */
+function findBadBoneParent(layers: KareDocument["layers"]): string | null {
+  for (const l of layers) {
+    if (l.type === "bone") {
+      const parents = new Map(l.bones.map((b) => [b.id, b.parentId]));
+      for (const b of l.bones) {
+        if (b.parentId !== null && !parents.has(b.parentId)) {
+          return `Bone ${b.id} has a parent that doesn't exist: ${b.parentId}`;
+        }
+        // Ebeveyn zincirini izle; kemik sayısından uzunsa döngü vardır.
+        let current: string | null = b.id;
+        for (let steps = 0; current !== null; steps++) {
+          if (steps > l.bones.length) return `Bone ${b.id} is its own ancestor`;
+          current = parents.get(current) ?? null;
+        }
+      }
+    }
+    if (isContainer(l)) {
+      const found = findBadBoneParent(l.children);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+/** Katman, şekil, kontur, nokta ve kemik kimlikleri doküman genelinde tekil olmalı. */
 function findDuplicateId(doc: KareDocument): string | null {
   const seen = new Set<string>();
   const check = (value: string) => {
@@ -153,7 +209,10 @@ function findDuplicateId(doc: KareDocument): string | null {
     for (const l of layers) {
       const found =
         check(l.id) ??
-        (l.type === "group" ? walk(l.children) : null) ??
+        (l.type === "bone"
+          ? (l.bones.map((b) => check(b.id)).find((d) => d !== null) ?? null)
+          : null) ??
+        (isContainer(l) ? walk(l.children) : null) ??
         (l.type === "vector"
           ? (l.shapes
               .flatMap((s) => [

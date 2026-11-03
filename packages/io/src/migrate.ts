@@ -9,9 +9,15 @@ export type Migration = (doc: RawDocument) => RawDocument;
 /**
  * `MIGRATIONS[n]`, formatVersion `n` olan dokümanı `n + 1`'e çevirir. Her format değişikliği
  * buraya bir fonksiyon, `docs/file-format.md`'ye bir girdi ve bir test ekler.
- * formatVersion 1 ilk sürüm olduğu için henüz geçiş yok.
  */
-export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {
+  // 1 → 2 (v0.8): kemik katmanı ve `animation.bones` kemik kanalları eklendi.
+  1: (doc) => {
+    const animation = doc["animation"];
+    if (typeof animation !== "object" || animation === null || Array.isArray(animation)) return doc;
+    return { ...doc, animation: { bones: {}, ...animation } };
+  },
+};
 
 export type MigrationResult = { ok: true; doc: RawDocument } | { ok: false; error: string };
 

@@ -7,6 +7,7 @@ import {
 } from "@kare/core";
 import type { FillRule } from "@kare/geometry";
 import { selectedShapes, type Editor, type EditorState } from "@kare/tools";
+import { BonePanel } from "./BonePanel";
 import { ColorSwatch } from "./ColorPicker";
 import { LayerPanel } from "./LayerPanel";
 import { LayerProperties } from "./LayerProperties";
@@ -53,6 +54,12 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
 
   return (
     <aside className="side-panel">
+      {layer?.type !== "bone" && (tool.id === "add-bone" || tool.id === "manipulate-bones") && (
+        <p className="hint warn">
+          {tool.label} works on bone layers. Add one with + Bone in Layers, or select an existing
+          bone layer.
+        </p>
+      )}
       {layer && layer.type !== "vector" && tool.showsPoints !== false && (
         <p className="hint warn">
           {tool.label} tool only works on vector layers. To move the whole layer, use the Transform
@@ -109,6 +116,21 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
           store={store}
           layer={layer}
           resolved={editor.getScene().layers.find((l) => l.id === layer.id)}
+          frame={editorState.frame}
+          interpolation={editorState.interpolation}
+        />
+      )}
+      {layer?.type === "bone" && (
+        <BonePanel
+          doc={doc}
+          store={store}
+          editor={editor}
+          layer={layer}
+          resolved={(() => {
+            const resolved = editor.getScene().layers.find((l) => l.id === layer.id);
+            return resolved?.kind === "bone" ? resolved : undefined;
+          })()}
+          selectedBoneId={editorState.selectedBoneId}
           frame={editorState.frame}
           interpolation={editorState.interpolation}
         />

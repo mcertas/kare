@@ -1,4 +1,5 @@
 import type {
+  BoneLayer,
   Command,
   HitResult,
   HitTestOptions,
@@ -7,6 +8,7 @@ import type {
   Layer,
   OverlayHandle,
   OverlayLayerBox,
+  ResolvedBoneLayer,
   ResolvedLayer,
   ResolvedScene,
   ResolvedVectorLayer,
@@ -60,6 +62,12 @@ export interface ToolContext {
   activeLayer(): VectorLayer | null;
   /** Etkin katman (her türden), düzenlenebilirse. */
   activeNode(): Layer | null;
+  /** Etkin katman düzenlenebilir bir kemik katmanıysa. */
+  activeBoneLayer(): BoneLayer | null;
+  /** Etkin kemik katmanının geçerli karede çözülmüş hali (kemik matrisleri dahil). */
+  resolvedBoneLayer(): ResolvedBoneLayer | null;
+  selectedBone(): Id | null;
+  setSelectedBone(id: Id | null): void;
   /**
    * Etkin vektör katmanının geçerli karede çözülmüş hali (katman koordinatında; canlandırılmış
    * konumlar ve otomatik kollar uygulanmış). Araçlar konumları buradan okumalıdır.
@@ -96,6 +104,10 @@ export interface ToolOverlay {
   readonly handles?: readonly OverlayHandle[];
   /** Dünya koordinatında. */
   readonly layerBox?: OverlayLayerBox;
+  /** Üzerine gelinen kemik (vurgulanır). */
+  readonly hoverBoneId?: Id | null;
+  /** Eklenmekte olan kemik, dünya koordinatında. */
+  readonly previewBone?: { readonly origin: Vec2; readonly tip: Vec2 };
 }
 
 export interface Tool {

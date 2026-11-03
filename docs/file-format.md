@@ -3,9 +3,18 @@
 Dosya formatı sürümü (`formatVersion`) uygulama sürümünden bağımsız bir tam sayıdır.
 Her artışta bu belge güncellenir, bir migrasyon fonksiyonu ve testi eklenir.
 
-## formatVersion 1 (taslak)
+## Sürüm geçmişi
 
-v0.6 ile kesinleşti. Tip tanımı `packages/core/src/document.ts` (`KareDocument`), doğrulama
+| formatVersion | Uygulama | Değişiklik                                                           |
+| ------------- | -------- | -------------------------------------------------------------------- |
+| 1             | v0.6     | İlk kararlı biçim.                                                   |
+| 2             | v0.8     | Kemik katmanı (`type: "bone"`) ve `animation.bones` kemik kanalları. |
+
+Geçiş 1 → 2: `animation` nesnesine boş `bones: {}` eklenir; başka bir şey değişmez.
+
+## formatVersion 2
+
+v0.6 ile kesinleşen biçime v0.8'de kemikler eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDocument`), doğrulama
 şeması `packages/io/src/schema.ts`. Bundan sonraki her değişiklik `formatVersion`'ı artırır ve
 `packages/io/src/migrate.ts` içine bir geçiş ekler.
 
@@ -19,13 +28,15 @@ v0.6 ile kesinleşti. Tip tanımı `packages/core/src/document.ts` (`KareDocumen
 ### Doğrulama kuralları
 
 - Şemadaki tüm alanlar zorunlu ve belirtilen türde olmalı; bilinmeyen alanlar korunur.
-- Katman, şekil, kontur ve nokta kimlikleri doküman genelinde tekildir.
+- Katman, şekil, kontur, nokta ve kemik kimlikleri doküman genelinde tekildir.
+- Kemiğin `parentId`'si aynı kemik katmanındaki bir kemik (veya `null`) olmalı; kemik ağacında
+  döngü olamaz.
 - Kanal anahtarları kare numarasına göre artan sırada ve tekildir.
 - `formatVersion` bu sürümün desteklediğinden büyükse dosya açılmaz.
 
 ```json
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "id": "doc_x8k2m1q9z0ab",
   "meta": { "name": "Adsız", "fps": 24, "width": 1920, "height": 1080, "duration": 240 },
   "animation": {
@@ -39,7 +50,8 @@ v0.6 ile kesinleşti. Tip tanımı `packages/core/src/document.ts` (`KareDocumen
         }
       }
     },
-    "points": {}
+    "points": {},
+    "bones": {}
   },
   "layers": [
     {
@@ -107,7 +119,7 @@ v0.6 ile kesinleşti. Tip tanımı `packages/core/src/document.ts` (`KareDocumen
 ```
 
 - `animation` (dokümanın en üst düzeyinde):
-  `{ "layers": { "<katmanId>": { "x": Kanal, "rotation": Kanal, ... } }, "points": { "<noktaId>": Kanal } }`.
+  `{ "layers": { "<katmanId>": { "x": Kanal, "rotation": Kanal, ... } }, "points": { "<noktaId>": Kanal }, "bones": { ... } }`.
   Kanal: `{ "keys": [{ "frame": 0, "value": 0, "interpolation": "linear" }, ...] }` — anahtarlar
   kareye göre sıralı ve tekil. Katman özellikleri: `x`, `y`, `rotation`, `scaleX`, `scaleY`,
   `opacity` (sayı). Nokta kanalının değeri `{ "x": .., "y": .. }`. Geçiş türleri: `linear`,
@@ -120,7 +132,15 @@ v0.6 ile kesinleşti. Tip tanımı `packages/core/src/document.ts` (`KareDocumen
   ölçek, pivot etrafında döndürme, sonra (x, y) kadar taşıma.
 - Katman türleri: `vector` (`shapes`), `group` (`children`: alt katmanlar, alttan üste),
   `image` (`src`: data URL, `width`, `height`; resim katman koordinatında (0,0)–(width,height)
-  alanını kaplar).
+  alanını kaplar), `bone` (`bones`: iskelet, `children`: alt katmanlar, grup gibi).
+- Kemik: `{ "id", "name", "parentId", "x", "y", "angle", "length", "scale", "color", "hidden" }`.
+  Kök kemiğin `x`, `y`'si katman koordinatında, `angle`'ı katmana göredir; çocuk kemikte ise
+  ebeveyn kemiğin koordinatındadır (x ekseni ebeveyn boyunca, ebeveynin başlangıcından).
+  `angle` derece; kemik başlangıcından `length` boyunca uzanır; `scale` kemiği ve çocuklarını
+  orantılı ölçekler. Kemiğin katmandaki matrisi: ebeveyninin matrisi × taşı(x, y) ×
+  döndür(angle) × ölçekle(scale). `color` `#rrggbb`; `hidden` kemik editörde gizlenir.
+- `animation.bones`: `{ "<kemikId>": { "x": Kanal, "y", "angle", "length", "scale" } }`.
+  Kayıtlı değerler dinlenme duruşudur.
 - Noktalar katmanın kendi koordinatındadır.
 - Kollar (`handleIn`, `handleOut`) noktaya göre bağıldır; sıfır vektör kol yok demektir. İki
   komşu kol da sıfırsa parça düz çizgidir, değilse kübik bezierdir.

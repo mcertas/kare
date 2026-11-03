@@ -2,7 +2,7 @@ import { ZERO, type FillRule, type Vec2 } from "@kare/geometry";
 import { createId, type Id } from "./ids";
 
 /** Dosya formatı sürümü. Uygulama sürümünden bağımsızdır; her artış bir migrasyon gerektirir. */
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2;
 
 export interface DocumentMeta {
   readonly name: string;
@@ -120,7 +120,46 @@ export interface ImageLayer extends LayerBase {
   readonly height: number;
 }
 
-export type Layer = VectorLayer | GroupLayer | ImageLayer;
+/**
+ * İskelet: kemik ağacı (`parentId` ile). Kemik konumları her karede ileri kinematikle
+ * (ebeveynden çocuğa matris zinciri) hesaplanır.
+ */
+export interface Bone {
+  readonly id: Id;
+  readonly name: string;
+  /** Kök kemik için `null`. */
+  readonly parentId: Id | null;
+  /**
+   * Başlangıç noktası. Kök kemikte katman koordinatında; çocukta ebeveyn kemiğin
+   * koordinatında (x ekseni ebeveyn boyunca, ebeveynin başlangıcından).
+   */
+  readonly x: number;
+  readonly y: number;
+  /** Derece, saat yönünde; kök kemikte katmana, çocukta ebeveyn kemiğe göre. */
+  readonly angle: number;
+  /** Ölçek uygulanmadan önceki uzunluk. */
+  readonly length: number;
+  /** Kemiği ve çocuklarını (ileride bağlı şekilleri) orantılı ölçekler. */
+  readonly scale: number;
+  /** `#rrggbb`; editörde kemiğin rengi. */
+  readonly color: string;
+  /** Gizli kemik tuvalde çizilmez ve tıklanamaz; panelden seçilir. */
+  readonly hidden: boolean;
+}
+
+/**
+ * Kemik katmanı: iskeleti ve onun hareket ettireceği alt katmanları taşır. Alt katmanlar
+ * grup gibi davranır (`children` alttan üste çizim sırasıyla).
+ */
+export interface BoneLayer extends LayerBase {
+  readonly type: "bone";
+  readonly bones: readonly Bone[];
+  readonly children: readonly Layer[];
+}
+
+export type Layer = VectorLayer | GroupLayer | ImageLayer | BoneLayer;
+/** Alt katmanı olabilen katmanlar. */
+export type ContainerLayer = GroupLayer | BoneLayer;
 export type LayerType = Layer["type"];
 
 /** Bir anahtar kare. `interpolation`, bu anahtardan bir sonrakine geçişin türüdür. */
@@ -158,9 +197,24 @@ export interface Animation {
   >;
   /** Nokta konumu kanalları; nokta kimlikleri doküman genelinde tekildir. */
   readonly points: Readonly<Record<Id, Channel<Vec2>>>;
+  /** Kemik kanalları; kemik kimlikleri doküman genelinde tekildir. */
+  readonly bones: Readonly<
+    Record<Id, Readonly<Partial<Record<AnimatableBoneProperty, Channel<number>>>>>
+  >;
 }
 
-export const EMPTY_ANIMATION: Animation = { layers: {}, points: {} };
+/** Kemiğin canlandırılabilen özellikleri. */
+export type AnimatableBoneProperty = "x" | "y" | "angle" | "length" | "scale";
+
+export const ANIMATABLE_BONE_PROPERTIES: readonly AnimatableBoneProperty[] = [
+  "x",
+  "y",
+  "angle",
+  "length",
+  "scale",
+];
+
+export const EMPTY_ANIMATION: Animation = { layers: {}, points: {}, bones: {} };
 
 /** Doküman düz veridir: JSON'a çevrilebilir, değiştirilmez (immutable) ve sınıf içermez. */
 export interface KareDocument {
@@ -231,6 +285,31 @@ export function createImageLayer(
   height: number,
 ): ImageLayer {
   return { ...layerBase(name), type: "image", src, width, height };
+}
+
+export function createBoneLayer(name: string, children: readonly Layer[] = []): BoneLayer {
+  return { ...layerBase(name), type: "bone", bones: [], children };
+}
+
+export const DEFAULT_BONE_COLOR = "#e5484d";
+
+export function createBone(
+  values: Partial<Omit<Bone, "id">> = {},
+  id: Id = createId("bone"),
+): Bone {
+  return {
+    id,
+    name: "Bone",
+    parentId: null,
+    x: 0,
+    y: 0,
+    angle: 0,
+    length: 100,
+    scale: 1,
+    color: DEFAULT_BONE_COLOR,
+    hidden: false,
+    ...values,
+  };
 }
 
 /** Pivotu doküman merkezinde, aksi halde birim dönüşüm; yeni katmanlar için. */

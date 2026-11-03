@@ -228,6 +228,10 @@ describe("silme kanalları temizler", () => {
     expect(Object.keys(d.animation.points)).toEqual(["s.p0"]);
 
     expect(deletePoints(d, layerId, new Set(["s.p0"])).apply(d).animation.points).toEqual({});
-    expect(deleteLayer(d, layerId).apply(d).animation).toEqual({ layers: {}, points: {} });
+    expect(deleteLayer(d, layerId).apply(d).animation).toEqual({
+      layers: {},
+      points: {},
+      bones: {},
+    });
   });
 });

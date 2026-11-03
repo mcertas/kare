@@ -22,6 +22,16 @@ export interface OverlayLayerBox {
   readonly pivot: Vec2;
 }
 
+export type OverlayBoneState = "normal" | "selected" | "hover" | "preview";
+
+/** Kemik: başlangıçtan uca, editörde baklava biçiminde çizilir. Dünya koordinatında. */
+export interface OverlayBone {
+  readonly origin: Vec2;
+  readonly tip: Vec2;
+  readonly color: string;
+  readonly state: OverlayBoneState;
+}
+
 /**
  * Editörün sahnenin üstüne çizdiği yardımcılar (nokta tutamaçları, vurgular, seçim kutusu).
  * Dokümana ait değildir, dışa aktarmada çizilmez. Koordinatlar dünya koordinatıdır;
@@ -37,6 +47,7 @@ export interface Overlay {
   /** Kutu seçim; katman döndürülmüşse dikdörtgen yerine dörtgen olabilir. */
   readonly selectionPolygon: readonly Vec2[] | null;
   readonly layerBox: OverlayLayerBox | null;
+  readonly bones: readonly OverlayBone[];
 }
 
 export const EMPTY_OVERLAY: Overlay = {
@@ -47,4 +58,5 @@ export const EMPTY_OVERLAY: Overlay = {
   previewPolyline: null,
   selectionPolygon: null,
   layerBox: null,
+  bones: [],
 };

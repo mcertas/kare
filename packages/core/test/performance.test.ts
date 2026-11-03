@@ -69,7 +69,7 @@ function benchmarkDocument(): KareDocument {
     };
     layers.push(layer);
   }
-  return { ...createDocument(), layers, animation: { layers: layerChannels, points } };
+  return { ...createDocument(), layers, animation: { layers: layerChannels, points, bones: {} } };
 }
 
 describe("performans bütçesi", () => {
