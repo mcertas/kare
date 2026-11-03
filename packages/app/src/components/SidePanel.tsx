@@ -11,6 +11,7 @@ import type { FillRule } from "@kare/geometry";
 import { selectedShapes, type Editor, type EditorState } from "@kare/tools";
 import { ActionsPanel } from "./ActionsPanel";
 import { BindingPanel } from "./BindingPanel";
+import { BrushFields } from "./BrushFields";
 import { BonePanel } from "./BonePanel";
 import { ColorSwatch } from "./ColorPicker";
 import { DialsPanel } from "./DialsPanel";
@@ -136,6 +137,7 @@ export function SidePanel({
             onCommit={(strokeWidth) => setStyle({ strokeWidth })}
           />
         </div>
+        <BrushFields brush={style.brush} onChange={(patch) => setStyle(patch)} />
         <div className="palette" role="group" aria-label="Palette">
           {PALETTE.map((color) => (
             <button

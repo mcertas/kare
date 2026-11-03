@@ -67,7 +67,7 @@ export function createPencilTool(): Tool {
         ...createPoint(p.x, p.y),
         mode: "auto",
       }));
-      const { fill, stroke, strokeWidth } = ctx.currentStyle();
+      const { fill, stroke, strokeWidth, brush } = ctx.currentStyle();
       const shape = createShape(
         pathPoints,
         {
@@ -75,6 +75,7 @@ export function createPencilTool(): Tool {
           stroke: stroke ?? (closed ? null : DEFAULT_STYLE.stroke),
           strokeWidth,
           fill: closed ? fill : null,
+          ...(brush ? { brush } : {}),
         },
         closed,
       );

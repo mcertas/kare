@@ -47,8 +47,8 @@ export interface ToolKeyEvent {
   readonly modKey: boolean;
 }
 
-/** Yeni şekillere ve boya kovasına uygulanan geçerli renkler. */
-export type CurrentStyle = Pick<ShapeStyle, "fill" | "stroke" | "strokeWidth">;
+/** Yeni şekillere ve boya kovasına uygulanan geçerli renkler ve fırça. */
+export type CurrentStyle = Pick<ShapeStyle, "fill" | "stroke" | "strokeWidth" | "brush">;
 
 /** Editörün araçlara sunduğu her şey. Araçlar dokümanı yalnızca `execute` ile değiştirir. */
 export interface ToolContext {

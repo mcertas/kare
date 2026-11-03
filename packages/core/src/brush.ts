@@ -1,0 +1,223 @@
+import { cubicAt, cubicLength, type Vec2 } from "@kare/geometry";
+import type { BrushSettings, Contour, StrokeBrush } from "./document";
+import { contourCubics } from "./path";
+
+// Fırça motoru (çekirdek kısmı). Fırçalı çizgi, çizgi boyunca aralıklarla basılan damgalardan
+// oluşur. Damgaların yeri, boyutu, açısı ve saydamlığı burada saf olarak hesaplanır; renderer
+// yalnızca fırçanın görüntüsünü bu damgalara basar. Rastgele değerler tohumludur: aynı şekil
+// ve (kararlı fırçada) her kare aynı çizgiyi verir.
+
+/** Kayıttaki fırça: ad ve varsayılan ayarlar. Görüntüsünü renderer üretir veya yükler. */
+export interface BrushDefinition {
+  readonly id: string;
+  readonly name: string;
+  readonly defaults: BrushSettings;
+}
+
+/** Düz bir çizgiye en yakın ayarlar; yerleşik fırçalar bunlardan türer. */
+export const DEFAULT_BRUSH_SETTINGS: BrushSettings = {
+  spacing: 10,
+  align: false,
+  angleJitter: 0,
+  sizeJitter: 0,
+  opacityJitter: 0,
+  scatter: 0,
+  taperStart: 0,
+  taperEnd: 0,
+  tint: true,
+  stable: true,
+};
+
+const registry = new Map<string, BrushDefinition>();
+
+/** Yeni fırça kaydeder (yerleşikler aşağıda); kimlik tekil olmalı. */
+export function registerBrush(brush: BrushDefinition): void {
+  if (registry.has(brush.id)) throw new Error(`Brush already registered: ${brush.id}`);
+  registry.set(brush.id, brush);
+}
+
+export function getBrush(id: string): BrushDefinition | undefined {
+  return registry.get(id);
+}
+
+export function listBrushes(): readonly BrushDefinition[] {
+  return [...registry.values()];
+}
+
+/** Fırçanın varsayılan ayarlarıyla şekil fırçası; fırça bilinmiyorsa `undefined`. */
+export function strokeBrush(id: string): StrokeBrush | undefined {
+  const brush = getBrush(id);
+  return brush && { id: brush.id, settings: brush.defaults };
+}
+
+const builtin = (id: string, name: string, settings: Partial<BrushSettings>): BrushDefinition => ({
+  id: `builtin:${id}`,
+  name,
+  defaults: { ...DEFAULT_BRUSH_SETTINGS, ...settings },
+});
+
+/** Yerleşik fırçalar, listedeki sırayla. Görüntüleri `@kare/render` üretir. */
+export const BUILTIN_BRUSHES: readonly BrushDefinition[] = [
+  builtin("soft-round", "Soft Round", { spacing: 8 }),
+  builtin("pencil", "Pencil", {
+    spacing: 12,
+    angleJitter: 180,
+    sizeJitter: 0.25,
+    opacityJitter: 0.45,
+    scatter: 0.08,
+  }),
+  builtin("ink", "Ink", { spacing: 4, taperStart: 0.15, taperEnd: 0.25 }),
+  builtin("chalk", "Chalk", {
+    spacing: 18,
+    angleJitter: 180,
+    sizeJitter: 0.35,
+    opacityJitter: 0.35,
+    scatter: 0.18,
+  }),
+  builtin("dots", "Dots", { spacing: 180, sizeJitter: 0.1 }),
+];
+for (const brush of BUILTIN_BRUSHES) registerBrush(brush);
+
+/** Bir damga: merkez (katman koordinatında), boyut (çap), açı (radyan), saydamlık (0–1). */
+export interface BrushStamp {
+  readonly x: number;
+  readonly y: number;
+  readonly size: number;
+  readonly angle: number;
+  readonly opacity: number;
+}
+
+/** Bir şeklin damga sayısı üst sınırı; aşılırsa aralık büyütülür (performans). */
+export const MAX_STAMPS = 20000;
+/** İki damga arası en küçük uzaklık (katman birimi); çok ince çizgide sonsuz damga olmasın. */
+const MIN_STEP = 0.25;
+
+/** Küçük ve hızlı tohumlu rastgele sayı üreteci (mulberry32): [0, 1). */
+export function seededRandom(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Metinden 32 bitlik tohum (FNV-1a). */
+export function hashSeed(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/** Konturun yay uzunluğuna göre örneklenmiş noktaları ve birikmiş uzunlukları. */
+interface Sampled {
+  readonly points: readonly Vec2[];
+  /** `lengths[i]`: başlangıçtan `points[i]`'ye uzunluk. */
+  readonly lengths: readonly number[];
+}
+
+function sampleContour(contour: Contour, step: number): Sampled {
+  const points: Vec2[] = [];
+  const lengths: number[] = [];
+  let total = 0;
+  for (const cubic of contourCubics(contour)) {
+    const length = cubicLength(cubic);
+    // Damga aralığından sık örnekle ki eğri üzerinde düzgün dağılsın.
+    const n = Math.max(1, Math.min(512, Math.ceil(length / Math.max(step / 2, 0.5))));
+    for (let i = points.length === 0 ? 0 : 1; i <= n; i++) {
+      const p = cubicAt(cubic, i / n);
+      const last = points.at(-1);
+      if (last) total += Math.hypot(p.x - last.x, p.y - last.y);
+      points.push(p);
+      lengths.push(total);
+    }
+  }
+  if (points.length === 0 && contour.points[0]) {
+    points.push(contour.points[0]);
+    lengths.push(0);
+  }
+  return { points, lengths };
+}
+
+/** Örneklenmiş yolda `d` uzunluğundaki nokta ve teğet açısı (radyan). */
+function pointAt(s: Sampled, d: number, from: number): { p: Vec2; angle: number; index: number } {
+  let i = from;
+  while (i < s.lengths.length - 2 && (s.lengths[i + 1] ?? 0) < d) i++;
+  const a = s.points[i] ?? { x: 0, y: 0 };
+  const b = s.points[i + 1] ?? a;
+  const la = s.lengths[i] ?? 0;
+  const lb = s.lengths[i + 1] ?? la;
+  const t = lb > la ? (d - la) / (lb - la) : 0;
+  return {
+    p: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t },
+    angle: Math.atan2(b.y - a.y, b.x - a.x),
+    index: i,
+  };
+}
+
+/** Açık çizginin başında/sonunda incelme çarpanı (0–1). */
+function taper(d: number, length: number, start: number, end: number): number {
+  let k = 1;
+  if (start > 0 && d < start * length) k = Math.min(k, d / (start * length));
+  if (end > 0 && length - d < end * length) k = Math.min(k, (length - d) / (end * length));
+  return Math.max(0, k);
+}
+
+/**
+ * Şeklin konturları boyunca damgalar. `seed` şeklin kimliğinden gelir; fırça kararsızsa
+ * (`stable: false`) karenin tam sayı kısmı tohuma katılır ve çizgi her karede değişir.
+ * Kapalı konturlarda incelme uygulanmaz. Damga sayısı `MAX_STAMPS`'i aşmaz.
+ */
+export function brushStamps(
+  contours: readonly Contour[],
+  width: number,
+  settings: BrushSettings,
+  seed: string,
+  frame = 0,
+): BrushStamp[] {
+  if (width <= 0) return [];
+  let step = Math.max(MIN_STEP, (width * settings.spacing) / 100);
+  const lengths = contours.map((c) => contourCubics(c).reduce((sum, k) => sum + cubicLength(k), 0));
+  const total = lengths.reduce((a, b) => a + b, 0);
+  if (total / step > MAX_STAMPS) step = total / MAX_STAMPS;
+
+  const out: BrushStamp[] = [];
+  const frameSeed = settings.stable ? "" : `@${Math.floor(frame)}`;
+  const jitter = (settings.angleJitter * Math.PI) / 180;
+  contours.forEach((contour, index) => {
+    const random = seededRandom(hashSeed(`${seed}#${index}${frameSeed}`));
+    const sampled = sampleContour(contour, step);
+    const length = sampled.lengths.at(-1) ?? 0;
+    const open = !contour.closed;
+    let cursor = 0;
+    // Kapalı konturda son damga ilkinin üstüne binmesin.
+    const last = contour.closed ? length - step / 2 : length;
+    for (let d = 0; d <= last + 1e-9; d += step) {
+      const at = pointAt(sampled, d, cursor);
+      cursor = at.index;
+      // Rastgele değerler her damgada aynı sırayla çekilir (sonuç tekrarlanabilir olsun).
+      const rSize = random();
+      const rAngle = random();
+      const rOpacity = random();
+      const rScatter = random();
+      const k = open ? taper(d, length, settings.taperStart, settings.taperEnd) : 1;
+      const size = width * (1 - settings.sizeJitter * rSize) * k;
+      if (size <= 0) continue;
+      const offset = (rScatter - 0.5) * 2 * settings.scatter * width;
+      const normal = at.angle + Math.PI / 2;
+      out.push({
+        x: at.p.x + Math.cos(normal) * offset,
+        y: at.p.y + Math.sin(normal) * offset,
+        size,
+        angle: (settings.align ? at.angle : 0) + (rAngle - 0.5) * 2 * jitter,
+        opacity: 1 - settings.opacityJitter * rOpacity,
+      });
+    }
+  });
+  return out;
+}

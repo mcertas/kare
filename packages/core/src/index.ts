@@ -25,3 +25,4 @@ export * from "./weights";
 export * from "./constraints";
 export * from "./actions";
 export * from "./commands/actions";
+export * from "./brush";

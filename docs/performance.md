@@ -23,6 +23,13 @@ yavaş ve değişken olduğundan test **bütçenin iki katında** (8 ms) başar�
 Aynı test dokümanında ±3 kare onion skin (6 komşu kare) hazırlanır; bütçe kare başına
 6 × 4 ms, test iki katında başarısız olur. İlk ölçüm: medyan 1,84 ms.
 
+## Fırçalı çizgiler
+
+Canlanan fırçalı şeklin damgaları her karede yeniden hesaplanır (canlanmayanlar
+önbellekten gelir). Bütçe: 100 fırçalı şeklin (≈ 34 bin damga, kalem fırçası) damgaları kare
+başına 4 ms (`core/test/performance.test.ts`, test iki katında başarısız olur). İlk ölçüm:
+medyan 3,6 ms. Şekil başına en fazla 20 000 damga basılır; aşılırsa aralık büyütülür.
+
 ## Uygulamada ölçüm
 
 View → **Show Performance Stats** tuvalin sol altında son bir saniyedeki çizim sayısını (FPS),

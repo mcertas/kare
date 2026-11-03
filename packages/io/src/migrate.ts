@@ -34,6 +34,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   },
   // 5 → 6 (v0.12): aksiyonlar (`actions`) eklendi; eski dosyalarda boş.
   5: (doc) => ({ actions: [], ...doc }),
+  // 6 → 7 (v0.13): şekil stiline isteğe bağlı fırça (`style.brush`) eklendi; mevcut çizgiler
+  // düz çizgi olarak kalır.
+  6: (doc) => doc,
 };
 
 function isRecord(value: unknown): value is RawDocument {

@@ -116,7 +116,7 @@ export function createShapeTool(kind: ShapeKind): Tool {
     const min = MIN_SIZE_PX * pixelSize;
     if (rect.width < min || rect.height < min) return;
     const points = kind === "rectangle" ? rectanglePoints(rect) : ellipsePoints(rect);
-    const { fill, stroke, strokeWidth } = ctx.currentStyle();
+    const { fill, stroke, strokeWidth, brush } = ctx.currentStyle();
     // Dolgusu da çizgisi de yoksa görünmez olurdu; varsayılan çizgiyi kullan.
     const shape = createShape(
       points,
@@ -124,6 +124,7 @@ export function createShapeTool(kind: ShapeKind): Tool {
         fill,
         stroke: fill === null && stroke === null ? DEFAULT_STYLE.stroke : stroke,
         strokeWidth,
+        ...(brush ? { brush } : {}),
       },
       true,
     );

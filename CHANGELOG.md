@@ -3,6 +3,29 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [Yayımlanmamış] — v0.13 (1. bölüm): fırça motoru ve yerleşik fırçalar
+
+### Eklendi
+
+- **Fırçalı çizgiler:** Color bölümünde **Brush** listesinden bir fırça seçilince çizgi düz
+  değil, çizgi boyunca basılan fırça damgalarıyla çizilir. Seçili şekillere ve yeni çizilen
+  şekillere uygulanır; dolgu değişmez.
+- **Yerleşik fırçalar:** Soft Round (yumuşak kenarlı), Pencil (grenli kalem), Ink (uçları
+  sivrilen mürekkep), Chalk (pürüzlü tebeşir), Dots (noktalı).
+- **Fırça ayarları:** Spacing (aralık, kalınlığın yüzdesi), Jitter (açı, boyut, saydamlık,
+  dağılma), Taper (başta/sonda incelme), Follow stroke direction (yöne hizala), Tint with
+  stroke color (çizgi rengiyle boya) ve Same on every frame (kapatılınca çizgi her karede
+  değişir: kaynayan çizgi).
+- Aynı şekil her zaman aynı fırça çizgisini verir (tohumlu rastgelelik); oynatıcı ve video
+  dışa aktarma aynı görünür. Onion skin'de fırçalı çizgiler de renklendirilir.
+- `core`: `brushStamps`, `registerBrush`, `listBrushes`, `strokeBrush`, `seededRandom`;
+  `render`: `createBrushImages`, `shapeStamps`, `drawStamps`. ADR 0016.
+
+### Değişti
+
+- **Dosya formatı 7:** şekil stilinde isteğe bağlı `brush`. Eski dosyalar olduğu gibi açılır.
+- Yol haritası: v0.13 fırça motoru (ara sürüm); Smart Warp v0.14'e kaydı.
+
 ## [0.12.0] — 2026-11-03 · Smart bones ve aksiyonlar
 
 ### Eklendi

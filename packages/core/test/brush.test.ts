@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+import {
+  BUILTIN_BRUSHES,
+  DEFAULT_BRUSH_SETTINGS,
+  MAX_STAMPS,
+  brushStamps,
+  createPoint,
+  getBrush,
+  hashSeed,
+  listBrushes,
+  registerBrush,
+  seededRandom,
+  strokeBrush,
+  type BrushSettings,
+  type Contour,
+} from "../src";
+
+/** (0,0)'dan (100,0)'a düz, açık kontur. */
+const line: Contour = {
+  id: "c",
+  closed: false,
+  points: [createPoint(0, 0), createPoint(100, 0)],
+};
+
+const settings = (patch: Partial<BrushSettings> = {}): BrushSettings => ({
+  ...DEFAULT_BRUSH_SETTINGS,
+  ...patch,
+});
+
+describe("fırça kaydı", () => {
+  it("yerleşik fırçalar kayıtlı; yeni fırça çekirdeğe dokunmadan eklenir", () => {
+    expect(listBrushes().map((b) => b.id)).toEqual(
+      expect.arrayContaining(BUILTIN_BRUSHES.map((b) => b.id)),
+    );
+    expect(strokeBrush("builtin:pencil")?.settings.angleJitter).toBe(180);
+    registerBrush({ id: "test:kare", name: "Kare", defaults: settings({ spacing: 50 }) });
+    expect(getBrush("test:kare")?.name).toBe("Kare");
+    expect(() => registerBrush({ id: "test:kare", name: "x", defaults: settings() })).toThrow();
+    expect(strokeBrush("yok")).toBeUndefined();
+  });
+});
+
+describe("tohumlu rastgele", () => {
+  it("aynı tohum aynı diziyi, farklı tohum farklı diziyi verir", () => {
+    const a = seededRandom(hashSeed("şekil"));
+    const b = seededRandom(hashSeed("şekil"));
+    const c = seededRandom(hashSeed("başka"));
+    const sa = [a(), a(), a()];
+    expect([b(), b(), b()]).toEqual(sa);
+    expect([c(), c(), c()]).not.toEqual(sa);
+    for (const v of sa) expect(v).toBeGreaterThanOrEqual(0);
+    for (const v of sa) expect(v).toBeLessThan(1);
+  });
+});
+
+describe("damgalar", () => {
+  it("aralık kalınlığın yüzdesi: 10 kalınlık, %50 aralık → 100 birimde 21 damga", () => {
+    const stamps = brushStamps([line], 10, settings({ spacing: 50 }), "s");
+    expect(stamps).toHaveLength(21);
+    expect(stamps[0]).toMatchObject({ x: 0, y: 0, size: 10, opacity: 1 });
+    expect(stamps[20]?.x).toBeCloseTo(100, 6);
+    expect(stamps[1]?.x).toBeCloseTo(5, 6);
+  });
+
+  it("aynı şekil ve tohum her zaman aynı damgaları verir; kararlıysa kare fark etmez", () => {
+    const jittery = settings({ spacing: 20, angleJitter: 90, sizeJitter: 0.5, scatter: 0.5 });
+    const a = brushStamps([line], 10, jittery, "şekil", 3);
+    expect(brushStamps([line], 10, jittery, "şekil", 3)).toEqual(a);
+    expect(brushStamps([line], 10, jittery, "şekil", 7)).toEqual(a);
+    expect(brushStamps([line], 10, jittery, "başka", 3)).not.toEqual(a);
+  });
+
+  it("kararsız fırçada çizgi her karede değişir, aynı karede aynı kalır", () => {
+    const boiling = settings({ spacing: 20, sizeJitter: 0.5, stable: false });
+    const f3 = brushStamps([line], 10, boiling, "şekil", 3);
+    expect(brushStamps([line], 10, boiling, "şekil", 3.6)).toEqual(f3);
+    expect(brushStamps([line], 10, boiling, "şekil", 4)).not.toEqual(f3);
+  });
+
+  it("titremeler sınırlar içinde; hizalama çizginin yönünü izler", () => {
+    const stamps = brushStamps(
+      [{ ...line, points: [createPoint(0, 0), createPoint(0, 100)] }],
+      10,
+      settings({ spacing: 10, align: true, sizeJitter: 0.4, opacityJitter: 0.5, scatter: 1 }),
+      "s",
+    );
+    for (const s of stamps) {
+      expect(s.size).toBeGreaterThanOrEqual(6 - 1e-9);
+      expect(s.size).toBeLessThanOrEqual(10);
+      expect(s.opacity).toBeGreaterThanOrEqual(0.5 - 1e-9);
+      expect(Math.abs(s.x)).toBeLessThanOrEqual(10 + 1e-9);
+      expect(s.angle).toBeCloseTo(Math.PI / 2, 9);
+    }
+  });
+
+  it("açık çizginin uçları incelir; kapalı konturda incelme yok, uç üst üste binmez", () => {
+    const tapered = brushStamps([line], 10, settings({ taperStart: 0.2, taperEnd: 0.2 }), "s");
+    expect(tapered[0]?.size).toBeLessThan(10);
+    expect(tapered.find((s) => s.x > 45 && s.x < 55)?.size).toBeCloseTo(10, 9);
+    const first = tapered.find((s) => s.size > 0);
+    expect(first?.x).toBeGreaterThan(0);
+
+    const square: Contour = {
+      id: "k",
+      closed: true,
+      points: [createPoint(0, 0), createPoint(100, 0), createPoint(100, 100), createPoint(0, 100)],
+    };
+    const ring = brushStamps([square], 10, settings({ spacing: 100, taperStart: 0.5 }), "s");
+    expect(ring).toHaveLength(40);
+    expect(ring.every((s) => s.size === 10)).toBe(true);
+  });
+
+  it("damga sayısı üst sınırı aşmaz; kalınlık 0 ise damga yok", () => {
+    const long: Contour = { ...line, points: [createPoint(0, 0), createPoint(1e6, 0)] };
+    expect(brushStamps([long], 1, settings({ spacing: 1 }), "s").length).toBeLessThanOrEqual(
+      MAX_STAMPS + 1,
+    );
+    expect(brushStamps([line], 0, settings(), "s")).toEqual([]);
+  });
+
+  it("eğri boyunca damgalar düzgün aralıklı", () => {
+    const curve: Contour = {
+      id: "e",
+      closed: false,
+      points: [
+        { ...createPoint(0, 0), handleOut: { x: 50, y: -80 } },
+        { ...createPoint(100, 0), handleIn: { x: -50, y: -80 } },
+      ],
+    };
+    const stamps = brushStamps([curve], 10, settings({ spacing: 50 }), "s");
+    for (let i = 2; i < stamps.length - 1; i++) {
+      const a = stamps[i - 1];
+      const b = stamps[i];
+      if (!a || !b) continue;
+      expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(5, 0);
+    }
+  });
+});

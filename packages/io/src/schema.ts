@@ -21,11 +21,26 @@ const point = z.looseObject({
 
 const contour = z.looseObject({ id, closed: z.boolean(), points: z.array(point) });
 
+// Fırça (v0.13): kimlik ve ayarlar. Bilinmeyen fırça kimliği düz çizgi olarak çizilir.
+const brushSettings = z.looseObject({
+  spacing: z.number().positive(),
+  align: z.boolean(),
+  angleJitter: z.number().min(0),
+  sizeJitter: z.number().min(0).max(1),
+  opacityJitter: z.number().min(0).max(1),
+  scatter: z.number().min(0),
+  taperStart: z.number().min(0).max(0.5),
+  taperEnd: z.number().min(0).max(0.5),
+  tint: z.boolean(),
+  stable: z.boolean(),
+});
+
 const style = z.looseObject({
   fill: z.string().nullable(),
   stroke: z.string().nullable(),
   strokeWidth: z.number().min(0),
   fillRule: z.enum(["nonzero", "evenodd"]),
+  brush: z.looseObject({ id: z.string(), settings: brushSettings }).optional(),
 });
 
 const shape = z.looseObject({ id, contours: z.array(contour), style });

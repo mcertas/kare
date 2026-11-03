@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  brushStamps,
   createDocument,
+  strokeBrush,
   createPoint,
   createShape,
   createVectorLayer,
@@ -116,5 +118,38 @@ describe("onion skin performansı", () => {
     console.info(`onion skin ±3: medyan ${median.toFixed(2)} ms`);
     // 6 komşu kare; her biri evaluate bütçesinde. Test makinesi payı: iki kat.
     expect(median).toBeLessThan(6 * EVALUATE_BUDGET_MS * 2);
+  });
+});
+
+// Fırçalı çizgi (docs/performance.md): canlandırılan şeklin damgaları her karede yeniden
+// hesaplanır. 100 şekil × ~250 birim çevre, 6 kalınlık, kalem fırçası ≈ 35 bin damga.
+const BRUSHED_SHAPES = 100;
+const STAMP_BUDGET_MS = 4;
+
+describe("fırça damgası performansı", () => {
+  it(`${BRUSHED_SHAPES} fırçalı şeklin damgaları kare başına ${STAMP_BUDGET_MS} ms altında`, () => {
+    const brush = strokeBrush("builtin:pencil");
+    if (!brush) throw new Error("fırça yok");
+    const shapes = benchmarkDocument().layers.flatMap((l) => (l.type === "vector" ? l.shapes : []));
+    const sample = shapes.slice(0, BRUSHED_SHAPES);
+    const run = () => {
+      let count = 0;
+      for (const shape of sample) {
+        count += brushStamps(shape.contours, 6, brush.settings, shape.id).length;
+      }
+      return count;
+    };
+    for (let i = 0; i < 5; i++) run();
+    const times: number[] = [];
+    let stamps = 0;
+    for (let i = 0; i < 30; i++) {
+      const start = performance.now();
+      stamps = run();
+      times.push(performance.now() - start);
+    }
+    times.sort((a, b) => a - b);
+    const median = times[Math.floor(times.length / 2)] ?? 0;
+    console.info(`fırça ${BRUSHED_SHAPES} şekil, ${stamps} damga: medyan ${median.toFixed(2)} ms`);
+    expect(median).toBeLessThan(STAMP_BUDGET_MS * 2);
   });
 });

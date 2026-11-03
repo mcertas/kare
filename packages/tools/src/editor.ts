@@ -490,10 +490,13 @@ export function createEditor(
         return;
       case "style": {
         const { fill, stroke, strokeWidth } = action.patch;
+        // Fırça `undefined` ile kaldırılır; yamada hiç yoksa değişmez.
+        const brush = "brush" in action.patch ? action.patch.brush : state.style.brush;
         const style: CurrentStyle = {
           fill: fill === undefined ? state.style.fill : fill,
           stroke: stroke === undefined ? state.style.stroke : stroke,
           strokeWidth: strokeWidth ?? state.style.strokeWidth,
+          ...(brush ? { brush } : {}),
         };
         state = { ...state, style };
         if (layer && shapeIds.size > 0) {

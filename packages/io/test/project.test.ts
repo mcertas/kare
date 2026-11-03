@@ -25,6 +25,7 @@ import {
   setBoneConstraints,
   setBoneValues,
   setPointWeights,
+  strokeBrush,
   setKeysParams,
   setLayerValues,
   setPointPositions,
@@ -299,6 +300,20 @@ describe("format 5: esnek bağlama", () => {
     doc = flexiBindLayer(doc, "cizim", null).apply(doc);
     doc = setPointWeights(doc, "cizim", new Map([["p1", { kol: 0.5 }]])).apply(doc);
     expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+  });
+});
+
+describe("format 7: fırçalar", () => {
+  it("fırçalı şekil kaydedilip aynen açılır; v6 dosyası açılır", () => {
+    let doc = createDocument();
+    const layerId = doc.layers[0]?.id ?? "";
+    const brush = strokeBrush("builtin:chalk");
+    const shape = createShape([createPoint(0, 0), createPoint(50, 50)], { brush });
+    doc = addShape(doc, layerId, shape).apply(doc);
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const v6 = { ...JSON.parse(serializeJson(createDocument())), formatVersion: 6 };
+    const opened = readJson(JSON.stringify(v6));
+    expect(opened.ok && opened.doc.formatVersion).toBe(FORMAT_VERSION);
   });
 });
 

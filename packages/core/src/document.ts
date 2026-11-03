@@ -2,7 +2,7 @@ import { ZERO, type FillRule, type Vec2 } from "@kare/geometry";
 import { createId, type Id } from "./ids";
 
 /** Dosya formatı sürümü. Uygulama sürümünden bağımsızdır; her artış bir migrasyon gerektirir. */
-export const FORMAT_VERSION = 6;
+export const FORMAT_VERSION = 7;
 
 export interface DocumentMeta {
   readonly name: string;
@@ -85,6 +85,47 @@ export interface ShapeStyle {
   readonly strokeWidth: number;
   /** Birden çok kontur varken iç konturların delik olup olmayacağı. */
   readonly fillRule: FillRule;
+  /** Çizgi fırçayla basılır; yoksa düz çizgi. Dolguyu etkilemez. */
+  readonly brush?: StrokeBrush;
+}
+
+/**
+ * Fırça ayarları. Fırça bir görüntüdür (damga); çizgi boyunca aralıklarla basılır. Rastgele
+ * değerler şeklin kimliğinden türeyen tohumla üretilir: aynı şekil aynı çizgiyi verir.
+ */
+export interface BrushSettings {
+  /** Damgalar arası uzaklık, çizgi kalınlığının yüzdesi (ör. 25: kalınlığın dörtte biri). */
+  readonly spacing: number;
+  /** Damga çizginin yönüne döner. */
+  readonly align: boolean;
+  /** Derece; damga her basılışta ±bu kadar rastgele döner. */
+  readonly angleJitter: number;
+  /** 0–1; damga boyutu en fazla bu oranda rastgele küçülür. */
+  readonly sizeJitter: number;
+  /** 0–1; damga saydamlığı en fazla bu oranda rastgele azalır. */
+  readonly opacityJitter: number;
+  /** Çizgiye dik rastgele kayma, kalınlığın katı (0: hiç). */
+  readonly scatter: number;
+  /** 0–0,5; açık çizginin başında / sonunda incelen bölüm, çizgi uzunluğunun oranı. */
+  readonly taperStart: number;
+  readonly taperEnd: number;
+  /**
+   * Çizgi rengiyle renklendir: görüntünün koyu ve opak kısmı çizgi renginde basılır, açık ve
+   * saydam kısmı görünmez (Moho gibi). Kapalıyken görüntü kendi renkleriyle basılır.
+   */
+  readonly tint: boolean;
+  /**
+   * `true`: çizgi her karede aynı ("kareden kareye rastgeleliği azalt"). `false`: rastgele
+   * değerler her karede değişir (kaynayan çizgi).
+   */
+  readonly stable: boolean;
+}
+
+/** Şeklin çizgisinde kullanılan fırça: kayıttaki fırçanın kimliği ve ayarları. */
+export interface StrokeBrush {
+  /** Yerleşik fırçalar `builtin:` ile başlar (ör. `builtin:pencil`). */
+  readonly id: string;
+  readonly settings: BrushSettings;
 }
 
 /**

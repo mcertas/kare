@@ -65,9 +65,13 @@ export function createAddPointTool(): Tool {
         const point = createPoint(e.point.x, e.point.y, pointId);
         ctx.execute(insertPoint(doc, layer.id, end.contour.id, index, point), transaction);
       } else {
-        const { stroke, strokeWidth } = ctx.currentStyle();
+        const { stroke, strokeWidth, brush } = ctx.currentStyle();
         // Çizgisiz yeni şekil görünmez olurdu; açık şekil için varsayılan çizgiyi kullan.
-        const style = { stroke: stroke ?? DEFAULT_STYLE.stroke, strokeWidth };
+        const style = {
+          stroke: stroke ?? DEFAULT_STYLE.stroke,
+          strokeWidth,
+          ...(brush ? { brush } : {}),
+        };
         const shape = createShape([createPoint(e.point.x, e.point.y, pointId)], style);
         ctx.execute(addShape(doc, layer.id, shape), transaction);
       }

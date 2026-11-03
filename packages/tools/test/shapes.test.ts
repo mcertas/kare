@@ -1,3 +1,4 @@
+import { strokeBrush } from "@kare/core";
 import { describe, expect, it } from "vitest";
 import { dragBox } from "../src";
 import { createHarness } from "./helpers";
@@ -81,5 +82,22 @@ describe("Rectangle ve Ellipse araçları", () => {
       modKey: false,
     });
     expect(h.shapes()).toHaveLength(0);
+  });
+});
+
+describe("fırça", () => {
+  it("geçerli fırça yeni şekle ve seçili şekle uygulanır, kaldırılabilir", () => {
+    const h = createHarness();
+    const pencil = strokeBrush("builtin:pencil");
+    h.editor.perform({ type: "style", patch: { brush: pencil } });
+    h.editor.setTool("rectangle");
+    h.drag([0, 0], [50, 50]);
+    expect(h.shapes()[0]?.style.brush).toEqual(pencil);
+    // Renk değiştirmek fırçayı kaldırmaz; "brush: undefined" kaldırır.
+    h.editor.perform({ type: "style", patch: { fill: "#ff0000" } });
+    expect(h.editor.getState().style.brush).toEqual(pencil);
+    h.editor.perform({ type: "style", patch: { brush: undefined } });
+    expect(h.editor.getState().style.brush).toBeUndefined();
+    expect(h.shapes()[0]?.style.brush).toBeUndefined();
   });
 });

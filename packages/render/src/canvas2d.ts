@@ -13,6 +13,7 @@ import {
   type ResolvedScene,
 } from "@kare/core";
 import type { Cubic, Segment, Vec2 } from "@kare/geometry";
+import { createBrushImages, drawStamps, shapeStamps, type BrushImages } from "./brushes";
 import type { Renderer } from "./renderer";
 import { worldToScreen, type Viewport } from "./viewport";
 
@@ -99,6 +100,7 @@ function drawScene(
   ctx: Context2D,
   scene: ResolvedScene,
   images: ImageSource,
+  brushes: BrushImages,
   clip: boolean,
   tint?: Tint,
 ) {
@@ -138,6 +140,19 @@ function drawScene(
         for (const contour of closed) traceContour(ctx, contour);
         ctx.fillStyle = tint?.color ?? fill;
         ctx.fill(fillRule);
+      }
+
+      // Fırçalı çizgi damgalarla basılır; fırça görüntüsü yoksa (bilinmeyen fırça, görüntü
+      // henüz yüklenmedi) düz çizgiye düşülür.
+      const brush = shape.style.brush;
+      if (brush && stroke !== null && strokeWidth > 0) {
+        const color = tint?.color ?? stroke;
+        const image =
+          brush.settings.tint || tint ? brushes.tinted(brush.id, color) : brushes.tip(brush.id);
+        if (image) {
+          drawStamps(ctx, shapeStamps(shape, scene.frame), image, ctx.globalAlpha);
+          continue;
+        }
       }
 
       if (stroke !== null && strokeWidth > 0) {
@@ -447,6 +462,7 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
   const output = options.mode === "output";
   const background = options.background === undefined ? theme.paper : options.background;
   const cache = new Map<string, ImageBitmap | Promise<void> | "failed">();
+  const brushes = createBrushImages();
 
   const load = (src: string): Promise<void> => {
     const pending = fetch(src)
@@ -494,9 +510,9 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
       }
       // Onion skin: komşu karelerin soluk, renklendirilmiş kopyaları asıl sahnenin altında.
       for (const ghost of ghosts) {
-        drawScene(ctx, ghost.scene, images, output, ghost);
+        drawScene(ctx, ghost.scene, images, brushes, output, ghost);
       }
-      drawScene(ctx, scene, images, output);
+      drawScene(ctx, scene, images, brushes, output);
 
       if (!output) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
