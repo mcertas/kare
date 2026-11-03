@@ -48,7 +48,13 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
       downloadBlob(result.blob, result.name);
       const size = (result.blob.size / 1024 / 1024).toFixed(1);
       const frames = format === "json" ? "" : ` · ${result.frames} frames`;
-      setStatus({ kind: "done", text: `Downloaded ${result.name}${frames} · ${size} MB` });
+      const audio =
+        result.audio === "included"
+          ? " · with sound"
+          : result.audio === "unsupported"
+            ? " · without sound (this browser can't encode audio)"
+            : "";
+      setStatus({ kind: "done", text: `Downloaded ${result.name}${frames}${audio} · ${size} MB` });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
         setStatus({ kind: "idle" });
@@ -124,6 +130,10 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
               {(duration / fps).toFixed(1)} s
               {format === "gif" &&
                 " · GIF frame delays use 10 ms steps, so the speed may differ slightly"}
+              {doc.audio.length > 0 &&
+                (format === "mp4" || format === "webm"
+                  ? " · Includes the sound"
+                  : " · This format has no sound")}
             </p>
           </div>
         )}

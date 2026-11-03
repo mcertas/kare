@@ -17,6 +17,19 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 - **El ile ağız senkronu:** switch panelindeki "Key from markers", etiketi bir ağız şeklinin
   adıyla aynı olan her işaretçiye (örn. AI, O, MBP) o şeklin anahtarını koyar.
 - Ses ve işaretçiler `.kare` paketine kaydedilir (ses `assets/` altında ayrı dosya).
+- **Videoda ses:** MP4 (AAC; desteklenmezse Opus) ve WebM (Opus) dışa aktarmaya bütün sesler
+  karıştırılarak eklenir (başlangıç kareleri, ses düzeyleri, sessize almalar uygulanır).
+  Tarayıcı ses kodlayamıyorsa video sessiz çıkar ve bu bildirilir. GIF ve PNG'de ses yoktur.
+- **Oynatıcıda ses:** önizleme oynatıcısı sesi editördeki gibi senkron çalar. Tarayıcılar sesi
+  kullanıcı tıklamadan başlatmadığı için otomatik oynatma sessiz başlar; oynat düğmesine
+  basınca sesle sürer.
+- **Ses düzeyi:** zaman çizelgesinde ses izinin adına tıklayınca açılan pencerede ad, başlangıç
+  karesi, ses düzeyi (%0–100), sessize alma ve kaldırma.
+- **Sesten otomatik ağız senkronu** (switch panelinde "Lip-sync from audio"): ses yüksekliğine
+  göre her karede ağız şekli seçilir; sessiz kareler en alttaki (kapalı) şekil, ses yükseldikçe
+  üstteki (daha açık) şekiller. Kısa titremeler bastırılır (en az 2 kare). Sesin olduğu
+  karelerde switch'in anahtarları yenilenir, dışındakiler korunur. Hece tanımaz; fonem
+  doğruluğu için işaretçilerle el ile senkron ("Key from markers") kullanılır.
 
 - **Switch katmanı** (Layers → + More → Switch): alt katmanlarından her karede yalnızca biri
   görünür (ağız şekilleri, el pozları). Sağ paneldeki Switch bölümünde bir alt katmana tıklamak

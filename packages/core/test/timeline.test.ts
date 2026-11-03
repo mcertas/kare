@@ -10,7 +10,9 @@ import {
   deleteAudioTrack,
   deleteMarker,
   evaluate,
+  keySwitchFromLevels,
   keySwitchFromMarkers,
+  mouthIndicesFromLevels,
   sortedMarkers,
   updateAudioTrack,
   updateMarker,
@@ -98,5 +100,53 @@ describe("işaretçilerden ağız senkronu", () => {
     const { command, count } = keySwitchFromMarkers(doc, "agiz");
     expect(count).toBe(0);
     expect(command.apply(doc).animation).toBe(doc.animation);
+  });
+});
+
+describe("ses yüksekliğinden ağız senkronu", () => {
+  it("sessiz kapalı, yükseldikçe daha açık şekil; kısa titremeler bastırılır", () => {
+    // 3 şekil: 0 kapalı, 1 yarı açık, 2 açık.
+    const levels = [0, 0.05, 0.5, 0.55, 1, 1, 0.9, 0, 0.4, 0];
+    expect(mouthIndicesFromLevels(levels, 3, { minHold: 1 })).toEqual([
+      0, 0, 1, 1, 2, 2, 2, 0, 1, 0,
+    ]);
+    // En az 2 kare: tek karelik açılma/kapanma gecikir.
+    expect(mouthIndicesFromLevels([0, 1, 0, 0, 0], 2, { minHold: 2 })).toEqual([0, 1, 1, 0, 0]);
+    expect(mouthIndicesFromLevels([0, 0, 0], 3)).toEqual([0, 0, 0]);
+  });
+
+  it("sesin olduğu karelerde switch anahtarlarını yazar, dışındakileri korur", () => {
+    const children = ["kapali", "acik"].map((id) => ({ ...createVectorLayer(id), id }));
+    let doc: KareDocument = {
+      ...createDocument(),
+      layers: [{ ...createSwitchLayer("Ağız", children), id: "agiz", current: "kapali" }],
+    };
+    // Sesten önce ve sonra elle konmuş anahtarlar; ses aralığındaki silinir.
+    doc = {
+      ...doc,
+      animation: {
+        ...doc.animation,
+        switches: {
+          agiz: {
+            keys: [
+              { frame: 0, value: "kapali", interpolation: "step" },
+              { frame: 12, value: "kapali", interpolation: "step" },
+              { frame: 40, value: "acik", interpolation: "step" },
+            ],
+          },
+        },
+      },
+    };
+    const levels = [0, 0, 1, 1, 1, 0, 0, 0];
+    const { command, count } = keySwitchFromLevels(doc, "agiz", levels, 10);
+    const keys = command.apply(doc).animation.switches["agiz"]?.keys.map((k) => [k.frame, k.value]);
+    expect(count).toBe(3);
+    expect(keys).toEqual([
+      [0, "kapali"],
+      [10, "kapali"],
+      [12, "acik"],
+      [15, "kapali"],
+      [40, "acik"],
+    ]);
   });
 });

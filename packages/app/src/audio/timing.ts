@@ -59,3 +59,30 @@ export function scheduleTrack(
   // Ses henüz başlamadıysa başlangıcına kadar bekle, başladıysa ortasından çal.
   return offset >= 0 ? { delay: 0, offset } : { delay: -offset, offset: 0 };
 }
+
+/** Her karenin ses düzeyi (kanallar boyunca RMS); otomatik ağız senkronu için. */
+export function frameLevels(
+  channels: readonly Float32Array[],
+  sampleRate: number,
+  fps: number,
+): number[] {
+  const length = channels[0]?.length ?? 0;
+  const perFrame = sampleRate / fps;
+  const frames = Math.ceil(length / perFrame);
+  const levels: number[] = [];
+  for (let f = 0; f < frames; f++) {
+    const from = Math.floor(f * perFrame);
+    const to = Math.min(length, Math.floor((f + 1) * perFrame));
+    let sum = 0;
+    let count = 0;
+    for (const data of channels) {
+      for (let i = from; i < to; i++) {
+        const v = data[i] ?? 0;
+        sum += v * v;
+        count++;
+      }
+    }
+    levels.push(count > 0 ? Math.sqrt(sum / count) : 0);
+  }
+  return levels;
+}

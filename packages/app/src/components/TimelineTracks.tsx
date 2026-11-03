@@ -170,19 +170,28 @@ export function AudioTrackRow({ store, track, waveform, frameWidth, height }: Au
   );
 }
 
-/** Ses izinin etiket satırı: ad, sessize al, sil. */
+/** Ses izinin etiket satırı: ad (tıkla: ayarlar), sessize al, sil. */
 export function AudioTrackLabel({
   store,
   track,
   height,
+  onEdit,
 }: {
   store: DocumentStore;
   track: AudioTrack;
   height: number;
+  onEdit: () => void;
 }) {
   return (
-    <div className="timeline-label audio-label" style={{ height }} title={track.name}>
-      <span className="audio-name">♪ {track.name}</span>
+    <div className="timeline-label audio-label" style={{ height }}>
+      <button
+        type="button"
+        className="audio-name"
+        title={`${track.name} · volume ${Math.round(track.volume * 100)}% · click for settings`}
+        onClick={onEdit}
+      >
+        ♪ {track.name}
+      </button>
       <button
         type="button"
         className="icon-button"
@@ -311,6 +320,112 @@ export function MarkerDialog({ doc, store, markerId, onClose }: MarkerDialogProp
           </button>
         </div>
       </form>
+    </div>
+  );
+}
+
+interface AudioDialogProps {
+  doc: KareDocument;
+  store: DocumentStore;
+  trackId: Id;
+  onClose: () => void;
+}
+
+/** Ses izi ayarları: ad, başlangıç karesi, ses düzeyi, sessize alma, kaldırma. */
+export function AudioDialog({ doc, store, trackId, onClose }: AudioDialogProps) {
+  const track = doc.audio.find((t) => t.id === trackId);
+  // Kaydırıcıyı sürüklerken gelen değişiklikler tek undo adımı olsun.
+  const volumeTx = useRef<string | undefined>(undefined);
+  if (!track) return null;
+
+  const change = (patch: Parameters<typeof updateAudioTrack>[2], label: string, tx?: string) =>
+    store.execute(updateAudioTrack(store.getState().doc, track.id, patch, label), tx);
+
+  return (
+    <div
+      className="modal-backdrop"
+      onPointerDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="audio-title"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" || e.key === "Enter") onClose();
+          e.stopPropagation();
+        }}
+      >
+        <h2 id="audio-title">Audio</h2>
+        <label className="field">
+          <span>Name</span>
+          <input
+            className="text-input"
+            defaultValue={track.name}
+            onBlur={(e) => {
+              const name = e.target.value.trim();
+              if (name && name !== track.name) change({ name }, "Rename audio");
+            }}
+          />
+        </label>
+        <label className="field">
+          <span>Start frame</span>
+          <input
+            className="text-input"
+            type="number"
+            min={0}
+            defaultValue={track.startFrame}
+            onBlur={(e) => {
+              const frame = Math.round(Number(e.target.value));
+              if (Number.isFinite(frame) && frame !== track.startFrame) {
+                change({ startFrame: frame }, "Move audio");
+              }
+            }}
+          />
+        </label>
+        <div className="field">
+          <span>Volume</span>
+          <div className="range-field">
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(track.volume * 100)}
+              aria-label="Volume"
+              onPointerDown={() => (volumeTx.current = createId("tx"))}
+              onPointerUp={() => (volumeTx.current = undefined)}
+              onChange={(e) =>
+                change({ volume: Number(e.target.value) / 100 }, "Audio volume", volumeTx.current)
+              }
+            />
+            <span>{Math.round(track.volume * 100)}%</span>
+          </div>
+        </div>
+        <label className="inline-field">
+          <input
+            type="checkbox"
+            checked={track.muted}
+            onChange={(e) =>
+              change({ muted: e.target.checked }, e.target.checked ? "Mute audio" : "Unmute audio")
+            }
+          />
+          Mute
+        </label>
+        <div className="modal-actions">
+          <button
+            type="button"
+            onClick={() => {
+              store.execute(deleteAudioTrack(store.getState().doc, track.id));
+              onClose();
+            }}
+          >
+            Remove
+          </button>
+          <button type="button" className="primary" onClick={onClose}>
+            Done
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

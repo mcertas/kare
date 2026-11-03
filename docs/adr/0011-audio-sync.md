@@ -24,6 +24,18 @@ kayma bile fark edildiği için oynatmada ses ile görüntünün nasıl hizaland
    adıyla eşleşirse "Key from markers" o kareye o alt katmanın anahtarını koyar
    (`keySwitchFromMarkers`). Otomatik fonem tanıma yoktur.
 
+5. **Otomatik ağız senkronu ses yüksekliğiyle.** Kare başına RMS düzeyi en yükseğe oranlanır;
+   eşiğin (%12) altı ilk alt katman (kapalı ağız), üstü sırayla daha açık şekiller. Bir şekil en
+   az 2 kare kalır. Gerçek fonem tanıma bir konuşma tanıma modeli (büyük bağımlılık, lisans,
+   indirme boyutu) gerektirdiği için şimdilik yok.
+6. **Dışa aktarmada ses karışımı.** Sesler `OfflineAudioContext` ile tek stereo ize (48 kHz)
+   karıştırılır ve WebCodecs `AudioEncoder` ile kodlanır: MP4'te AAC (yoksa Opus), WebM'de Opus.
+   Video zaman damgaları kare numarasından, ses zaman damgaları örnek sayısından gelir; ikisi de
+   0'dan başladığı için dosyada senkrondur.
+7. **Tarayıcı sesi başlatmadıysa** (kullanıcı etkileşimi yok) ses saati durur; o sürede görüntü
+   kendi saatiyle ilerler, ses başlayınca ses saatine geçer. Oynatıcıda otomatik oynatma bu
+   yüzden sessiz başlar.
+
 ## Ölçüm ve tolerans
 
 - Tolerans: **±1 kare** (24 fps'te ±42 ms). Görüntünün sesin önüne geçmemesi için gösterilen
@@ -40,4 +52,5 @@ kayma bile fark edildiği için oynatmada ses ile görüntünün nasıl hizaland
 
 ## Sonuçlar
 
-- Dışa aktarılan videoda ve oynatıcıda (`player.html`) ses yok; ileriki bir sürümde eklenecek.
+- Dışa aktarılan MP4/WebM'de ses var; GIF ve PNG dizisinde yok.
+- Oynatıcıda ses ilk tıklamadan sonra başlar (tarayıcı kuralı).

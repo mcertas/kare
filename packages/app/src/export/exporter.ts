@@ -5,6 +5,7 @@ import { zipSync, type Zippable } from "fflate";
 import { applyPalette, GIFEncoder, quantize } from "gifenc";
 import { ArrayBufferTarget as Mp4Target, Muxer as Mp4Muxer } from "mp4-muxer";
 import { ArrayBufferTarget as WebmTarget, Muxer as WebmMuxer } from "webm-muxer";
+import { audioEngine } from "../audio/engine";
 import { encodePng } from "./png";
 
 export type ExportFormat = "png" | "gif" | "webm" | "mp4" | "json";
@@ -42,6 +43,11 @@ export interface ExportResult {
   readonly name: string;
   /** Çıktıya yazılan kare sayısı (videoda kodlanan kare sayısı). */
   readonly frames: number;
+  /**
+   * Videoda ses: `included` eklendi, `none` dokümanda çalınacak ses yok, `unsupported` bu
+   * tarayıcı ses kodlayamıyor (video sessiz). Video dışı biçimlerde `none`.
+   */
+  readonly audio: "included" | "none" | "unsupported";
 }
 
 /** Dokümanı belirli ölçekte, kare kare çizen tuval. */
@@ -123,6 +129,86 @@ async function exportGif(doc: KareDocument, options: ExportOptions): Promise<Blo
   return new Blob([gif.bytes()], { type: "image/gif" });
 }
 
+/** Kodlanmış ses: muxer'a verilecek parçalar ve iz ayarları. */
+interface EncodedAudio {
+  readonly chunks: { chunk: EncodedAudioChunk; meta: EncodedAudioChunkMetadata | undefined }[];
+  readonly codec: "aac" | "opus";
+  readonly sampleRate: number;
+  readonly numberOfChannels: number;
+}
+
+/** WebCodecs ses kodlayıcısının kodu → muxer'daki adı. MP4'te önce AAC, WebM'de Opus. */
+const AUDIO_CODECS: Record<"mp4" | "webm", readonly [string, "aac" | "opus"][]> = {
+  mp4: [
+    ["mp4a.40.2", "aac"],
+    ["opus", "opus"],
+  ],
+  webm: [["opus", "opus"]],
+};
+
+/** Saniyenin onda biri kadar örnekle kodlanır. */
+const AUDIO_BLOCK_SECONDS = 0.1;
+
+/**
+ * Karışmış sesi kodlar. Tarayıcı istenen kodekleri desteklemiyorsa `null` (video sessiz kalır).
+ */
+async function encodeAudio(
+  buffer: AudioBuffer,
+  format: "mp4" | "webm",
+  signal: AbortSignal,
+): Promise<EncodedAudio | null> {
+  if (typeof AudioEncoder === "undefined") return null;
+  const { sampleRate, numberOfChannels } = buffer;
+  let chosen: { config: AudioEncoderConfig; codec: "aac" | "opus" } | null = null;
+  for (const [codec, muxerCodec] of AUDIO_CODECS[format]) {
+    const config = { codec, sampleRate, numberOfChannels, bitrate: 128_000 };
+    const { supported } = await AudioEncoder.isConfigSupported(config);
+    if (supported) {
+      chosen = { config, codec: muxerCodec };
+      break;
+    }
+  }
+  if (!chosen) return null;
+
+  const chunks: EncodedAudio["chunks"] = [];
+  let failure: unknown = null;
+  const encoder = new AudioEncoder({
+    output: (chunk, meta) => chunks.push({ chunk, meta }),
+    error: (error) => {
+      failure = error;
+    },
+  });
+  encoder.configure(chosen.config);
+  const block = Math.round(sampleRate * AUDIO_BLOCK_SECONDS);
+  const planes = Array.from({ length: numberOfChannels }, (_, c) => buffer.getChannelData(c));
+  try {
+    for (let offset = 0; offset < buffer.length; offset += block) {
+      throwIfAborted(signal);
+      if (failure) throw failure;
+      const frames = Math.min(block, buffer.length - offset);
+      // Düzlemsel (planar) biçim: kanallar art arda.
+      const data = new Float32Array(frames * numberOfChannels);
+      planes.forEach((plane, c) => data.set(plane.subarray(offset, offset + frames), c * frames));
+      const audioData = new AudioData({
+        format: "f32-planar",
+        sampleRate,
+        numberOfFrames: frames,
+        numberOfChannels,
+        timestamp: Math.round((offset / sampleRate) * 1_000_000),
+        data,
+      });
+      encoder.encode(audioData);
+      audioData.close();
+      while (encoder.encodeQueueSize > 8) await breathe();
+    }
+    await encoder.flush();
+    if (failure) throw failure;
+  } finally {
+    if (encoder.state !== "closed") encoder.close();
+  }
+  return { chunks, codec: chosen.codec, sampleRate, numberOfChannels };
+}
+
 const MP4_CODECS = ["avc1.640028", "avc1.4d0028", "avc1.42e028", "avc1.42001f"];
 const WEBM_CODECS: [codec: string, muxerCodec: "V_VP9" | "V_VP8"][] = [
   ["vp09.00.10.08", "V_VP9"],
@@ -149,9 +235,18 @@ async function encodeVideo(
   doc: KareDocument,
   options: ExportOptions,
   format: "mp4" | "webm",
-): Promise<{ blob: Blob; frames: number }> {
+): Promise<{ blob: Blob; frames: number; audio: ExportResult["audio"] }> {
   const { duration, fps } = doc.meta;
   const renderer = createFrameRenderer(doc, options.scale, "#ffffff");
+
+  // Ses önce karıştırılıp kodlanır; muxer'ın ses izini bilmesi gerekir.
+  const mix = await audioEngine.mixdown(doc.audio, fps, duration);
+  const audio = mix ? await encodeAudio(mix, format, options.signal) : null;
+  const audioStatus: ExportResult["audio"] = !mix ? "none" : audio ? "included" : "unsupported";
+  const audioTrack = audio && {
+    numberOfChannels: audio.numberOfChannels,
+    sampleRate: audio.sampleRate,
+  };
   const { width, height } = renderer;
   const base = {
     width,
@@ -167,6 +262,7 @@ async function encodeVideo(
     muxer = new Mp4Muxer({
       target: new Mp4Target(),
       video: { codec: "avc", width, height, frameRate: fps },
+      ...(audio && audioTrack ? { audio: { codec: audio.codec, ...audioTrack } } : {}),
       fastStart: "in-memory",
     });
   } else {
@@ -180,11 +276,14 @@ async function encodeVideo(
     muxer = new WebmMuxer({
       target: new WebmTarget(),
       video: { codec: muxerCodec, width, height, frameRate: fps },
+      ...(audioTrack ? { audio: { codec: "A_OPUS", ...audioTrack } } : {}),
     });
   }
   if (!config) {
     throw new Error(`This browser can't encode ${format.toUpperCase()}. Try another format.`);
   }
+
+  for (const { chunk, meta } of audio?.chunks ?? []) muxer.addAudioChunk(chunk, meta);
 
   let encoded = 0;
   let failure: unknown = null;
@@ -223,7 +322,7 @@ async function encodeVideo(
   }
   muxer.finalize();
   const type = format === "mp4" ? "video/mp4" : "video/webm";
-  return { blob: new Blob([muxer.target.buffer], { type }), frames: encoded };
+  return { blob: new Blob([muxer.target.buffer], { type }), frames: encoded, audio: audioStatus };
 }
 
 function fileBaseName(doc: KareDocument): string {
@@ -245,15 +344,21 @@ export async function exportDocument(
         blob: new Blob([serializeJson(doc)], { type: "application/json" }),
         name,
         frames: 0,
+        audio: "none",
       };
     case "png":
-      return { blob: await exportPng(doc, options), name: `${fileBaseName(doc)}-png.zip`, frames };
+      return {
+        blob: await exportPng(doc, options),
+        name: `${fileBaseName(doc)}-png.zip`,
+        frames,
+        audio: "none",
+      };
     case "gif":
-      return { blob: await exportGif(doc, options), name, frames };
+      return { blob: await exportGif(doc, options), name, frames, audio: "none" };
     case "mp4":
     case "webm": {
       const video = await encodeVideo(doc, options, options.format);
-      return { blob: video.blob, name, frames: video.frames };
+      return { blob: video.blob, name, frames: video.frames, audio: video.audio };
     }
   }
 }

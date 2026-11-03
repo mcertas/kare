@@ -1,6 +1,7 @@
 import { evaluate, type KareDocument } from "@kare/core";
 import { openProject } from "@kare/io";
 import { createCanvas2DRenderer, createViewport, fitRect } from "@kare/render";
+import { audioEngine, type AudioPlayback } from "../audio/engine";
 import { loadAutosave } from "../autosave";
 
 // Salt okunur oynatıcı: editör ve React olmadan yalnızca core + render + io.
@@ -65,13 +66,27 @@ function setPlaying(next: boolean) {
   playButton.textContent = playing ? "⏸" : "▶";
   playButton.setAttribute("aria-label", playing ? "Pause" : "Play");
   cancelAnimationFrame(raf);
+  audioEngine.stop();
   if (!playing || !doc) return;
-  // Zamana dayalı döngü: kare = başlangıç + geçen süre × FPS.
-  const start = performance.now();
-  const startFrame = frame;
-  const { fps, duration } = doc.meta;
+  // Zamana dayalı döngü: kare = başlangıç + geçen süre × FPS. Ses varsa saat sesin saatidir
+  // (editördeki gibi; bkz. ADR 0011). Tarayıcı sesi kullanıcı tıklamadan başlatmaz; otomatik
+  // oynatma sessiz başlar, oynat düğmesine basınca sesle sürer.
+  const current = doc;
+  const { fps, duration } = current.meta;
+  let start = performance.now();
+  let startFrame = frame;
+  let sound: AudioPlayback | null = audioEngine.play(current.audio, fps, startFrame);
   const tick = (now: number) => {
-    frame = (startFrame + Math.floor(((now - start) / 1000) * fps)) % duration;
+    const next = sound ? sound.frame() : startFrame + Math.floor(((now - start) / 1000) * fps);
+    if (next >= duration) {
+      // Başa dön; ses de baştan çalsın.
+      start = now;
+      startFrame = 0;
+      sound = audioEngine.play(current.audio, fps, 0);
+      frame = 0;
+    } else {
+      frame = next;
+    }
     draw();
     raf = requestAnimationFrame(tick);
   };
@@ -80,6 +95,8 @@ function setPlaying(next: boolean) {
 
 function load(next: KareDocument) {
   doc = next;
+  // Sesler önceden çözülsün ki oynatma sesle başlayabilsin.
+  for (const track of next.audio) void audioEngine.decode(track.src);
   frame = 0;
   seek.max = String(next.meta.duration - 1);
   document.title = `${next.meta.name} — kare player`;

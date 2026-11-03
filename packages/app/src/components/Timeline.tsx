@@ -25,7 +25,7 @@ import { useRef, useState } from "react";
 import type { Playback } from "../usePlayback";
 import type { OnionSettings } from "../App";
 import { useWaveforms } from "../audio/useWaveforms";
-import { AudioTrackLabel, AudioTrackRow, MarkerTrack } from "./TimelineTracks";
+import { AudioDialog, AudioTrackLabel, AudioTrackRow, MarkerTrack } from "./TimelineTracks";
 import { NumberField } from "./NumberField";
 import { TreeGuides } from "./TreeGuides";
 import { usePreference } from "../preferences";
@@ -97,6 +97,7 @@ export function Timeline({
   const clipboard = useRef<ClipboardKey[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const waveforms = useWaveforms(doc.audio, fps);
+  const [editingAudio, setEditingAudio] = useState<Id | null>(null);
 
   // Silinmiş/taşınmış anahtarlar seçimde kalmasın.
   const selection = [...selected.values()].filter((ref) =>
@@ -364,7 +365,13 @@ export function Timeline({
             Markers
           </div>
           {doc.audio.map((track) => (
-            <AudioTrackLabel key={track.id} store={store} track={track} height={AUDIO_HEIGHT} />
+            <AudioTrackLabel
+              key={track.id}
+              store={store}
+              track={track}
+              height={AUDIO_HEIGHT}
+              onEdit={() => setEditingAudio(track.id)}
+            />
           ))}
           {tree.map((entry) => {
             const { item } = entry;
@@ -497,6 +504,15 @@ export function Timeline({
           </div>
         </div>
       </div>
+      {editingAudio !== null && (
+        <AudioDialog
+          key={editingAudio}
+          doc={doc}
+          store={store}
+          trackId={editingAudio}
+          onClose={() => setEditingAudio(null)}
+        />
+      )}
     </section>
   );
 }

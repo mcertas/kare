@@ -109,3 +109,92 @@ export function keySwitchFromMarkers(
     count: matches.length,
   };
 }
+
+export interface LevelLipSyncOptions {
+  /** Bundan sessiz kareler (en yüksek sese oranla, 0–1) kapalı ağız sayılır. */
+  readonly threshold?: number;
+  /** Bir ağız şekli en az bu kadar kare kalır (titremeyi önler). */
+  readonly minHold?: number;
+}
+
+/**
+ * Ses yüksekliğinden kare başına ağız şekli: sessiz kareler ilk alt katman (en alttaki,
+ * "kapalı"), ses yükseldikçe sıradaki (daha açık) alt katmanlar. `levels` ses başına göre
+ * karelerin ses düzeyidir (herhangi bir ölçekte; en yükseğe oranlanır). Sonuç alt katman
+ * dizinleridir.
+ */
+export function mouthIndicesFromLevels(
+  levels: readonly number[],
+  shapes: number,
+  { threshold = 0.12, minHold = 2 }: LevelLipSyncOptions = {},
+): number[] {
+  if (shapes <= 0) return [];
+  const loudest = Math.max(0, ...levels);
+  const out: number[] = [];
+  let current = 0;
+  let held = minHold;
+  for (const level of levels) {
+    const relative = loudest > 0 ? level / loudest : 0;
+    const wanted =
+      relative < threshold || shapes === 1
+        ? 0
+        : Math.min(
+            shapes - 1,
+            1 + Math.floor(((relative - threshold) / (1 - threshold)) * (shapes - 1)),
+          );
+    if (wanted !== current && held >= minHold) {
+      current = wanted;
+      held = 0;
+    }
+    held++;
+    out.push(current);
+  }
+  return out;
+}
+
+/**
+ * Otomatik ağız senkronu (ses yüksekliğine göre): sesin kapladığı karelerde switch'in mevcut
+ * anahtarları silinir ve ağız şekli değiştikçe anahtar konur. Alt katmanlar alttan üste
+ * "kapalı"dan "en açık"a sıralı olmalıdır. Sesin dışındaki anahtarlar korunur.
+ */
+export function keySwitchFromLevels(
+  doc: KareDocument,
+  switchId: Id,
+  levels: readonly number[],
+  startFrame: number,
+  options?: LevelLipSyncOptions,
+): { command: Command; count: number } {
+  const layer = findLayer(doc, switchId);
+  if (layer?.type !== "switch") throw new Error(`Switch layer not found: ${switchId}`);
+  const children = layer.children.map((c) => c.id);
+  const indices = mouthIndicesFromLevels(levels, children.length, options);
+  const end = startFrame + indices.length;
+
+  const existing = doc.animation.switches[switchId];
+  const base = activeSwitchChild(layer, { ...doc.animation, switches: {} }, 0);
+  let channel: Channel<Id> | undefined = existing
+    ? { keys: existing.keys.filter((k) => k.frame < startFrame || k.frame >= end) }
+    : startFrame > 0 && base !== null
+      ? { keys: [{ frame: 0, value: base, interpolation: "step" }] }
+      : undefined;
+  let count = 0;
+  let previous: number | null = null;
+  indices.forEach((index, i) => {
+    if (index === previous) return;
+    previous = index;
+    const value = children[index];
+    if (value === undefined) return;
+    channel = upsertKey(channel, { frame: startFrame + i, value, interpolation: "step" });
+    count++;
+  });
+  // Sesten sonra, önceden orada anahtar yoksa, ses başlamadan önceki şekle dön.
+  const after = existing?.keys.find((k) => k.frame >= end);
+  if (count > 0 && !after && end < doc.meta.duration && base !== null) {
+    channel = upsertKey(channel, { frame: end, value: base, interpolation: "step" });
+  }
+  const animation =
+    count === 0
+      ? doc.animation
+      : withChannel(doc.animation, { kind: "switch", layerId: switchId }, channel);
+  return { command: patchDocument(doc, "Lip-sync from audio", { animation }), count };
+}

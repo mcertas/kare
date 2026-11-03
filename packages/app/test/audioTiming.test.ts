@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { framePeaks, heardFrame, scheduleTrack } from "../src/audio/timing";
+import { frameLevels, framePeaks, heardFrame, scheduleTrack } from "../src/audio/timing";
 
 describe("framePeaks", () => {
   it("her kare için kanallar boyunca en küçük ve en büyük örnek", () => {
@@ -25,5 +25,16 @@ describe("scheduleTrack", () => {
     expect(scheduleTrack(1, 3, 10)).toEqual({ delay: 2, offset: 0 });
     expect(scheduleTrack(5, 3, 10)).toEqual({ delay: 0, offset: 2 });
     expect(scheduleTrack(20, 3, 10)).toBeNull();
+  });
+});
+
+describe("frameLevels", () => {
+  it("her karenin RMS ses düzeyi", () => {
+    const data = new Float32Array([1, -1, 0, 0, 0.5, 0.5]);
+    const levels = frameLevels([data], 6, 3);
+    expect(levels).toHaveLength(3);
+    expect(levels[0]).toBeCloseTo(1, 6);
+    expect(levels[1]).toBe(0);
+    expect(levels[2]).toBeCloseTo(0.5, 6);
   });
 });

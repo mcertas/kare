@@ -75,6 +75,10 @@ görüneceğini seçin.
    başladığı karelere **Shift+M** ile işaretçi ekleyin ve etiketini ağız şeklinin adı yapın.
 4. Switch katmanını seçip sağ paneldeki **Key from markers** düğmesine basın.
 
+Hızlı yol: ağız şekillerini switch'te alttan üste kapalıdan açığa sıralayın ve **Lip-sync from
+audio** ile ses yüksekliğine göre otomatik anahtarlayın. Ses düzeyi için zaman çizelgesinde ses
+izinin adına tıklayın. MP4/WebM dışa aktarmada ses videoya eklenir.
+
 ## Animasyon
 
 Alttaki zaman çizelgesinde bir kareye gidin ve katmanı veya noktaları değiştirin; o karede
