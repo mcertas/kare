@@ -1,0 +1,363 @@
+import type { DocumentStore } from "@kare/core";
+import type { Editor } from "@kare/tools";
+import type { Clipboard } from "../clipboard";
+import type { Menu, MenuEntry } from "../components/MenuBar";
+import { effectiveShortcuts, type AppAction, type ShortcutOverrides } from "./actions";
+
+/** Eylemlerin uygulamadan ihtiyaç duyduğu her şey. */
+export interface ActionContext {
+  readonly store: DocumentStore;
+  readonly editor: Editor;
+  readonly clipboard: Clipboard;
+  readonly file: {
+    newDocument(): void;
+    open(): void;
+    save(): void;
+    saveAs(): void;
+    documentSettings(): void;
+    export(): void;
+    preview(): void;
+  };
+  readonly playback: { toggle(): void; stop(): void };
+  readonly view: {
+    fit(): void;
+    toggleTheme(): void;
+    useSystemTheme(): void;
+    togglePerfStats(): void;
+    commandPalette(): void;
+  };
+  readonly window: {
+    togglePanel(): void;
+    toggleTimeline(): void;
+    toggleHistory(): void;
+    resetLayout(): void;
+  };
+  readonly help: { shortcuts(): void; tour(): void };
+  readonly notify: (text: string) => void;
+}
+
+/** Uygulamanın tüm eylemleri; sıra, paletteki ve kısayol listesindeki sıradır. */
+export function createAppActions(ctx: ActionContext): AppAction[] {
+  const { store, editor, clipboard, playback } = ctx;
+  const hasSelection = () => editor.getState().selection.size > 0;
+  const hasLayer = () => editor.getState().activeLayerId !== null;
+  /** Kare değiştirmeden önce oynatma durur. */
+  const goToFrame = (frame: (current: number, last: number) => number) => () => {
+    playback.stop();
+    const last = store.getState().doc.meta.duration - 1;
+    editor.setFrame(frame(editor.getState().frame, last));
+  };
+  const notifyIf = (message: string | null) => message && ctx.notify(message);
+
+  return [
+    // Dosya
+    { id: "file.new", label: "New", category: "File", shortcuts: [], run: ctx.file.newDocument },
+    {
+      id: "file.open",
+      label: "Open…",
+      category: "File",
+      shortcuts: ["Ctrl+O"],
+      run: ctx.file.open,
+      global: true,
+    },
+    {
+      id: "file.save",
+      label: "Save",
+      category: "File",
+      shortcuts: ["Ctrl+S"],
+      run: ctx.file.save,
+      global: true,
+    },
+    {
+      id: "file.saveAs",
+      label: "Save As…",
+      category: "File",
+      shortcuts: ["Ctrl+Shift+S"],
+      run: ctx.file.saveAs,
+      global: true,
+    },
+    {
+      id: "file.documentSettings",
+      label: "Document Settings…",
+      category: "File",
+      shortcuts: [],
+      run: ctx.file.documentSettings,
+    },
+    {
+      id: "file.export",
+      label: "Export…",
+      category: "File",
+      shortcuts: ["Ctrl+E"],
+      run: ctx.file.export,
+      global: true,
+    },
+    {
+      id: "file.preview",
+      label: "Preview",
+      category: "File",
+      shortcuts: [],
+      run: ctx.file.preview,
+    },
+
+    // Düzen
+    {
+      id: "edit.undo",
+      label: "Undo",
+      category: "Edit",
+      shortcuts: ["Ctrl+Z"],
+      run: store.undo,
+      enabled: () => store.getState().past.length > 0,
+    },
+    {
+      id: "edit.redo",
+      label: "Redo",
+      category: "Edit",
+      shortcuts: ["Ctrl+Y", "Ctrl+Shift+Z"],
+      run: store.redo,
+      enabled: () => store.getState().future.length > 0,
+    },
+    {
+      id: "edit.cut",
+      label: "Cut",
+      category: "Edit",
+      shortcuts: ["Ctrl+X"],
+      run: () => notifyIf(clipboard.cut()),
+      enabled: hasLayer,
+    },
+    {
+      id: "edit.copy",
+      label: "Copy",
+      category: "Edit",
+      shortcuts: ["Ctrl+C"],
+      run: () => notifyIf(clipboard.copy()),
+      enabled: hasLayer,
+    },
+    {
+      id: "edit.paste",
+      label: "Paste",
+      category: "Edit",
+      shortcuts: ["Ctrl+V"],
+      run: () => void clipboard.paste(),
+      enabled: clipboard.hasContent,
+    },
+    {
+      id: "edit.duplicate",
+      label: "Duplicate",
+      category: "Edit",
+      shortcuts: ["Ctrl+D"],
+      run: () => void clipboard.duplicate(),
+      enabled: hasLayer,
+    },
+    {
+      id: "edit.delete",
+      label: "Delete",
+      category: "Edit",
+      shortcuts: ["Delete", "Backspace"],
+      run: () => void editor.deleteSelection(),
+      enabled: hasSelection,
+    },
+    {
+      id: "edit.selectAll",
+      label: "Select All",
+      category: "Edit",
+      shortcuts: ["Ctrl+A"],
+      run: () => void editor.selectAll(),
+      enabled: hasLayer,
+    },
+    {
+      id: "edit.deselect",
+      label: "Deselect",
+      category: "Edit",
+      shortcuts: ["Escape"],
+      run: editor.clearSelection,
+      enabled: hasSelection,
+    },
+
+    // Araçlar: kayıttaki her araç kendi harfiyle.
+    ...editor.tools.list().map((tool): AppAction => ({
+      id: `tool.${tool.id}`,
+      label: tool.label,
+      category: "Tools",
+      shortcuts: [tool.shortcut.toUpperCase()],
+      run: () => editor.setTool(tool.id),
+    })),
+
+    // Oynatma
+    {
+      id: "playback.toggle",
+      label: "Play / Pause",
+      category: "Playback",
+      shortcuts: ["Enter"],
+      run: playback.toggle,
+    },
+    {
+      id: "playback.previous",
+      label: "Previous Frame",
+      category: "Playback",
+      shortcuts: [","],
+      run: goToFrame((f) => f - 1),
+    },
+    {
+      id: "playback.next",
+      label: "Next Frame",
+      category: "Playback",
+      shortcuts: ["."],
+      run: goToFrame((f) => f + 1),
+    },
+    {
+      id: "playback.first",
+      label: "First Frame",
+      category: "Playback",
+      shortcuts: ["Home"],
+      run: goToFrame(() => 0),
+    },
+    {
+      id: "playback.last",
+      label: "Last Frame",
+      category: "Playback",
+      shortcuts: ["End"],
+      run: goToFrame((_, last) => last),
+    },
+
+    // Görünüm
+    {
+      id: "view.fit",
+      label: "Fit to Screen",
+      category: "View",
+      shortcuts: ["Shift+1"],
+      run: ctx.view.fit,
+    },
+    {
+      id: "view.toggleTheme",
+      label: "Toggle Light/Dark Theme",
+      category: "View",
+      shortcuts: [],
+      run: ctx.view.toggleTheme,
+    },
+    {
+      id: "view.systemTheme",
+      label: "Use System Theme",
+      category: "View",
+      shortcuts: [],
+      run: ctx.view.useSystemTheme,
+    },
+    {
+      id: "view.perfStats",
+      label: "Show Performance Stats",
+      category: "View",
+      shortcuts: [],
+      run: ctx.view.togglePerfStats,
+    },
+    {
+      id: "view.commandPalette",
+      label: "Command Palette…",
+      category: "View",
+      shortcuts: ["Ctrl+Space"],
+      run: ctx.view.commandPalette,
+      global: true,
+      hidden: true,
+    },
+
+    // Pencere
+    {
+      id: "window.panel",
+      label: "Toggle Side Panel",
+      category: "Window",
+      shortcuts: [],
+      run: ctx.window.togglePanel,
+    },
+    {
+      id: "window.timeline",
+      label: "Toggle Timeline",
+      category: "Window",
+      shortcuts: [],
+      run: ctx.window.toggleTimeline,
+    },
+    {
+      id: "window.history",
+      label: "Toggle History",
+      category: "Window",
+      shortcuts: ["Ctrl+H"],
+      run: ctx.window.toggleHistory,
+    },
+    {
+      id: "window.resetLayout",
+      label: "Reset Layout",
+      category: "Window",
+      shortcuts: [],
+      run: ctx.window.resetLayout,
+    },
+
+    // Yardım
+    {
+      id: "help.shortcuts",
+      label: "Keyboard Shortcuts…",
+      category: "Help",
+      shortcuts: ["Ctrl+/"],
+      run: ctx.help.shortcuts,
+    },
+    { id: "help.tour", label: "Show Tour", category: "Help", shortcuts: [], run: ctx.help.tour },
+  ];
+}
+
+/** Menü çubuğunun düzeni: eylem kimlikleri ve ayırıcılar. */
+const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
+  File: [
+    "file.new",
+    "file.open",
+    "-",
+    "file.save",
+    "file.saveAs",
+    "-",
+    "file.documentSettings",
+    "-",
+    "file.export",
+    "file.preview",
+  ],
+  Edit: [
+    "edit.undo",
+    "edit.redo",
+    "-",
+    "edit.cut",
+    "edit.copy",
+    "edit.paste",
+    "edit.duplicate",
+    "edit.delete",
+    "-",
+    "edit.selectAll",
+    "edit.deselect",
+  ],
+  View: [
+    "view.commandPalette",
+    "-",
+    "view.fit",
+    "-",
+    "view.toggleTheme",
+    "view.systemTheme",
+    "-",
+    "view.perfStats",
+  ],
+  Window: ["window.panel", "window.timeline", "window.history", "-", "window.resetLayout"],
+  Help: ["help.shortcuts", "help.tour"],
+};
+
+/** Eylemlerden menüler; kısayol metni kullanıcının ayarladığıdır. */
+export function buildMenus(actions: readonly AppAction[], overrides: ShortcutOverrides): Menu[] {
+  const byId = new Map(actions.map((a) => [a.id, a]));
+  return Object.entries(MENU_LAYOUT).map(([label, ids]) => ({
+    label,
+    entries: ids.flatMap((id): MenuEntry[] => {
+      if (id === "-") return ["separator"];
+      const action = byId.get(id);
+      if (!action) return [];
+      return [
+        {
+          label: action.label,
+          shortcut: effectiveShortcuts(action, overrides)[0],
+          disabled: !(action.enabled?.() ?? true),
+          onSelect: action.run,
+        },
+      ];
+    }),
+  }));
+}

@@ -1,0 +1,210 @@
+import type { Vec2 } from "@kare/geometry";
+import { omitKeys } from "../animation";
+import type { Command } from "../command";
+import type {
+  AnimatableLayerProperty,
+  Animation,
+  Channel,
+  KareDocument,
+  Layer,
+  Shape,
+} from "../document";
+import { createId, type Id } from "../ids";
+import { findLayer, flattenLayers, insertLayer, mapLayer } from "../layers";
+import { patchDocument } from "./animation";
+
+// Kopyala/yapıştır. Pano, dokümandan bağımsız düz veridir; yapıştırırken her nesne yeni
+// kimlik alır ve kanallar (animasyon) yeni kimliklere taşınır.
+
+type LayerChannels = Animation["layers"][string];
+
+export interface ShapesClip {
+  readonly kind: "shapes";
+  readonly shapes: readonly Shape[];
+  readonly pointChannels: Readonly<Record<Id, Channel<Vec2>>>;
+}
+
+export interface LayerClip {
+  readonly kind: "layer";
+  readonly layer: Layer;
+  readonly layerChannels: Readonly<Record<Id, LayerChannels>>;
+  readonly pointChannels: Readonly<Record<Id, Channel<Vec2>>>;
+}
+
+export type Clip = ShapesClip | LayerClip;
+
+function pointIdsOf(shapes: readonly Shape[]): Id[] {
+  return shapes.flatMap((s) => s.contours.flatMap((c) => c.points.map((p) => p.id)));
+}
+
+function pickChannels<T>(record: Readonly<Record<Id, T>>, ids: readonly Id[]): Record<Id, T> {
+  return Object.fromEntries(ids.flatMap((id) => (record[id] ? [[id, record[id]]] : [])));
+}
+
+/** Etkin katmandaki şekilleri (dizideki sırayla) ve noktalarının kanallarını kopyalar. */
+export function copyShapes(doc: KareDocument, layerId: Id, shapeIds: ReadonlySet<Id>): ShapesClip {
+  const layer = findLayer(doc, layerId);
+  const shapes = layer?.type === "vector" ? layer.shapes.filter((s) => shapeIds.has(s.id)) : [];
+  return {
+    kind: "shapes",
+    shapes,
+    pointChannels: pickChannels(doc.animation.points, pointIdsOf(shapes)),
+  };
+}
+
+/** Katmanı (grupsa alt katmanlarıyla) ve tüm kanallarını kopyalar. */
+export function copyLayer(doc: KareDocument, layerId: Id): LayerClip | null {
+  const layer = findLayer(doc, layerId);
+  if (!layer) return null;
+  const subtree = flattenLayers([layer]).map((entry) => entry.layer);
+  const pointIds = subtree.flatMap((l) => (l.type === "vector" ? pointIdsOf(l.shapes) : []));
+  return {
+    kind: "layer",
+    layer,
+    layerChannels: pickChannels(
+      doc.animation.layers,
+      subtree.map((l) => l.id),
+    ),
+    pointChannels: pickChannels(doc.animation.points, pointIds),
+  };
+}
+
+const offsetVec = (v: Vec2, d: Vec2): Vec2 => ({ x: v.x + d.x, y: v.y + d.y });
+
+/** Şekillere yeni kimlik verir ve kaydırır; eski → yeni nokta kimliklerini `pointMap`'e yazar. */
+function cloneShapes(shapes: readonly Shape[], offset: Vec2, pointMap: Map<Id, Id>): Shape[] {
+  return shapes.map((shape) => ({
+    ...shape,
+    id: createId("shp"),
+    contours: shape.contours.map((contour) => ({
+      ...contour,
+      id: createId("ctr"),
+      points: contour.points.map((p) => {
+        const id = createId("pt");
+        pointMap.set(p.id, id);
+        return { ...p, id, ...offsetVec(p, offset) };
+      }),
+    })),
+  }));
+}
+
+function remapPointChannels(
+  channels: Readonly<Record<Id, Channel<Vec2>>>,
+  pointMap: ReadonlyMap<Id, Id>,
+  offset: Vec2,
+): Record<Id, Channel<Vec2>> {
+  const out: Record<Id, Channel<Vec2>> = {};
+  for (const [oldId, channel] of Object.entries(channels)) {
+    const newId = pointMap.get(oldId);
+    if (!newId) continue;
+    out[newId] = {
+      keys: channel.keys.map((k) => ({ ...k, value: offsetVec(k.value, offset) })),
+    };
+  }
+  return out;
+}
+
+/**
+ * Şekilleri `layerId` vektör katmanına yapıştırır (en üste). `offset` katman biriminde kaydırma;
+ * aynı yere yapıştırınca üst üste binmesin diye kullanılır. Yapıştırılan noktaların yeni
+ * kimliklerini de döndürür (seçmek için).
+ */
+export function pasteShapes(
+  doc: KareDocument,
+  layerId: Id,
+  clip: ShapesClip,
+  offset: Vec2 = { x: 0, y: 0 },
+): { command: Command; pointIds: Id[] } {
+  const layer = findLayer(doc, layerId);
+  if (layer?.type !== "vector") throw new Error(`Vector layer not found: ${layerId}`);
+  const pointMap = new Map<Id, Id>();
+  const shapes = cloneShapes(clip.shapes, offset, pointMap);
+  const layers = mapLayer(doc.layers, layerId, (l) =>
+    l.type === "vector" ? { ...l, shapes: [...l.shapes, ...shapes] } : l,
+  );
+  const points = {
+    ...doc.animation.points,
+    ...remapPointChannels(clip.pointChannels, pointMap, offset),
+  };
+  return {
+    command: patchDocument(doc, "Paste shapes", {
+      layers,
+      animation: { ...doc.animation, points },
+    }),
+    pointIds: [...pointMap.values()],
+  };
+}
+
+/** Katmanı ve altını yeni kimliklerle kopyalar; eski → yeni kimlikleri haritalara yazar. */
+function cloneLayer(
+  layer: Layer,
+  layerMap: Map<Id, Id>,
+  pointMap: Map<Id, Id>,
+  rename: boolean,
+): Layer {
+  const id = createId("lyr");
+  layerMap.set(layer.id, id);
+  const name = rename ? `${layer.name} copy` : layer.name;
+  switch (layer.type) {
+    case "vector":
+      return { ...layer, id, name, shapes: cloneShapes(layer.shapes, { x: 0, y: 0 }, pointMap) };
+    case "group":
+      return {
+        ...layer,
+        id,
+        name,
+        children: layer.children.map((child) => cloneLayer(child, layerMap, pointMap, false)),
+      };
+    case "image":
+      return { ...layer, id, name };
+  }
+}
+
+/** Kopyalanan katmanı `parentId` grubunun (kök için `null`) `index` konumuna yapıştırır. */
+export function pasteLayer(
+  doc: KareDocument,
+  clip: LayerClip,
+  parentId: Id | null,
+  index: number,
+): { command: Command; layerId: Id } {
+  const layerMap = new Map<Id, Id>();
+  const pointMap = new Map<Id, Id>();
+  const layer = cloneLayer(clip.layer, layerMap, pointMap, true);
+
+  const layerChannels: Record<Id, LayerChannels> = {};
+  for (const [oldId, channels] of Object.entries(clip.layerChannels)) {
+    const newId = layerMap.get(oldId);
+    if (newId)
+      layerChannels[newId] = channels as Partial<Record<AnimatableLayerProperty, Channel<number>>>;
+  }
+  const animation: Animation = {
+    layers: { ...doc.animation.layers, ...layerChannels },
+    points: {
+      ...doc.animation.points,
+      ...remapPointChannels(clip.pointChannels, pointMap, { x: 0, y: 0 }),
+    },
+  };
+  return {
+    command: patchDocument(doc, "Paste layer", {
+      layers: insertLayer(doc.layers, parentId, index, layer),
+      animation,
+    }),
+    layerId: layer.id,
+  };
+}
+
+/** Şekilleri ve noktalarının kanallarını siler (Kes için). */
+export function deleteShapes(doc: KareDocument, layerId: Id, shapeIds: ReadonlySet<Id>): Command {
+  const layer = findLayer(doc, layerId);
+  if (layer?.type !== "vector") throw new Error(`Vector layer not found: ${layerId}`);
+  const removed = layer.shapes.filter((s) => shapeIds.has(s.id));
+  return patchDocument(doc, "Delete shapes", {
+    layers: mapLayer(doc.layers, layerId, (l) =>
+      l.type === "vector" ? { ...l, shapes: l.shapes.filter((s) => !shapeIds.has(s.id)) } : l,
+    ),
+    animation: {
+      ...doc.animation,
+      points: omitKeys(doc.animation.points, pointIdsOf(removed)),
+    },
+  });
+}

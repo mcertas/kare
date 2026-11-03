@@ -14,3 +14,4 @@ export * from "./commands/document";
 export * from "./commands/vector";
 export * from "./commands/layers";
 export * from "./commands/animation";
+export * from "./commands/clipboard";

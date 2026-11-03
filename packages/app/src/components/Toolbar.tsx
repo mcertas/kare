@@ -17,9 +17,11 @@ interface ToolbarProps {
   tools: readonly Tool[];
   activeId: string;
   onSelect: (id: string) => void;
+  /** Kullanıcının ayarladığı kısayol (varsayılan: aracın harfi). */
+  shortcutFor?: (id: string) => string | undefined;
 }
 
-export function Toolbar({ tools, activeId, onSelect }: ToolbarProps) {
+export function Toolbar({ tools, activeId, onSelect, shortcutFor }: ToolbarProps) {
   return (
     <nav className="toolbar" aria-label="Tools">
       {tools.map((tool) => (
@@ -28,7 +30,7 @@ export function Toolbar({ tools, activeId, onSelect }: ToolbarProps) {
           type="button"
           className="tool-button"
           aria-pressed={tool.id === activeId}
-          title={`${tool.label} (${tool.shortcut.toUpperCase()})\n${tool.hint}`}
+          title={`${tool.label} (${shortcutFor?.(tool.id) ?? tool.shortcut.toUpperCase()})\n${tool.hint}`}
           aria-label={tool.label}
           onClick={() => onSelect(tool.id)}
         >

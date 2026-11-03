@@ -72,3 +72,13 @@ Ctrl+C / Ctrl+V kopyalar/yapıştırır.
 | Sığdır   | Shift+1                               |
 | Geri al  | Ctrl+Z                                |
 | Yinele   | Ctrl+Y veya Ctrl+Shift+Z              |
+
+## Komutlar ve kısayollar
+
+- **Ctrl+Space**: komut paleti; her komutu adıyla bulup çalıştırır.
+- **Ctrl+/** (Help → Keyboard Shortcuts…): tüm kısayolları görür ve değiştirirsiniz.
+- **Ctrl+C / X / V / D**: seçili şekilleri (seçim yoksa katmanı) kopyala, kes, yapıştır, çoğalt.
+- **Ctrl+H**: geçmiş paneli. Window menüsünden paneller gizlenir; kenarlarından sürüklenerek
+  boyutlandırılır. View menüsünden açık/koyu tema.
+
+Performans bütçesi: [docs/performance.md](docs/performance.md).

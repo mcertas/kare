@@ -5,6 +5,12 @@
   --text: #e6e7ea;
   --text-muted: #9a9ca3;
   --accent: #5b8cff;
+  --hover: #34363c;
+  --subtle: rgba(255, 255, 255, 0.03);
+  --swatch-border: rgba(255, 255, 255, 0.12);
+  --key-fill: #c9ccd3;
+  --key-border: #16171b;
+  --shadow: rgba(0, 0, 0, 0.45);
   --radius: 6px;
   color-scheme: dark;
   font-family:
@@ -16,6 +22,23 @@
   font-size: 13px;
   color: var(--text);
   background: var(--bg);
+}
+
+/* Açık tema: yalnızca renk değişkenleri değişir. */
+:root[data-theme="light"] {
+  --bg: #f4f5f7;
+  --bg-raised: #ffffff;
+  --border: #d3d6dc;
+  --text: #1f2126;
+  --text-muted: #626670;
+  --accent: #2f6bff;
+  --hover: #e8eaee;
+  --subtle: rgba(0, 0, 0, 0.03);
+  --swatch-border: rgba(0, 0, 0, 0.18);
+  --key-fill: #5b5f68;
+  --key-border: #ffffff;
+  --shadow: rgba(0, 0, 0, 0.18);
+  color-scheme: light;
 }
 
 * {
@@ -58,8 +81,8 @@ input:focus-visible {
 .app {
   display: grid;
   height: 100%;
-  grid-template-columns: 48px minmax(0, 1fr) 300px;
-  grid-template-rows: 44px minmax(0, 1fr) 190px;
+  grid-template-columns: 48px minmax(0, 1fr) var(--panel-width, 300px);
+  grid-template-rows: 44px minmax(0, 1fr) var(--timeline-height, 190px);
   grid-template-areas:
     "top top top"
     "tools canvas panel"
@@ -160,6 +183,17 @@ input:focus-visible {
   touch-action: none;
 }
 
+.perf-stats {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  padding: 4px 10px;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
 .canvas-status {
   position: absolute;
   right: 12px;
@@ -174,11 +208,119 @@ input:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.side-panel {
+/* Sağ sütun: yan panel ve (açıksa) geçmiş. */
+.panel-column {
   grid-area: panel;
-  padding: 12px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   border-left: 1px solid var(--border);
+}
+
+.side-panel {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
   overflow-y: auto;
+}
+
+.timeline-area {
+  grid-area: timeline;
+  position: relative;
+  display: flex;
+  min-height: 0;
+}
+
+.timeline-area > .timeline {
+  flex: 1;
+  min-width: 0;
+}
+
+/* --- Panel boyutlandırma tutamaçları --- */
+
+.splitter {
+  position: absolute;
+  z-index: 5;
+  outline: none;
+}
+
+.splitter.vertical {
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  width: 8px;
+  cursor: col-resize;
+}
+
+.splitter.horizontal {
+  left: 0;
+  right: 0;
+  top: -4px;
+  height: 8px;
+  cursor: row-resize;
+}
+
+.splitter:hover,
+.splitter:focus-visible,
+.splitter:active {
+  background: linear-gradient(var(--accent), var(--accent)) center / 2px 100% no-repeat;
+}
+
+.splitter.horizontal:hover,
+.splitter.horizontal:focus-visible,
+.splitter.horizontal:active {
+  background-size: 100% 2px;
+}
+
+/* --- Geçmiş paneli --- */
+
+.history-panel {
+  flex: 0 0 200px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.history-panel h2 {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+}
+
+.history-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.history-list button {
+  width: 100%;
+  padding: 3px 8px;
+  text-align: left;
+  border-color: transparent;
+  background: none;
+}
+
+.history-list button:hover {
+  background: var(--hover);
+}
+
+.history-list .current button {
+  background: rgba(91, 140, 255, 0.22);
+}
+
+.history-list .undone button {
+  color: var(--text-muted);
+  opacity: 0.6;
 }
 
 /* Bölümler arasında ayırıcı çizgi: Renk, Katmanlar, Katman özellikleri... */
@@ -245,7 +387,7 @@ input:focus-visible {
   background: var(--bg-raised);
   border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 32px var(--shadow);
 }
 
 .menu-item {
@@ -344,7 +486,7 @@ input:focus-visible {
   border-radius: 10px;
   background: var(--bg);
   border: 1px solid var(--border);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 16px 48px var(--shadow);
 }
 
 .modal h2 {
@@ -629,7 +771,7 @@ button.primary {
 }
 
 .track.summary {
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--subtle);
 }
 
 .key {
@@ -639,8 +781,8 @@ button.primary {
   height: 11px;
   margin-left: 0.5px;
   transform: rotate(45deg) scale(0.8);
-  background: #c9ccd3;
-  border: 1px solid #16171b;
+  background: var(--key-fill);
+  border: 1px solid var(--key-border);
   cursor: grab;
 }
 
@@ -724,7 +866,7 @@ button.primary {
 }
 
 .layer-row:hover {
-  background: #34363c;
+  background: var(--hover);
 }
 
 .layer-row.active {
@@ -962,7 +1104,7 @@ button.primary {
   background: var(--bg-raised);
   border: 1px solid var(--border);
   border-radius: 8px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 32px var(--shadow);
 }
 
 /* Çizgi seçicisi sağ sütunda; panelden taşmasın diye sağa hizalı açılır. */
@@ -1079,7 +1221,7 @@ button.primary {
   aspect-ratio: 1;
   padding: 0;
   border-radius: 4px;
-  border-color: rgba(255, 255, 255, 0.12);
+  border-color: var(--swatch-border);
 }
 
 .button-grid {
@@ -1106,4 +1248,186 @@ button.primary {
 
 .props dd {
   margin: 0;
+}
+
+/* --- Komut paleti --- */
+
+.palette-backdrop {
+  place-items: start center;
+  padding-top: 12vh;
+}
+
+.command-palette {
+  width: min(560px, calc(100vw - 32px));
+  overflow: hidden;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 16px 48px var(--shadow);
+}
+
+.palette-input {
+  width: 100%;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  outline: none;
+}
+
+.palette-results {
+  max-height: 360px;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.palette-results li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.palette-results li.active {
+  color: #fff;
+  background: var(--accent);
+}
+
+.palette-category {
+  width: 64px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.palette-results li.active .palette-category,
+.palette-results li.active kbd {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.palette-label {
+  flex: 1;
+}
+
+.palette-empty {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+kbd {
+  font: inherit;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* --- Klavye kısayolları penceresi --- */
+
+.shortcuts-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  display: flex;
+  flex-direction: column;
+}
+
+.shortcuts-filter {
+  margin-bottom: 8px;
+}
+
+.shortcuts-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.shortcuts-list h3 {
+  margin: 12px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--text-muted);
+}
+
+.shortcut-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+.shortcut-keys {
+  display: flex;
+  gap: 6px;
+}
+
+.shortcut-keys kbd {
+  padding: 1px 6px;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+.shortcut-keys em {
+  color: var(--accent);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+/* --- İlk kullanım turu --- */
+
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.tour-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* Hedefin çevresi dışını karartan "spot ışığı"; hedef tıklanabilir kalır. */
+.tour-spotlight {
+  position: absolute;
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.35);
+  transition: all 0.2s ease;
+}
+
+.tour-card {
+  position: absolute;
+  width: 320px;
+  padding: 14px 16px;
+  pointer-events: auto;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 16px 48px var(--shadow);
+}
+
+.tour-card h2 {
+  margin: 4px 0 6px;
+  font-size: 15px;
+}
+
+.tour-card p {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+
+.tour-progress {
+  font-size: 11px;
+  color: var(--text-muted);
 }

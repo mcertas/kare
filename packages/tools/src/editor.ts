@@ -119,6 +119,13 @@ export interface Editor {
   pointerLeave(): void;
   /** Tuşu işlediyse `true` döner (çağıran tarayıcı varsayılanını engellemeli). */
   keyDown(e: ToolKeyEvent): boolean;
+  /** Etkin vektör katmanının tüm noktalarını seçer; katman yoksa `false`. */
+  selectAll(): boolean;
+  clearSelection(): void;
+  /** Seçili noktaları siler; seçim yoksa `false`. */
+  deleteSelection(): boolean;
+  /** Seçimi değiştirir (ör. yapıştırılan şekillerin noktalarını seçmek için). */
+  setSelection(ids: Iterable<Id>): void;
   perform(action: EditorAction): void;
   getOverlay(): Overlay;
   dispose(): void;
@@ -145,7 +152,19 @@ function editableLayer(doc: KareDocument, id: Id | null): Layer | null {
  * Arayüz olayları buraya soyut olay olarak iletir; editör de dokümanı yalnızca
  * `DocumentStore` üzerinden komutlarla değiştirir.
  */
-export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor {
+export interface EditorOptions {
+  /**
+   * Araç harfleri, Delete, Esc ve Ctrl+A editör içinde işlensin mi? Arayüz kısayolları
+   * kendisi (özelleştirilebilir olarak) yönetiyorsa `false`; ok tuşları her zaman işlenir.
+   */
+  readonly shortcuts?: boolean;
+}
+
+export function createEditor(
+  store: DocumentStore,
+  tools: ToolRegistry,
+  { shortcuts = true }: EditorOptions = {},
+): Editor {
   const firstTool = tools.list()[0];
   if (!firstTool) throw new Error("At least one tool must be registered");
 
@@ -282,27 +301,24 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
     drag?.update({ x: dx, y: dy });
   };
 
-  const handleGlobalKey = (e: ToolKeyEvent): boolean => {
+  const selectAll = (): boolean => {
     const layer = activeLayer();
-    if (e.modKey) {
-      if (e.key.toLowerCase() === "a" && layer) {
-        setSelection(allPointIds(layer));
-        return true;
-      }
-      return false;
-    }
+    if (!layer) return false;
+    setSelection(allPointIds(layer));
+    return true;
+  };
 
+  const deleteSelection = (): boolean => {
+    const layer = activeLayer();
+    if (!layer || state.selection.size === 0) return false;
+    store.execute(deletePoints(store.getState().doc, layer.id, state.selection));
+    setSelection([]);
+    return true;
+  };
+
+  const handleGlobalKey = (e: ToolKeyEvent): boolean => {
     const step = e.shiftKey ? NUDGE_LARGE : NUDGE;
     switch (e.key) {
-      case "Delete":
-      case "Backspace":
-        if (!layer || state.selection.size === 0) return false;
-        store.execute(deletePoints(store.getState().doc, layer.id, state.selection));
-        setSelection([]);
-        return true;
-      case "Escape":
-        setSelection([]);
-        return true;
       case "ArrowLeft":
         nudge(-step, 0);
         return true;
@@ -317,6 +333,14 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
         return true;
     }
 
+    // Aşağıdakiler arayüz kendi (özelleştirilebilir) kısayollarını yönetiyorsa kapalıdır.
+    if (!shortcuts) return false;
+    if (e.modKey) return e.key.toLowerCase() === "a" && selectAll();
+    if (e.key === "Delete" || e.key === "Backspace") return deleteSelection();
+    if (e.key === "Escape") {
+      setSelection([]);
+      return true;
+    }
     if (e.shiftKey || e.altKey) return false;
     const tool = tools.list().find((t) => t.shortcut === e.key.toLowerCase());
     if (!tool) return false;
@@ -374,6 +398,10 @@ export function createEditor(store: DocumentStore, tools: ToolRegistry): Editor 
     getState: () => state,
     activeTool,
     perform,
+    selectAll,
+    deleteSelection,
+    setSelection,
+    clearSelection: () => setSelection([]),
 
     subscribe(listener) {
       stateListeners.add(listener);

@@ -1,14 +1,23 @@
 import { createDocument, createDocumentStore, type KareDocument } from "@kare/core";
 import { createDefaultTools, createEditor } from "@kare/tools";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { saveDraft, startAutosave } from "./autosave";
-import { CanvasView } from "./components/CanvasView";
+import { shortcutMap, type ShortcutOverrides } from "./actions/actions";
+import { buildMenus, createAppActions } from "./actions/appActions";
+import { eventToShortcut } from "./actions/shortcuts";
+import { clearAutosave, saveDraft, startAutosave } from "./autosave";
+import { createClipboard } from "./clipboard";
+import { CanvasView, type CanvasApi } from "./components/CanvasView";
+import { CommandPalette } from "./components/CommandPalette";
 import { DocumentDialog } from "./components/DocumentDialog";
 import { ExportDialog } from "./components/ExportDialog";
+import { HistoryPanel } from "./components/HistoryPanel";
+import { ShortcutsDialog } from "./components/ShortcutsDialog";
 import { SidePanel } from "./components/SidePanel";
+import { Splitter } from "./components/Splitter";
 import { Timeline } from "./components/Timeline";
 import { Toolbar } from "./components/Toolbar";
-import { TopBar, type FileActions } from "./components/TopBar";
+import { TopBar } from "./components/TopBar";
+import { Tour } from "./components/Tour";
 import type { OpenResult } from "@kare/io";
 import {
   onLaunchFiles,
@@ -18,6 +27,8 @@ import {
   type ProjectFile,
 } from "./files";
 import { isTypingTarget } from "./keyboard";
+import { readPreference, usePreference, writePreference } from "./preferences";
+import { useTheme } from "./theme";
 import { usePlayback } from "./usePlayback";
 
 export type SaveStatus =
@@ -28,11 +39,31 @@ interface Notice {
   readonly text: string;
 }
 
+export interface Layout {
+  readonly panelWidth: number;
+  readonly timelineHeight: number;
+  readonly showPanel: boolean;
+  readonly showTimeline: boolean;
+  readonly showHistory: boolean;
+}
+
+export const DEFAULT_LAYOUT: Layout = {
+  panelWidth: 300,
+  timelineHeight: 190,
+  showPanel: true,
+  showTimeline: true,
+  showHistory: false,
+};
+
+type Dialog = "export" | "document" | "palette" | "shortcuts" | null;
+
 export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
   const [store] = useState(() =>
     createDocumentStore(initialDoc ?? createDocument({ name: "Untitled project" })),
   );
-  const [editor] = useState(() => createEditor(store, createDefaultTools()));
+  // Kısayolları uygulama yönetir (değiştirilebilir); editör yalnızca araca özgü tuşları işler.
+  const [editor] = useState(() => createEditor(store, createDefaultTools(), { shortcuts: false }));
+  const [clipboard] = useState(() => createClipboard(store, editor));
   const state = useSyncExternalStore(store.subscribe, store.getState);
   const editorState = useSyncExternalStore(editor.subscribe, editor.getState);
   const { doc } = state;
@@ -49,10 +80,26 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
   // Son dosya kaydındaki doküman; şimdiki dokümanla aynı nesne değilse değişiklik var demektir.
   const [savedDoc, setSavedDoc] = useState(doc);
   const dirty = doc !== savedDoc;
+  const dirtyRef = useRef(dirty);
+  dirtyRef.current = dirty;
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [exporting, setExporting] = useState(false);
-  const [editingDocument, setEditingDocument] = useState(false);
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [touring, setTouring] = useState(() => !readPreference("tourSeen", false));
   const busy = useRef(false);
+  const canvasApi = useRef<CanvasApi | null>(null);
+
+  const [overrides, setOverrides] = usePreference<ShortcutOverrides>("shortcuts", {});
+  const [layout, setLayout] = usePreference<Layout>("layout", DEFAULT_LAYOUT);
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+  const updateLayout = useCallback(
+    (patch: Partial<Layout>) => setLayout({ ...DEFAULT_LAYOUT, ...layoutRef.current, ...patch }),
+    [setLayout],
+  );
+  const theme = useTheme();
+  const [perfStats, setPerfStats] = usePreference("perfStats", false);
+  const perfStatsRef = useRef(perfStats);
+  perfStatsRef.current = perfStats;
 
   useEffect(
     () =>
@@ -136,105 +183,186 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
     onLaunchFiles((handle) => void openWithRef.current(() => openFromHandle(handle)));
   }, []);
 
-  const actions: FileActions = useMemo(
-    () => ({
-      open: () => void openWith(openProjectFile),
-      save: () => void save(false),
-      saveAs: () => void save(true),
-      documentSettings: () => setEditingDocument(true),
-      export: () => {
-        stopPlayback();
-        setExporting(true);
-      },
-      preview: () =>
-        void runFileTask(async () => {
-          // Oynatıcı aynı tarayıcı kaydını okur; önce en güncel hali yaz.
-          await saveDraft(store.getState().doc);
-          window.open("/player.html", "_blank", "noopener");
-        }),
-    }),
-    [store, save, stopPlayback, runFileTask, openWith],
+  const closeTour = useCallback(() => {
+    setTouring(false);
+    writePreference("tourSeen", true);
+  }, []);
+
+  const actions = useMemo(
+    () =>
+      createAppActions({
+        store,
+        editor,
+        clipboard,
+        file: {
+          newDocument: () => {
+            const message = dirtyRef.current
+              ? "Start a new document? Unsaved changes will be lost."
+              : "Start a new document?";
+            if (!window.confirm(message)) return;
+            void clearAutosave().then(() => window.location.reload());
+          },
+          open: () => void openWith(openProjectFile),
+          save: () => void save(false),
+          saveAs: () => void save(true),
+          documentSettings: () => setDialog("document"),
+          export: () => {
+            stopPlayback();
+            setDialog("export");
+          },
+          preview: () =>
+            void runFileTask(async () => {
+              // Oynatıcı aynı tarayıcı kaydını okur; önce en güncel hali yaz.
+              await saveDraft(store.getState().doc);
+              window.open("/player.html", "_blank", "noopener");
+            }),
+        },
+        playback: { toggle: togglePlayback, stop: stopPlayback },
+        view: {
+          fit: () => canvasApi.current?.fit(),
+          toggleTheme: theme.toggle,
+          useSystemTheme: theme.useSystem,
+          togglePerfStats: () => setPerfStats(!perfStatsRef.current),
+          commandPalette: () => setDialog((d) => (d === "palette" ? null : "palette")),
+        },
+        window: {
+          togglePanel: () => updateLayout({ showPanel: !layoutRef.current.showPanel }),
+          toggleTimeline: () => updateLayout({ showTimeline: !layoutRef.current.showTimeline }),
+          toggleHistory: () => {
+            const { showHistory, showPanel } = layoutRef.current;
+            // Geçmiş yan panelin içinde; gizliyse panel de açılır.
+            updateLayout({ showHistory: !showHistory || !showPanel, showPanel: true });
+          },
+          resetLayout: () => setLayout(DEFAULT_LAYOUT),
+        },
+        help: {
+          shortcuts: () => setDialog("shortcuts"),
+          tour: () => setTouring(true),
+        },
+        notify: (text) => setNotice({ kind: "info", text }),
+      }),
+    [
+      store,
+      editor,
+      clipboard,
+      openWith,
+      save,
+      runFileTask,
+      togglePlayback,
+      stopPlayback,
+      theme.toggle,
+      theme.useSystem,
+      updateLayout,
+      setLayout,
+      setPerfStats,
+    ],
   );
+
+  const keymap = useMemo(() => shortcutMap(actions, overrides), [actions, overrides]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      const mod = e.ctrlKey || e.metaKey;
-      const key = e.key.toLowerCase();
-      // Dosya kısayolları metin alanındayken de çalışır (tarayıcının kendi menüsü açılmasın).
-      if (mod && (key === "s" || key === "o" || key === "e")) {
-        e.preventDefault();
-        if (key === "s") (e.shiftKey ? actions.saveAs : actions.save)();
-        else if (key === "o") actions.open();
-        else actions.export();
-        return;
-      }
-      if (isTypingTarget(e.target)) return;
-      if (mod && key === "z") {
-        e.preventDefault();
-        if (e.shiftKey) store.redo();
-        else store.undo();
-        return;
-      }
-      if (mod && key === "y") {
-        e.preventDefault();
-        store.redo();
-        return;
-      }
-      if (!mod) {
-        const { frame } = editor.getState();
-        const last = store.getState().doc.meta.duration - 1;
-        const frameKeys: Record<string, () => void> = {
-          Enter: togglePlayback,
-          ",": () => editor.setFrame(frame - 1),
-          ".": () => editor.setFrame(frame + 1),
-          Home: () => editor.setFrame(0),
-          End: () => editor.setFrame(last),
-        };
-        const action = frameKeys[e.key];
-        // Butona odaklanmışken Enter o butona basar; oynatmayı tetiklemesin.
-        if (action && !(e.key === "Enter" && e.target instanceof HTMLButtonElement)) {
+      if (e.defaultPrevented) return;
+      // Açık bir iletişim kutusu klavyeyi kendisi yönetir; yalnızca palet kısayolu geçer.
+      const modalOpen = document.querySelector('[aria-modal="true"]') !== null;
+      const typing = isTypingTarget(e.target);
+      const shortcut = eventToShortcut(e);
+      const action = shortcut ? keymap.get(shortcut) : undefined;
+      if (modalOpen && action?.id !== "view.commandPalette") return;
+
+      // Önce araca özgü tuşlar (ok tuşlarıyla kaydırma, Kalem'de Esc ile iptal...).
+      if (!typing && !modalOpen) {
+        const handled = editor.keyDown({
+          key: e.key,
+          shiftKey: e.shiftKey,
+          altKey: e.altKey,
+          modKey: e.ctrlKey || e.metaKey,
+        });
+        if (handled) {
           e.preventDefault();
-          if (e.key !== "Enter") stopPlayback();
-          action();
           return;
         }
       }
-      const handled = editor.keyDown({
-        key: e.key,
-        shiftKey: e.shiftKey,
-        altKey: e.altKey,
-        modKey: mod,
-      });
-      if (handled) e.preventDefault();
+      if (!action || (typing && !action.global)) return;
+      // Butona odaklanmışken Enter o butona basar; eylemi tetiklemesin.
+      if (e.key === "Enter" && e.target instanceof HTMLButtonElement) return;
+      e.preventDefault();
+      if (action.enabled?.() ?? true) action.run();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [store, editor, togglePlayback, stopPlayback, actions]);
+  }, [editor, keymap]);
+
+  const menus = buildMenus(actions, overrides);
+  const toolShortcut = (toolId: string) =>
+    (overrides[`tool.${toolId}`] ?? actions.find((a) => a.id === `tool.${toolId}`)?.shortcuts)?.[0];
+
+  const appStyle = {
+    "--panel-width": `${layout.showPanel ? layout.panelWidth : 0}px`,
+    "--timeline-height": `${layout.showTimeline ? layout.timelineHeight : 0}px`,
+  } as React.CSSProperties;
 
   return (
-    <div className="app">
+    <div className="app" style={appStyle}>
       <TopBar
         store={store}
         state={state}
         saveStatus={saveStatus}
         fileName={projectFile?.name ?? null}
         dirty={dirty}
-        actions={actions}
+        menus={menus}
       />
       <Toolbar
         tools={editor.tools.list()}
         activeId={editorState.toolId}
         onSelect={editor.setTool}
+        shortcutFor={toolShortcut}
       />
-      <CanvasView scene={scene} editor={editor} toolCursor={activeTool.cursor} />
-      <SidePanel doc={doc} store={store} editor={editor} editorState={editorState} />
-      <Timeline
-        doc={doc}
-        store={store}
+      <CanvasView
+        scene={scene}
         editor={editor}
-        editorState={editorState}
-        playback={playback}
+        toolCursor={activeTool.cursor}
+        theme={theme.resolved}
+        apiRef={canvasApi}
+        showStats={perfStats}
       />
+      {layout.showPanel && (
+        <div className="panel-column">
+          <Splitter
+            orientation="vertical"
+            label="Resize side panel"
+            className="panel-splitter"
+            value={layout.panelWidth}
+            min={220}
+            max={560}
+            direction={-1}
+            onChange={(panelWidth) => updateLayout({ panelWidth })}
+          />
+          <SidePanel doc={doc} store={store} editor={editor} editorState={editorState} />
+          {layout.showHistory && <HistoryPanel state={state} store={store} />}
+        </div>
+      )}
+      {layout.showTimeline && (
+        <div className="timeline-area">
+          <Splitter
+            orientation="horizontal"
+            label="Resize timeline"
+            className="timeline-splitter"
+            value={layout.timelineHeight}
+            min={120}
+            max={480}
+            direction={-1}
+            onChange={(timelineHeight) => updateLayout({ timelineHeight })}
+          />
+          <Timeline
+            doc={doc}
+            store={store}
+            editor={editor}
+            editorState={editorState}
+            playback={playback}
+          />
+        </div>
+      )}
       {notice && (
         <div
           className={`notice ${notice.kind}`}
@@ -246,10 +374,22 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
           </button>
         </div>
       )}
-      {exporting && <ExportDialog doc={doc} onClose={() => setExporting(false)} />}
-      {editingDocument && (
-        <DocumentDialog doc={doc} store={store} onClose={() => setEditingDocument(false)} />
+      {dialog === "export" && <ExportDialog doc={doc} onClose={() => setDialog(null)} />}
+      {dialog === "document" && (
+        <DocumentDialog doc={doc} store={store} onClose={() => setDialog(null)} />
       )}
+      {dialog === "palette" && (
+        <CommandPalette actions={actions} overrides={overrides} onClose={() => setDialog(null)} />
+      )}
+      {dialog === "shortcuts" && (
+        <ShortcutsDialog
+          actions={actions}
+          overrides={overrides}
+          onChange={setOverrides}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {touring && <Tour onClose={closeTour} />}
     </div>
   );
 }

@@ -7,17 +7,7 @@ import {
 } from "@kare/core";
 import { useState } from "react";
 import type { SaveStatus } from "../App";
-import { clearAutosave } from "../autosave";
 import { MenuBar, type Menu } from "./MenuBar";
-
-export interface FileActions {
-  open(): void;
-  save(): void;
-  saveAs(): void;
-  export(): void;
-  preview(): void;
-  documentSettings(): void;
-}
 
 interface TopBarProps {
   store: DocumentStore;
@@ -27,7 +17,8 @@ interface TopBarProps {
   fileName: string | null;
   /** Son dosya kaydından sonra değişiklik var mı? */
   dirty: boolean;
-  actions: FileActions;
+  /** Menü çubuğu; eylem listesinden üretilir. */
+  menus: readonly Menu[];
 }
 
 function statusText(status: SaveStatus): string {
@@ -38,16 +29,7 @@ function statusText(status: SaveStatus): string {
   return `Saved in browser · ${time}`;
 }
 
-async function startNewDocument(dirty: boolean) {
-  const message = dirty
-    ? "Start a new document? Unsaved changes will be lost."
-    : "Start a new document?";
-  if (!window.confirm(message)) return;
-  await clearAutosave();
-  window.location.reload();
-}
-
-export function TopBar({ store, state, saveStatus, fileName, dirty, actions }: TopBarProps) {
+export function TopBar({ store, state, saveStatus, fileName, dirty, menus }: TopBarProps) {
   const name = state.doc.meta.name;
   const undoLabel = state.past.at(-1)?.label;
   const redoLabel = state.future[0]?.label;
@@ -56,25 +38,6 @@ export function TopBar({ store, state, saveStatus, fileName, dirty, actions }: T
     const trimmed = next.trim();
     if (trimmed && trimmed !== name) store.execute(renameDocument(store.getState().doc, trimmed));
   };
-
-  // Düzen, Pencere ve Yardım menüleri ileride buraya eklenecek.
-  const menus: Menu[] = [
-    {
-      label: "File",
-      entries: [
-        { label: "New", onSelect: () => void startNewDocument(dirty) },
-        { label: "Open…", shortcut: "Ctrl+O", onSelect: actions.open },
-        "separator",
-        { label: "Save", shortcut: "Ctrl+S", onSelect: actions.save },
-        { label: "Save As…", shortcut: "Ctrl+Shift+S", onSelect: actions.saveAs },
-        "separator",
-        { label: "Document Settings…", onSelect: actions.documentSettings },
-        "separator",
-        { label: "Export…", shortcut: "Ctrl+E", onSelect: actions.export },
-        { label: "Preview", onSelect: actions.preview },
-      ],
-    },
-  ];
 
   return (
     <header className="topbar">

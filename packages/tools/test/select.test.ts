@@ -125,3 +125,22 @@ describe("Editör kısayolları", () => {
     expect(h.editor.getState().selection.size).toBe(0);
   });
 });
+
+describe("arayüz kısayolları yönetince", () => {
+  it("shortcuts: false iken harfler ve Delete editörde işlenmez; ok tuşları işlenir", async () => {
+    const { createDocument, createDocumentStore } = await import("@kare/core");
+    const { createDefaultTools, createEditor } = await import("../src");
+    const store = createDocumentStore(createDocument());
+    const editor = createEditor(store, createDefaultTools(), { shortcuts: false });
+    const key = (k: string, modKey = false) =>
+      editor.keyDown({ key: k, shiftKey: false, altKey: false, modKey });
+    expect(key("a")).toBe(false);
+    expect(editor.getState().toolId).toBe("select");
+    expect(key("Delete")).toBe(false);
+    expect(key("a", true)).toBe(false);
+    expect(key("ArrowLeft")).toBe(true);
+    // İşlemler doğrudan çağrılabilir.
+    expect(editor.selectAll()).toBe(true);
+    expect(editor.deleteSelection()).toBe(false);
+  });
+});

@@ -2,6 +2,7 @@ import type { ResolvedScene } from "@kare/core";
 import { vec2 } from "@kare/geometry";
 import {
   createCanvas2DRenderer,
+  DEFAULT_CANVAS_THEME,
   createViewport,
   fitRect,
   panBy,
@@ -12,8 +13,9 @@ import {
   type Viewport,
 } from "@kare/render";
 import type { Editor, EditorPointerEvent } from "@kare/tools";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { isTypingTarget } from "../keyboard";
+import { createFrameStats, type FrameStatsSnapshot } from "../perf";
 
 const WHEEL_ZOOM_SPEED = 0.0015;
 const PINCH_ZOOM_SPEED = 0.01;
@@ -23,14 +25,38 @@ function sceneRect(scene: ResolvedScene) {
   return { x: 0, y: 0, width: scene.width, height: scene.height };
 }
 
+/** Tuvalin dışarıdan (menü, komut paleti) çağrılabilen işlemleri. */
+export interface CanvasApi {
+  fit(): void;
+}
+
+/** Açık temada çalışma alanı ve kağıt gölgesi daha açık. */
+const LIGHT_CANVAS_THEME = {
+  ...DEFAULT_CANVAS_THEME,
+  workspace: "#d9dbe0",
+  paperShadow: "rgba(0, 0, 0, 0.18)",
+  paperBorder: "rgba(0, 0, 0, 0.25)",
+};
+
 interface CanvasViewProps {
   scene: ResolvedScene;
   editor: Editor;
   /** Etkin aracın imleci; kaydırma sırasında el imleci öncelikli. */
   toolCursor: string;
+  theme: "dark" | "light";
+  apiRef: MutableRefObject<CanvasApi | null>;
+  /** Çizim süresi ve FPS göstergesi. */
+  showStats: boolean;
 }
 
-export function CanvasView({ scene, editor, toolCursor }: CanvasViewProps) {
+export function CanvasView({
+  scene,
+  editor,
+  toolCursor,
+  theme,
+  apiRef,
+  showStats,
+}: CanvasViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<Renderer | null>(null);
@@ -41,15 +67,19 @@ export function CanvasView({ scene, editor, toolCursor }: CanvasViewProps) {
   const panPointerRef = useRef<{ id: number; x: number; y: number } | null>(null);
   const toolPointerRef = useRef<number | null>(null);
 
+  const [statsRecorder] = useState(createFrameStats);
+  const [stats, setStats] = useState<FrameStatsSnapshot | null>(null);
   const [zoom, setZoom] = useState(1);
   const [panCursor, setPanCursor] = useState<"grab" | "grabbing" | null>(null);
 
   const draw = useCallback(
     (viewport: Viewport) => {
       editor.setViewPixelSize(1 / viewport.zoom);
+      const start = performance.now();
       rendererRef.current?.render(sceneRef.current, viewport, editor.getOverlay());
+      statsRecorder.record(start, performance.now() - start);
     },
-    [editor],
+    [editor, statsRecorder],
   );
 
   // Fare her hareket ettiğinde değil, kare başına en fazla bir kez çiz.
@@ -90,7 +120,10 @@ export function CanvasView({ scene, editor, toolCursor }: CanvasViewProps) {
     const ctx = canvas?.getContext("2d");
     if (!container || !canvas || !ctx) return;
 
-    rendererRef.current = createCanvas2DRenderer(ctx, { onImageLoad: requestRender });
+    rendererRef.current = createCanvas2DRenderer(ctx, {
+      onImageLoad: requestRender,
+      theme: theme === "light" ? LIGHT_CANVAS_THEME : DEFAULT_CANVAS_THEME,
+    });
 
     const observer = new ResizeObserver(([entry]) => {
       if (!entry) return;
@@ -116,7 +149,7 @@ export function CanvasView({ scene, editor, toolCursor }: CanvasViewProps) {
       frameRef.current = 0;
       rendererRef.current = null;
     };
-  }, [draw, requestRender]);
+  }, [draw, requestRender, theme]);
 
   // Tekerlek ile imleç etrafında zoom. React'in onWheel'i pasif olduğu için
   // preventDefault yapabilmek adına dinleyiciyi elle ekliyoruz.
@@ -141,19 +174,33 @@ export function CanvasView({ scene, editor, toolCursor }: CanvasViewProps) {
     return () => canvas.removeEventListener("wheel", onWheel);
   }, [setViewport]);
 
-  // Space basılıyken sol tuşla kaydırma; Shift+1 ile sığdırma.
+  // Gösterge açıkken yarım saniyede bir güncellenir.
+  useEffect(() => {
+    if (!showStats) return;
+    const timer = window.setInterval(
+      () => setStats(statsRecorder.snapshot(performance.now())),
+      500,
+    );
+    return () => window.clearInterval(timer);
+  }, [showStats, statsRecorder]);
+
+  useEffect(() => {
+    apiRef.current = { fit };
+    return () => {
+      apiRef.current = null;
+    };
+  }, [apiRef, fit]);
+
+  // Space basılıyken sol tuşla kaydırma (Ctrl+Space komut paletidir, kaydırma değil).
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target)) return;
+      if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.code === "Space") {
         e.preventDefault();
         if (!spaceHeldRef.current) {
           spaceHeldRef.current = true;
           if (!panPointerRef.current) setPanCursor("grab");
         }
-      } else if (e.code === "Digit1" && e.shiftKey && !e.ctrlKey && !e.metaKey) {
-        e.preventDefault();
-        fit();
       }
     };
     const release = () => {
@@ -251,6 +298,12 @@ export function CanvasView({ scene, editor, toolCursor }: CanvasViewProps) {
         }}
         onContextMenu={(e) => e.preventDefault()}
       />
+      {showStats && stats && (
+        <div className="perf-stats" aria-live="off">
+          {stats.fps} FPS · render {stats.renderMs.toFixed(1)} ms · worst {stats.worstMs.toFixed(1)}{" "}
+          ms
+        </div>
+      )}
       <div className="canvas-status">
         <span>{Math.round(zoom * 100)}%</span>
         <button type="button" onClick={fit} title="Fit to screen (Shift+1)">

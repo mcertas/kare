@@ -3,6 +3,40 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [0.7.0] — 2026-11-03
+
+### Eklendi
+
+- **Komut paleti (Ctrl+Space):** komutları adıyla arayıp çalıştırma; ↑/↓, Enter, Esc.
+- **Değiştirilebilir kısayollar** (Help → Keyboard Shortcuts…, Ctrl+/): tüm komutlar
+  kategorilere göre listelenir; yeni tuş kombinasyonu atanır, çakışma uyarılır, tek tek veya
+  topluca varsayılana dönülür. Tarayıcıda saklanır.
+- **Menüler:** Edit, View, Window, Help. Menüler, palet ve kısayollar tek eylem listesinden
+  üretilir (ADR 0008).
+- **Kopyala / kes / yapıştır / çoğalt** (Ctrl+C / X / V / D): seçili şekiller veya seçim yoksa
+  etkin katman (alt katmanları ve animasyonuyla). Şekiller etkin katmana kaydırılarak, katman
+  etkin katmanın üstüne yapıştırılır. Anahtarlar zaman çizelgesinde kopyalanmaya devam eder.
+- **Geçmiş paneli** (Window → Toggle History, Ctrl+H): yapılan ve yinelenebilecek işlemler;
+  tıklanan işlemin sonrasına dönülür.
+- **Panel yerleşimi:** yan panel ve zaman çizelgesi kenarlarından sürüklenerek (veya odaktayken
+  ok tuşlarıyla) boyutlandırılır, Window menüsünden gizlenir; yerleşim saklanır, Reset Layout
+  varsayılana döndürür.
+- **Açık tema:** varsayılan olarak işletim sisteminin tercihine uyar; View menüsünden
+  değiştirilir.
+- **İlk kullanım turu:** ilk açılışta arayüzü tanıtırken zıplayan top yaptırır; Help → Show
+  Tour ile yeniden açılır.
+- **Performans bütçesi:** 500 şekil için otomatik ölçüm testi, View → Show Performance Stats
+  göstergesi ve `docs/performance.md`.
+- `core`: `copyShapes`, `copyLayer`, `pasteShapes`, `pasteLayer`, `deleteShapes`.
+- `tools`: `createEditor` seçeneği `shortcuts`; `selectAll`, `deleteSelection`,
+  `setSelection`, `clearSelection`.
+
+### Değişti
+
+- Kısayolları artık uygulama yönetiyor; editör yalnızca araca özgü tuşları (ok tuşları,
+  Kalem'de Esc) işliyor. Sığdır (Shift+1) bir eylem oldu.
+- Ctrl+Space basılıyken tuval kaydırma moduna geçmiyor.
+
 ## [0.6.1] — 2026-10-30
 
 ### Eklendi

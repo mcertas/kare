@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import {
+  createDocument,
+  createPoint,
+  createShape,
+  createVectorLayer,
+  evaluate,
+  type Animation,
+  type Channel,
+  type KareDocument,
+  type Layer,
+} from "../src";
+import type { Vec2 } from "@kare/geometry";
+
+// Çekirdekte DOM tipleri yok; Node'daki karşılıkları yeterli.
+declare const performance: { now(): number };
+declare const console: { info(message: string): void };
+
+// Performans bütçesi (docs/performance.md): 500 şekil 60 FPS'te oynamalı. Bir karenin
+// 16,7 ms'lik payından `evaluate`'e en fazla 4 ms ayrılır. Test makineleri yavaş ve
+// değişken olduğundan test bütçenin iki katında başarısız olur; ölçülen değer yazdırılır.
+const SHAPES = 500;
+const LAYERS = 10;
+const POINTS_PER_SHAPE = 8;
+const FRAMES = 120;
+const EVALUATE_BUDGET_MS = 4;
+
+/** 10 katmana dağılmış 500 kapalı şekil; noktaların yarısı ve tüm katmanlar canlandırılmış. */
+function benchmarkDocument(): KareDocument {
+  const points: Record<string, Channel<Vec2>> = {};
+  const layerChannels: Record<string, Animation["layers"][string]> = {};
+  const layers: Layer[] = [];
+  for (let l = 0; l < LAYERS; l++) {
+    const shapes = Array.from({ length: SHAPES / LAYERS }, (_, s) => {
+      const cx = (s % 10) * 180 + 60;
+      const cy = Math.floor(s / 10) * 200 + 60 + l * 4;
+      const ring = Array.from({ length: POINTS_PER_SHAPE }, (_, i) => {
+        const angle = (i / POINTS_PER_SHAPE) * Math.PI * 2;
+        return createPoint(cx + Math.cos(angle) * 40, cy + Math.sin(angle) * 40);
+      });
+      ring.forEach((point, i) => {
+        if (i % 2 === 0) {
+          points[point.id] = {
+            keys: [
+              { frame: 0, value: { x: point.x, y: point.y }, interpolation: "linear" },
+              { frame: 60, value: { x: point.x + 20, y: point.y - 30 }, interpolation: "ease" },
+              { frame: FRAMES - 1, value: { x: point.x, y: point.y }, interpolation: "linear" },
+            ],
+          };
+        }
+      });
+      return createShape(ring, { fill: "#ffc83d" }, true);
+    });
+    const layer = { ...createVectorLayer(`Layer ${l + 1}`), shapes };
+    layerChannels[layer.id] = {
+      y: {
+        keys: [
+          { frame: 0, value: 0, interpolation: "ease" },
+          { frame: 30, value: 200, interpolation: "ease" },
+          { frame: 60, value: 0, interpolation: "linear" },
+        ],
+      },
+      rotation: {
+        keys: [
+          { frame: 0, value: 0, interpolation: "linear" },
+          { frame: 119, value: 90, interpolation: "linear" },
+        ],
+      },
+    };
+    layers.push(layer);
+  }
+  return { ...createDocument(), layers, animation: { layers: layerChannels, points } };
+}
+
+describe("performans bütçesi", () => {
+  it(`${SHAPES} şekil: evaluate kare başına ${EVALUATE_BUDGET_MS} ms altında`, () => {
+    const doc = benchmarkDocument();
+    // Isınma: JIT derlemesi ölçüme karışmasın.
+    for (let f = 0; f < 20; f++) evaluate(doc, f);
+
+    const times: number[] = [];
+    for (let f = 0; f < FRAMES; f++) {
+      const start = performance.now();
+      const scene = evaluate(doc, f);
+      times.push(performance.now() - start);
+      expect(scene.layers).toHaveLength(LAYERS);
+    }
+    times.sort((a, b) => a - b);
+    const median = times[Math.floor(times.length / 2)] ?? 0;
+    const p95 = times[Math.floor(times.length * 0.95)] ?? 0;
+    console.info(
+      `evaluate ${SHAPES} şekil: medyan ${median.toFixed(2)} ms, p95 ${p95.toFixed(2)} ms`,
+    );
+    expect(median).toBeLessThan(EVALUATE_BUDGET_MS * 2);
+  });
+});
