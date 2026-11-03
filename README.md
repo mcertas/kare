@@ -79,7 +79,7 @@ seçili şekillerin ve yeni çizilenlerin çizgisi fırçayla basılır. Aralık
 ayarlar yanındaki **Settings…** düğmesiyle açılan pencerededir; önizleme sonucu gösterir. **Same on every frame**
 kapatılınca çizgi her karede hafifçe değişir (kaynayan çizgi).
 
-Kendi fırçanız için **Import brush image…** ile bir PNG seçin: saydam zeminde siyah bir şekil en
+Kendi fırçanız için **Settings…** penceresindeki **Import brush image…** ile bir PNG seçin: saydam zeminde siyah bir şekil en
 iyisidir. **Tint with stroke color** açıkken koyu kısımlar çizgi renginde basılır; kapalıyken
 görüntü kendi renkleriyle basılır. İçe aktarılan fırçalar proje dosyasına kaydedilir.
 

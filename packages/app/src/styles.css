@@ -1335,6 +1335,13 @@ button.primary {
   background: color-mix(in srgb, var(--text-muted) 8%, transparent);
 }
 
+/* Fırça penceresinde görüntüden fırça yapma: ayarlardan ayrı dursun. */
+.brush-import {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
 .prop-name-input {
   min-width: 0;
   font: inherit;

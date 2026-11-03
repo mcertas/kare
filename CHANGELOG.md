@@ -13,6 +13,9 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
   önizlemede görünür, **Apply** ile tek geri alma adımında uygulanır, **Cancel** ya da Esc
   vazgeçer; **Reset** fırçanın kendi ayarlarına döner. İçe aktarılan fırçanın adı ve silinmesi
   de bu pencerede.
+- **Import brush image…** da bu pencerede. Settings… düz çizgideyken de açılır; o zaman
+  pencerede yalnızca görüntüden fırça yapma görünür. İçe aktarılan fırça hemen seçilir ve
+  ayarları pencerede açılır.
 
 ## [0.13.0] — 2026-11-03 · Fırça motoru
 

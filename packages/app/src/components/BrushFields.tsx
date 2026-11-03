@@ -1,5 +1,4 @@
 import {
-  addBrush,
   findBrush,
   listBrushes,
   type DocumentStore,
@@ -7,8 +6,7 @@ import {
   type ShapeStyle,
   type StrokeBrush,
 } from "@kare/core";
-import { useRef, useState } from "react";
-import { readBrushFile } from "../brushImport";
+import { useState } from "react";
 import { BrushDialog } from "./BrushDialog";
 
 interface BrushFieldsProps {
@@ -25,29 +23,16 @@ interface BrushFieldsProps {
 
 /**
  * Çizginin fırçası (Color bölümünde, Width'in altında): yerleşik ve içe aktarılmış fırçalar
- * arasından seçim ve görüntüden fırça yapma. Width dışındaki ayarlar Settings… ile açılan
+ * arasından seçim. Width dışındaki ayarlar ve görüntüden fırça yapma Settings… ile açılan
  * pencerededir.
  */
 export function BrushFields({ doc, store, brush, color, width, onChange }: BrushFieldsProps) {
-  const fileInput = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const known = brush && findBrush(doc, brush.id);
 
   const select = (id: string) => {
     const found = id ? findBrush(doc, id) : undefined;
     onChange({ brush: found && { id: found.id, settings: found.defaults } });
-  };
-
-  const importFile = async (file: File) => {
-    setError(null);
-    try {
-      const imported = await readBrushFile(file);
-      store.execute(addBrush(store.getState().doc, imported));
-      onChange({ brush: { id: imported.id, settings: imported.defaults } });
-    } catch {
-      setError(`Couldn't read ${file.name} as an image.`);
-    }
   };
 
   return (
@@ -76,46 +61,28 @@ export function BrushFields({ doc, store, brush, color, width, onChange }: Brush
         </select>
         <button
           type="button"
-          disabled={!brush}
-          title="Spacing, jitter, taper and other brush settings"
+          title="Brush settings (spacing, jitter, taper…) and importing a brush from an image"
           onClick={() => setSettingsOpen(true)}
         >
           Settings…
         </button>
       </div>
-      <button
-        type="button"
-        className="wide"
-        title="Make a brush from an image (PNG with transparency works best). Dark, opaque parts take the stroke color."
-        onClick={() => fileInput.current?.click()}
-      >
-        Import brush image…
-      </button>
-      <input
-        ref={fileInput}
-        type="file"
-        accept="image/png,image/webp,image/gif,image/jpeg"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) void importFile(file);
-        }}
-      />
-      {error && <p className="hint warn">{error}</p>}
       {brush && !known && (
         <p className="hint warn">
           This brush is not in the project; the stroke is drawn as a plain line.
         </p>
       )}
-      {settingsOpen && brush && (
+      {settingsOpen && (
         <BrushDialog
+          // İçe aktarınca yeni fırça seçilir; taslak ayarlar onunla yeniden başlar.
+          key={brush?.id ?? "none"}
           doc={doc}
           store={store}
           brush={brush}
           color={color}
           width={width}
           onApply={(next, transaction) => onChange({ brush: next }, transaction)}
+          onSelect={(next) => onChange({ brush: next })}
           onClose={() => setSettingsOpen(false)}
         />
       )}
