@@ -1284,6 +1284,11 @@ button.primary {
   border: 1px solid var(--swatch-border);
 }
 
+.constraint-heading {
+  margin-top: 8px;
+  font-weight: 600;
+}
+
 /* Esnek bağlamada katmanı etkileyen kemiklerin listesi. */
 .influence-list {
   margin: 4px 0 6px;

@@ -18,6 +18,7 @@ import {
   createVectorLayer,
   flexiBindLayer,
   FORMAT_VERSION,
+  setBoneConstraints,
   setBoneValues,
   setPointWeights,
   setKeysParams,
@@ -293,6 +294,23 @@ describe("format 5: esnek bağlama", () => {
     doc = addShape(doc, "cizim", shape).apply(doc);
     doc = flexiBindLayer(doc, "cizim", null).apply(doc);
     doc = setPointWeights(doc, "cizim", new Map([["p1", { kol: 0.5 }]])).apply(doc);
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+  });
+});
+
+describe("format 5: kemik kısıtları", () => {
+  it("açı sınırı, takip ve IK hedefi kaydedilip aynen açılır", () => {
+    let doc = createDocument();
+    doc = addLayer(doc, { ...createBoneLayer("İskelet"), id: "iskelet" }, null, 1).apply(doc);
+    doc = addBone(doc, "iskelet", createBone({}, "ust")).apply(doc);
+    doc = addBone(doc, "iskelet", createBone({ parentId: "ust", x: 100 }, "alt")).apply(doc);
+    doc = addBone(doc, "iskelet", createBone({ x: 150, y: 50 }, "hedef")).apply(doc);
+    doc = setBoneConstraints(doc, "iskelet", "alt", {
+      minAngle: -90,
+      maxAngle: 0,
+      follow: { boneId: "ust", ratio: 0.5 },
+      target: { boneId: "hedef", chain: 2 },
+    }).apply(doc);
     expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
   });
 });

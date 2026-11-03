@@ -72,6 +72,8 @@ export interface Overlay {
   readonly layerBox: OverlayLayerBox | null;
   readonly bones: readonly OverlayBone[];
   readonly boneRegions: readonly OverlayBoneRegion[];
+  /** IK bağlantıları: kısıtlı kemiğin ucundan hedef kemiğe kesik çizgi. */
+  readonly boneLinks: readonly Segment[];
   readonly weightPoints: readonly OverlayWeightPoint[];
   readonly brush: OverlayBrush | null;
 }
@@ -86,6 +88,7 @@ export const EMPTY_OVERLAY: Overlay = {
   layerBox: null,
   bones: [],
   boneRegions: [],
+  boneLinks: [],
   weightPoints: [],
   brush: null,
 };

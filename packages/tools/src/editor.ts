@@ -47,6 +47,7 @@ import {
   transformPoint,
   type Cubic,
   type Mat2D,
+  type Segment,
   type Vec2,
 } from "@kare/geometry";
 import { allPointIds, beginPointDrag, selectedShapes } from "./points";
@@ -487,6 +488,25 @@ export function createEditor(
     return out;
   };
 
+  /** IK kısıtlı kemiklerin uçlarından hedeflerine (dünya koordinatında). */
+  const linkOverlay = (): Segment[] => {
+    const layer = resolvedBoneLayer() ?? resolvedRig();
+    const source = layer && findLayer(store.getState().doc, layer.id);
+    if (!layer || source?.type !== "bone") return [];
+    const resolved = new Map(layer.bones.map((b) => [b.id, b]));
+    const out: Segment[] = [];
+    for (const bone of source.bones) {
+      const target = bone.constraints?.target;
+      const from = resolved.get(bone.id);
+      const to = target && resolved.get(target.boneId);
+      if (!from || !to || bone.hidden) continue;
+      const a = boneEnds(multiply(layer.matrix, from.matrix), from.values.length).tip;
+      const b = boneEnds(multiply(layer.matrix, to.matrix), 0).origin;
+      out.push({ a, b });
+    }
+    return out;
+  };
+
   /** Kemiklerin etki alanları (geçerli duruşta, dünya koordinatında). */
   const regionOverlay = (which: "all" | "selected" | undefined): OverlayBoneRegion[] => {
     const layer = resolvedBoneLayer() ?? resolvedRig();
@@ -621,9 +641,10 @@ export function createEditor(
       const layerBox = toolOverlay.layerBox ?? null;
       const bones = boneOverlay(toolOverlay.hoverBoneId ?? null, toolOverlay.previewBone);
       const boneRegions = regionOverlay(toolOverlay.boneRegions);
+      const boneLinks = linkOverlay();
       const brush = toolOverlay.brush ?? null;
       const layer = resolvedLayer();
-      if (!layer) return { ...EMPTY_OVERLAY, layerBox, bones, boneRegions, brush };
+      if (!layer) return { ...EMPTY_OVERLAY, layerBox, bones, boneRegions, boneLinks, brush };
       const weightPoints = toolOverlay.showWeights ? weightOverlay(layer) : [];
 
       // Araçlar katman koordinatında çalışır; çizim için her şey dünyaya çevrilir.
@@ -666,6 +687,7 @@ export function createEditor(
         layerBox,
         bones,
         boneRegions,
+        boneLinks,
         weightPoints,
         brush,
       };

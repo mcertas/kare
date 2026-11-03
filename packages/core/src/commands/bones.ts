@@ -9,7 +9,15 @@ import {
   type BoneValues,
 } from "../bones";
 import type { Command } from "../command";
-import type { AnimatableBoneProperty, Animation, Bone, BoneLayer, KareDocument } from "../document";
+import { canTargetBone } from "../constraints";
+import type {
+  AnimatableBoneProperty,
+  Animation,
+  Bone,
+  BoneConstraints,
+  BoneLayer,
+  KareDocument,
+} from "../document";
 import type { Id } from "../ids";
 import { DEFAULT_INTERPOLATION } from "../interpolation";
 import { findLayer, layerMatrix, locateLayer, mapLayer } from "../layers";
@@ -88,9 +96,14 @@ export function deleteBone(doc: KareDocument, layerId: Id, boneId: Id): Command 
   const layer = boneLayer(doc, layerId);
   const bone = requireBone(layer, boneId);
   const children = new Set(layer.bones.filter((b) => b.parentId === boneId).map((b) => b.id));
-  const bones = keepRestPose(layer.bones, children, () => bone.parentId).filter(
-    (b) => b.id !== boneId,
-  );
+  // Silinen kemiğe başvuran kısıtlar (takip, IK hedefi) kalkar.
+  const bones = keepRestPose(layer.bones, children, () => bone.parentId)
+    .filter((b) => b.id !== boneId)
+    .map((b) => {
+      if (!b.constraints) return b;
+      const cleaned = cleanConstraints(b.constraints, (id) => id !== boneId);
+      return cleaned === b.constraints ? b : withConstraints(b, cleaned);
+    });
   // Bu kemiğe bağlı katman ve noktalar serbest kalır; ağırlıklardan kemik çıkar.
   const unbound = (bindings: Readonly<Record<Id, Id>> | undefined) =>
     Object.fromEntries(Object.entries(bindings ?? {}).filter(([, b]) => b !== boneId));
@@ -138,6 +151,59 @@ export function reparentBone(
   if (bone.parentId === parentId) return patchDocument(doc, "Change bone parent", {});
   const bones = keepRestPose(layer.bones, new Set([boneId]), () => parentId);
   return patchDocument(doc, "Change bone parent", { layers: withBones(doc, layerId, bones) });
+}
+
+/** Kısıtları, var olmayan kemiğe başvuran ve boş kalan kısımları atarak sadeleştirir. */
+function cleanConstraints(
+  constraints: BoneConstraints | undefined,
+  exists: (id: Id) => boolean,
+): BoneConstraints | undefined {
+  if (!constraints) return undefined;
+  const { minAngle, maxAngle, follow, target } = constraints;
+  const out: BoneConstraints = {
+    ...(minAngle !== undefined ? { minAngle } : {}),
+    ...(maxAngle !== undefined ? { maxAngle } : {}),
+    ...(follow && exists(follow.boneId) ? { follow } : {}),
+    ...(target && exists(target.boneId) ? { target } : {}),
+  };
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** `constraints` alanı yoksa kemikten çıkarılır (dosyada boş nesne kalmasın). */
+function withConstraints(bone: Bone, constraints: BoneConstraints | undefined): Bone {
+  if (constraints) return { ...bone, constraints };
+  const { constraints: removed, ...rest } = bone;
+  void removed;
+  return rest;
+}
+
+/**
+ * Kemiğin kısıtlarını değiştirir (`undefined`: hepsini kaldırır). Açı sınırında en küçük en
+ * büyükten büyük olamaz; takip edilen kemik kendisi olamaz; IK hedefi zincirin kendisi ya
+ * da alt kemiği olamaz.
+ */
+export function setBoneConstraints(
+  doc: KareDocument,
+  layerId: Id,
+  boneId: Id,
+  constraints: BoneConstraints | undefined,
+  label = "Bone constraints",
+): Command {
+  const layer = boneLayer(doc, layerId);
+  const bone = requireBone(layer, boneId);
+  const { minAngle, maxAngle, follow, target } = constraints ?? {};
+  if (minAngle !== undefined && maxAngle !== undefined && minAngle > maxAngle) {
+    throw new Error("Minimum angle is larger than maximum angle");
+  }
+  if (follow && (follow.boneId === boneId || !findBone(layer, follow.boneId))) {
+    throw new Error(`Bone ${boneId} cannot follow ${follow.boneId}`);
+  }
+  if (target && !canTargetBone(layer.bones, boneId, target.boneId, target.chain)) {
+    throw new Error(`Bone ${boneId} cannot target ${target.boneId}`);
+  }
+  const cleaned = cleanConstraints(constraints, (id) => findBone(layer, id) !== undefined);
+  const bones = layer.bones.map((b) => (b.id === bone.id ? withConstraints(b, cleaned) : b));
+  return patchDocument(doc, label, { layers: withBones(doc, layerId, bones) });
 }
 
 export type BoneValuePatch = Partial<BoneValues>;

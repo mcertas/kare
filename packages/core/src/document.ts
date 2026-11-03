@@ -151,6 +151,38 @@ export interface Bone {
   readonly color: string;
   /** Gizli kemik tuvalde çizilmez ve tıklanamaz; panelden seçilir. */
   readonly hidden: boolean;
+  /** Kısıtlar; yoksa kemik yalnızca kendi değerleriyle (ileri kinematik) hareket eder. */
+  readonly constraints?: BoneConstraints;
+}
+
+/**
+ * Kemik kısıtları her karede şu sırayla uygulanır: açı takibi, açı sınırı, ters kinematik.
+ * Kısıtlar canlandırılmaz; kanallar kemiğin kendi değerlerini verir.
+ */
+export interface BoneConstraints {
+  /** Açı sınırı (derece, ebeveyne göre). Yalnızca biri de verilebilir. */
+  readonly minAngle?: number;
+  readonly maxAngle?: number;
+  /**
+   * Açı takibi: kemiğin açısına, izlenen kemiğin açısının dinlenme açısından farkının
+   * `ratio` katı eklenir (ör. kuyruğun parçaları birbirini izler; -1 ters yönde).
+   */
+  readonly follow?: { readonly boneId: Id; readonly ratio: number };
+  /**
+   * Ters kinematik (IK) hedefi: kemiğin ucu her karede hedef kemiğin başlangıcına uzanır;
+   * kemik ve `chain - 1` üst kemiği bunun için döner (ör. ayak yerde sabit kalır). Hedef,
+   * zincirin kendisi ya da alt kemiği olamaz.
+   */
+  readonly target?: {
+    readonly boneId: Id;
+    readonly chain: number;
+    /**
+     * Yumuşatma (0–0,5): zincir boyunun bu oranlık son bölümünde uç hedefe yumuşakça yaklaşır;
+     * tam uzanmaya yakın diz/dirsek birden bükülmez ama zincir tam düzleşmez. Yoksa 0 (Moho
+     * gibi: ulaşabildiği her hedefe tam ulaşır).
+     */
+    readonly softness?: number;
+  };
 }
 
 /**

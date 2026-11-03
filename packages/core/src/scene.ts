@@ -1,6 +1,7 @@
 import { IDENTITY, invert, multiply, transformPoint, type Mat2D, type Vec2 } from "@kare/geometry";
 import { channelValue, evaluateLayerProperties } from "./animation";
-import { evaluateBoneValues, restBoneMatrices, solveBones, type BoneValues } from "./bones";
+import { evaluateBoneValues, restBoneMatrices, type BoneValues } from "./bones";
+import { poseBones } from "./constraints";
 import type {
   Animation,
   Bone,
@@ -80,8 +81,13 @@ export interface ResolvedBone {
   readonly parentId: Id | null;
   readonly color: string;
   readonly hidden: boolean;
-  /** Bu karedeki değerler (kanallar uygulanmış). */
+  /** Bu karedeki son değerler (kanallar ve kısıtlar uygulanmış). */
   readonly values: BoneValues;
+  /**
+   * Kemiğin kendi değerleri (kanallardan ya da kayıttan), kısıtlar uygulanmadan. Araçlar ve
+   * panel bunları yazar; kısıtın katkısı yazılan değere eklenmez.
+   */
+  readonly ownValues: BoneValues;
   /** Kemik koordinatından katman koordinatına, bu karede. */
   readonly matrix: Mat2D;
   /** Aynısı, kayıtlı değerlerle (dinlenme duruşu). */
@@ -195,11 +201,9 @@ function resolveBones(
   animation: Animation,
   frame: number,
 ): readonly ResolvedBone[] {
-  const values = new Map(bones.map((b) => [b.id, evaluateBoneValues(animation, b, frame)]));
-  const matrices = solveBones(
-    bones,
-    (b) => values.get(b.id) ?? evaluateBoneValues(animation, b, frame),
-  );
+  const own = new Map(bones.map((b) => [b.id, evaluateBoneValues(animation, b, frame)]));
+  const { values, matrices } = poseBones(bones, own);
+  // Dinlenme duruşu kayıtlı değerlerdir; kısıtlar kurulum duruşunu değiştirmez.
   const rest = restBoneMatrices(bones);
   return bones.map((bone) => ({
     id: bone.id,
@@ -208,6 +212,7 @@ function resolveBones(
     color: bone.color,
     hidden: bone.hidden,
     values: values.get(bone.id) ?? evaluateBoneValues(animation, bone, frame),
+    ownValues: own.get(bone.id) ?? evaluateBoneValues(animation, bone, frame),
     matrix: matrices.get(bone.id) ?? IDENTITY,
     restMatrix: rest.get(bone.id) ?? IDENTITY,
   }));

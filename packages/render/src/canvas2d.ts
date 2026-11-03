@@ -332,6 +332,14 @@ function drawOverlay(ctx: Context2D, overlay: Overlay, viewport: Viewport, theme
   for (const region of overlay.boneRegions) {
     if (region.selected) drawBoneRegion(ctx, region, screen, viewport.zoom);
   }
+  if (overlay.boneLinks.length > 0) {
+    ctx.save();
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = theme.accent;
+    overlay.boneLinks.forEach(line);
+    ctx.restore();
+  }
   for (const bone of overlay.bones) drawBone(ctx, bone, screen, theme);
   // Ağırlığı yüksek noktalar üstte kalsın.
   const weighted = [...overlay.weightPoints].sort((a, b) => a.weight - b.weight);

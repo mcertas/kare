@@ -5,7 +5,9 @@ import {
   createPoint,
   createShape,
   createVectorLayer,
+  boneEnds,
   findLayer,
+  setBoneConstraints,
   setBoneValues,
   type Bone,
 } from "@kare/core";
@@ -113,6 +115,43 @@ describe("Manipulate Bones aracı", () => {
     const keys = h.store.getState().doc.animation.bones[root?.id ?? ""]?.angle?.keys;
     expect(keys?.map((k) => k.frame)).toEqual([0, 10]);
     close(keys?.[1]?.value, 90);
+  });
+
+  it("Ctrl+sürükleme: çocuğun ucu imlece uzanır, ebeveyn de döner; tek undo adımı", () => {
+    const h = arm();
+    const steps = h.undoSteps();
+    // Kol (100,100)→(200,100)→(300,100). Çocuğun ucunu (250, 180)'e çek: rahatça ulaşılır.
+    h.drag([250, 100], [250, 180], { modKey: true });
+    const resolved = h.editor.getScene().layers.find((l) => l.kind === "bone");
+    const child = resolved?.kind === "bone" ? resolved.bones[1] : undefined;
+    const tip = child ? boneEnds(child.matrix, child.values.length).tip : undefined;
+    close(tip?.x, 250);
+    close(tip?.y, 180);
+    expect(h.bones()[0]?.angle).not.toBeCloseTo(0, 3);
+    expect(h.undoSteps()).toBe(steps + 1);
+  });
+
+  it("açı takibi olan kemiği döndürünce takibin katkısı anahtara yazılmaz", () => {
+    const h = arm();
+    const [root, child] = h.bones();
+    if (!root || !child) throw new Error("kemik yok");
+    h.store.execute(
+      setBoneConstraints(h.store.getState().doc, h.layerId, child.id, {
+        follow: { boneId: root.id, ratio: 1 },
+      }),
+    );
+    h.editor.setFrame(10);
+    h.store.execute(setBoneValues(h.store.getState().doc, h.layerId, root.id, { angle: 30 }, 10));
+    // Kök 30° dönük, çocuk takip ederek 30° daha: dünyada 60°. Ucu (186.6, 150)'den aşağı
+    // (dünyada 90°) çevrilince gösterilen yerel açı 60°, kendi açısı 60 − 30 = 30°.
+    const origin = { x: 100 + 100 * Math.cos(Math.PI / 6), y: 100 + 100 * Math.sin(Math.PI / 6) };
+    const body = {
+      x: origin.x + 50 * Math.cos(Math.PI / 3),
+      y: origin.y + 50 * Math.sin(Math.PI / 3),
+    };
+    h.drag([body.x, body.y], [origin.x, origin.y + 100]);
+    const keys = h.store.getState().doc.animation.bones[child.id]?.angle?.keys;
+    close(keys?.find((k) => k.frame === 10)?.value, 30);
   });
 
   it("boşa tıklamak seçimi kaldırır; Delete seçili kemiği siler", () => {

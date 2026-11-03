@@ -61,6 +61,21 @@ const bone = z.looseObject({
   color: z.string(),
   hidden: z.boolean(),
   strength: z.number().min(0),
+  // Kısıtlar (v0.11): açı sınırı, açı takibi, IK hedefi. Hepsi isteğe bağlı.
+  constraints: z
+    .looseObject({
+      minAngle: z.number().optional(),
+      maxAngle: z.number().optional(),
+      follow: z.looseObject({ boneId: id, ratio: z.number() }).optional(),
+      target: z
+        .looseObject({
+          boneId: id,
+          chain: z.number().int().min(1),
+          softness: z.number().min(0).max(0.5).optional(),
+        })
+        .optional(),
+    })
+    .optional(),
 });
 
 // Gruplar iç içe olabildiği için şema kendine başvurur.

@@ -210,7 +210,8 @@ export function Timeline({
     if (resolved.kind === "bone") {
       for (const bone of resolved.bones) {
         const { selectedBoneId } = editorState;
-        if (selectedBoneId === null || selectedBoneId === bone.id) bones.set(bone.id, bone.values);
+        if (selectedBoneId === null || selectedBoneId === bone.id)
+          bones.set(bone.id, bone.ownValues);
       }
     }
     store.execute(

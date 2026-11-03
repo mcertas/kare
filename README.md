@@ -65,6 +65,13 @@ küçültün. İnce ayar için çizim katmanında **Paint Weights (W)**: Ctrl+t�
 boyayarak noktaların o kemiği daha çok izlemesini sağlayın (Alt: daha az; kırmızı tam, mavi
 hiç). `[` ve `]` fırçayı küçültüp büyütür.
 
+**IK ve kısıtlar:** Manipulate Bones'ta **Ctrl+sürükleme** kemiğin ucunu çeker, ebeveyni de
+döner. Ayağı yere sabitlemek için ayağın ucuna kök bir "hedef" kemik çizin, baldır kemiğini
+seçip Bones → Constraints → **IK target** olarak onu seçin; kalça hareket edince bacak bükülür,
+ayak yerinde kalır. Aynı bölümde açı sınırı (**Limit angle**) ve başka bir kemiği izleme
+(**Follow**) var. Bir iskeleti başka bir iskeletin kemiğine bağlamak için kemik katmanını öteki
+kemik katmanının içine sürükleyip Bones bölümünden o kemiğe bağlayın.
+
 ## Kare kare ve switch
 
 Layers → **+ More → Switch** ile switch katmanı ekleyin. Bir kareye gidip **Shift+N** ile o karede

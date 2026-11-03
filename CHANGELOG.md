@@ -3,9 +3,28 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
-## [Yayımlanmamış] — v0.11 (1. bölüm): esnek bağlama ve ağırlıklar
+## [0.11.0] — 2026-11-03 · Gelişmiş rigging: esnek bağlama ve IK
 
 ### Eklendi
+
+- **IK hedefi** (Bones paneli → Constraints → **IK target**): kemiğin ucu her karede hedef
+  kemiğin başlangıcına uzanır; kemik ve üst kemikleri (**Bones**, varsayılan 2) bunun için
+  döner. Hedef yere konunca kalça hareket ettikçe ayak yerinde kalır, diz bükülür. Kemiğin
+  ucuyla hedef arasında kesik çizgi görünür. İki kemikli zincirler kesin, uzun zincirler CCD
+  ile çözülür; çözüm titremez, kemikler uzamaz. **Soften full stretch** tam uzanmaya yakın
+  dizin birden bükülmesini yumuşatır (zincir o zaman tam düzleşmez).
+- **Açı sınırı** (**Limit angle**, Min° / Max°): kemiğin ebeveynine göre açısı aralıkta kalır;
+  IK'da da uygulanır.
+- **Açı takibi** (**Follow**, Ratio): kemik, seçilen kemik döndükçe onunla (Ratio negatifse
+  ters yönde) döner.
+- **Elle IK:** Manipulate Bones'ta **Ctrl+sürükleme** kemiğin ucunu imlece uzatır, ebeveyni de
+  döner (tek undo adımı).
+- Kısıtlı kemiğin panelde kendi değeri gösterilir; kısıt başka bir açı verdiğinde bu ayrıca
+  yazılır. Kısıtın katkısı anahtarlara yazılmaz.
+- İç içe kemik katmanları: iç iskelet dış iskeletin kemiğine bağlanır, içindeki esnek çizimler
+  ikisini de izler (test edildi; ADR 0014).
+- `core`: `poseBones`, `reachToward`, `boneChain`, `canTargetBone`, `clampBoneAngle`,
+  `setBoneConstraints`; `ResolvedBone.ownValues`. ADR 0014.
 
 - **Esnek bağlama (flexi-bind):** iskeletin içindeki vektör katmanı Bones bölümünde
   **Flexible (bends)** ile bağlanır; noktalar yakınlarındaki kemiklerden uzaklıklarına göre
@@ -25,8 +44,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 
 ### Değişti
 
-- **Dosya formatı 5:** kemiklerde `strength`, kemik katmanında isteğe bağlı `flexiBindings` ve
-  `pointWeights`. Eski dosyalar açılırken kemiklere boylarının yarısı kadar alan eklenir.
+- **Dosya formatı 5:** kemiklerde `strength` ve isteğe bağlı `constraints`, kemik katmanında
+  isteğe bağlı `flexiBindings` ve `pointWeights`. Eski dosyalar açılırken kemiklere boylarının yarısı kadar alan eklenir.
 - Katmanı katı bağlamak esnek bağı kaldırır (ve tersi); noktaları katı bağlamak boyanmış
   ağırlıklarını siler, boyamak katı bağlarını kaldırır.
 

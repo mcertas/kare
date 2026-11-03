@@ -11,7 +11,7 @@ Her artışta bu belge güncellenir, bir migrasyon fonksiyonu ve testi eklenir.
 | 2             | v0.8     | Kemik katmanı (`type: "bone"`), kemik kanalları ve kemiğe bağlama.                     |
 | 3             | v0.9     | Switch katmanı, `animation.switches`, ses izleri (`audio`) ve işaretçiler (`markers`). |
 | 4             | v0.10    | Anahtarlara isteğe bağlı geçiş ayarları (`params`); yeni geçiş türleri.                |
-| 5             | v0.11    | Kemik etki alanı (`strength`), esnek bağlama (`flexiBindings`) ve ağırlıklar.          |
+| 5             | v0.11    | Kemik etki alanı (`strength`), esnek bağlama, ağırlıklar ve kemik kısıtları.           |
 
 Geçiş 1 → 2: `animation` nesnesine boş `bones: {}` eklenir; başka bir şey değişmez.
 Geçiş 2 → 3: `animation` nesnesine boş `switches: {}`, dokümana boş `audio: []` ve
@@ -23,7 +23,7 @@ Eski dosyalarda esnek bağ olmadığından görünüm değişmez.
 ## formatVersion 5
 
 v0.6 ile kesinleşen biçime v0.8'de kemikler, v0.9'da switch katmanı ve ses, v0.10'da anahtar
-geçiş ayarları, v0.11'de esnek bağlama eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDocument`), doğrulama
+geçiş ayarları, v0.11'de esnek bağlama ve kemik kısıtları eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDocument`), doğrulama
 şeması `packages/io/src/schema.ts`. Bundan sonraki her değişiklik `formatVersion`'ı artırır ve
 `packages/io/src/migrate.ts` içine bir geçiş ekler.
 
@@ -165,6 +165,14 @@ geçiş ayarları, v0.11'de esnek bağlama eklendi. Tip tanımı `packages/core/
   döndür(angle) × ölçekle(scale). `color` `#rrggbb`; `hidden` kemik editörde gizlenir.
   `strength` (≥ 0, canlandırılmaz) esnek bağlamadaki etki alanının yarıçapıdır, kemik
   biriminde (boy gibi ölçekten önce); 0 olan kemik esnek bağlı noktaları etkilemez.
+  İsteğe bağlı `constraints` (canlandırılmaz): `minAngle` / `maxAngle` (derece, ebeveyne göre
+  açı sınırı), `follow: { "boneId", "ratio" }` (açıya, izlenen kemiğin kendi açısının dinlenme
+  açısından farkı × `ratio` eklenir), `target: { "boneId", "chain", "softness"? }` (IK: kemik
+  ve `chain − 1` üst kemiği, kemiğin ucu hedef kemiğin başlangıcına uzanacak şekilde döner;
+  `softness` 0–0,5, zincir boyunun bu oranlık son bölümünde uç hedefe yumuşakça yaklaşır).
+  Sıra: takip, sınır, IK (dizideki sırayla). Hedef zincirdeki bir kemik ya da zincirin üst
+  ucunun alt kemiği olamaz; geçersiz veya var olmayan kemiğe başvuran kısıt yok sayılır.
+  Kanallar kemiğin kendi değerlerini verir; kısıtlar dinlenme duruşunu değiştirmez.
 - `animation.bones`: `{ "<kemikId>": { "x": Kanal, "y", "angle", "length", "scale" } }`.
   Kayıtlı değerler dinlenme duruşudur.
 - Kemik katmanında isteğe bağlı `layerBindings` (`{ "<katmanId>": "<kemikId>" }`) ve

@@ -169,11 +169,27 @@ function cloneLayer(
       };
     case "bone": {
       for (const bone of layer.bones) boneMap.set(bone.id, createId("bone"));
-      const bones = layer.bones.map((bone) => ({
-        ...bone,
-        id: boneMap.get(bone.id) ?? bone.id,
-        parentId: bone.parentId === null ? null : (boneMap.get(bone.parentId) ?? null),
-      }));
+      const bones = layer.bones.map((bone) => {
+        const { follow, target } = bone.constraints ?? {};
+        const remapped = <T extends { readonly boneId: Id }>(ref: T): T => ({
+          ...ref,
+          boneId: boneMap.get(ref.boneId) ?? ref.boneId,
+        });
+        return {
+          ...bone,
+          id: boneMap.get(bone.id) ?? bone.id,
+          parentId: bone.parentId === null ? null : (boneMap.get(bone.parentId) ?? null),
+          ...(bone.constraints
+            ? {
+                constraints: {
+                  ...bone.constraints,
+                  ...(follow ? { follow: remapped(follow) } : {}),
+                  ...(target ? { target: remapped(target) } : {}),
+                },
+              }
+            : {}),
+        };
+      });
       // Alt katmanlar önce kopyalanır ki bağlamalar yeni kimliklere taşınabilsin.
       const children = cloneChildren(layer.children);
       const remap = (bindings: Readonly<Record<Id, Id>> | undefined, ids: ReadonlyMap<Id, Id>) =>

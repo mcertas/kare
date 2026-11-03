@@ -1,5 +1,9 @@
 import {
   canMoveBone,
+  canTargetBone,
+  IK_SOFTNESS,
+  setBoneConstraints,
+  type BoneConstraints,
   canReparentBone,
   deleteBone,
   getChannel,
@@ -68,7 +72,29 @@ export function BonePanel({
   const [drop, setDrop] = useState<{ id: Id; position: DropPosition } | null>(null);
   const dragId = useRef<Id | null>(null);
   const bone = layer.bones.find((b) => b.id === selectedBoneId);
-  const values = resolved?.bones.find((b) => b.id === selectedBoneId)?.values;
+  // Panel kemiğin kendi değerlerini gösterir ve yazar; kısıtların katkısı ayrı gösterilir.
+  const resolvedBone = resolved?.bones.find((b) => b.id === selectedBoneId);
+  const values = resolvedBone?.ownValues;
+  const constraints = bone?.constraints ?? {};
+  const setConstraints = (patch: Partial<BoneConstraints>, label = "Bone constraints") => {
+    if (!bone) return;
+    const next = { ...constraints, ...patch };
+    // Geçersiz birleşimde (ör. en küçük > en büyük) değişiklik uygulanmaz.
+    try {
+      store.execute(setBoneConstraints(doc, layer.id, bone.id, next, label));
+    } catch {
+      /* alan eski değerine döner */
+    }
+  };
+  const withoutKey = <K extends keyof BoneConstraints>(key: K) => {
+    const { [key]: removed, ...rest } = constraints;
+    void removed;
+    return rest;
+  };
+  const replaceConstraints = (next: BoneConstraints, label = "Bone constraints") => {
+    if (!bone) return;
+    store.execute(setBoneConstraints(doc, layer.id, bone.id, next, label));
+  };
 
   const setValues = (patch: BoneValuePatch) => {
     if (!bone) return;
@@ -290,6 +316,179 @@ export function BonePanel({
               }
             />
           </div>
+          <p className="hint constraint-heading">Constraints</p>
+          <label
+            className="check-row"
+            title="Keep the bone's angle (relative to its parent) between Min and Max"
+          >
+            <input
+              type="checkbox"
+              checked={constraints.minAngle !== undefined || constraints.maxAngle !== undefined}
+              onChange={(e) => {
+                if (e.target.checked) {
+                  const angle = Math.round(values.angle);
+                  setConstraints(
+                    { minAngle: angle - 45, maxAngle: angle + 45 },
+                    "Limit bone angle",
+                  );
+                } else {
+                  const { minAngle: a, maxAngle: b, ...rest } = constraints;
+                  void a;
+                  void b;
+                  replaceConstraints(rest, "Remove angle limit");
+                }
+              }}
+            />
+            Limit angle
+          </label>
+          {(constraints.minAngle !== undefined || constraints.maxAngle !== undefined) && (
+            <div className="prop-row">
+              <span className="prop-label">Range</span>
+              <NumberField
+                className="axis-field"
+                label="Min°"
+                value={round(constraints.minAngle ?? -180)}
+                min={-36000}
+                max={36000}
+                onCommit={(minAngle) => setConstraints({ minAngle }, "Limit bone angle")}
+              />
+              <NumberField
+                className="axis-field"
+                label="Max°"
+                value={round(constraints.maxAngle ?? 180)}
+                min={-36000}
+                max={36000}
+                onCommit={(maxAngle) => setConstraints({ maxAngle }, "Limit bone angle")}
+              />
+            </div>
+          )}
+          <div
+            className="prop-row"
+            title="Follow: this bone turns along when the chosen bone turns (Ratio 1 = the same amount, -1 = the opposite way)"
+          >
+            <span className="prop-label">Follow</span>
+            <select
+              className="prop-wide"
+              value={constraints.follow?.boneId ?? ""}
+              aria-label="Follow bone"
+              onChange={(e) =>
+                e.target.value
+                  ? setConstraints(
+                      { follow: { boneId: e.target.value, ratio: constraints.follow?.ratio ?? 1 } },
+                      "Follow bone",
+                    )
+                  : replaceConstraints(withoutKey("follow"), "Stop following")
+              }
+            >
+              <option value="">None</option>
+              {layer.bones
+                .filter((b) => b.id !== bone.id)
+                .map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+            </select>
+          </div>
+          {constraints.follow && (
+            <div className="prop-row">
+              <span className="prop-label" />
+              <NumberField
+                className="axis-field"
+                label="Ratio"
+                value={round(constraints.follow.ratio)}
+                min={-10}
+                max={10}
+                onCommit={(ratio) =>
+                  constraints.follow &&
+                  setConstraints({ follow: { ...constraints.follow, ratio } }, "Follow bone")
+                }
+              />
+            </div>
+          )}
+          <div
+            className="prop-row"
+            title="IK target: every frame, this bone and its parents turn so its tip reaches the target bone (e.g. a foot stays on the ground). Put the target bone at the tip."
+          >
+            <span className="prop-label">IK target</span>
+            <select
+              className="prop-wide"
+              value={constraints.target?.boneId ?? ""}
+              aria-label="IK target bone"
+              onChange={(e) =>
+                e.target.value
+                  ? setConstraints(
+                      {
+                        target: {
+                          boneId: e.target.value,
+                          chain: constraints.target?.chain ?? 2,
+                        },
+                      },
+                      "Set IK target",
+                    )
+                  : replaceConstraints(withoutKey("target"), "Remove IK target")
+              }
+            >
+              <option value="">None</option>
+              {layer.bones
+                .filter((b) =>
+                  canTargetBone(layer.bones, bone.id, b.id, constraints.target?.chain ?? 2),
+                )
+                .map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+            </select>
+          </div>
+          {constraints.target && (
+            <div
+              className="prop-row"
+              title="How many bones turn to reach the target, counting this one"
+            >
+              <span className="prop-label" />
+              <NumberField
+                className="axis-field"
+                label="Bones"
+                value={constraints.target.chain}
+                min={1}
+                max={20}
+                onCommit={(chain) =>
+                  constraints.target &&
+                  setConstraints(
+                    { target: { ...constraints.target, chain: Math.round(chain) } },
+                    "Set IK target",
+                  )
+                }
+              />
+            </div>
+          )}
+          {constraints.target && (
+            <label
+              className="check-row"
+              title="Near full stretch the tip eases toward the target instead of snapping straight; the limb then never gets fully straight"
+            >
+              <input
+                type="checkbox"
+                checked={(constraints.target.softness ?? 0) > 0}
+                onChange={(e) => {
+                  if (!constraints.target) return;
+                  const { softness: removed, ...rest } = constraints.target;
+                  void removed;
+                  setConstraints(
+                    { target: e.target.checked ? { ...rest, softness: IK_SOFTNESS } : rest },
+                    "Set IK target",
+                  );
+                }}
+              />
+              Soften full stretch
+            </label>
+          )}
+          {resolvedBone && Math.abs(resolvedBone.values.angle - values.angle) > 1e-6 && (
+            <p className="hint">
+              Constraints turn it to {round(resolvedBone.values.angle)}° on this frame.
+            </p>
+          )}
           <button
             type="button"
             className="wide"
