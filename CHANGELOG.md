@@ -3,6 +3,14 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [0.7.1] — 2026-11-03
+
+### Değişti
+
+- Proje adı üst çubuğun ortasında; menülerden ayrı duruyor.
+- Sağ panel pencerenin en altına kadar uzanıyor; zaman çizelgesi panelin bittiği yerde
+  bitiyor.
+
 ## [0.7.0] — 2026-11-03
 
 ### Eklendi

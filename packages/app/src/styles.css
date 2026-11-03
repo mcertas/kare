@@ -86,11 +86,12 @@ input:focus-visible {
   grid-template-areas:
     "top top top"
     "tools canvas panel"
-    "timeline timeline timeline";
+    "timeline timeline panel";
 }
 
 .topbar {
   grid-area: top;
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -115,6 +116,14 @@ input:focus-visible {
   border-radius: var(--radius);
   padding: 4px 8px;
   width: 240px;
+  text-align: center;
+}
+
+/* Proje adı menülerden uzakta, üst çubuğun ortasında. */
+.topbar .doc-name {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .doc-name:hover,
