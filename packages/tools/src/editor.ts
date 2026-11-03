@@ -5,6 +5,7 @@ import {
   DEFAULT_INTERPOLATION,
   boneEnds,
   deleteBone,
+  rigOf,
   deletePoints,
   EMPTY_OVERLAY,
   evaluate,
@@ -237,6 +238,14 @@ export function createEditor(
     return layer?.type === "bone" ? layer : null;
   };
 
+  /** Etkin katman bir iskeletin altındaysa o kemik katmanının çözülmüş hali. */
+  const resolvedRig = (): ResolvedBoneLayer | null => {
+    const layer = activeNode();
+    const rig = layer && rigOf(store.getState().doc, layer.id);
+    const resolved = rig && scene().layers.find((l) => l.id === rig.id);
+    return resolved?.kind === "bone" ? resolved : null;
+  };
+
   const resolvedBoneLayer = (): ResolvedBoneLayer | null => {
     const layer = activeBoneLayer();
     const resolved = layer && scene().layers.find((l) => l.id === layer.id);
@@ -442,17 +451,24 @@ export function createEditor(
     hoverBoneId: Id | null,
     preview: { origin: Vec2; tip: Vec2 } | undefined,
   ): OverlayBone[] => {
-    const layer = resolvedBoneLayer();
+    const active = resolvedBoneLayer();
+    const layer = active ?? resolvedRig();
     const out: OverlayBone[] = [];
     if (layer) {
       for (const bone of layer.bones) {
-        const selected = bone.id === state.selectedBoneId;
+        const selected = active !== null && bone.id === state.selectedBoneId;
         if (bone.hidden && !selected) continue;
         const ends = boneEnds(multiply(layer.matrix, bone.matrix), bone.values.length);
         out.push({
           ...ends,
           color: bone.color,
-          state: selected ? "selected" : bone.id === hoverBoneId ? "hover" : "normal",
+          state: !active
+            ? "inactive"
+            : selected
+              ? "selected"
+              : bone.id === hoverBoneId
+                ? "hover"
+                : "normal",
         });
       }
     }

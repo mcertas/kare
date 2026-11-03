@@ -1,5 +1,6 @@
 import {
   findLayer,
+  rigOf,
   type DocumentStore,
   type KareDocument,
   type OrderDirection,
@@ -7,6 +8,7 @@ import {
 } from "@kare/core";
 import type { FillRule } from "@kare/geometry";
 import { selectedShapes, type Editor, type EditorState } from "@kare/tools";
+import { BindingPanel } from "./BindingPanel";
 import { BonePanel } from "./BonePanel";
 import { ColorSwatch } from "./ColorPicker";
 import { LayerPanel } from "./LayerPanel";
@@ -123,6 +125,21 @@ export function SidePanel({ doc, store, editor, editorState }: SidePanelProps) {
           interpolation={editorState.interpolation}
         />
       )}
+      {(() => {
+        const rig = layer && rigOf(doc, layer.id);
+        return (
+          layer &&
+          rig && (
+            <BindingPanel
+              doc={doc}
+              store={store}
+              layer={layer}
+              rig={rig}
+              selection={editorState.selection}
+            />
+          )
+        );
+      })()}
       {layer?.type === "bone" && (
         <BonePanel
           doc={doc}

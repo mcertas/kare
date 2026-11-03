@@ -1,4 +1,4 @@
-import { IDENTITY, multiply, type Mat2D } from "@kare/geometry";
+import { IDENTITY, invert, multiply, transformPoint, type Mat2D, type Vec2 } from "@kare/geometry";
 import { channelValue, evaluateLayerProperties } from "./animation";
 import { evaluateBoneValues, restBoneMatrices, solveBones, type BoneValues } from "./bones";
 import type {
@@ -39,7 +39,14 @@ interface ResolvedLayerBase {
 
 export interface ResolvedVectorLayer extends ResolvedLayerBase {
   readonly kind: "vector";
+  /** Kemiğe bağlı noktalar kemikle taşınmış olarak. */
   readonly shapes: readonly ResolvedShape[];
+  /**
+   * Kemiğe bağlı noktaların bu karedeki dönüşümü (katman koordinatında: kayıtlı/canlandırılmış
+   * konumdan görünen konuma). Bağlı nokta yoksa boş. Araçlar görünen konumu kayda çevirmek
+   * için tersini kullanır.
+   */
+  readonly pointDeforms: ReadonlyMap<Id, Mat2D>;
 }
 
 export interface ResolvedImageLayer extends ResolvedLayerBase {
@@ -103,15 +110,40 @@ function animateContour(contour: Contour, animation: Animation, frame: number): 
   return changed ? { ...contour, points } : contour;
 }
 
+/** Matrisin doğrusal kısmı (kollar gibi bağıl vektörler için). */
+function linear(m: Mat2D, v: Vec2): Vec2 {
+  return { x: m[0] * v.x + m[2] * v.y, y: m[1] * v.x + m[3] * v.y };
+}
+
+/** Kemiğe bağlı noktaları taşır; kolları da döndürür. Değişmeyen kontur aynı nesne kalır. */
+function deformContour(contour: Contour, deforms: ReadonlyMap<Id, Mat2D>): Contour {
+  if (deforms.size === 0) return contour;
+  let changed = false;
+  const points = contour.points.map((p) => {
+    const m = deforms.get(p.id);
+    if (!m) return p;
+    changed = true;
+    return {
+      ...p,
+      ...transformPoint(m, p),
+      handleIn: linear(m, p.handleIn),
+      handleOut: linear(m, p.handleOut),
+    };
+  });
+  return changed ? { ...contour, points } : contour;
+}
+
 function resolveShapes(
   shapes: readonly Shape[],
   animation: Animation,
   frame: number,
+  deforms: ReadonlyMap<Id, Mat2D>,
 ): readonly ResolvedShape[] {
   return shapes.map((shape) => {
-    // Önce konumlar canlandırılır, sonra otomatik kollar yeni konumlardan hesaplanır.
+    // Önce konumlar canlandırılır ve kemiklerle taşınır, sonra otomatik kollar yeni
+    // konumlardan hesaplanır.
     const contours = shape.contours.map((c) =>
-      resolveAutoHandles(animateContour(c, animation, frame)),
+      resolveAutoHandles(deformContour(animateContour(c, animation, frame), deforms)),
     );
     // Değişen kontur yoksa aynı nesneyi kullan (gereksiz kopya yapma).
     return contours.every((c, i) => c === shape.contours[i]) ? shape : { ...shape, contours };
@@ -141,11 +173,72 @@ function resolveBones(
   }));
 }
 
+/** En yakın üst kemik katmanının bağlama bilgisi. */
+interface Rig {
+  /** Kemik katmanının dünya matrisi ve tersi. */
+  readonly world: Mat2D;
+  readonly inverse: Mat2D;
+  /** Kemiğin dinlenme duruşundan bu kareye dönüşümü, kemik katmanı koordinatında. */
+  readonly deforms: ReadonlyMap<Id, Mat2D>;
+  readonly layerBindings: Readonly<Record<Id, Id>>;
+  readonly pointBindings: Readonly<Record<Id, Id>>;
+}
+
 interface ParentState {
   id: Id | null;
   matrix: Mat2D;
   opacity: number;
   visible: boolean;
+  rig: Rig | null;
+}
+
+/** Kemik katmanı koordinatındaki dönüşümü dünya koordinatına taşır: W · D · W⁻¹. */
+function worldDeform(rig: Rig, boneId: Id): Mat2D | null {
+  const deform = rig.deforms.get(boneId);
+  return deform ? multiply(rig.world, multiply(deform, rig.inverse)) : null;
+}
+
+function createRig(
+  layer: Layer & { type: "bone" },
+  world: Mat2D,
+  bones: readonly ResolvedBone[],
+): Rig {
+  const deforms = new Map<Id, Mat2D>();
+  for (const bone of bones) {
+    const restInverse = invert(bone.restMatrix);
+    if (restInverse) deforms.set(bone.id, multiply(bone.matrix, restInverse));
+  }
+  return {
+    world,
+    inverse: invert(world) ?? IDENTITY,
+    deforms,
+    layerBindings: layer.layerBindings ?? {},
+    pointBindings: layer.pointBindings ?? {},
+  };
+}
+
+/** Vektör katmanındaki bağlı noktaların katman koordinatındaki dönüşümleri. */
+function pointDeformsFor(layer: Layer & { type: "vector" }, matrix: Mat2D, rig: Rig | null) {
+  const out = new Map<Id, Mat2D>();
+  if (!rig) return out;
+  const inverse = invert(matrix);
+  if (!inverse) return out;
+  const perBone = new Map<Id, Mat2D | null>();
+  for (const shape of layer.shapes) {
+    for (const contour of shape.contours) {
+      for (const point of contour.points) {
+        const boneId = rig.pointBindings[point.id];
+        if (boneId === undefined) continue;
+        if (!perBone.has(boneId)) {
+          const world = worldDeform(rig, boneId);
+          perBone.set(boneId, world && multiply(inverse, multiply(world, matrix)));
+        }
+        const m = perBone.get(boneId);
+        if (m) out.set(point.id, m);
+      }
+    }
+  }
+  return out;
 }
 
 function resolveLayers(
@@ -157,6 +250,11 @@ function resolveLayers(
 ): void {
   for (const layer of layers) {
     const { transform, opacity } = evaluateLayerProperties(animation, layer, frame);
+    let matrix = multiply(parent.matrix, layerMatrix(transform));
+    // Kemiğe bağlı katman bütün olarak kemikle taşınır.
+    const boundTo = parent.rig?.layerBindings[layer.id];
+    const deform = boundTo === undefined || !parent.rig ? null : worldDeform(parent.rig, boundTo);
+    if (deform) matrix = multiply(deform, matrix);
     const base = {
       id: layer.id,
       parentId: parent.id,
@@ -164,16 +262,20 @@ function resolveLayers(
       opacity: parent.opacity * opacity,
       ownOpacity: opacity,
       transform,
-      matrix: multiply(parent.matrix, layerMatrix(transform)),
+      matrix,
     };
+    const state: ParentState = { ...base, rig: parent.rig };
     switch (layer.type) {
-      case "vector":
+      case "vector": {
+        const pointDeforms = pointDeformsFor(layer, matrix, parent.rig);
         out.push({
           ...base,
           kind: "vector",
-          shapes: resolveShapes(layer.shapes, animation, frame),
+          shapes: resolveShapes(layer.shapes, animation, frame, pointDeforms),
+          pointDeforms,
         });
         break;
+      }
       case "image": {
         const { src, width, height } = layer;
         out.push({ ...base, kind: "image", src, width, height });
@@ -181,12 +283,16 @@ function resolveLayers(
       }
       case "group":
         out.push({ ...base, kind: "group" });
-        resolveLayers(layer.children, base, animation, frame, out);
+        resolveLayers(layer.children, state, animation, frame, out);
         break;
-      case "bone":
-        out.push({ ...base, kind: "bone", bones: resolveBones(layer.bones, animation, frame) });
-        resolveLayers(layer.children, base, animation, frame, out);
+      case "bone": {
+        const bones = resolveBones(layer.bones, animation, frame);
+        out.push({ ...base, kind: "bone", bones });
+        // İç içe kemik katmanında alt katmanlar en yakın iskelete bağlanır.
+        const rig = createRig(layer, matrix, bones);
+        resolveLayers(layer.children, { ...state, rig }, animation, frame, out);
         break;
+      }
     }
   }
 }
@@ -198,7 +304,13 @@ function resolveLayers(
  */
 export function evaluate(doc: KareDocument, frame: number): ResolvedScene {
   const layers: ResolvedLayer[] = [];
-  const root: ParentState = { id: null, matrix: IDENTITY, opacity: 1, visible: true };
+  const root: ParentState = {
+    id: null,
+    matrix: IDENTITY,
+    opacity: 1,
+    visible: true,
+    rig: null,
+  };
   resolveLayers(doc.layers, root, doc.animation, frame, layers);
   return { frame, width: doc.meta.width, height: doc.meta.height, layers };
 }

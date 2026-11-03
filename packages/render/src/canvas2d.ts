@@ -173,7 +173,7 @@ function drawBone(
   ctx.lineTo(wide.x + uy * width, wide.y - ux * width);
   ctx.closePath();
   const selected = bone.state === "selected";
-  ctx.globalAlpha = bone.state === "preview" ? 0.5 : 0.85;
+  ctx.globalAlpha = bone.state === "preview" ? 0.5 : bone.state === "inactive" ? 0.35 : 0.85;
   ctx.fillStyle = selected ? theme.accent : bone.color;
   ctx.fill();
   ctx.globalAlpha = 1;

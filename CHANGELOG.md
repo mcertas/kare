@@ -3,10 +3,17 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
-## [Yayımlanmamış] — v0.8 Kemik sistemi (1. bölüm)
+## [0.8.0] — 2026-11-03 · Kemik sistemi
 
 ### Eklendi
 
+- **Kemiğe bağlama (katı):** iskeletin içindeki katman seçiliyken sağ paneldeki
+  "Bones · <iskelet>" bölümünden katman bütün olarak bir kemiğe, seçili noktalar bir kemiğe
+  bağlanır; "Bind all points to nearest bones" her noktayı en yakın kemiğe bağlar. Bağlı
+  şekiller kemikle birlikte hareket eder. Kemik silinince bağları kalkar; iskelet
+  kopyalanınca bağlarıyla birlikte kopyalanır.
+- Bağlı noktalar dönmüş duruşta da sürüklenebilir; bırakıldıkları yerde kalırlar.
+- İskeletin altındaki bir katmanla çalışırken kemikler başvuru için soluk gösterilir.
 - **Kemik katmanı** (Layers → + Bone): iskeleti ve hareket ettireceği alt katmanları taşır;
   alt katmanlar grup gibi sürüklenip bırakılır.
 - **Add Bone aracı (N):** sürükleyerek kemik çizilir. Seçili kemik varsa yeni kemik onun

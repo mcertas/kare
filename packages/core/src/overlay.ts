@@ -22,7 +22,8 @@ export interface OverlayLayerBox {
   readonly pivot: Vec2;
 }
 
-export type OverlayBoneState = "normal" | "selected" | "hover" | "preview";
+/** `inactive`: etkin katman iskelete bağlı bir alt katmanken başvuru için soluk gösterilir. */
+export type OverlayBoneState = "normal" | "selected" | "hover" | "preview" | "inactive";
 
 /** Kemik: başlangıçtan uca, editörde baklava biçiminde çizilir. Dünya koordinatında. */
 export interface OverlayBone {

@@ -5,10 +5,10 @@ Her artışta bu belge güncellenir, bir migrasyon fonksiyonu ve testi eklenir.
 
 ## Sürüm geçmişi
 
-| formatVersion | Uygulama | Değişiklik                                                           |
-| ------------- | -------- | -------------------------------------------------------------------- |
-| 1             | v0.6     | İlk kararlı biçim.                                                   |
-| 2             | v0.8     | Kemik katmanı (`type: "bone"`) ve `animation.bones` kemik kanalları. |
+| formatVersion | Uygulama | Değişiklik                                                         |
+| ------------- | -------- | ------------------------------------------------------------------ |
+| 1             | v0.6     | İlk kararlı biçim.                                                 |
+| 2             | v0.8     | Kemik katmanı (`type: "bone"`), kemik kanalları ve kemiğe bağlama. |
 
 Geçiş 1 → 2: `animation` nesnesine boş `bones: {}` eklenir; başka bir şey değişmez.
 
@@ -141,6 +141,11 @@ v0.6 ile kesinleşen biçime v0.8'de kemikler eklendi. Tip tanımı `packages/co
   döndür(angle) × ölçekle(scale). `color` `#rrggbb`; `hidden` kemik editörde gizlenir.
 - `animation.bones`: `{ "<kemikId>": { "x": Kanal, "y", "angle", "length", "scale" } }`.
   Kayıtlı değerler dinlenme duruşudur.
+- Kemik katmanında isteğe bağlı `layerBindings` (`{ "<katmanId>": "<kemikId>" }`) ve
+  `pointBindings` (`{ "<noktaId>": "<kemikId>" }`): katı bağlama. Bağlı katman veya nokta,
+  kemiğin dinlenme duruşundan o kareye dönüşümüyle (`kemik(kare) × kemik(dinlenme)⁻¹`, kemik
+  katmanı koordinatında) taşınır. Kemik veya hedef artık yoksa bağ yok sayılır. Bir katman
+  en yakın üst kemik katmanına bağlanır.
 - Noktalar katmanın kendi koordinatındadır.
 - Kollar (`handleIn`, `handleOut`) noktaya göre bağıldır; sıfır vektör kol yok demektir. İki
   komşu kol da sıfırsa parça düz çizgidir, değilse kübik bezierdir.

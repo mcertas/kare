@@ -1,4 +1,14 @@
-import { addLayer, createBoneLayer, findLayer, type Bone } from "@kare/core";
+import {
+  addLayer,
+  bindPoints,
+  createBoneLayer,
+  createPoint,
+  createShape,
+  createVectorLayer,
+  findLayer,
+  setBoneValues,
+  type Bone,
+} from "@kare/core";
 import { describe, expect, it } from "vitest";
 import { createHarness, type Harness } from "./helpers";
 
@@ -115,5 +125,32 @@ describe("Manipulate Bones aracı", () => {
     expect(h.bones()[0]).toMatchObject({ parentId: null, x: 200, y: 100 });
     h.click(600, 600);
     expect(h.editor.getState().selectedBoneId).toBeNull();
+  });
+});
+
+describe("bağlı noktalar", () => {
+  it("dönmüş kemiğe bağlı nokta sürüklenince ekranda bırakıldığı yerde kalır", () => {
+    const h = withBoneLayer();
+    h.editor.setTool("add-bone");
+    h.drag([0, 0], [100, 0]);
+    const boneId = h.bones()[0]?.id ?? "";
+    // İskeletin içine bir vektör katmanı ve bir nokta.
+    const doc = h.store.getState().doc;
+    const child = {
+      ...createVectorLayer("Çizim"),
+      shapes: [createShape([createPoint(50, 0, "p")])],
+    };
+    h.store.execute(addLayer(doc, child, h.layerId, 0));
+    h.store.execute(bindPoints(h.store.getState().doc, child.id, ["p"], boneId));
+    // 10. karede kemik 90° döner: nokta (0, 50)'de görünür.
+    h.editor.setFrame(10);
+    h.store.execute(setBoneValues(h.store.getState().doc, h.layerId, boneId, { angle: 90 }, 10));
+    h.editor.setActiveLayer(child.id);
+    h.editor.setTool("select");
+    h.drag([0, 50], [0, 80]);
+    const shown = h.editor.getScene().layers.find((l) => l.id === child.id);
+    const p = shown?.kind === "vector" ? shown.shapes[0]?.contours[0]?.points[0] : undefined;
+    close(p?.x, 0);
+    close(p?.y, 80);
   });
 });

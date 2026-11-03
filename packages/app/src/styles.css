@@ -975,7 +975,7 @@ button.primary {
   grid-column: 2 / -1;
 }
 
-.bone-panel .prop-row select {
+.prop-row select {
   min-width: 0;
   font: inherit;
   color: inherit;

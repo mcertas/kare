@@ -3,6 +3,14 @@ import { describe, expect, it } from "vitest";
 import {
   addBone,
   addLayer,
+  addShape,
+  autoBindPoints,
+  bindLayer,
+  bindPoints,
+  copyLayer,
+  createPoint,
+  createShape,
+  pasteLayer,
   boneEnds,
   canReparentBone,
   createBone,
@@ -200,5 +208,85 @@ describe("kemik komutları", () => {
     const { doc, layerId } = docWithBones(chain(1));
     const d = updateBone(doc, layerId, "b0", { name: "Kol", hidden: true }).apply(doc);
     expect(bonesOf(d, layerId)[0]).toMatchObject({ name: "Kol", hidden: true });
+  });
+});
+
+describe("bağlama", () => {
+  /** (0,0)'dan sağa 100 birimlik tek kemik ve iskeletin içinde bir vektör katmanı. */
+  function rigged() {
+    const bone = createBone({ length: 100 }, "kol");
+    const shape = createShape([createPoint(50, 0, "p1"), createPoint(200, 0, "p2")]);
+    const child = { ...createVectorLayer("Çizim"), id: "cizim", shapes: [shape] };
+    const rig: BoneLayer = {
+      ...createBoneLayer("İskelet"),
+      id: "iskelet",
+      bones: [bone],
+      children: [child],
+    };
+    const doc: KareDocument = { ...createDocument(), layers: [rig] };
+    return { doc, rigId: rig.id, layerId: child.id };
+  }
+
+  function vectorAt(doc: KareDocument, frame: number) {
+    const layer = evaluate(doc, frame).layers.find((l) => l.kind === "vector");
+    if (layer?.kind !== "vector") throw new Error("vektör yok");
+    return layer;
+  }
+
+  const pointsOf = (doc: KareDocument, frame: number) =>
+    vectorAt(doc, frame).shapes[0]?.contours[0]?.points ?? [];
+
+  it("bağlı nokta kemikle döner, bağsız nokta yerinde kalır", () => {
+    const { doc, layerId } = rigged();
+    let d = bindPoints(doc, layerId, ["p1"], "kol").apply(doc);
+    d = setBoneValues(d, "iskelet", "kol", { angle: 90 }, 10).apply(d);
+    const [p1, p2] = pointsOf(d, 10);
+    expectPoint(p1 ?? { x: NaN, y: NaN }, 0, 50);
+    expectPoint(p2 ?? { x: NaN, y: NaN }, 200, 0);
+    // Dinlenme duruşunda (0. kare) bağlı nokta yerinde.
+    expectPoint(pointsOf(d, 0)[0] ?? { x: NaN, y: NaN }, 50, 0);
+    expect(vectorAt(d, 10).pointDeforms.has("p1")).toBe(true);
+  });
+
+  it("bağlı katman bütün olarak kemikle döner", () => {
+    const { doc, layerId } = rigged();
+    let d = bindLayer(doc, layerId, "kol").apply(doc);
+    d = setBoneValues(d, "iskelet", "kol", { angle: 90 }, 10).apply(d);
+    const m = vectorAt(d, 10).matrix;
+    expectPoint(transformPoint(m, { x: 200, y: 0 }), 0, 200);
+  });
+
+  it("en yakın kemiğe otomatik bağlama ve kemik silinince bağın kalkması", () => {
+    const { doc, layerId, rigId } = rigged();
+    const second = createBone({ x: 0, y: 300, length: 100 }, "bacak");
+    let d = addBone(doc, rigId, second).apply(doc);
+    d = addShape(d, layerId, createShape([createPoint(10, 290, "p3")])).apply(d);
+    d = autoBindPoints(d, layerId).apply(d);
+    const rig = () => findLayer(d, rigId) as BoneLayer;
+    expect(rig().pointBindings).toEqual({ p1: "kol", p2: "kol", p3: "bacak" });
+    d = deleteBone(d, rigId, "kol").apply(d);
+    expect(rig().pointBindings).toEqual({ p3: "bacak" });
+  });
+
+  it("bağı kaldırma ve iskelet dışındaki katmanı bağlamaya çalışma", () => {
+    const { doc, layerId } = rigged();
+    let d = bindPoints(doc, layerId, ["p1", "p2"], "kol").apply(doc);
+    d = bindPoints(d, layerId, ["p2"], null).apply(d);
+    expect((findLayer(d, "iskelet") as BoneLayer).pointBindings).toEqual({ p1: "kol" });
+    const plain = createDocument();
+    expect(() => bindLayer(plain, plain.layers[0]?.id ?? "", null)).toThrow();
+  });
+
+  it("iskeleti kopyalayıp yapıştırınca bağlamalar yeni kimliklere taşınır", () => {
+    const { doc, layerId, rigId } = rigged();
+    const d = bindPoints(doc, layerId, ["p1"], "kol").apply(doc);
+    const clip = copyLayer(d, rigId);
+    if (!clip) throw new Error("pano boş");
+    const { command, layerId: pastedId } = pasteLayer(d, clip, null, 1);
+    const pasted = findLayer(command.apply(d), pastedId) as BoneLayer;
+    const [[pointId, boneId]] = Object.entries(pasted.pointBindings ?? {}) as [[string, string]];
+    expect(pointId).not.toBe("p1");
+    expect(boneId).toBe(pasted.bones[0]?.id);
+    expect(boneId).not.toBe("kol");
   });
 });

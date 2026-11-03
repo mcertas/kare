@@ -155,6 +155,13 @@ export interface BoneLayer extends LayerBase {
   readonly type: "bone";
   readonly bones: readonly Bone[];
   readonly children: readonly Layer[];
+  /**
+   * Katı bağlama: alt katman (kimliği) → kemik. Katman bütün olarak kemikle hareket eder.
+   * Alanı olmayan eski kayıtlar boş sayılır.
+   */
+  readonly layerBindings?: Readonly<Record<Id, Id>>;
+  /** Katı bağlama: alt katmanlardaki nokta → kemik. Nokta kemikle birlikte hareket eder. */
+  readonly pointBindings?: Readonly<Record<Id, Id>>;
 }
 
 export type Layer = VectorLayer | GroupLayer | ImageLayer | BoneLayer;

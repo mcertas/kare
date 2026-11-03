@@ -72,6 +72,9 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
       type: z.literal("bone"),
       bones: z.array(bone),
       children: z.array(layer),
+      // Bağlamalar: hedef (katman / nokta) kimliği → kemik kimliği. Yoksa boş sayılır.
+      layerBindings: z.record(z.string(), id).optional(),
+      pointBindings: z.record(z.string(), id).optional(),
     }),
     z.looseObject({
       ...layerBase,

@@ -49,6 +49,15 @@ Katmanlar sağ paneldedir: ekle (vektör, grup, kemik, resim), sürükle-bırak 
 Delete: seçili noktaları sil · Esc: seçimi kaldır / çizimi bitir · Ctrl+A: tümünü seç ·
 Ok tuşları: 1 birim kaydır (Shift ile 10)
 
+## Kemikler
+
+1. Layers → **+ Bone** ile kemik katmanı ekleyin, **Kemik ekle (N)** ile kemikleri çizin.
+2. Çizim katmanlarını kemik katmanının içine sürükleyin.
+3. Çizim katmanını seçin; sağ paneldeki **Bones** bölümünden katmanı bir kemiğe bağlayın ya da
+   **Bind all points to nearest bones** ile noktaları en yakın kemiklere bağlayın.
+4. Kemik katmanını seçin, **Kemik oynat (M)** ile başka bir karede kemikleri döndürün: bağlı
+   şekiller birlikte hareket eder ve anahtarlar kendiliğinden oluşur.
+
 ## Animasyon
 
 Alttaki zaman çizelgesinde bir kareye gidin ve katmanı veya noktaları değiştirin; o karede

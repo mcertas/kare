@@ -235,17 +235,29 @@ export function CanvasView({
     };
   };
 
+  /**
+   * Sürükleme tuvalin dışına taşsa da olaylar gelsin. İşaretçi artık etkin değilse (ör. pencere
+   * gizliyken) yakalama hata verir; o durumda yakalamadan devam edilir.
+   */
+  const capturePointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Yakalama yalnızca kolaylık; olmadan da sürükleme tuval üzerinde çalışır.
+    }
+  };
+
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const viewport = viewportRef.current;
     if (!viewport || panPointerRef.current || toolPointerRef.current !== null) return;
 
     if (e.button === 1 || (e.button === 0 && spaceHeldRef.current)) {
       e.preventDefault();
-      e.currentTarget.setPointerCapture(e.pointerId);
+      capturePointer(e);
       panPointerRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
       setPanCursor("grabbing");
     } else if (e.button === 0) {
-      e.currentTarget.setPointerCapture(e.pointerId);
+      capturePointer(e);
       toolPointerRef.current = e.pointerId;
       editor.pointerDown(toToolEvent(e, viewport));
     }

@@ -2,6 +2,7 @@ import {
   addBone,
   addLayer,
   addShape,
+  bindLayer,
   createBone,
   createBoneLayer,
   createDocument,
@@ -194,6 +195,8 @@ describe("format 2: kemikler", () => {
     doc = addBone(doc, "iskelet", createBone({ parentId: "kol", x: 100 }, "el")).apply(doc);
     doc = addLayer(doc, createVectorLayer("Çizim"), "iskelet", 0).apply(doc);
     doc = setBoneValues(doc, "iskelet", "el", { angle: 45 }, 12).apply(doc);
+    const drawing = doc.layers[1]?.type === "bone" ? doc.layers[1].children[0] : undefined;
+    doc = bindLayer(doc, drawing?.id ?? "", "el").apply(doc);
     expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
   });
 

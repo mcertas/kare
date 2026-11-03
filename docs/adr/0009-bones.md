@@ -33,10 +33,19 @@ kinematik (FK), kemik kanalları ve (2. bölümde) şekilleri kemiğe bağlama.
    çıktıda çizmez; editör etkin kemik katmanının kemiklerini `Overlay.bones` ile çizer.
    Seçili kemik editör durumundadır (`selectedBoneId`), dokümanda değil.
 
+7. **Katı bağlama kemik katmanında saklanır** (`layerBindings`, `pointBindings`): kemik
+   silinince bağları aynı yerde temizlenir, iskelet kopyalanınca birlikte taşınır. Bağlı
+   nesne `D = kemik(kare) × kemik(dinlenme)⁻¹` ile taşınır; dinlenme duruşunda D birimdir,
+   yani kemik çizildiği/bağlandığı yerde şekil yerinde kalır. Bağlı noktalar canlandırılmış
+   konumlarından sonra, otomatik kollar hesaplanmadan önce taşınır. Editörde sürüklenen
+   bağlı nokta, D'nin tersiyle kayıtlı konuma çevrilir (`ResolvedVectorLayer.pointDeforms`).
+
 ## Sonuçlar
 
 - Dosya formatı 2'ye çıktı (geçiş: `animation.bones = {}`).
 - Kemik kanalları mevcut anahtar işlemlerine (sil, taşı, kopyala, geçiş türü) `ChannelRef`
   türü `bone` ile katıldı; zaman çizelgesi ek kod gerektirmeden kemik anahtarlarını düzenler.
+- Esnek (yumuşak) bağlama ve ağırlıklar yok; her nokta tek kemiğe bağlıdır. Bağlı noktanın
+  kolunu dönmüş bir duruşta sürüklemek kolu kemik dönüşümü uygulanmamış gibi yazar.
 - Eşit olmayan ölçek (kemik boyunca esneme) bu modelde yok; gerekirse ayrı bir özellik olarak
   eklenir ve `localValuesFor` genelleştirilir.

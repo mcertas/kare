@@ -169,7 +169,25 @@ function cloneLayer(
         id: boneMap.get(bone.id) ?? bone.id,
         parentId: bone.parentId === null ? null : (boneMap.get(bone.parentId) ?? null),
       }));
-      return { ...layer, id, name, bones, children: cloneChildren(layer.children) };
+      // Alt katmanlar önce kopyalanır ki bağlamalar yeni kimliklere taşınabilsin.
+      const children = cloneChildren(layer.children);
+      const remap = (bindings: Readonly<Record<Id, Id>> | undefined, ids: ReadonlyMap<Id, Id>) =>
+        Object.fromEntries(
+          Object.entries(bindings ?? {}).flatMap(([target, boneId]) => {
+            const newTarget = ids.get(target);
+            const newBone = boneMap.get(boneId);
+            return newTarget && newBone ? [[newTarget, newBone]] : [];
+          }),
+        );
+      return {
+        ...layer,
+        id,
+        name,
+        bones,
+        children,
+        layerBindings: remap(layer.layerBindings, layerMap),
+        pointBindings: remap(layer.pointBindings, pointMap),
+      };
     }
     case "image":
       return { ...layer, id, name };

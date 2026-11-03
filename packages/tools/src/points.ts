@@ -7,7 +7,7 @@ import {
   type Shape,
   type VectorLayer,
 } from "@kare/core";
-import type { Vec2 } from "@kare/geometry";
+import { invert, transformPoint, type Mat2D, type Vec2 } from "@kare/geometry";
 import type { ToolContext } from "./tool";
 
 export interface PointLocation {
@@ -105,6 +105,13 @@ export function beginPointDrag(
   const selection = ctx.selection();
   if (!layer || selection.size === 0) return null;
 
+  // Kemiğe bağlı noktalar ekranda kemikle taşınmış görünür; sürüklenen görünen konum,
+  // kaydedilmeden önce kemik dönüşümünün tersiyle kayıtlı konuma çevrilir.
+  const inverses = new Map<Id, Mat2D>();
+  for (const [id, m] of layer.pointDeforms) {
+    const inverse = selection.has(id) ? invert(m) : null;
+    if (inverse) inverses.set(id, inverse);
+  }
   const origins = new Map<Id, Vec2>();
   for (const shape of layer.shapes) {
     for (const contour of shape.contours) {
@@ -123,7 +130,11 @@ export function beginPointDrag(
       if (!moved && dx === 0 && dy === 0) return;
       moved = true;
       const positions = new Map<Id, Vec2>();
-      for (const [id, o] of origins) positions.set(id, { x: o.x + dx, y: o.y + dy });
+      for (const [id, o] of origins) {
+        const shown = { x: o.x + dx, y: o.y + dy };
+        const inverse = inverses.get(id);
+        positions.set(id, inverse ? transformPoint(inverse, shown) : shown);
+      }
       ctx.execute(
         setPointPositions(ctx.doc(), layer.id, positions, ctx.frame(), ctx.interpolation()),
         transaction,
