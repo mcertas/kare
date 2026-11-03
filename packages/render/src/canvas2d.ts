@@ -462,7 +462,12 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
   const output = options.mode === "output";
   const background = options.background === undefined ? theme.paper : options.background;
   const cache = new Map<string, ImageBitmap | Promise<void> | "failed">();
-  const brushes = createBrushImages();
+  // İçe aktarılmış fırçaların görüntüleri resimlerle aynı önbellekten yüklenir.
+  let brushSources: ReadonlyMap<string, string> = new Map();
+  const brushes = createBrushImages((id) => {
+    const src = brushSources.get(id);
+    return src ? images(src) : null;
+  });
 
   const load = (src: string): Promise<void> => {
     const pending = fetch(src)
@@ -490,6 +495,7 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
 
   return {
     render(scene, viewport, overlay = EMPTY_OVERLAY, ghosts = []) {
+      brushSources = scene.brushes;
       const { pixelRatio: dpr, zoom, panX, panY } = viewport;
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -522,10 +528,13 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
 
     async prepare(scene) {
       const pending: Promise<void>[] = [];
-      for (const layer of scene.layers) {
-        if (layer.kind !== "image") continue;
-        const cached = cache.get(layer.src);
-        if (cached === undefined) pending.push(load(layer.src));
+      const sources = [
+        ...scene.layers.flatMap((layer) => (layer.kind === "image" ? [layer.src] : [])),
+        ...scene.brushes.values(),
+      ];
+      for (const src of sources) {
+        const cached = cache.get(src);
+        if (cached === undefined) pending.push(load(src));
         else if (cached instanceof Promise) pending.push(cached);
       }
       await Promise.all(pending);

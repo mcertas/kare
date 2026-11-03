@@ -1,25 +1,62 @@
 import {
+  addBrush,
+  deleteBrush,
+  findBrush,
   listBrushes,
-  strokeBrush,
+  updateBrush,
   type BrushSettings,
+  type DocumentStore,
+  type KareDocument,
   type ShapeStyle,
   type StrokeBrush,
 } from "@kare/core";
+import { useRef, useState } from "react";
+import { readBrushFile } from "../brushImport";
+import { BrushPreview } from "./BrushPreview";
 import { NumberField } from "./NumberField";
 
 interface BrushFieldsProps {
+  /** Asıl doküman ve depo: içe aktarılan fırçalar dokümana aittir. */
+  doc: KareDocument;
+  store: DocumentStore;
   brush: StrokeBrush | undefined;
+  /** Önizlemenin rengi ve kalınlığı (geçerli çizgi). */
+  color: string | null;
+  width: number;
   /** Seçili şekillere ve yeni şekillere uygular (`undefined`: düz çizgi). */
   onChange: (patch: Partial<ShapeStyle>) => void;
 }
 
 const percent = (n: number) => Math.round(n * 100);
 
-/** Çizginin fırçası ve ayarları (Color bölümünde, Width'in altında). */
-export function BrushFields({ brush, onChange }: BrushFieldsProps) {
+/**
+ * Çizginin fırçası ve ayarları (Color bölümünde, Width'in altında): yerleşik ve içe aktarılmış
+ * fırçalar, PNG'den fırça yapma, içe aktarılmış fırçayı yeniden adlandırma ve silme, önizleme.
+ */
+export function BrushFields({ doc, store, brush, color, width, onChange }: BrushFieldsProps) {
   const settings = brush?.settings;
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
   const set = (patch: Partial<BrushSettings>) =>
     brush && onChange({ brush: { ...brush, settings: { ...brush.settings, ...patch } } });
+  const own = brush && doc.brushes.find((b) => b.id === brush.id);
+  const known = brush && findBrush(doc, brush.id);
+
+  const select = (id: string) => {
+    const found = id ? findBrush(doc, id) : undefined;
+    onChange({ brush: found && { id: found.id, settings: found.defaults } });
+  };
+
+  const importFile = async (file: File) => {
+    setError(null);
+    try {
+      const imported = await readBrushFile(file);
+      store.execute(addBrush(store.getState().doc, imported));
+      onChange({ brush: { id: imported.id, settings: imported.defaults } });
+    } catch {
+      setError(`Couldn't read ${file.name} as an image.`);
+    }
+  };
 
   return (
     <div className="brush-fields">
@@ -28,21 +65,84 @@ export function BrushFields({ brush, onChange }: BrushFieldsProps) {
         <select
           className="prop-wide"
           value={brush?.id ?? ""}
-          onChange={(e) =>
-            onChange({ brush: e.target.value ? strokeBrush(e.target.value) : undefined })
-          }
+          onChange={(e) => select(e.target.value)}
         >
           <option value="">Plain line</option>
-          {listBrushes().map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-          {brush && !listBrushes().some((b) => b.id === brush.id) && (
-            <option value={brush.id}>Missing brush</option>
+          <optgroup label="Built-in">
+            {listBrushes().map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </optgroup>
+          {doc.brushes.length > 0 && (
+            <optgroup label="In this project">
+              {doc.brushes.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </optgroup>
           )}
+          {brush && !known && <option value={brush.id}>Missing brush</option>}
         </select>
       </label>
+      <button
+        type="button"
+        className="wide"
+        title="Make a brush from an image (PNG with transparency works best). Dark, opaque parts take the stroke color."
+        onClick={() => fileInput.current?.click()}
+      >
+        Import brush image…
+      </button>
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/png,image/webp,image/gif,image/jpeg"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void importFile(file);
+        }}
+      />
+      {error && <p className="hint warn">{error}</p>}
+      {brush && !known && (
+        <p className="hint warn">
+          This brush is not in the project; the stroke is drawn as a plain line.
+        </p>
+      )}
+      {brush && known && (
+        <BrushPreview doc={doc} brush={brush} color={color ?? "#16171b"} width={width} />
+      )}
+      {own && (
+        <div className="prop-row" title="Brushes you import are saved inside the project file">
+          <span className="prop-label">Name</span>
+          <input
+            key={own.id}
+            className="prop-name-input"
+            defaultValue={own.name}
+            aria-label="Brush name"
+            onBlur={(e) => {
+              const name = e.target.value.trim();
+              if (name && name !== own.name) {
+                store.execute(updateBrush(store.getState().doc, own.id, { name }, "Rename brush"));
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+              e.stopPropagation();
+            }}
+          />
+          <button
+            type="button"
+            title="Delete this brush from the project; strokes that use it become plain lines"
+            onClick={() => store.execute(deleteBrush(store.getState().doc, own.id))}
+          >
+            Delete
+          </button>
+        </div>
+      )}
       {settings && (
         <>
           <div className="prop-row" title="Gap between brush stamps, as % of the stroke width">

@@ -68,11 +68,12 @@ export const BUILTIN_BRUSHES: readonly BrushDefinition[] = [
   }),
   builtin("ink", "Ink", { spacing: 4, taperStart: 0.15, taperEnd: 0.25 }),
   builtin("chalk", "Chalk", {
-    spacing: 18,
-    angleJitter: 180,
-    sizeJitter: 0.35,
-    opacityJitter: 0.35,
-    scatter: 0.18,
+    spacing: 22,
+    align: true,
+    angleJitter: 12,
+    sizeJitter: 0.3,
+    opacityJitter: 0.3,
+    scatter: 0.12,
   }),
   builtin("dots", "Dots", { spacing: 180, sizeJitter: 0.1 }),
 ];

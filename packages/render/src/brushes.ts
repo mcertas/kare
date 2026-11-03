@@ -45,26 +45,34 @@ const TIPS: Readonly<Record<string, TipPainter>> = {
     circle(ctx, size / 2, size / 2, size * 0.48);
   },
   "builtin:chalk": (ctx, size) => {
-    // Pürüzlü leke: düzensiz kenarlı çokgen, içinde rastgele boşluklar.
+    // Tebeşir: pürüzlü kenarlı yatay leke; içinde yatay sürtme izleri (kâğıdın dokusu) ve
+    // iri boşluklar. Damgalar çizgi yönüne döndüğünden izler çizgi boyunca uzanır.
     const random = seededRandom(29);
     const c = size / 2;
-    ctx.fillStyle = "rgba(0,0,0,0.85)";
+    ctx.fillStyle = "#000";
     ctx.beginPath();
-    const corners = 28;
+    const corners = 36;
     for (let i = 0; i < corners; i++) {
       const a = (i / corners) * 2 * Math.PI;
-      const r = c * (0.62 + random() * 0.34);
+      const r = c * (0.55 + random() * 0.42);
       const x = c + Math.cos(a) * r;
-      const y = c + Math.sin(a) * r;
+      const y = c + Math.sin(a) * r * 0.9;
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
     ctx.closePath();
     ctx.fill();
     ctx.globalCompositeOperation = "destination-out";
-    for (let i = 0; i < 90; i++) {
-      ctx.fillStyle = `rgba(0,0,0,${0.3 + random() * 0.7})`;
-      circle(ctx, random() * size, random() * size, size * (0.01 + random() * 0.035));
+    for (let i = 0; i < 12; i++) {
+      ctx.fillStyle = `rgba(0,0,0,${0.4 + random() * 0.5})`;
+      const y = random() * size;
+      const h = size * (0.01 + random() * 0.02);
+      const x = random() * size * 0.5;
+      ctx.fillRect(x, y, size * (0.3 + random() * 0.6), h);
+    }
+    for (let i = 0; i < 30; i++) {
+      ctx.fillStyle = `rgba(0,0,0,${0.5 + random() * 0.5})`;
+      circle(ctx, random() * size, random() * size, size * (0.015 + random() * 0.035));
     }
     ctx.globalCompositeOperation = "source-over";
   },
@@ -74,8 +82,20 @@ const TIPS: Readonly<Record<string, TipPainter>> = {
   },
 };
 
-function createCanvas(size: number): OffscreenCanvas | null {
-  return typeof OffscreenCanvas === "undefined" ? null : new OffscreenCanvas(size, size);
+function createCanvas(width: number, height = width): OffscreenCanvas | null {
+  return typeof OffscreenCanvas === "undefined" ? null : new OffscreenCanvas(width, height);
+}
+
+/** CSS rengini RGB'ye çevirir (tarayıcının kendi ayrıştırıcısıyla). */
+function parseColor(
+  ctx: OffscreenCanvasRenderingContext2D,
+  color: string,
+): [number, number, number] {
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
+  ctx.clearRect(0, 0, 1, 1);
+  return [r, g, b];
 }
 
 /**
@@ -100,19 +120,31 @@ export function createBrushImages(external: (id: string) => BrushImage | null = 
   return {
     /** Fırçanın kendi görüntüsü (renklendirilmemiş). */
     tip,
-    /** Çizgi rengiyle renklendirilmiş görüntü: görüntünün saydamlığı korunur, renk değişir. */
+    /**
+     * Çizgi rengiyle renklendirilmiş görüntü (Moho gibi): pikselin opaklığı, saydamlığı ile
+     * koyuluğunun çarpımıdır; siyah ve opak kısım çizgi renginde tam görünür, beyaz ve saydam
+     * kısım görünmez.
+     */
     tinted(id: string, color: string): BrushImage | null {
       const key = `${id}|${color}`;
       if (tinted.has(key)) return tinted.get(key) ?? null;
       const source = tip(id);
-      if (!source) return null;
-      const canvas = createCanvas(Math.max(source.width, source.height));
-      const ctx = canvas?.getContext("2d");
-      if (!canvas || !ctx) return null;
-      ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-      ctx.globalCompositeOperation = "source-in";
-      ctx.fillStyle = color;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      const canvas = source && createCanvas(source.width, source.height);
+      const ctx = canvas?.getContext("2d", { willReadFrequently: true });
+      if (!source || !canvas || !ctx) return null;
+      const [r, g, b] = parseColor(ctx, color);
+      ctx.drawImage(source, 0, 0);
+      const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const px = image.data;
+      for (let i = 0; i < px.length; i += 4) {
+        const lum =
+          (0.299 * (px[i] ?? 0) + 0.587 * (px[i + 1] ?? 0) + 0.114 * (px[i + 2] ?? 0)) / 255;
+        px[i + 3] = Math.round((px[i + 3] ?? 0) * (1 - lum));
+        px[i] = r;
+        px[i + 1] = g;
+        px[i + 2] = b;
+      }
+      ctx.putImageData(image, 0, 0);
       tinted.set(key, canvas);
       return canvas;
     },
@@ -165,12 +197,18 @@ export function drawStamps(
   alpha: number,
 ) {
   const base = ctx.getTransform();
+  // Kare olmayan görüntünün uzun kenarı damga boyutudur; oranı korunur.
+  const longest = Math.max(image.width, image.height) || 1;
+  const kx = image.width / longest;
+  const ky = image.height / longest;
   for (const s of stamps) {
     ctx.setTransform(base);
     ctx.translate(s.x, s.y);
     if (s.angle !== 0) ctx.rotate(s.angle);
     ctx.globalAlpha = alpha * s.opacity;
-    ctx.drawImage(image, -s.size / 2, -s.size / 2, s.size, s.size);
+    const w = s.size * kx;
+    const h = s.size * ky;
+    ctx.drawImage(image, -w / 2, -h / 2, w, h);
   }
   ctx.setTransform(base);
   ctx.globalAlpha = alpha;

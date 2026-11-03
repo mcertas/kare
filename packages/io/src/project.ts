@@ -45,7 +45,7 @@ export function serializeJson(doc: KareDocument): string {
 }
 
 /**
- * `.kare` paketi: `project.json` ve resimler ile sesler `assets/` klasöründe ayrı dosyalar
+ * `.kare` paketi: `project.json` ve resimler, sesler ile fırçalar `assets/` klasöründe ayrı dosyalar
  * olarak bir zip arşivinde. Bunlar zaten sıkıştırılmış olduğu için yeniden sıkıştırılmaz.
  */
 export function writeKare(doc: KareDocument): Uint8Array {
@@ -60,7 +60,8 @@ export function writeKare(doc: KareDocument): Uint8Array {
   };
   const layers = mapImageSources(doc.layers, (layer) => toAsset(layer.id, layer.src));
   const audio = doc.audio.map((track) => ({ ...track, src: toAsset(track.id, track.src) }));
-  files[PROJECT_ENTRY] = [strToU8(serializeJson({ ...doc, layers, audio })), { level: 6 }];
+  const brushes = doc.brushes.map((brush) => ({ ...brush, src: toAsset(brush.id, brush.src) }));
+  files[PROJECT_ENTRY] = [strToU8(serializeJson({ ...doc, layers, audio, brushes })), { level: 6 }];
   return zipSync(files);
 }
 
@@ -90,14 +91,16 @@ export function parseDocument(
         layers: mapImageSources(layers as Layer[], (layer) => fromAsset(layer.src) as string),
       };
     }
-    const audio = doc["audio"];
-    if (Array.isArray(audio)) {
+    // Ses izleri ve fırçalar: `src` alanı olan nesneler.
+    for (const key of ["audio", "brushes"] as const) {
+      const items = doc[key];
+      if (!Array.isArray(items)) continue;
       doc = {
         ...doc,
-        audio: audio.map((track: unknown) =>
-          typeof track === "object" && track !== null && "src" in track
-            ? { ...track, src: fromAsset(track.src) }
-            : track,
+        [key]: items.map((item: unknown) =>
+          typeof item === "object" && item !== null && "src" in item
+            ? { ...item, src: fromAsset(item.src) }
+            : item,
         ),
       };
     }

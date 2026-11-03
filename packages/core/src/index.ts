@@ -26,3 +26,4 @@ export * from "./constraints";
 export * from "./actions";
 export * from "./commands/actions";
 export * from "./brush";
+export * from "./commands/brushes";

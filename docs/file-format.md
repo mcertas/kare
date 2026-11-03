@@ -13,7 +13,7 @@ Her artışta bu belge güncellenir, bir migrasyon fonksiyonu ve testi eklenir.
 | 4             | v0.10    | Anahtarlara isteğe bağlı geçiş ayarları (`params`); yeni geçiş türleri.                |
 | 5             | v0.11    | Kemik etki alanı (`strength`), esnek bağlama, ağırlıklar ve kemik kısıtları.           |
 | 6             | v0.12    | Aksiyonlar (`actions`): kemik açısıyla sürülen poz animasyonları.                      |
-| 7             | v0.13    | Fırçalı çizgiler (`style.brush`).                                                      |
+| 7             | v0.13    | Fırçalı çizgiler (`style.brush`) ve içe aktarılmış fırçalar (`brushes`).               |
 
 Geçiş 1 → 2: `animation` nesnesine boş `bones: {}` eklenir; başka bir şey değişmez.
 Geçiş 2 → 3: `animation` nesnesine boş `switches: {}`, dokümana boş `audio: []` ve
@@ -22,7 +22,7 @@ Geçiş 3 → 4: yapı değişmez (yeni alan isteğe bağlıdır); yalnızca sü
 Geçiş 4 → 5: her kemiğe `strength: length × 0,5` eklenir (alanı olan kemiğe dokunulmaz).
 Eski dosyalarda esnek bağ olmadığından görünüm değişmez.
 Geçiş 5 → 6: dokümana boş `actions: []` eklenir.
-Geçiş 6 → 7: yapı değişmez (yeni alan isteğe bağlıdır); yalnızca sürüm artar.
+Geçiş 6 → 7: dokümana boş `brushes: []` eklenir; mevcut çizgiler düz kalır.
 
 ## formatVersion 7
 
@@ -211,6 +211,11 @@ null }`, liste boş olamaz, `null` tüm kemikler) esnek bağlamadır, ve `pointW
   `tint` (çizgi rengiyle renklendir), `stable` (`true`: her kare aynı; `false`: rastgelelik
   her karede değişir). Damgaların rastgele değerleri şeklin kimliğinden türeyen tohumla
   üretilir.
+- `brushes`: içe aktarılmış fırçalar, `{ "id", "name", "src", "width", "height",
+"defaults" }`. `src` JSON'da data URL, `.kare` paketinde `assets/<fırçaId>.png`; `width` ve
+  `height` piksel; `defaults` fırça seçilince şekle kopyalanan ayarlar (`settings` ile aynı
+  alanlar). Renklendirmede pikselin opaklığı, saydamlığı × (1 − parlaklık) olur: siyah opak,
+  beyaz görünmez. Fırça kimlikleri de doküman genelinde tekildir.
 - Noktalar katmanın kendi koordinatındadır.
 - Kollar (`handleIn`, `handleOut`) noktaya göre bağıldır; sıfır vektör kol yok demektir. İki
   komşu kol da sıfırsa parça düz çizgidir, değilse kübik bezierdir.

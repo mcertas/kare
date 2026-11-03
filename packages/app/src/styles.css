@@ -1326,6 +1326,21 @@ button.primary {
   width: 100%;
 }
 
+/* Fırça önizleme şeridi ve içe aktarılan fırçanın adı. */
+.brush-preview {
+  display: block;
+  margin: 4px 0 6px;
+  border-radius: 4px;
+  background: var(--swatch-border);
+  background: color-mix(in srgb, var(--text-muted) 8%, transparent);
+}
+
+.prop-name-input {
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+}
+
 .constraint-heading {
   margin-top: 8px;
   font-weight: 600;

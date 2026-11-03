@@ -2,6 +2,7 @@ import {
   actionView,
   addAction,
   addAudioTrack,
+  addBrush,
   commitActionView,
   createAction,
   addBone,
@@ -14,6 +15,7 @@ import {
   createBone,
   createBoneLayer,
   createDocument,
+  createDocumentBrush,
   createImageLayer,
   createMarker,
   createPoint,
@@ -300,6 +302,32 @@ describe("format 5: esnek bağlama", () => {
     doc = flexiBindLayer(doc, "cizim", null).apply(doc);
     doc = setPointWeights(doc, "cizim", new Map([["p1", { kol: 0.5 }]])).apply(doc);
     expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+  });
+});
+
+describe("format 7: içe aktarılmış fırçalar", () => {
+  it("fırça görüntüsü pakette assets/ altında ayrı dosya; aynen açılır", () => {
+    let doc = createDocument();
+    const brush = createDocumentBrush("Yıldız", PNG, 1, 1);
+    doc = addBrush(doc, brush).apply(doc);
+    const packed = writeKare(doc);
+    const files = unzipSync(packed);
+    const project = JSON.parse(strFromU8(files["project.json"] ?? new Uint8Array())) as {
+      brushes: { src: string }[];
+    };
+    expect(project.brushes[0]?.src).toBe(`assets/${brush.id}.png`);
+    expect(files[`assets/${brush.id}.png`]).toBeDefined();
+    expect(readKare(packed)).toEqual({ ok: true, doc });
+  });
+
+  it("v6 dosyası açılınca boş fırça listesi eklenir", () => {
+    const { brushes: _unused, ...v6 } = JSON.parse(serializeJson(createDocument())) as Record<
+      string,
+      unknown
+    >;
+    void _unused;
+    const opened = readJson(JSON.stringify({ ...v6, formatVersion: 6 }));
+    expect(opened.ok && opened.doc.brushes).toEqual([]);
   });
 });
 

@@ -121,6 +121,22 @@ export interface BrushSettings {
   readonly stable: boolean;
 }
 
+/**
+ * Dokümana gömülü fırça (içe aktarılmış PNG). `src` data URL'dir; `.kare` paketinde
+ * `assets/` altında ayrı dosya. Renklendirmede görüntünün koyu ve opak kısmı çizgi renginde
+ * basılır.
+ */
+export interface DocumentBrush {
+  readonly id: Id;
+  readonly name: string;
+  readonly src: string;
+  /** Piksel. */
+  readonly width: number;
+  readonly height: number;
+  /** Fırça seçilince şekle kopyalanan ayarlar. */
+  readonly defaults: BrushSettings;
+}
+
 /** Şeklin çizgisinde kullanılan fırça: kayıttaki fırçanın kimliği ve ayarları. */
 export interface StrokeBrush {
   /** Yerleşik fırçalar `builtin:` ile başlar (ör. `builtin:pencil`). */
@@ -398,6 +414,8 @@ export interface KareDocument {
   readonly markers: readonly Marker[];
   /** Aksiyonlar (smart bone pozları), eklenme sırasıyla. */
   readonly actions: readonly Action[];
+  /** İçe aktarılmış fırçalar (yerleşikler kayıttadır, burada değil). */
+  readonly brushes: readonly DocumentBrush[];
 }
 
 export const DEFAULT_META: DocumentMeta = {
@@ -512,6 +530,7 @@ export function createDocument(meta: Partial<DocumentMeta> = {}): KareDocument {
     audio: [],
     markers: [],
     actions: [],
+    brushes: [],
   };
 }
 

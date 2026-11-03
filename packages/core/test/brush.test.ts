@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  addBrush,
+  addShape,
+  availableBrushes,
+  createDocument,
+  createDocumentBrush,
+  createShape,
+  deleteBrush,
+  findBrush,
+  updateBrush,
   BUILTIN_BRUSHES,
   DEFAULT_BRUSH_SETTINGS,
   MAX_STAMPS,
@@ -134,5 +143,40 @@ describe("damgalar", () => {
       if (!a || !b) continue;
       expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(5, 0);
     }
+  });
+});
+
+describe("dokümana gömülü fırçalar", () => {
+  const PNG = "data:image/png;base64,iVBORw0KGgo=";
+
+  it("içe aktarılan fırça listede; yeniden adlandırılır", () => {
+    const brush = createDocumentBrush("Yıldız", PNG, 64, 32);
+    let doc = addBrush(createDocument(), brush).apply(createDocument());
+    expect(availableBrushes(doc).at(-1)).toMatchObject({ id: brush.id, name: "Yıldız" });
+    expect(findBrush(doc, "builtin:ink")?.name).toBe("Ink");
+    doc = updateBrush(doc, brush.id, { name: "Kalp" }).apply(doc);
+    expect(findBrush(doc, brush.id)?.name).toBe("Kalp");
+    expect(findBrush(doc, "yok")).toBeUndefined();
+  });
+
+  it("silinince onu kullanan şekiller düz çizgiye döner; geri alınabilir", () => {
+    const brush = createDocumentBrush("Yıldız", PNG, 64, 64);
+    let doc = addBrush(createDocument(), brush).apply(createDocument());
+    const layerId = doc.layers[0]?.id ?? "";
+    const used = createShape([createPoint(0, 0), createPoint(9, 9)], {
+      brush: { id: brush.id, settings: brush.defaults },
+    });
+    const other = createShape([createPoint(0, 0), createPoint(9, 9)], {
+      brush: { id: "builtin:ink", settings: DEFAULT_BRUSH_SETTINGS },
+    });
+    doc = addShape(doc, layerId, used).apply(doc);
+    doc = addShape(doc, layerId, other).apply(doc);
+    const command = deleteBrush(doc, brush.id);
+    const next = command.apply(doc);
+    const shapes = next.layers[0]?.type === "vector" ? next.layers[0].shapes : [];
+    expect(next.brushes).toEqual([]);
+    expect(shapes[0]?.style.brush).toBeUndefined();
+    expect(shapes[1]?.style.brush?.id).toBe("builtin:ink");
+    expect(command.revert(next)).toEqual(doc);
   });
 });

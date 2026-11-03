@@ -156,6 +156,8 @@ export interface ResolvedScene {
   readonly height: number;
   /** Katman ağacı düzleştirilmiş, çizim sırasıyla (grup, alt katmanlarından önce gelir). */
   readonly layers: readonly ResolvedLayer[];
+  /** İçe aktarılmış fırçaların görüntüleri: fırça kimliği → `src` (data URL). */
+  readonly brushes: ReadonlyMap<Id, string>;
 }
 
 /** Canlandırılmış nokta konumlarını uygular; değişmeyen konturlar aynı nesne kalır. */
@@ -538,5 +540,6 @@ export function evaluate(doc: KareDocument, frame: number): ResolvedScene {
   };
   // Aksiyonların karesi bir kez, ana kanallardaki sürücü açılarından hesaplanır.
   resolveLayers(doc.layers, root, doc.animation, frame, activeActions(doc, frame), layers);
-  return { frame, width: doc.meta.width, height: doc.meta.height, layers };
+  const brushes = new Map(doc.brushes.map((b) => [b.id, b.src]));
+  return { frame, width: doc.meta.width, height: doc.meta.height, layers, brushes };
 }

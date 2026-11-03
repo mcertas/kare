@@ -137,7 +137,14 @@ export function SidePanel({
             onCommit={(strokeWidth) => setStyle({ strokeWidth })}
           />
         </div>
-        <BrushFields brush={style.brush} onChange={(patch) => setStyle(patch)} />
+        <BrushFields
+          doc={mainDoc}
+          store={mainStore}
+          brush={style.brush}
+          color={style.stroke}
+          width={style.strokeWidth}
+          onChange={(patch) => setStyle(patch)}
+        />
         <div className="palette" role="group" aria-label="Palette">
           {PALETTE.map((color) => (
             <button

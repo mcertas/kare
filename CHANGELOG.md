@@ -3,9 +3,27 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
-## [Yayımlanmamış] — v0.13 (1. bölüm): fırça motoru ve yerleşik fırçalar
+## [0.13.0] — 2026-11-03 · Fırça motoru
 
 ### Eklendi
+
+- **Görüntüden fırça** (Color → **Import brush image…**): PNG (saydamlıklı en iyisi), WebP,
+  GIF veya JPEG'den fırça yapılır; 256 pikselden büyükse oranı korunarak küçültülür. Fırça
+  proje dosyasına gömülür (`.kare` paketinde `assets/` altında), başka bilgisayarda da açılır.
+  Renklendirme açıkken görüntünün koyu ve opak kısmı çizgi renginde, açık ve saydam kısmı
+  görünmez (Moho gibi); kapalıyken görüntü kendi renkleriyle basılır.
+- **Fırça kütüphanesi:** Brush listesinde yerleşikler ve "In this project" altında içe
+  aktarılan fırçalar. İçe aktarılan fırça yeniden adlandırılır ya da silinir (onu kullanan
+  çizgiler düz çizgiye döner; geri alınabilir). Dokümanda olmayan fırçayı kullanan çizgi düz
+  çizilir ve panelde uyarı görünür.
+- **Önizleme şeridi:** seçili fırça ve ayarlar küçük bir eğri üzerinde gösterilir.
+- Kare olmayan fırça görüntülerinin oranı korunur.
+- `core`: `createDocumentBrush`, `addBrush`, `updateBrush`, `deleteBrush`,
+  `availableBrushes`, `findBrush`; `ResolvedScene.brushes`.
+
+### Değişti
+
+- Chalk fırçası daha belirgin: pürüzlü kenarlı, çizgi yönünde sürtme izleri.
 
 - **Fırçalı çizgiler:** Color bölümünde **Brush** listesinden bir fırça seçilince çizgi düz
   değil, çizgi boyunca basılan fırça damgalarıyla çizilir. Seçili şekillere ve yeni çizilen
@@ -23,7 +41,8 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 
 ### Değişti
 
-- **Dosya formatı 7:** şekil stilinde isteğe bağlı `brush`. Eski dosyalar olduğu gibi açılır.
+- **Dosya formatı 7:** şekil stilinde isteğe bağlı `brush`, dokümanda `brushes`. Eski dosyalar
+  açılırken boş fırça listesi eklenir.
 - Yol haritası: v0.13 fırça motoru (ara sürüm); Smart Warp v0.14'e kaydı.
 
 ## [0.12.0] — 2026-11-03 · Smart bones ve aksiyonlar

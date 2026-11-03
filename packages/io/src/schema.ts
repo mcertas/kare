@@ -205,6 +205,17 @@ export const documentSchema = z.looseObject({
       }),
     )
     .default([]),
+  // İçe aktarılmış fırçalar (v0.13): PNG görüntüsü ve varsayılan ayarlar.
+  brushes: z.array(
+    z.looseObject({
+      id,
+      name: z.string(),
+      src: z.string(),
+      width: z.number().positive(),
+      height: z.number().positive(),
+      defaults: brushSettings,
+    }),
+  ),
   // Aksiyonlar (v0.12): ana animasyonla aynı kanal yapısında kısa poz animasyonları.
   actions: z.array(
     z.looseObject({
@@ -309,5 +320,9 @@ function findDuplicateId(doc: KareDocument): string | null {
     }
     return null;
   };
-  return walk(doc.layers) ?? doc.actions.map((a) => check(a.id)).find((d) => d !== null) ?? null;
+  return (
+    walk(doc.layers) ??
+    [...doc.actions, ...doc.brushes].map((a) => check(a.id)).find((d) => d !== null) ??
+    null
+  );
 }

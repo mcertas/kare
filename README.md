@@ -72,6 +72,17 @@ ayak yerinde kalır. Aynı bölümde açı sınırı (**Limit angle**) ve başka
 (**Follow**) var. Bir iskeleti başka bir iskeletin kemiğine bağlamak için kemik katmanını öteki
 kemik katmanının içine sürükleyip Bones bölümünden o kemiğe bağlayın.
 
+## Fırçalar
+
+Color bölümündeki **Brush** listesinden bir fırça seçin (Soft Round, Pencil, Ink, Chalk, Dots);
+seçili şekillerin ve yeni çizilenlerin çizgisi fırçayla basılır. Aralık, titreme, incelme gibi
+ayarlar listenin altındadır; önizleme şeridi sonucu gösterir. **Same on every frame**
+kapatılınca çizgi her karede hafifçe değişir (kaynayan çizgi).
+
+Kendi fırçanız için **Import brush image…** ile bir PNG seçin: saydam zeminde siyah bir şekil en
+iyisidir. **Tint with stroke color** açıkken koyu kısımlar çizgi renginde basılır; kapalıyken
+görüntü kendi renkleriyle basılır. İçe aktarılan fırçalar proje dosyasına kaydedilir.
+
 ## Aksiyonlar ve smart bone'lar
 
 Bir kemiği çevirince oynayan kısa pozlar (göz kırpma, kaş kaldırma) için:
