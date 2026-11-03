@@ -61,12 +61,31 @@ export function SidePanel({ doc, store, editor, editorState, onAddDrawing }: Sid
 
   return (
     <aside className="side-panel">
-      {layer?.type !== "bone" && (tool.id === "add-bone" || tool.id === "manipulate-bones") && (
-        <p className="hint warn">
-          {tool.label} works on bone layers. Add one with + Bone in Layers, or select an existing
-          bone layer.
-        </p>
-      )}
+      {layer?.type !== "bone" &&
+        (tool.id === "add-bone" ||
+          tool.id === "manipulate-bones" ||
+          tool.id === "bone-strength") && (
+          <p className="hint warn">
+            {tool.label} works on bone layers. Add one with + Bone in Layers, or select an existing
+            bone layer.
+          </p>
+        )}
+      {tool.id === "paint-weights" &&
+        (layer?.type !== "vector" || !rigOf(doc, layer.id) ? (
+          <p className="hint warn">
+            Paint Weights works on a vector layer inside a bone layer. Select a drawing in a bone
+            layer first.
+          </p>
+        ) : editorState.selectedBoneId === null ? (
+          <p className="hint warn">
+            Ctrl+click a bone, or pick one under Weights below, to choose whose weights to paint.
+          </p>
+        ) : (
+          <p className="hint">
+            Red points follow the selected bone fully, blue points not at all. Alt+paint lowers the
+            weight.
+          </p>
+        ))}
       {layer && layer.type !== "vector" && tool.showsPoints !== false && (
         <p className="hint warn">
           {tool.label} tool only works on vector layers. To move the whole layer, use the Transform
@@ -137,9 +156,11 @@ export function SidePanel({ doc, store, editor, editorState, onAddDrawing }: Sid
             <BindingPanel
               doc={doc}
               store={store}
+              editor={editor}
               layer={layer}
               rig={rig}
               selection={editorState.selection}
+              selectedBoneId={editorState.selectedBoneId}
             />
           )
         );

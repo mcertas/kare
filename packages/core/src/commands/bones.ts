@@ -14,6 +14,7 @@ import type { Id } from "../ids";
 import { DEFAULT_INTERPOLATION } from "../interpolation";
 import { findLayer, layerMatrix, locateLayer, mapLayer } from "../layers";
 import { patchDocument } from "./animation";
+import type { BoneWeights } from "../weights";
 import type { DropPosition } from "./layers";
 
 function boneLayer(doc: KareDocument, layerId: Id): BoneLayer {
@@ -44,9 +45,9 @@ export function addBone(doc: KareDocument, layerId: Id, bone: Bone): Command {
   });
 }
 
-export type BonePatch = Partial<Pick<Bone, "name" | "color" | "hidden">>;
+export type BonePatch = Partial<Pick<Bone, "name" | "color" | "hidden" | "strength">>;
 
-/** Ad, renk, görünürlük gibi canlandırılmayan özellikleri değiştirir. */
+/** Ad, renk, görünürlük, etki alanı gibi canlandırılmayan özellikleri değiştirir. */
 export function updateBone(
   doc: KareDocument,
   layerId: Id,
@@ -90,9 +91,18 @@ export function deleteBone(doc: KareDocument, layerId: Id, boneId: Id): Command 
   const bones = keepRestPose(layer.bones, children, () => bone.parentId).filter(
     (b) => b.id !== boneId,
   );
-  // Bu kemiğe bağlı katman ve noktalar serbest kalır.
+  // Bu kemiğe bağlı katman ve noktalar serbest kalır; ağırlıklardan kemik çıkar.
   const unbound = (bindings: Readonly<Record<Id, Id>> | undefined) =>
     Object.fromEntries(Object.entries(bindings ?? {}).filter(([, b]) => b !== boneId));
+  // Yalnızca bu kemiğe esnek bağlı katmanın bağı kalkar (`null` tüm kemikler demektir).
+  const flexi = Object.entries(layer.flexiBindings ?? {}).flatMap(([target, ids]) => {
+    if (ids === null) return [[target, null] as [Id, readonly Id[] | null]];
+    const kept = ids.filter((b) => b !== boneId);
+    return kept.length > 0 ? [[target, kept] as [Id, readonly Id[] | null]] : [];
+  });
+  const weights = Object.entries(layer.pointWeights ?? {}).map(
+    ([target, w]) => [target, omitKeys(w, [boneId])] as const,
+  );
   return patchDocument(doc, "Delete bone", {
     layers: mapLayer(doc.layers, layerId, (l) =>
       l.type === "bone"
@@ -101,6 +111,8 @@ export function deleteBone(doc: KareDocument, layerId: Id, boneId: Id): Command 
             bones,
             layerBindings: unbound(l.layerBindings),
             pointBindings: unbound(l.pointBindings),
+            flexiBindings: Object.fromEntries(flexi),
+            pointWeights: Object.fromEntries(weights),
           }
         : l,
     ),
@@ -174,25 +186,6 @@ export function rigOf(doc: KareDocument, layerId: Id): BoneLayer | null {
   return null;
 }
 
-function editBindings(
-  doc: KareDocument,
-  rigId: Id,
-  label: string,
-  key: "layerBindings" | "pointBindings",
-  ids: Iterable<Id>,
-  boneId: Id | null,
-): Command {
-  return patchDocument(doc, label, {
-    layers: mapLayer(doc.layers, rigId, (l) => {
-      if (l.type !== "bone") return l;
-      const targets = new Set(ids);
-      const kept = Object.entries(l[key] ?? {}).filter(([id]) => !targets.has(id));
-      const added = boneId === null ? [] : [...targets].map((id) => [id, boneId] as const);
-      return { ...l, [key]: Object.fromEntries([...kept, ...added]) };
-    }),
-  });
-}
-
 function requireRig(doc: KareDocument, layerId: Id, boneId: Id | null): BoneLayer {
   const rig = rigOf(doc, layerId);
   if (!rig) throw new Error(`Layer is not inside a bone layer: ${layerId}`);
@@ -200,14 +193,67 @@ function requireRig(doc: KareDocument, layerId: Id, boneId: Id | null): BoneLaye
   return rig;
 }
 
-/** Katmanı bütün olarak kemiğe bağlar (`null`: bağı kaldırır). */
+/** Kaydın `ids` anahtarları dışındaki girdileri. */
+function without<T>(record: Readonly<Record<Id, T>> | undefined, ids: ReadonlySet<Id>) {
+  return Object.fromEntries(Object.entries(record ?? {}).filter(([id]) => !ids.has(id)));
+}
+
+/**
+ * Katmanı bütün olarak kemiğe bağlar (`null`: bağı kaldırır). Katmanın esnek bağı varsa
+ * kalkar (bir katman ya katı ya esnek bağlıdır).
+ */
 export function bindLayer(doc: KareDocument, layerId: Id, boneId: Id | null): Command {
   const rig = requireRig(doc, layerId, boneId);
   const label = boneId === null ? "Unbind layer" : "Bind layer";
-  return editBindings(doc, rig.id, label, "layerBindings", [layerId], boneId);
+  const target = new Set([layerId]);
+  return patchDocument(doc, label, {
+    layers: mapLayer(doc.layers, rig.id, (l) => {
+      if (l.type !== "bone") return l;
+      const kept = without(l.layerBindings, target);
+      return {
+        ...l,
+        layerBindings: boneId === null ? kept : { ...kept, [layerId]: boneId },
+        flexiBindings: without(l.flexiBindings, target),
+      };
+    }),
+  });
 }
 
-/** Vektör katmanındaki noktaları kemiğe bağlar (`null`: bağı kaldırır). */
+/**
+ * Vektör katmanını esnek bağlar: noktaları `boneIds` kemiklerinden (`null`: tüm kemikler)
+ * ağırlıklı etkilenir. `undefined`: esnek bağı kaldırır. Katmanın katı bağı varsa kalkar.
+ */
+export function flexiBindLayer(
+  doc: KareDocument,
+  layerId: Id,
+  boneIds: readonly Id[] | null | undefined,
+): Command {
+  const rig = requireRig(doc, layerId, null);
+  if (findLayer(doc, layerId)?.type !== "vector") {
+    throw new Error(`Only vector layers can be flexi-bound: ${layerId}`);
+  }
+  for (const boneId of boneIds ?? []) requireBone(rig, boneId);
+  if (boneIds && boneIds.length === 0) throw new Error("Flexi-binding needs at least one bone");
+  const label = boneIds === undefined ? "Unbind layer" : "Flexi-bind layer";
+  const target = new Set([layerId]);
+  return patchDocument(doc, label, {
+    layers: mapLayer(doc.layers, rig.id, (l) => {
+      if (l.type !== "bone") return l;
+      const flexiBindings = without(l.flexiBindings, target);
+      return {
+        ...l,
+        layerBindings: without(l.layerBindings, target),
+        flexiBindings:
+          boneIds === undefined ? flexiBindings : { ...flexiBindings, [layerId]: boneIds },
+      };
+    }),
+  });
+}
+
+/**
+ * Vektör katmanındaki noktaları kemiğe katı bağlar (`null`: bağı kaldırır). Noktaların
+ * boyanmış ağırlıkları silinir.
+ */
 export function bindPoints(
   doc: KareDocument,
   layerId: Id,
@@ -216,7 +262,55 @@ export function bindPoints(
 ): Command {
   const rig = requireRig(doc, layerId, boneId);
   const label = boneId === null ? "Unbind points" : "Bind points";
-  return editBindings(doc, rig.id, label, "pointBindings", pointIds, boneId);
+  const ids = new Set(pointIds);
+  return patchDocument(doc, label, {
+    layers: mapLayer(doc.layers, rig.id, (l) => {
+      if (l.type !== "bone") return l;
+      const kept = without(l.pointBindings, ids);
+      const added = boneId === null ? {} : Object.fromEntries([...ids].map((id) => [id, boneId]));
+      return {
+        ...l,
+        pointBindings: { ...kept, ...added },
+        pointWeights: without(l.pointWeights, ids),
+      };
+    }),
+  });
+}
+
+/**
+ * Noktaların boyanmış ağırlıklarını yazar (fırça). Bu noktaların katı bağı kalkar: boyanan
+ * nokta ağırlıklarıyla hareket eder.
+ */
+export function setPointWeights(
+  doc: KareDocument,
+  layerId: Id,
+  weights: ReadonlyMap<Id, BoneWeights>,
+  label = "Paint weights",
+): Command {
+  const rig = requireRig(doc, layerId, null);
+  const ids = new Set(weights.keys());
+  return patchDocument(doc, label, {
+    layers: mapLayer(doc.layers, rig.id, (l) =>
+      l.type === "bone"
+        ? {
+            ...l,
+            pointBindings: without(l.pointBindings, ids),
+            pointWeights: { ...without(l.pointWeights, ids), ...Object.fromEntries(weights) },
+          }
+        : l,
+    ),
+  });
+}
+
+/** Noktaların boyanmış ağırlıklarını siler; esnek bağlı katmanda otomatik ağırlıklara döner. */
+export function clearPointWeights(doc: KareDocument, layerId: Id, pointIds: Iterable<Id>): Command {
+  const rig = requireRig(doc, layerId, null);
+  const ids = new Set(pointIds);
+  return patchDocument(doc, "Reset weights", {
+    layers: mapLayer(doc.layers, rig.id, (l) =>
+      l.type === "bone" ? { ...l, pointWeights: without(l.pointWeights, ids) } : l,
+    ),
+  });
 }
 
 /**

@@ -13,6 +13,8 @@ const ICONS: Record<string, string> = {
   ellipse: "M12 5c4.4 0 8 3.1 8 7s-3.6 7-8 7-8-3.1-8-7 3.6-7 8-7z",
   "add-bone": "M5 19l3-7 11-7-7 11zM8 12l4 4M17 15v6M14 18h6",
   "manipulate-bones": "M6 18l3-7 9-6-6 9zM9 11l4 4M4 8a8 8 0 0 1 6-5M3 3v5h5",
+  "bone-strength": "M8 16l2-5 6-4-4 6zM12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0",
+  "paint-weights": "M14 4l6 6-8 8H6v-6zM12 6l6 6M4 21h7",
   move: "M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3",
 };
 const FALLBACK_ICON = "M5 5h14v14H5z";

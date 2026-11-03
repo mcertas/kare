@@ -1,4 +1,4 @@
-import { FORMAT_VERSION } from "@kare/core";
+import { DEFAULT_STRENGTH_RATIO, FORMAT_VERSION } from "@kare/core";
 
 /** Ham (doğrulanmamış) doküman nesnesi. */
 export type RawDocument = Record<string, unknown>;
@@ -26,7 +26,37 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // 3 → 4 (v0.10): anahtarlara isteğe bağlı geçiş ayarları (`params`) eklendi; mevcut
   // anahtarlar olduğu gibi geçerli.
   3: (doc) => doc,
+  // 4 → 5 (v0.11): kemiklere esnek bağlamanın etki alanı (`strength`, boyun yarısı) eklendi;
+  // kemik katmanlarına isteğe bağlı `flexiBindings` ve `pointWeights`.
+  4: (doc) => {
+    const layers = doc["layers"];
+    return Array.isArray(layers) ? { ...doc, layers: layers.map(addBoneStrength) } : doc;
+  },
 };
+
+function isRecord(value: unknown): value is RawDocument {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Katman ağacındaki kemiklere `strength` ekler (varsa dokunmaz). */
+function addBoneStrength(layer: unknown): unknown {
+  if (!isRecord(layer)) return layer;
+  const children = layer["children"];
+  const bones = layer["bones"];
+  return {
+    ...layer,
+    ...(Array.isArray(children) ? { children: children.map(addBoneStrength) } : {}),
+    ...(Array.isArray(bones)
+      ? {
+          bones: bones.map((bone: unknown) => {
+            if (!isRecord(bone) || "strength" in bone) return bone;
+            const length = typeof bone["length"] === "number" ? bone["length"] : 100;
+            return { ...bone, strength: length * DEFAULT_STRENGTH_RATIO };
+          }),
+        }
+      : {}),
+  };
+}
 
 export type MigrationResult = { ok: true; doc: RawDocument } | { ok: false; error: string };
 

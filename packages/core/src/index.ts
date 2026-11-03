@@ -21,3 +21,4 @@ export * from "./commands/clipboard";
 export * from "./commands/bones";
 export * from "./commands/switches";
 export * from "./commands/timeline";
+export * from "./weights";

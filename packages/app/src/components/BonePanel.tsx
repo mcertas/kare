@@ -274,6 +274,22 @@ export function BonePanel({
               onCommit={(scale) => setValues({ scale })}
             />
           </div>
+          <div
+            className="prop-row"
+            title="How far the bone reaches on flexi-bound shapes (not animated). The Bone Strength tool (S) shows and changes it on the canvas."
+          >
+            <span className="prop-label">Strength</span>
+            <NumberField
+              className="axis-field"
+              label=""
+              value={round(bone.strength)}
+              min={0}
+              max={100000}
+              onCommit={(strength) =>
+                store.execute(updateBone(doc, layer.id, bone.id, { strength }, "Bone strength"))
+              }
+            />
+          </div>
           <button
             type="button"
             className="wide"

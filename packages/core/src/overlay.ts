@@ -33,6 +33,28 @@ export interface OverlayBone {
   readonly state: OverlayBoneState;
 }
 
+/** Kemiğin esnek bağlamadaki etki alanı: kemik parçasının çevresinde yarıçaplı kapsül. */
+export interface OverlayBoneRegion {
+  readonly origin: Vec2;
+  readonly tip: Vec2;
+  /** Dünya birimi. */
+  readonly radius: number;
+  readonly color: string;
+  readonly selected: boolean;
+}
+
+/** Ağırlık görünümünde nokta: seçili kemiğin bu noktadaki ağırlığı (0–1). */
+export interface OverlayWeightPoint extends Vec2 {
+  readonly weight: number;
+}
+
+/** Fırça dairesi (ağırlık boyama). */
+export interface OverlayBrush {
+  readonly center: Vec2;
+  /** Dünya birimi. */
+  readonly radius: number;
+}
+
 /**
  * Editörün sahnenin üstüne çizdiği yardımcılar (nokta tutamaçları, vurgular, seçim kutusu).
  * Dokümana ait değildir, dışa aktarmada çizilmez. Koordinatlar dünya koordinatıdır;
@@ -49,6 +71,9 @@ export interface Overlay {
   readonly selectionPolygon: readonly Vec2[] | null;
   readonly layerBox: OverlayLayerBox | null;
   readonly bones: readonly OverlayBone[];
+  readonly boneRegions: readonly OverlayBoneRegion[];
+  readonly weightPoints: readonly OverlayWeightPoint[];
+  readonly brush: OverlayBrush | null;
 }
 
 export const EMPTY_OVERLAY: Overlay = {
@@ -60,4 +85,7 @@ export const EMPTY_OVERLAY: Overlay = {
   selectionPolygon: null,
   layerBox: null,
   bones: [],
+  boneRegions: [],
+  weightPoints: [],
+  brush: null,
 };

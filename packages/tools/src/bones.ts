@@ -1,4 +1,4 @@
-import { boneEnds, type Id, type ResolvedBone } from "@kare/core";
+import { boneEnds, type Id, type ResolvedBone, type ResolvedBoneLayer } from "@kare/core";
 import {
   invert,
   multiply,
@@ -22,8 +22,11 @@ export interface WorldBone {
   readonly tip: Vec2;
 }
 
-export function worldBones(ctx: ToolContext): WorldBone[] {
-  const layer = ctx.resolvedBoneLayer();
+/** Bir iskeletin kemikleri dünya koordinatında; varsayılan etkin kemik katmanı. */
+export function worldBones(
+  ctx: ToolContext,
+  layer: ResolvedBoneLayer | null = ctx.resolvedBoneLayer(),
+): WorldBone[] {
   if (!layer) return [];
   return layer.bones.map((bone) => {
     const matrix = multiply(layer.matrix, bone.matrix);
@@ -37,11 +40,18 @@ export interface BoneHit {
   readonly part: "origin" | "body";
 }
 
-/** İmlecin altındaki görünür kemik; birden çoksa en yakını, başlangıç noktası öncelikli. */
-export function hitBone(ctx: ToolContext, e: ToolPointerEvent): BoneHit | null {
+/**
+ * İmlecin altındaki görünür kemik; birden çoksa en yakını, başlangıç noktası öncelikli.
+ * Varsayılan etkin kemik katmanında arar.
+ */
+export function hitBone(
+  ctx: ToolContext,
+  e: ToolPointerEvent,
+  layer: ResolvedBoneLayer | null = ctx.resolvedBoneLayer(),
+): BoneHit | null {
   const tolerance = BONE_HIT_PX * e.worldPixelSize;
   let best: { hit: BoneHit; distance: number } | null = null;
-  for (const wb of worldBones(ctx)) {
+  for (const wb of worldBones(ctx, layer)) {
     if (wb.bone.hidden && wb.bone.id !== ctx.selectedBone()) continue;
     const toOrigin = Math.hypot(e.worldPoint.x - wb.origin.x, e.worldPoint.y - wb.origin.y);
     const candidates: { part: BoneHit["part"]; distance: number }[] = [

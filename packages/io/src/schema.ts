@@ -60,6 +60,7 @@ const bone = z.looseObject({
   scale: z.number(),
   color: z.string(),
   hidden: z.boolean(),
+  strength: z.number().min(0),
 });
 
 // Gruplar iç içe olabildiği için şema kendine başvurur.
@@ -81,6 +82,10 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
       // Bağlamalar: hedef (katman / nokta) kimliği → kemik kimliği. Yoksa boş sayılır.
       layerBindings: z.record(z.string(), id).optional(),
       pointBindings: z.record(z.string(), id).optional(),
+      // Esnek bağlama: katman → kemik listesi (`null`: tüm kemikler).
+      flexiBindings: z.record(z.string(), z.array(id).min(1).nullable()).optional(),
+      // Boyanmış ağırlıklar: nokta → (kemik → 0–1).
+      pointWeights: z.record(z.string(), z.record(z.string(), z.number().min(0).max(1))).optional(),
     }),
     z.looseObject({
       ...layerBase,

@@ -11,16 +11,19 @@ Her artışta bu belge güncellenir, bir migrasyon fonksiyonu ve testi eklenir.
 | 2             | v0.8     | Kemik katmanı (`type: "bone"`), kemik kanalları ve kemiğe bağlama.                     |
 | 3             | v0.9     | Switch katmanı, `animation.switches`, ses izleri (`audio`) ve işaretçiler (`markers`). |
 | 4             | v0.10    | Anahtarlara isteğe bağlı geçiş ayarları (`params`); yeni geçiş türleri.                |
+| 5             | v0.11    | Kemik etki alanı (`strength`), esnek bağlama (`flexiBindings`) ve ağırlıklar.          |
 
 Geçiş 1 → 2: `animation` nesnesine boş `bones: {}` eklenir; başka bir şey değişmez.
 Geçiş 2 → 3: `animation` nesnesine boş `switches: {}`, dokümana boş `audio: []` ve
 `markers: []` eklenir; başka bir şey değişmez.
 Geçiş 3 → 4: yapı değişmez (yeni alan isteğe bağlıdır); yalnızca sürüm artar.
+Geçiş 4 → 5: her kemiğe `strength: length × 0,5` eklenir (alanı olan kemiğe dokunulmaz).
+Eski dosyalarda esnek bağ olmadığından görünüm değişmez.
 
-## formatVersion 4
+## formatVersion 5
 
 v0.6 ile kesinleşen biçime v0.8'de kemikler, v0.9'da switch katmanı ve ses, v0.10'da anahtar
-geçiş ayarları eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDocument`), doğrulama
+geçiş ayarları, v0.11'de esnek bağlama eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDocument`), doğrulama
 şeması `packages/io/src/schema.ts`. Bundan sonraki her değişiklik `formatVersion`'ı artırır ve
 `packages/io/src/migrate.ts` içine bir geçiş ekler.
 
@@ -42,7 +45,7 @@ geçiş ayarları eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDo
 
 ```json
 {
-  "formatVersion": 4,
+  "formatVersion": 5,
   "id": "doc_x8k2m1q9z0ab",
   "meta": { "name": "Adsız", "fps": 24, "width": 1920, "height": 1080, "duration": 240 },
   "animation": {
@@ -153,12 +156,15 @@ geçiş ayarları eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDo
   varsa o karedeki değer (alt katman kimliği), yoksa `current`, o da yoksa veya alt katman artık
   yoksa dizideki son (en üstteki) alt katman. Switch kanalı değerleri karışmaz: bir anahtar bir
   sonrakine kadar geçerlidir (anahtarlara `"step"` yazılır).
-- Kemik: `{ "id", "name", "parentId", "x", "y", "angle", "length", "scale", "color", "hidden" }`.
+- Kemik: `{ "id", "name", "parentId", "x", "y", "angle", "length", "scale", "color", "hidden",
+"strength" }`.
   Kök kemiğin `x`, `y`'si katman koordinatında, `angle`'ı katmana göredir; çocuk kemikte ise
   ebeveyn kemiğin koordinatındadır (x ekseni ebeveyn boyunca, ebeveynin başlangıcından).
   `angle` derece; kemik başlangıcından `length` boyunca uzanır; `scale` kemiği ve çocuklarını
   orantılı ölçekler. Kemiğin katmandaki matrisi: ebeveyninin matrisi × taşı(x, y) ×
   döndür(angle) × ölçekle(scale). `color` `#rrggbb`; `hidden` kemik editörde gizlenir.
+  `strength` (≥ 0, canlandırılmaz) esnek bağlamadaki etki alanının yarıçapıdır, kemik
+  biriminde (boy gibi ölçekten önce); 0 olan kemik esnek bağlı noktaları etkilemez.
 - `animation.bones`: `{ "<kemikId>": { "x": Kanal, "y", "angle", "length", "scale" } }`.
   Kayıtlı değerler dinlenme duruşudur.
 - Kemik katmanında isteğe bağlı `layerBindings` (`{ "<katmanId>": "<kemikId>" }`) ve
@@ -166,6 +172,15 @@ geçiş ayarları eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDo
   kemiğin dinlenme duruşundan o kareye dönüşümüyle (`kemik(kare) × kemik(dinlenme)⁻¹`, kemik
   katmanı koordinatında) taşınır. Kemik veya hedef artık yoksa bağ yok sayılır. Bir katman
   en yakın üst kemik katmanına bağlanır.
+- Kemik katmanında isteğe bağlı `flexiBindings` (`{ "<vektörKatmanId>": ["<kemikId>", ...] |
+null }`, liste boş olamaz, `null` tüm kemikler) esnek bağlamadır, ve `pointWeights`
+  (`{ "<noktaId>": { "<kemikId>": 0–1 } }`) boyanmış ağırlıklardır. Noktanın dönüşümü
+  ağırlıklı toplamdır: `Σ wᵢ·Dᵢ + (1 − Σ wᵢ)·I` (toplam 1'i aşarsa ağırlıklar 1'e
+  bölünür; eksik pay noktayı yerinde tutar). Öncelik: `pointBindings` > `pointWeights` >
+  `flexiBindings`. Esnek bağlı katmanda boyanmamış noktanın ağırlıkları dinlenme duruşunda
+  (0. karedeki katman dönüşümleri ve kayıtlı nokta konumlarıyla) hesaplanır: kemik parçasına
+  uzaklık `d`, yarıçap `r = strength × kemiğin dinlenme ölçeği` için `1 / (1 + (d/r)⁸)`;
+  sonra toplamı 1 olacak şekilde bölünür ve %0,1'den küçükler atılır.
 - Noktalar katmanın kendi koordinatındadır.
 - Kollar (`handleIn`, `handleOut`) noktaya göre bağıldır; sıfır vektör kol yok demektir. İki
   komşu kol da sıfırsa parça düz çizgidir, değilse kübik bezierdir.

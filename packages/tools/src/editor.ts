@@ -28,7 +28,9 @@ import {
   type BoneLayer,
   type Overlay,
   type OverlayBone,
+  type OverlayBoneRegion,
   type OverlayPoint,
+  type OverlayWeightPoint,
   type PointPatch,
   type ResolvedBoneLayer,
   type ResolvedLayer,
@@ -74,7 +76,10 @@ export interface EditorState {
   readonly toolId: string;
   readonly activeLayerId: Id | null;
   readonly selection: ReadonlySet<Id>;
-  /** Etkin kemik katmanında seçili kemik. */
+  /**
+   * Seçili kemik: etkin kemik katmanında, ya da etkin katman bir iskeletin altındaysa o
+   * iskelette (ağırlık boyama, etki alanı için).
+   */
   readonly selectedBoneId: Id | null;
   /** Yeni şekillerin ve boya kovasının renkleri. Seçili şeklin renkleri dokümandadır. */
   readonly style: CurrentStyle;
@@ -252,6 +257,15 @@ export function createEditor(
     return resolved?.kind === "bone" ? resolved : null;
   };
 
+  /** Katmanın kendisi kemik katmanıysa o, değilse en yakın üst iskelet bu kemiği içeriyor mu? */
+  const skeletonHas = (layerId: Id | null, boneId: Id): boolean => {
+    const doc = store.getState().doc;
+    const layer = layerId === null ? undefined : findLayer(doc, layerId);
+    if (!layer) return false;
+    const skeleton = layer.type === "bone" ? layer : rigOf(doc, layer.id);
+    return skeleton?.bones.some((b) => b.id === boneId) ?? false;
+  };
+
   const setSelectedBone = (id: Id | null) => {
     if (id !== state.selectedBoneId) setState({ ...state, selectedBoneId: id });
   };
@@ -286,6 +300,7 @@ export function createEditor(
     activeNode,
     activeBoneLayer,
     resolvedBoneLayer,
+    resolvedRig,
     selectedBone: () => state.selectedBoneId,
     setSelectedBone,
     resolvedLayer,
@@ -324,11 +339,7 @@ export function createEditor(
     const layer = activeLayer();
     const existing = new Set(layer ? allPointIds(layer) : []);
     hover = null;
-    const boneLayer = activeBoneLayer();
-    if (
-      state.selectedBoneId !== null &&
-      !boneLayer?.bones.some((b) => b.id === state.selectedBoneId)
-    ) {
+    if (state.selectedBoneId !== null && !skeletonHas(state.activeLayerId, state.selectedBoneId)) {
       state = { ...state, selectedBoneId: null };
     }
     const pruned = [...state.selection].filter((id) => existing.has(id));
@@ -456,23 +467,62 @@ export function createEditor(
     const out: OverlayBone[] = [];
     if (layer) {
       for (const bone of layer.bones) {
-        const selected = active !== null && bone.id === state.selectedBoneId;
+        const selected = bone.id === state.selectedBoneId;
         if (bone.hidden && !selected) continue;
         const ends = boneEnds(multiply(layer.matrix, bone.matrix), bone.values.length);
         out.push({
           ...ends,
           color: bone.color,
-          state: !active
-            ? "inactive"
-            : selected
-              ? "selected"
-              : bone.id === hoverBoneId
-                ? "hover"
+          state: selected
+            ? "selected"
+            : bone.id === hoverBoneId
+              ? "hover"
+              : !active
+                ? "inactive"
                 : "normal",
         });
       }
     }
     if (preview) out.push({ ...preview, color: "#ffffff", state: "preview" });
+    return out;
+  };
+
+  /** Kemiklerin etki alanları (geçerli duruşta, dünya koordinatında). */
+  const regionOverlay = (which: "all" | "selected" | undefined): OverlayBoneRegion[] => {
+    const layer = resolvedBoneLayer() ?? resolvedRig();
+    if (!layer || !which) return [];
+    const bones = new Map(layer.bones.map((b) => [b.id, b]));
+    const doc = store.getState().doc;
+    const source = findLayer(doc, layer.id);
+    if (source?.type !== "bone") return [];
+    const out: OverlayBoneRegion[] = [];
+    for (const bone of source.bones) {
+      const resolved = bones.get(bone.id);
+      const selected = bone.id === state.selectedBoneId;
+      if (!resolved || (which === "selected" && !selected) || (bone.hidden && !selected)) continue;
+      const m = multiply(layer.matrix, resolved.matrix);
+      out.push({
+        ...boneEnds(m, resolved.values.length),
+        radius: bone.strength * Math.hypot(m[0], m[1]),
+        color: bone.color,
+        selected,
+      });
+    }
+    return out;
+  };
+
+  /** Etkin vektör katmanının noktaları, seçili kemiğin ağırlığıyla (dünya koordinatında). */
+  const weightOverlay = (layer: ResolvedVectorLayer): OverlayWeightPoint[] => {
+    const boneId = state.selectedBoneId;
+    const out: OverlayWeightPoint[] = [];
+    for (const shape of layer.shapes) {
+      for (const contour of shape.contours) {
+        for (const p of contour.points) {
+          const weight = boneId === null ? 0 : (layer.boneWeights.get(p.id)?.[boneId] ?? 0);
+          out.push({ ...transformPoint(layer.matrix, p), weight });
+        }
+      }
+    }
     return out;
   };
 
@@ -510,7 +560,10 @@ export function createEditor(
       if (id === state.activeLayerId || !findLayer(store.getState().doc, id)) return;
       activeTool().deactivate?.(ctx);
       hover = null;
-      setState({ ...state, activeLayerId: id, selection: new Set(), selectedBoneId: null });
+      // Aynı iskeletin içinde kalınıyorsa (ör. kemik seçip çizime geçmek) kemik seçili kalır.
+      const bone = state.selectedBoneId;
+      const selectedBoneId = bone !== null && skeletonHas(id, bone) ? bone : null;
+      setState({ ...state, activeLayerId: id, selection: new Set(), selectedBoneId });
     },
 
     setViewPixelSize(pixelSize) {
@@ -567,8 +620,11 @@ export function createEditor(
       const toolOverlay = activeNode() ? (tool.overlay?.(ctx) ?? {}) : {};
       const layerBox = toolOverlay.layerBox ?? null;
       const bones = boneOverlay(toolOverlay.hoverBoneId ?? null, toolOverlay.previewBone);
+      const boneRegions = regionOverlay(toolOverlay.boneRegions);
+      const brush = toolOverlay.brush ?? null;
       const layer = resolvedLayer();
-      if (!layer) return { ...EMPTY_OVERLAY, layerBox, bones };
+      if (!layer) return { ...EMPTY_OVERLAY, layerBox, bones, boneRegions, brush };
+      const weightPoints = toolOverlay.showWeights ? weightOverlay(layer) : [];
 
       // Araçlar katman koordinatında çalışır; çizim için her şey dünyaya çevrilir.
       const m = layer.matrix;
@@ -609,6 +665,9 @@ export function createEditor(
         selectionPolygon: selectionRect ? rectCorners(selectionRect).map(world) : null,
         layerBox,
         bones,
+        boneRegions,
+        weightPoints,
+        brush,
       };
     },
 

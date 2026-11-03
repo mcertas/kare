@@ -1,10 +1,12 @@
 import { createToolRegistry, type ToolRegistry } from "./registry";
 import { createAddBoneTool } from "./tools/add-bone";
 import { createAddPointTool } from "./tools/add-point";
+import { createBoneStrengthTool } from "./tools/bone-strength";
 import { createCurveTool } from "./tools/curve";
 import { createManipulateBonesTool } from "./tools/manipulate-bones";
 import { createMoveTool } from "./tools/move";
 import { createPaintBucketTool } from "./tools/paint-bucket";
+import { createPaintWeightsTool } from "./tools/paint-weights";
 import { createPencilTool } from "./tools/pencil";
 import { createSelectTool } from "./tools/select";
 import { createShapeTool } from "./tools/shapes";
@@ -18,10 +20,12 @@ export * from "./bones";
 export {
   createAddBoneTool,
   createAddPointTool,
+  createBoneStrengthTool,
   createCurveTool,
   createManipulateBonesTool,
   createMoveTool,
   createPaintBucketTool,
+  createPaintWeightsTool,
   createPencilTool,
   createSelectTool,
   createShapeTool,
@@ -43,5 +47,7 @@ export function createDefaultTools(): ToolRegistry {
     createTransformLayerTool(),
     createAddBoneTool(),
     createManipulateBonesTool(),
+    createBoneStrengthTool(),
+    createPaintWeightsTool(),
   ]);
 }

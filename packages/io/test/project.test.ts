@@ -16,7 +16,10 @@ import {
   createShape,
   createSwitchLayer,
   createVectorLayer,
+  flexiBindLayer,
+  FORMAT_VERSION,
   setBoneValues,
+  setPointWeights,
   setKeysParams,
   setLayerValues,
   setPointPositions,
@@ -190,7 +193,7 @@ describe("format 2: kemikler", () => {
     const v1 = JSON.parse(serializeJson(createDocument())) as Record<string, unknown>;
     const animation = { layers: {}, points: {} };
     const result = readJson(JSON.stringify({ ...v1, formatVersion: 1, animation }));
-    expect(result.ok && result.doc.formatVersion).toBe(4);
+    expect(result.ok && result.doc.formatVersion).toBe(FORMAT_VERSION);
     expect(result.ok && result.doc.animation.bones).toEqual({});
   });
 
@@ -267,6 +270,33 @@ describe("ses ve işaretçiler", () => {
   });
 });
 
+describe("format 5: esnek bağlama", () => {
+  it("v4 dosyasındaki kemiklere boyun yarısı kadar etki alanı eklenir", () => {
+    const doc = createDocument();
+    const bone = { ...createBone({ length: 80 }, "kol"), strength: undefined };
+    const layer = { ...createBoneLayer("İskelet"), bones: [bone] };
+    const v4 = {
+      ...JSON.parse(serializeJson({ ...doc, layers: [layer] } as unknown as KareDocument)),
+    };
+    const opened = readJson(JSON.stringify({ ...v4, formatVersion: 4 }));
+    const rig = opened.ok ? opened.doc.layers[0] : undefined;
+    expect(rig?.type === "bone" && rig.bones[0]?.strength).toBe(40);
+  });
+
+  it("esnek bağlama ve boyanmış ağırlıklar kaydedilip aynen açılır", () => {
+    let doc = createDocument();
+    doc = addLayer(doc, { ...createBoneLayer("İskelet"), id: "iskelet" }, null, 1).apply(doc);
+    doc = addBone(doc, "iskelet", createBone({ strength: 30 }, "kol")).apply(doc);
+    const drawing = { ...createVectorLayer("Çizim"), id: "cizim" };
+    doc = addLayer(doc, drawing, "iskelet", 0).apply(doc);
+    const shape = createShape([createPoint(0, 0, "p1"), createPoint(50, 0, "p2")]);
+    doc = addShape(doc, "cizim", shape).apply(doc);
+    doc = flexiBindLayer(doc, "cizim", null).apply(doc);
+    doc = setPointWeights(doc, "cizim", new Map([["p1", { kol: 0.5 }]])).apply(doc);
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+  });
+});
+
 describe("format 4: geçiş ayarları", () => {
   it("anahtar ayarları kaydedilip aynen açılır; v3 dosyası açılır", () => {
     let doc = createDocument();
@@ -280,6 +310,6 @@ describe("format 4: geçiş ayarları", () => {
     expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
     const v3 = { ...JSON.parse(serializeJson(doc)), formatVersion: 3 };
     const opened = readJson(JSON.stringify(v3));
-    expect(opened.ok && opened.doc.formatVersion).toBe(4);
+    expect(opened.ok && opened.doc.formatVersion).toBe(FORMAT_VERSION);
   });
 });

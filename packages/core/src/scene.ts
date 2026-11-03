@@ -14,6 +14,13 @@ import type {
 import type { Id } from "./ids";
 import { layerMatrix } from "./layers";
 import { resolveAutoHandles } from "./path";
+import {
+  autoWeights,
+  blendDeforms,
+  normalizeWeights,
+  weightSegments,
+  type BoneWeights,
+} from "./weights";
 
 export interface ResolvedShape {
   readonly id: Id;
@@ -47,6 +54,11 @@ export interface ResolvedVectorLayer extends ResolvedLayerBase {
    * için tersini kullanır.
    */
   readonly pointDeforms: ReadonlyMap<Id, Mat2D>;
+  /**
+   * Kemiklerden etkilenen noktaların ağırlıkları (katı bağlı nokta: kemiğine 1). Editör
+   * ağırlıkları göstermek ve boyamak için kullanır; renderer bakmaz.
+   */
+  readonly boneWeights: ReadonlyMap<Id, BoneWeights>;
 }
 
 export interface ResolvedImageLayer extends ResolvedLayerBase {
@@ -210,6 +222,11 @@ interface Rig {
   readonly deforms: ReadonlyMap<Id, Mat2D>;
   readonly layerBindings: Readonly<Record<Id, Id>>;
   readonly pointBindings: Readonly<Record<Id, Id>>;
+  readonly flexiBindings: Readonly<Record<Id, readonly Id[] | null>>;
+  readonly pointWeights: Readonly<Record<Id, BoneWeights>>;
+  readonly bones: readonly Bone[];
+  /** Kemiklerin dinlenme matrisleri (kemik katmanı koordinatında). */
+  readonly rest: ReadonlyMap<Id, Mat2D>;
 }
 
 interface ParentState {
@@ -218,6 +235,11 @@ interface ParentState {
   opacity: number;
   visible: boolean;
   rig: Rig | null;
+  /**
+   * Bu katmanın koordinatından en yakın kemik katmanının koordinatına, dinlenme duruşunda
+   * (0. karedeki dönüşümlerle). Esnek bağlamanın ağırlıkları bu konumlardan hesaplanır.
+   */
+  rigRest: Mat2D;
 }
 
 /** Kemik katmanı koordinatındaki dönüşümü dünya koordinatına taşır: W · D · W⁻¹. */
@@ -242,31 +264,115 @@ function createRig(
     deforms,
     layerBindings: layer.layerBindings ?? {},
     pointBindings: layer.pointBindings ?? {},
+    flexiBindings: layer.flexiBindings ?? {},
+    pointWeights: layer.pointWeights ?? {},
+    bones: layer.bones,
+    rest: new Map(bones.map((b) => [b.id, b.restMatrix])),
   };
 }
 
-/** Vektör katmanındaki bağlı noktaların katman koordinatındaki dönüşümleri. */
-function pointDeformsFor(layer: Layer & { type: "vector" }, matrix: Mat2D, rig: Rig | null) {
-  const out = new Map<Id, Mat2D>();
-  if (!rig) return out;
-  const inverse = invert(matrix);
-  if (!inverse) return out;
-  const perBone = new Map<Id, Mat2D | null>();
+interface AutoWeightCache {
+  readonly bones: readonly Bone[];
+  readonly ids: readonly Id[] | null;
+  readonly rigRest: Mat2D;
+  readonly weights: ReadonlyMap<Id, BoneWeights>;
+}
+
+/**
+ * Esnek bağlı katmanın otomatik ağırlıkları dinlenme duruşuna bağlıdır, kareyle değişmez;
+ * katman, kemikler ve dinlenme matrisi aynı kaldıkça yeniden hesaplanmaz. Önbellek sonucu
+ * değiştirmez (`evaluate` saf kalır).
+ */
+const autoWeightCache = new WeakMap<Layer, AutoWeightCache>();
+
+function sameMatrix(a: Mat2D, b: Mat2D): boolean {
+  return a.every((v, i) => v === b[i]);
+}
+
+function flexiWeights(
+  layer: Layer & { type: "vector" },
+  rig: Rig,
+  ids: readonly Id[] | null,
+  rigRest: Mat2D,
+): ReadonlyMap<Id, BoneWeights> {
+  const cached = autoWeightCache.get(layer);
+  if (
+    cached &&
+    cached.bones === rig.bones &&
+    cached.ids === ids &&
+    sameMatrix(cached.rigRest, rigRest)
+  ) {
+    return cached.weights;
+  }
+  const segments = weightSegments(rig.bones, rig.rest, ids);
+  const weights = new Map<Id, BoneWeights>();
   for (const shape of layer.shapes) {
     for (const contour of shape.contours) {
       for (const point of contour.points) {
-        const boneId = rig.pointBindings[point.id];
-        if (boneId === undefined) continue;
-        if (!perBone.has(boneId)) {
-          const world = worldDeform(rig, boneId);
-          perBone.set(boneId, world && multiply(inverse, multiply(world, matrix)));
-        }
-        const m = perBone.get(boneId);
-        if (m) out.set(point.id, m);
+        weights.set(point.id, autoWeights(transformPoint(rigRest, point), segments));
       }
     }
   }
-  return out;
+  autoWeightCache.set(layer, { bones: rig.bones, ids, rigRest, weights });
+  return weights;
+}
+
+interface PointDeforms {
+  readonly deforms: ReadonlyMap<Id, Mat2D>;
+  readonly weights: ReadonlyMap<Id, BoneWeights>;
+}
+
+const NO_DEFORMS: PointDeforms = { deforms: new Map(), weights: new Map() };
+
+/**
+ * Vektör katmanındaki kemiklerden etkilenen noktaların katman koordinatındaki dönüşümleri.
+ * Öncelik: katı bağlama, sonra boyanmış ağırlıklar, sonra katmanın esnek bağlaması.
+ */
+function pointDeformsFor(
+  layer: Layer & { type: "vector" },
+  matrix: Mat2D,
+  rigRest: Mat2D,
+  rig: Rig | null,
+): PointDeforms {
+  if (!rig) return NO_DEFORMS;
+  const inverse = invert(matrix);
+  if (!inverse) return NO_DEFORMS;
+  const flexi = rig.flexiBindings[layer.id];
+  const auto = flexi === undefined ? null : flexiWeights(layer, rig, flexi, rigRest);
+  // Kemik dönüşümleri bu katmanın koordinatında (L⁻¹ · W·D·W⁻¹ · L); gerekince bir kez.
+  let perBone: Map<Id, Mat2D> | null = null;
+  const layerDeforms = (): Map<Id, Mat2D> => {
+    if (perBone) return perBone;
+    const built = new Map<Id, Mat2D>();
+    for (const id of rig.deforms.keys()) {
+      const world = worldDeform(rig, id);
+      if (world) built.set(id, multiply(inverse, multiply(world, matrix)));
+    }
+    perBone = built;
+    return built;
+  };
+  const deforms = new Map<Id, Mat2D>();
+  const weights = new Map<Id, BoneWeights>();
+  for (const shape of layer.shapes) {
+    for (const contour of shape.contours) {
+      for (const point of contour.points) {
+        const rigid = rig.pointBindings[point.id];
+        if (rigid !== undefined) {
+          const m = layerDeforms().get(rigid);
+          if (m) deforms.set(point.id, m);
+          weights.set(point.id, { [rigid]: 1 });
+          continue;
+        }
+        const painted = rig.pointWeights[point.id];
+        const w = painted ? normalizeWeights(painted) : auto?.get(point.id);
+        if (!w) continue;
+        weights.set(point.id, w);
+        const m = blendDeforms(w, layerDeforms());
+        if (m) deforms.set(point.id, m);
+      }
+    }
+  }
+  return { deforms, weights };
 }
 
 function resolveLayers(
@@ -279,6 +385,12 @@ function resolveLayers(
   for (const layer of layers) {
     const { transform, opacity } = evaluateLayerProperties(animation, layer, frame);
     let matrix = multiply(parent.matrix, layerMatrix(transform));
+    const rigRest = parent.rig
+      ? multiply(
+          parent.rigRest,
+          layerMatrix(evaluateLayerProperties(animation, layer, 0).transform),
+        )
+      : IDENTITY;
     // Kemiğe bağlı katman bütün olarak kemikle taşınır.
     const boundTo = parent.rig?.layerBindings[layer.id];
     const deform = boundTo === undefined || !parent.rig ? null : worldDeform(parent.rig, boundTo);
@@ -292,15 +404,16 @@ function resolveLayers(
       transform,
       matrix,
     };
-    const state: ParentState = { ...base, rig: parent.rig };
+    const state: ParentState = { ...base, rig: parent.rig, rigRest };
     switch (layer.type) {
       case "vector": {
-        const pointDeforms = pointDeformsFor(layer, matrix, parent.rig);
+        const { deforms, weights } = pointDeformsFor(layer, matrix, rigRest, parent.rig);
         out.push({
           ...base,
           kind: "vector",
-          shapes: resolveShapes(layer.shapes, animation, frame, pointDeforms),
-          pointDeforms,
+          shapes: resolveShapes(layer.shapes, animation, frame, deforms),
+          pointDeforms: deforms,
+          boneWeights: weights,
         });
         break;
       }
@@ -328,7 +441,7 @@ function resolveLayers(
         out.push({ ...base, kind: "bone", bones });
         // İç içe kemik katmanında alt katmanlar en yakın iskelete bağlanır.
         const rig = createRig(layer, matrix, bones);
-        resolveLayers(layer.children, { ...state, rig }, animation, frame, out);
+        resolveLayers(layer.children, { ...state, rig, rigRest: IDENTITY }, animation, frame, out);
         break;
       }
     }
@@ -348,6 +461,7 @@ export function evaluate(doc: KareDocument, frame: number): ResolvedScene {
     opacity: 1,
     visible: true,
     rig: null,
+    rigRest: IDENTITY,
   };
   resolveLayers(doc.layers, root, doc.animation, frame, layers);
   return { frame, width: doc.meta.width, height: doc.meta.height, layers };

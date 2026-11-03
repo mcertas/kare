@@ -184,6 +184,24 @@ function cloneLayer(
             return newTarget && newBone ? [[newTarget, newBone]] : [];
           }),
         );
+      const remapBones = (ids: readonly Id[]) => ids.flatMap((b) => boneMap.get(b) ?? []);
+      const flexiBindings = Object.fromEntries(
+        Object.entries(layer.flexiBindings ?? {}).flatMap(([target, ids]) => {
+          const newTarget = layerMap.get(target);
+          return newTarget ? [[newTarget, ids && remapBones(ids)]] : [];
+        }),
+      );
+      const pointWeights = Object.fromEntries(
+        Object.entries(layer.pointWeights ?? {}).flatMap(([target, weights]) => {
+          const newTarget = pointMap.get(target);
+          if (!newTarget) return [];
+          const remapped = Object.entries(weights).flatMap(([b, w]) => {
+            const newBone = boneMap.get(b);
+            return newBone ? [[newBone, w] as const] : [];
+          });
+          return [[newTarget, Object.fromEntries(remapped)]];
+        }),
+      );
       return {
         ...layer,
         id,
@@ -192,6 +210,8 @@ function cloneLayer(
         children,
         layerBindings: remap(layer.layerBindings, layerMap),
         pointBindings: remap(layer.pointBindings, pointMap),
+        flexiBindings,
+        pointWeights,
       };
     }
     case "switch": {

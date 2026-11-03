@@ -2,7 +2,7 @@ import { ZERO, type FillRule, type Vec2 } from "@kare/geometry";
 import { createId, type Id } from "./ids";
 
 /** Dosya formatı sürümü. Uygulama sürümünden bağımsızdır; her artış bir migrasyon gerektirir. */
-export const FORMAT_VERSION = 4;
+export const FORMAT_VERSION = 5;
 
 export interface DocumentMeta {
   readonly name: string;
@@ -141,6 +141,12 @@ export interface Bone {
   readonly length: number;
   /** Kemiği ve çocuklarını (ileride bağlı şekilleri) orantılı ölçekler. */
   readonly scale: number;
+  /**
+   * Esnek bağlamada etki alanının yarıçapı (kemik biriminde, boy gibi ölçekten önce).
+   * Kemiğe bu uzaklığa kadar olan noktalar kemikten güçlü, daha uzaktakiler hızla azalan
+   * oranda etkilenir. 0: kemik esnek bağlı noktaları etkilemez.
+   */
+  readonly strength: number;
   /** `#rrggbb`; editörde kemiğin rengi. */
   readonly color: string;
   /** Gizli kemik tuvalde çizilmez ve tıklanamaz; panelden seçilir. */
@@ -162,6 +168,17 @@ export interface BoneLayer extends LayerBase {
   readonly layerBindings?: Readonly<Record<Id, Id>>;
   /** Katı bağlama: alt katmanlardaki nokta → kemik. Nokta kemikle birlikte hareket eder. */
   readonly pointBindings?: Readonly<Record<Id, Id>>;
+  /**
+   * Esnek bağlama: alt vektör katmanı (kimliği) → etkileyen kemikler (`null`: tüm kemikler).
+   * Katmanın noktaları kemiklere uzaklıklarına ve kemiklerin `strength` değerine göre
+   * ağırlıklı olarak taşınır. Katı bağlı ve ağırlığı boyanmış noktalar bunun dışındadır.
+   */
+  readonly flexiBindings?: Readonly<Record<Id, readonly Id[] | null>>;
+  /**
+   * Boyanmış ağırlıklar: nokta → (kemik → 0–1 ağırlık). Toplam 1'den küçükse kalan pay
+   * noktayı yerinde tutar. Katı bağlamadan sonra, esnek bağlamadan önce gelir.
+   */
+  readonly pointWeights?: Readonly<Record<Id, Readonly<Record<Id, number>>>>;
 }
 
 /**
@@ -351,6 +368,8 @@ export function createSwitchLayer(name: string, children: readonly Layer[] = [])
 }
 
 export const DEFAULT_BONE_COLOR = "#e5484d";
+/** Yeni kemiğin etki alanı yarıçapı, boyuna oranla. */
+export const DEFAULT_STRENGTH_RATIO = 0.5;
 
 export function createBone(
   values: Partial<Omit<Bone, "id">> = {},
@@ -368,6 +387,8 @@ export function createBone(
     color: DEFAULT_BONE_COLOR,
     hidden: false,
     ...values,
+    // Verilmezse etki alanı boyla orantılı (kısa kemiğin alanı da küçük olsun).
+    strength: values.strength ?? (values.length ?? 100) * DEFAULT_STRENGTH_RATIO,
   };
 }
 

@@ -3,6 +3,33 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [Yayımlanmamış] — v0.11 (1. bölüm): esnek bağlama ve ağırlıklar
+
+### Eklendi
+
+- **Esnek bağlama (flexi-bind):** iskeletin içindeki vektör katmanı Bones bölümünde
+  **Flexible (bends)** ile bağlanır; noktalar yakınlarındaki kemiklerden uzaklıklarına göre
+  ağırlıklı etkilenir, eklemde şekil kırılmadan bükülür. Katmanı hangi kemiklerin bükeceği
+  onay kutularıyla seçilir.
+- **Kemik etki alanı** (`strength`): Bones panelinde **Strength** alanı ve **Bone Strength (S)**
+  aracı. Araç kemiklerin etki alanlarını saydam kapsüller olarak gösterir; kemiğe tıklayıp
+  sürükleyince alan büyür veya küçülür (tek undo adımı).
+- **Ağırlık boyama** (**Paint Weights (W)**): seçili kemiğin noktalar üzerindeki etkisi
+  fırçayla artırılır (Alt: azaltılır). Noktalar ağırlığa göre renklenir (mavi: hiç, kırmızı:
+  tam). Kemik Ctrl+tıklamayla ya da paneldeki **Weights** listesinden seçilir; `[` / `]`
+  fırça boyutu. **Reset painted weights** boyanmış ağırlıkları siler.
+- Çizim katmanı etkinken de iskeletin kemiği seçilebilir; aynı iskeletteki katmanlar arasında
+  geçince kemik seçili kalır.
+- `core`: `flexiBindLayer`, `setPointWeights`, `clearPointWeights`, `autoWeights`,
+  `blendDeforms`, `paintWeight`; `ResolvedVectorLayer.boneWeights`. ADR 0013.
+
+### Değişti
+
+- **Dosya formatı 5:** kemiklerde `strength`, kemik katmanında isteğe bağlı `flexiBindings` ve
+  `pointWeights`. Eski dosyalar açılırken kemiklere boylarının yarısı kadar alan eklenir.
+- Katmanı katı bağlamak esnek bağı kaldırır (ve tersi); noktaları katı bağlamak boyanmış
+  ağırlıklarını siler, boyamak katı bağlarını kaldırır.
+
 ## [0.10.0] — 2026-11-03 · Eğri editörü ve gelişmiş geçişler
 
 ### Eklendi

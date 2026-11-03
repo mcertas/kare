@@ -6,6 +6,7 @@ import type {
   Id,
   KareDocument,
   Layer,
+  OverlayBrush,
   OverlayHandle,
   OverlayLayerBox,
   ResolvedBoneLayer,
@@ -66,6 +67,8 @@ export interface ToolContext {
   activeBoneLayer(): BoneLayer | null;
   /** Etkin kemik katmanının geçerli karede çözülmüş hali (kemik matrisleri dahil). */
   resolvedBoneLayer(): ResolvedBoneLayer | null;
+  /** Etkin katman bir iskeletin altındaysa en yakın üst kemik katmanının çözülmüş hali. */
+  resolvedRig(): ResolvedBoneLayer | null;
   selectedBone(): Id | null;
   setSelectedBone(id: Id | null): void;
   /**
@@ -108,6 +111,12 @@ export interface ToolOverlay {
   readonly hoverBoneId?: Id | null;
   /** Eklenmekte olan kemik, dünya koordinatında. */
   readonly previewBone?: { readonly origin: Vec2; readonly tip: Vec2 };
+  /** Kemiklerin etki alanları: hepsi ya da yalnızca seçili kemiğinki. */
+  readonly boneRegions?: "all" | "selected";
+  /** Etkin vektör katmanının noktaları seçili kemiğin ağırlığına göre renklenir. */
+  readonly showWeights?: boolean;
+  /** Fırça dairesi, dünya koordinatında. */
+  readonly brush?: OverlayBrush;
 }
 
 export interface Tool {

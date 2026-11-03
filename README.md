@@ -58,6 +58,13 @@ Ok tuşları: 1 birim kaydır (Shift ile 10)
 4. Kemik katmanını seçin, **Kemik oynat (M)** ile başka bir karede kemikleri döndürün: bağlı
    şekiller birlikte hareket eder ve anahtarlar kendiliğinden oluşur.
 
+**Esnek bağlama (bükülen şekiller):** çizim katmanının Bones bölümünde Layer → **Flexible
+(bends)** seçin; noktalar yakınlarındaki kemiklerle birlikte bükülür (dirsek gibi). Kemik
+katmanında **Bone Strength (S)** ile kemiğe tıklayıp sürükleyerek etki alanını büyütün veya
+küçültün. İnce ayar için çizim katmanında **Paint Weights (W)**: Ctrl+tıklamayla kemik seçin,
+boyayarak noktaların o kemiği daha çok izlemesini sağlayın (Alt: daha az; kırmızı tam, mavi
+hiç). `[` ve `]` fırçayı küçültüp büyütür.
+
 ## Kare kare ve switch
 
 Layers → **+ More → Switch** ile switch katmanı ekleyin. Bir kareye gidip **Shift+N** ile o karede

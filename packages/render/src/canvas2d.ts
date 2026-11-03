@@ -7,6 +7,8 @@ import {
   type Contour,
   type Overlay,
   type OverlayBone,
+  type OverlayBoneRegion,
+  type OverlayWeightPoint,
   type OverlayPoint,
   type ResolvedScene,
 } from "@kare/core";
@@ -203,6 +205,63 @@ function drawBone(
   ctx.restore();
 }
 
+/**
+ * Kemiğin etki alanı: kemik parçasının çevresinde yarıçaplı kapsül, kemiğin renginde
+ * saydam. Seçili kemiğinki daha belirgin ve kesik çizgiyle çevrili.
+ */
+function drawBoneRegion(
+  ctx: Context2D,
+  region: OverlayBoneRegion,
+  screen: (p: Vec2) => Vec2,
+  zoom: number,
+) {
+  const o = screen(region.origin);
+  const t = screen(region.tip);
+  const r = region.radius * zoom;
+  if (r <= 0) return;
+  const angle = Math.atan2(t.y - o.y, t.x - o.x);
+  ctx.save();
+  ctx.beginPath();
+  // Uçta yarım daire, başlangıçta yarım daire: kapsül.
+  ctx.arc(t.x, t.y, r, angle - Math.PI / 2, angle + Math.PI / 2);
+  ctx.arc(o.x, o.y, r, angle + Math.PI / 2, angle + (3 * Math.PI) / 2);
+  ctx.closePath();
+  ctx.globalAlpha = region.selected ? 0.22 : 0.1;
+  ctx.fillStyle = region.color;
+  ctx.fill();
+  ctx.globalAlpha = region.selected ? 0.9 : 0.35;
+  ctx.strokeStyle = region.color;
+  ctx.lineWidth = 1;
+  if (region.selected) ctx.setLineDash([5, 4]);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Ağırlık rengi: 0 mavi, 0,5 yeşil-sarı, 1 kırmızı (ısı haritası). */
+export function weightColor(weight: number): string {
+  const w = Math.min(1, Math.max(0, weight));
+  const hue = 240 * (1 - w);
+  return `hsl(${Math.round(hue)}, 85%, 50%)`;
+}
+
+const WEIGHT_POINT_RADIUS = 4;
+
+function drawWeightPoint(
+  ctx: Context2D,
+  p: OverlayWeightPoint,
+  screen: (p: Vec2) => Vec2,
+  theme: Canvas2DTheme,
+) {
+  const s = screen(p);
+  ctx.beginPath();
+  ctx.arc(s.x, s.y, WEIGHT_POINT_RADIUS, 0, 2 * Math.PI);
+  ctx.fillStyle = weightColor(p.weight);
+  ctx.fill();
+  ctx.strokeStyle = theme.handleStroke;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
 /** Editör katmanı ekran uzayında çizilir; böylece tutamaçlar zoom'dan bağımsız boyuttadır. */
 function drawOverlay(ctx: Context2D, overlay: Overlay, viewport: Viewport, theme: Canvas2DTheme) {
   const screen = (p: Vec2) => worldToScreen(viewport, p);
@@ -267,7 +326,30 @@ function drawOverlay(ctx: Context2D, overlay: Overlay, viewport: Viewport, theme
     ctx.stroke();
   }
 
+  for (const region of overlay.boneRegions) {
+    if (!region.selected) drawBoneRegion(ctx, region, screen, viewport.zoom);
+  }
+  for (const region of overlay.boneRegions) {
+    if (region.selected) drawBoneRegion(ctx, region, screen, viewport.zoom);
+  }
   for (const bone of overlay.bones) drawBone(ctx, bone, screen, theme);
+  // Ağırlığı yüksek noktalar üstte kalsın.
+  const weighted = [...overlay.weightPoints].sort((a, b) => a.weight - b.weight);
+  for (const p of weighted) drawWeightPoint(ctx, p, screen, theme);
+
+  if (overlay.brush) {
+    const c = screen(overlay.brush.center);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, overlay.brush.radius * viewport.zoom, 0, 2 * Math.PI);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = theme.handleFill;
+    ctx.stroke();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = theme.handleStroke;
+    ctx.stroke();
+    ctx.restore();
+  }
 
   const box = overlay.layerBox;
   if (box) {
