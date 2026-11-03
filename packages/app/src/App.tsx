@@ -1,6 +1,12 @@
 import {
+  addAudioTrack,
   addDrawingAtFrame,
+  addMarker,
+  createAudioTrack,
   createDocument,
+  createMarker,
+  sortedMarkers,
+  updateMeta,
   createDocumentStore,
   findLayer,
   onionSkin,
@@ -39,6 +45,9 @@ import { isTypingTarget } from "./keyboard";
 import { readPreference, usePreference, writePreference } from "./preferences";
 import { setupPoseBanner } from "./setupPose";
 import { useTheme } from "./theme";
+import { audioEngine } from "./audio/engine";
+import { pickAudioFile, readAsDataUrl } from "./audio/importAudio";
+import { MarkerDialog } from "./components/TimelineTracks";
 import { usePlayback } from "./usePlayback";
 
 export type SaveStatus =
@@ -100,7 +109,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
   // Editör sahneyi doküman ve kareye göre önbelleğe alır; ikisi değişmedikçe aynı nesneyi döner.
   const scene = editor.getScene();
   const activeTool = editor.activeTool();
-  const playback = usePlayback(editor, doc.meta.fps, doc.meta.duration);
+  const playback = usePlayback(editor, doc.meta.fps, doc.meta.duration, doc.audio);
   const { toggle: togglePlayback, stop: stopPlayback } = playback;
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(
     initialDoc ? { kind: "restored" } : null,
@@ -114,6 +123,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
   dirtyRef.current = dirty;
   const [notice, setNotice] = useState<Notice | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [editingMarker, setEditingMarker] = useState<Id | null>(null);
   const [touring, setTouring] = useState(() => !readPreference("tourSeen", false));
   const busy = useRef(false);
   const canvasApi = useRef<CanvasApi | null>(null);
@@ -237,6 +247,48 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
     [store, editor, stopPlayback],
   );
 
+  /** Ses dosyası seçtirip 0. kareden başlayan ses izi olarak ekler. */
+  const importAudio = useCallback(
+    () =>
+      runFileTask(async () => {
+        const file = await pickAudioFile();
+        if (!file) return;
+        const src = await readAsDataUrl(file);
+        const buffer = await audioEngine.decode(src);
+        if (!buffer) {
+          setNotice({ kind: "error", text: `Couldn't play ${file.name}. Try MP3, WAV or OGG.` });
+          return;
+        }
+        const current = store.getState().doc;
+        store.execute(addAudioTrack(current, createAudioTrack(file.name, src)));
+        const frames = Math.ceil(buffer.duration * current.meta.fps);
+        if (
+          frames > current.meta.duration &&
+          window.confirm(
+            `The audio is longer than the animation (${frames} frames). Make the animation that long?`,
+          )
+        ) {
+          store.execute(updateMeta(store.getState().doc, { duration: frames }));
+        }
+        setNotice({ kind: "info", text: `Imported ${file.name}.` });
+      }),
+    [store, runFileTask],
+  );
+
+  /** Sonraki (1) veya önceki (-1) işaretçinin karesine git. */
+  const jumpToMarker = useCallback(
+    (direction: 1 | -1) => {
+      const { frame } = editor.getState();
+      const frames = sortedMarkers(store.getState().doc).map((m) => m.frame);
+      const target =
+        direction > 0 ? frames.find((f) => f > frame) : frames.reverse().find((f) => f < frame);
+      if (target === undefined) return;
+      stopPlayback();
+      editor.setFrame(target);
+    },
+    [store, editor, stopPlayback],
+  );
+
   const actions = useMemo(
     () =>
       createAppActions({
@@ -255,6 +307,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
           save: () => void save(false),
           saveAs: () => void save(true),
           documentSettings: () => setDialog("document"),
+          importAudio: () => void importAudio(),
           export: () => {
             stopPlayback();
             setDialog("export");
@@ -267,6 +320,17 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
             }),
         },
         playback: { toggle: togglePlayback, stop: stopPlayback },
+        markers: {
+          add: () => {
+            const current = store.getState().doc;
+            const marker = createMarker(editor.getState().frame);
+            store.execute(addMarker(current, marker));
+            setEditingMarker(marker.id);
+          },
+          next: () => jumpToMarker(1),
+          previous: () => jumpToMarker(-1),
+          any: () => store.getState().doc.markers.length > 0,
+        },
         frameByFrame: {
           canAdd: () =>
             activeSwitchId(store.getState().doc, editor.getState().activeLayerId) !== null,
@@ -312,6 +376,8 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
       setPerfStats,
       setOnion,
       addDrawing,
+      importAudio,
+      jumpToMarker,
     ],
   );
 
@@ -326,6 +392,19 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
       opacity: ONION_OPACITY * (1 - (Math.abs(ghost.offset) - 1) / (onion.frames + 1)),
     }));
   }, [doc, editorState, onion, playback.playing]);
+
+  // Oynatma dışında kare değişince o karenin sesinden kısa bir parça çal (ağız senkronu için).
+  const scrubFrame = useRef(editorState.frame);
+  useEffect(() => {
+    if (scrubFrame.current === editorState.frame) return;
+    scrubFrame.current = editorState.frame;
+    if (!playback.playing) audioEngine.scrub(doc.audio, doc.meta.fps, editorState.frame);
+  }, [editorState.frame, playback.playing, doc.audio, doc.meta.fps]);
+
+  // Ses dosyaları önceden çözülsün ki oynatma hemen sesle başlasın.
+  useEffect(() => {
+    for (const track of doc.audio) void audioEngine.decode(track.src);
+  }, [doc.audio]);
 
   const keymap = useMemo(() => shortcutMap(actions, overrides), [actions, overrides]);
 
@@ -439,6 +518,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
             playback={playback}
             onion={onion}
             onOnionChange={setOnion}
+            onEditMarker={setEditingMarker}
           />
         </div>
       )}
@@ -466,6 +546,15 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
           overrides={overrides}
           onChange={setOverrides}
           onClose={() => setDialog(null)}
+        />
+      )}
+      {editingMarker !== null && (
+        <MarkerDialog
+          key={editingMarker}
+          doc={doc}
+          store={store}
+          markerId={editingMarker}
+          onClose={() => setEditingMarker(null)}
         />
       )}
       {touring && <Tour onClose={closeTour} />}

@@ -1,11 +1,13 @@
 import {
   activeSwitchChild,
+  keySwitchFromMarkers,
   setSwitchChild,
   type DocumentStore,
   type KareDocument,
   type SwitchLayer,
 } from "@kare/core";
 import type { Editor } from "@kare/tools";
+import { useState } from "react";
 import { PanelSection } from "./PanelSection";
 
 interface SwitchPanelProps {
@@ -25,6 +27,18 @@ interface SwitchPanelProps {
 export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: SwitchPanelProps) {
   const visible = activeSwitchChild(layer, doc.animation, frame);
   const children = [...layer.children].reverse();
+  const [lipSync, setLipSync] = useState<string | null>(null);
+
+  /** İşaretçi etiketleriyle aynı adlı alt katmanları o karelere anahtarla. */
+  const keyFromMarkers = () => {
+    const { command, count } = keySwitchFromMarkers(doc, layer.id);
+    if (count > 0) store.execute(command);
+    setLipSync(
+      count > 0
+        ? `Keyed ${count} ${count === 1 ? "marker" : "markers"}.`
+        : "No marker label matches a layer name in this switch.",
+    );
+  };
 
   return (
     <PanelSection id="switch" title={`Switch · ${layer.name}`}>
@@ -70,6 +84,16 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
         </button>
       </div>
       <p className="hint">Click: show from this frame. Double-click: edit that drawing.</p>
+      <button
+        type="button"
+        className="wide"
+        disabled={doc.markers.length === 0}
+        title="Lip-sync: at each marker whose label matches a layer name here (e.g. AI, O, MBP), show that layer"
+        onClick={keyFromMarkers}
+      >
+        Key from markers
+      </button>
+      {lipSync && <p className="hint">{lipSync}</p>}
     </PanelSection>
   );
 }

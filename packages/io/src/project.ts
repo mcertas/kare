@@ -14,8 +14,18 @@ const EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/webp": "webp",
   "image/gif": "gif",
+  "audio/mpeg": "mp3",
+  "audio/wav": "wav",
+  "audio/x-wav": "wav",
+  "audio/ogg": "ogg",
+  "audio/mp4": "m4a",
+  "audio/aac": "aac",
+  "audio/webm": "weba",
+  "audio/flac": "flac",
 };
-const MIME_BY_EXTENSION = Object.fromEntries(Object.entries(EXTENSIONS).map(([m, e]) => [e, m]));
+// Aynı uzantılı birden çok tür varsa (wav) ilki kullanılır.
+const MIME_BY_EXTENSION: Record<string, string> = {};
+for (const [mime, extension] of Object.entries(EXTENSIONS)) MIME_BY_EXTENSION[extension] ??= mime;
 
 /** Resim katmanlarının `src` alanını dönüştürür (iç içe gruplar ve kemik katmanları dahil). */
 function mapImageSources(
@@ -35,19 +45,22 @@ export function serializeJson(doc: KareDocument): string {
 }
 
 /**
- * `.kare` paketi: `project.json` ve resimler `assets/` klasöründe ayrı dosyalar olarak bir
- * zip arşivinde. Resimler zaten sıkıştırılmış olduğu için yeniden sıkıştırılmaz.
+ * `.kare` paketi: `project.json` ve resimler ile sesler `assets/` klasöründe ayrı dosyalar
+ * olarak bir zip arşivinde. Bunlar zaten sıkıştırılmış olduğu için yeniden sıkıştırılmaz.
  */
 export function writeKare(doc: KareDocument): Uint8Array {
   const files: Zippable = {};
-  const layers = mapImageSources(doc.layers, (layer) => {
-    const parsed = parseDataUrl(layer.src);
-    if (!parsed) return layer.src;
-    const path = `${ASSET_DIR}${layer.id}.${EXTENSIONS[parsed.mime] ?? "bin"}`;
+  /** Data URL'yi pakette `assets/<kimlik>.<uzantı>` dosyasına çevirir. */
+  const toAsset = (id: string, src: string) => {
+    const parsed = parseDataUrl(src);
+    if (!parsed) return src;
+    const path = `${ASSET_DIR}${id}.${EXTENSIONS[parsed.mime] ?? "bin"}`;
     files[path] = [parsed.bytes, { level: 0 }];
     return path;
-  });
-  files[PROJECT_ENTRY] = [strToU8(serializeJson({ ...doc, layers })), { level: 6 }];
+  };
+  const layers = mapImageSources(doc.layers, (layer) => toAsset(layer.id, layer.src));
+  const audio = doc.audio.map((track) => ({ ...track, src: toAsset(track.id, track.src) }));
+  files[PROJECT_ENTRY] = [strToU8(serializeJson({ ...doc, layers, audio })), { level: 6 }];
   return zipSync(files);
 }
 
@@ -62,19 +75,34 @@ export function parseDocument(
 
   if (resolveAsset) {
     const missing: string[] = [];
+    /** Paketteki dosya yolunu data URL'ye çevirir; yoksa eksik listesine ekler. */
+    const fromAsset = (src: unknown) => {
+      if (typeof src !== "string" || !src.startsWith(ASSET_DIR)) return src;
+      const url = resolveAsset(src);
+      if (url === null) missing.push(src);
+      return url ?? src;
+    };
+    // Doğrulamadan önce; yapısı bozuksa doğrulama zaten hata verecek.
     const layers = doc["layers"];
     if (Array.isArray(layers)) {
-      // Doğrulamadan önce; yapısı bozuksa doğrulama zaten hata verecek.
-      const resolved = mapImageSources(layers as Layer[], (layer) => {
-        if (typeof layer.src !== "string" || !layer.src.startsWith(ASSET_DIR)) return layer.src;
-        const url = resolveAsset(layer.src);
-        if (url === null) missing.push(layer.src);
-        return url ?? layer.src;
-      });
-      if (missing.length > 0)
-        return { ok: false, error: `Missing files in package: ${missing.join(", ")}` };
-      doc = { ...doc, layers: resolved };
+      doc = {
+        ...doc,
+        layers: mapImageSources(layers as Layer[], (layer) => fromAsset(layer.src) as string),
+      };
     }
+    const audio = doc["audio"];
+    if (Array.isArray(audio)) {
+      doc = {
+        ...doc,
+        audio: audio.map((track: unknown) =>
+          typeof track === "object" && track !== null && "src" in track
+            ? { ...track, src: fromAsset(track.src) }
+            : track,
+        ),
+      };
+    }
+    if (missing.length > 0)
+      return { ok: false, error: `Missing files in package: ${missing.join(", ")}` };
   }
 
   const valid = validateDocument(doc);

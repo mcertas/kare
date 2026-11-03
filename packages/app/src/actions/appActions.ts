@@ -15,12 +15,15 @@ export interface ActionContext {
     save(): void;
     saveAs(): void;
     documentSettings(): void;
+    importAudio(): void;
     export(): void;
     preview(): void;
   };
   readonly playback: { toggle(): void; stop(): void };
   /** Kare kare çizim (etkin katman bir switch ya da onun içindeyse). */
   readonly frameByFrame: { canAdd(): boolean; add(copyCurrent: boolean): void };
+  /** İşaretçiler: geçerli kareye ekle, öncekine/sonrakine git. */
+  readonly markers: { add(): void; next(): void; previous(): void; any(): boolean };
   readonly view: {
     fit(): void;
     toggleTheme(): void;
@@ -88,6 +91,13 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "File",
       shortcuts: [],
       run: ctx.file.documentSettings,
+    },
+    {
+      id: "file.importAudio",
+      label: "Import Audio…",
+      category: "File",
+      shortcuts: [],
+      run: ctx.file.importAudio,
     },
     {
       id: "file.export",
@@ -243,6 +253,29 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       enabled: ctx.frameByFrame.canAdd,
     },
     {
+      id: "animation.addMarker",
+      label: "Add Marker at Frame",
+      category: "Animation",
+      shortcuts: ["Shift+M"],
+      run: ctx.markers.add,
+    },
+    {
+      id: "animation.nextMarker",
+      label: "Next Marker",
+      category: "Animation",
+      shortcuts: ["Alt+."],
+      run: ctx.markers.next,
+      enabled: ctx.markers.any,
+    },
+    {
+      id: "animation.previousMarker",
+      label: "Previous Marker",
+      category: "Animation",
+      shortcuts: ["Alt+,"],
+      run: ctx.markers.previous,
+      enabled: ctx.markers.any,
+    },
+    {
       id: "animation.onionSkin",
       label: "Toggle Onion Skin",
       category: "Animation",
@@ -342,6 +375,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "file.documentSettings",
     "-",
+    "file.importAudio",
     "file.export",
     "file.preview",
   ],
@@ -368,6 +402,10 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "animation.newDrawing",
     "animation.duplicateDrawing",
+    "-",
+    "animation.addMarker",
+    "animation.previousMarker",
+    "animation.nextMarker",
     "-",
     "animation.onionSkin",
   ],

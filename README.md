@@ -66,6 +66,15 @@ yeni bir çizim açın ve çizin; sonraki karelerde tekrarlayın. **Shift+O** on
 switch'in içine katmanlar sürükleyin ve sağ paneldeki Switch bölümünden hangisinin hangi karede
 görüneceğini seçin.
 
+## Ses ve ağız senkronu
+
+1. **File → Import Audio…** ile ses dosyasını ekleyin; zaman çizelgesinde dalga formu görünür.
+2. Ağız şekillerini (ör. adları "AI", "E", "O", "MBP", "rest" olan çizimler) bir switch katmanına
+   koyun.
+3. Sesi dinleyerek (`,` / `.` ile kare kare ilerlerken o karenin sesi duyulur) hecelerin
+   başladığı karelere **Shift+M** ile işaretçi ekleyin ve etiketini ağız şeklinin adı yapın.
+4. Switch katmanını seçip sağ paneldeki **Key from markers** düğmesine basın.
+
 ## Animasyon
 
 Alttaki zaman çizelgesinde bir kareye gidin ve katmanı veya noktaları değiştirin; o karede

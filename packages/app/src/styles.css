@@ -866,6 +866,66 @@ button.primary {
   background: var(--accent);
 }
 
+/* İşaretçiler: cetvelin altında bayrak satırı. */
+.marker-track {
+  background: var(--bg-raised);
+}
+
+.marker {
+  position: absolute;
+  top: 2px;
+  height: 17px;
+  max-width: 80px;
+  padding: 0 4px;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 15px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #1b1c1f;
+  background: #ffc83d;
+  border: 1px solid #c9971f;
+  border-radius: 0 3px 3px 0;
+  cursor: grab;
+}
+
+/* Ses izi: dalga formu, başlangıcından sürüklenir. */
+.audio-track {
+  color: var(--accent);
+}
+
+.audio-track.muted {
+  color: var(--text-muted);
+}
+
+.waveform {
+  position: absolute;
+  top: 0;
+  cursor: grab;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border-left: 1px solid currentColor;
+}
+
+.waveform-loading {
+  position: absolute;
+  left: 8px;
+  top: 12px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.audio-label {
+  gap: 2px;
+  padding-right: 2px;
+}
+
+.audio-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .playhead {
   position: absolute;
   top: 0;

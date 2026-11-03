@@ -152,6 +152,29 @@ export const documentSchema = z.looseObject({
   }),
   layers: z.array(layer),
   animation,
+  // Biçim 3'ün ilk taslağında yoktu; eksikse boş sayılır.
+  audio: z
+    .array(
+      z.looseObject({
+        id,
+        name: z.string(),
+        src: z.string(),
+        startFrame: z.number().int().min(0),
+        volume: z.number().min(0).max(1),
+        muted: z.boolean(),
+      }),
+    )
+    .default([]),
+  markers: z
+    .array(
+      z.looseObject({
+        id,
+        frame: z.number().int().min(0),
+        label: z.string(),
+        note: z.string(),
+      }),
+    )
+    .default([]),
 });
 
 function formatPath(path: readonly PropertyKey[]): string {

@@ -3,9 +3,20 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
-## [Yayımlanmamış] — v0.9 (1. bölüm): switch, kare kare, onion skin
+## [0.9.0] — 2026-11-03 · Kare kare animasyon, switch ve ses
 
 ### Eklendi
+
+- **Ses** (File → Import Audio…): MP3, WAV, OGG vb. içe aktarılır; zaman çizelgesinde dalga
+  formu olarak görünür, sürüklenerek başlangıç karesi değişir, sessize alınır veya kaldırılır.
+  Oynatmada görüntü sesin saatini izler (çıkış gecikmesi düşülür; bkz. ADR 0011). Ses
+  animasyondan uzunsa animasyonu uzatmak önerilir. Kare adımlarında o karenin sesi kısa çalar.
+- **İşaretçiler** (Animation → Add Marker at Frame, Shift+M): zaman çizelgesinin üstünde etiketli
+  bayraklar; tıkla: o kareye git, sürükle: taşı, çift tıkla: etiket, not ve kare düzenle.
+  Alt+. / Alt+, sonraki/önceki işaretçiye gider.
+- **El ile ağız senkronu:** switch panelindeki "Key from markers", etiketi bir ağız şeklinin
+  adıyla aynı olan her işaretçiye (örn. AI, O, MBP) o şeklin anahtarını koyar.
+- Ses ve işaretçiler `.kare` paketine kaydedilir (ses `assets/` altında ayrı dosya).
 
 - **Switch katmanı** (Layers → + More → Switch): alt katmanlarından her karede yalnızca biri
   görünür (ağız şekilleri, el pozları). Sağ paneldeki Switch bölümünde bir alt katmana tıklamak
@@ -20,7 +31,7 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 
 ### Değişti
 
-- **Dosya formatı 3:** switch katmanı ve `animation.switches`. Eski dosyalar açılırken
+- **Dosya formatı 3:** switch katmanı, `animation.switches`, ses izleri ve işaretçiler. Eski dosyalar açılırken
   otomatik dönüştürülür.
 - Katman ekleme: "+ Vector" ve diğer türler için "+ More" menüsü (Group, Bone, Switch, Image).
 - Üst çubukta dosya adı ve kayıt durumu sağa, geri al/yinele düğmelerinin yanına taşındı.

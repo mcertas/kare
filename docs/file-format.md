@@ -5,14 +5,15 @@ Her artışta bu belge güncellenir, bir migrasyon fonksiyonu ve testi eklenir.
 
 ## Sürüm geçmişi
 
-| formatVersion | Uygulama | Değişiklik                                                           |
-| ------------- | -------- | -------------------------------------------------------------------- |
-| 1             | v0.6     | İlk kararlı biçim.                                                   |
-| 2             | v0.8     | Kemik katmanı (`type: "bone"`), kemik kanalları ve kemiğe bağlama.   |
-| 3             | v0.9     | Switch katmanı (`type: "switch"`) ve `animation.switches` kanalları. |
+| formatVersion | Uygulama | Değişiklik                                                                             |
+| ------------- | -------- | -------------------------------------------------------------------------------------- |
+| 1             | v0.6     | İlk kararlı biçim.                                                                     |
+| 2             | v0.8     | Kemik katmanı (`type: "bone"`), kemik kanalları ve kemiğe bağlama.                     |
+| 3             | v0.9     | Switch katmanı, `animation.switches`, ses izleri (`audio`) ve işaretçiler (`markers`). |
 
 Geçiş 1 → 2: `animation` nesnesine boş `bones: {}` eklenir; başka bir şey değişmez.
-Geçiş 2 → 3: `animation` nesnesine boş `switches: {}` eklenir; başka bir şey değişmez.
+Geçiş 2 → 3: `animation` nesnesine boş `switches: {}`, dokümana boş `audio: []` ve
+`markers: []` eklenir; başka bir şey değişmez.
 
 ## formatVersion 3
 
@@ -136,6 +137,10 @@ v0.6 ile kesinleşen biçime v0.8'de kemikler, v0.9'da switch katmanı eklendi. 
 - Katman türleri: `vector` (`shapes`), `group` (`children`: alt katmanlar, alttan üste),
   `image` (`src`: data URL, `width`, `height`; resim katman koordinatında (0,0)–(width,height)
   alanını kaplar), `bone` (`bones`: iskelet, `children`: alt katmanlar, grup gibi).
+- `audio`: ses izleri, `{ "id", "name", "src", "startFrame", "volume", "muted" }`. `src` JSON'da
+  data URL, `.kare` paketinde `assets/<sesId>.<uzantı>` (mp3, wav, ogg, m4a, aac, weba, flac).
+  `startFrame` sesin başladığı kare (≥ 0), `volume` 0–1. Ses çizilmez; oynatmayla çalınır.
+- `markers`: zaman çizelgesi işaretçileri, `{ "id", "frame", "label", "note" }`. Sıra önemsizdir.
 - Switch katmanı: `{ "type": "switch", "children": [...], "current": "<katmanId>" | null }`. Her
   karede alt katmanlarından yalnızca biri görünür: `animation.switches[<switchId>]` kanalı
   varsa o karedeki değer (alt katman kimliği), yoksa `current`, o da yoksa veya alt katman artık

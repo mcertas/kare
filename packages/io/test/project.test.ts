@@ -1,13 +1,17 @@
 import {
+  addAudioTrack,
   addBone,
   addDrawingAtFrame,
   addLayer,
+  addMarker,
   addShape,
   bindLayer,
+  createAudioTrack,
   createBone,
   createBoneLayer,
   createDocument,
   createImageLayer,
+  createMarker,
   createPoint,
   createShape,
   createSwitchLayer,
@@ -232,5 +236,32 @@ describe("format 3: switch", () => {
     doc = addDrawingAtFrame(doc, "agiz", 0).command.apply(doc);
     doc = addDrawingAtFrame(doc, "agiz", 6).command.apply(doc);
     expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+  });
+});
+
+describe("ses ve işaretçiler", () => {
+  it("ses dosyası pakette ayrı dosya olarak saklanır ve aynen açılır", () => {
+    let doc = createDocument();
+    doc = addAudioTrack(doc, {
+      ...createAudioTrack("ses.mp3", "data:audio/mpeg;base64,SUQz"),
+      id: "aud1",
+    }).apply(doc);
+    doc = addMarker(doc, createMarker(12, "AI", "not")).apply(doc);
+    const bytes = writeKare(doc);
+    const files = unzipSync(bytes);
+    expect(Object.keys(files)).toContain("assets/aud1.mp3");
+    const project = JSON.parse(
+      strFromU8(files["project.json"] ?? new Uint8Array()),
+    ) as KareDocument;
+    expect(project.audio[0]?.src).toBe("assets/aud1.mp3");
+    expect(readKare(bytes)).toEqual({ ok: true, doc });
+  });
+
+  it("ses ve işaretçi alanı olmayan biçim 3 taslağı boş listelerle açılır", () => {
+    const draft: Record<string, unknown> = { ...createDocument() };
+    delete draft["audio"];
+    delete draft["markers"];
+    const result = readJson(JSON.stringify(draft));
+    expect(result.ok && [result.doc.audio, result.doc.markers]).toEqual([[], []]);
   });
 });

@@ -28,15 +28,14 @@ import { findLayer, mapLayer } from "../layers";
  * Dokümanın verilen alanlarını değiştiren komut; önceki ve sonraki değerleri yakalar.
  * Yalnızca dokunulan alanlar (ör. `animation`, `layers`) geri yüklenir.
  */
-export function patchDocument(
-  doc: KareDocument,
-  label: string,
-  next: Partial<Pick<KareDocument, "layers" | "animation">>,
-): Command {
-  const previous: Partial<Pick<KareDocument, "layers" | "animation">> = {
-    ...(next.layers ? { layers: doc.layers } : {}),
-    ...(next.animation ? { animation: doc.animation } : {}),
-  };
+export type DocumentPatch = Partial<
+  Pick<KareDocument, "layers" | "animation" | "audio" | "markers">
+>;
+
+export function patchDocument(doc: KareDocument, label: string, next: DocumentPatch): Command {
+  const previous: DocumentPatch = Object.fromEntries(
+    (Object.keys(next) as (keyof DocumentPatch)[]).map((key) => [key, doc[key]]),
+  );
   return {
     label,
     apply: (d) => ({ ...d, ...next }),

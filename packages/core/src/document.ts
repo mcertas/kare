@@ -240,6 +240,29 @@ export const ANIMATABLE_BONE_PROPERTIES: readonly AnimatableBoneProperty[] = [
 
 export const EMPTY_ANIMATION: Animation = { layers: {}, points: {}, switches: {}, bones: {} };
 
+/**
+ * Ses izi. Ses verisi `src`'dedir (data URL; `.kare` paketinde `assets/` altında ayrı dosya).
+ * Çizim yapmaz; oynatmayla birlikte çalınır ve zaman çizelgesinde dalga formu olarak görünür.
+ */
+export interface AudioTrack {
+  readonly id: Id;
+  readonly name: string;
+  readonly src: string;
+  /** Sesin başladığı kare (0'dan önce başlayamaz). */
+  readonly startFrame: number;
+  /** 0–1. */
+  readonly volume: number;
+  readonly muted: boolean;
+}
+
+/** Zaman çizelgesi işaretçisi: bir karedeki etiket ve isteğe bağlı not (ör. ses heceleri). */
+export interface Marker {
+  readonly id: Id;
+  readonly frame: number;
+  readonly label: string;
+  readonly note: string;
+}
+
 /** Doküman düz veridir: JSON'a çevrilebilir, değiştirilmez (immutable) ve sınıf içermez. */
 export interface KareDocument {
   readonly formatVersion: typeof FORMAT_VERSION;
@@ -247,6 +270,9 @@ export interface KareDocument {
   readonly meta: DocumentMeta;
   readonly layers: readonly Layer[];
   readonly animation: Animation;
+  readonly audio: readonly AudioTrack[];
+  /** Kare sırasına göre değil, eklenme sırasıyla. */
+  readonly markers: readonly Marker[];
 }
 
 export const DEFAULT_META: DocumentMeta = {
@@ -354,5 +380,7 @@ export function createDocument(meta: Partial<DocumentMeta> = {}): KareDocument {
     meta: fullMeta,
     layers: [{ ...createVectorLayer("Layer 1"), transform: centeredTransform(fullMeta) }],
     animation: EMPTY_ANIMATION,
+    audio: [],
+    markers: [],
   };
 }

@@ -17,6 +17,7 @@ import {
   type ChannelRef,
   type ClipboardKey,
   type DocumentStore,
+  type Id,
   type KareDocument,
   type KeyRef,
   type Layer,
@@ -26,10 +27,14 @@ import type { Editor, EditorState } from "@kare/tools";
 import { useRef, useState } from "react";
 import type { Playback } from "../usePlayback";
 import type { OnionSettings } from "../App";
+import { useWaveforms } from "../audio/useWaveforms";
+import { AudioTrackLabel, AudioTrackRow, MarkerTrack } from "./TimelineTracks";
 import { NumberField } from "./NumberField";
 
 const FRAME_WIDTH = 12;
 const RULER_HEIGHT = 22;
+/** Ses izi satırının yüksekliği (dalga formu). */
+const AUDIO_HEIGHT = 40;
 
 const PROPERTY_LABELS: Record<AnimatableLayerProperty, string> = {
   x: "Position X",
@@ -96,6 +101,8 @@ interface TimelineProps {
   playback: Playback;
   onion: OnionSettings;
   onOnionChange: (onion: OnionSettings) => void;
+  /** İşaretçi düzenleme penceresini aç. */
+  onEditMarker: (id: Id) => void;
 }
 
 export function Timeline({
@@ -106,6 +113,7 @@ export function Timeline({
   playback,
   onion,
   onOnionChange,
+  onEditMarker,
 }: TimelineProps) {
   const { frame, activeLayerId } = editorState;
   const { fps, duration } = doc.meta;
@@ -116,6 +124,7 @@ export function Timeline({
   const [dragDelta, setDragDelta] = useState(0);
   const clipboard = useRef<ClipboardKey[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const waveforms = useWaveforms(doc.audio, fps);
 
   // Silinmiş/taşınmış anahtarlar seçimde kalmasın.
   const selection = [...selected.values()].filter((ref) =>
@@ -378,6 +387,12 @@ export function Timeline({
           <div className="timeline-label ruler-label" style={{ height: RULER_HEIGHT }}>
             {layer ? layer.name : "No layer"}
           </div>
+          <div className="timeline-label" title="Markers: Shift+M adds one at the current frame">
+            Markers
+          </div>
+          {doc.audio.map((track) => (
+            <AudioTrackLabel key={track.id} store={store} track={track} height={AUDIO_HEIGHT} />
+          ))}
           {rows.map((row) => (
             <div key={row.id} className="timeline-label">
               {row.label}
@@ -403,6 +418,27 @@ export function Timeline({
                 </span>
               ))}
             </div>
+
+            <MarkerTrack
+              doc={doc}
+              store={store}
+              frameWidth={FRAME_WIDTH}
+              onSelectFrame={(f) => {
+                playback.stop();
+                editor.setFrame(f);
+              }}
+              onEdit={onEditMarker}
+            />
+            {doc.audio.map((track) => (
+              <AudioTrackRow
+                key={track.id}
+                store={store}
+                track={track}
+                waveform={waveforms.get(track.src)}
+                frameWidth={FRAME_WIDTH}
+                height={AUDIO_HEIGHT}
+              />
+            ))}
 
             {rows.length === 0 && (
               <p className="timeline-empty">
