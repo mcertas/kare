@@ -111,7 +111,12 @@ export interface EditorState {
   readonly actionId: Id | null;
   /** Izgara ve snap (arayüz tercihi olarak saklanır, dosyaya yazılmaz). */
   readonly grid: GridSettings;
+  /** Polygon aracının köşe sayısı (3–32). */
+  readonly polygonSides: number;
 }
+
+export const MIN_POLYGON_SIDES = 3;
+export const MAX_POLYGON_SIDES = 32;
 
 /** Arayüzün (panel, menü) seçime uyguladığı işlemler. */
 export type EditorAction =
@@ -150,6 +155,8 @@ export interface Editor {
   setFrame(frame: number): void;
   setInterpolation(id: string): void;
   setGrid(grid: GridSettings): void;
+  /** Polygon aracının köşe sayısı; 3–32 arasına yuvarlanır. */
+  setPolygonSides(sides: number): void;
   /** Geçerli karede çözülmüş sahne (önbellekli). */
   getScene(): ResolvedScene;
   pointerDown(e: EditorPointerEvent): void;
@@ -231,6 +238,7 @@ export function createEditor(
     interpolation: DEFAULT_INTERPOLATION,
     actionId: null,
     grid: DEFAULT_GRID,
+    polygonSides: 5,
   };
   /** Aksiyon düzenlemeye girmeden önceki ana animasyon karesi. */
   let mainFrame = 0;
@@ -426,6 +434,7 @@ export function createEditor(
     },
     tolerance,
     snap,
+    polygonSides: () => state.polygonSides,
     snapDelta: (delta, e) => {
       const { size, snap: on } = state.grid;
       if (!on || size <= 0 || e?.altKey) return delta;
@@ -768,6 +777,11 @@ export function createEditor(
       if (grid.size !== g.size || grid.show !== g.show || grid.snap !== g.snap) {
         setState({ ...state, grid });
       }
+    },
+
+    setPolygonSides(sides) {
+      const n = Math.min(MAX_POLYGON_SIDES, Math.max(MIN_POLYGON_SIDES, Math.round(sides)));
+      if (Number.isFinite(n) && n !== state.polygonSides) setState({ ...state, polygonSides: n });
     },
 
     getScene: scene,

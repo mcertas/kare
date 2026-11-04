@@ -101,3 +101,38 @@ describe("fırça", () => {
     expect(h.shapes()[0]?.style.brush).toBeUndefined();
   });
 });
+
+describe("Triangle ve Polygon araçları", () => {
+  it("üçgen: üst orta, sağ alt, sol alt; kapalı ve seçili", () => {
+    const h = createHarness();
+    h.editor.setTool("triangle");
+    h.drag([0, 0], [100, 80]);
+    expect(h.shapes()[0]?.contours[0]?.closed).toBe(true);
+    expect(h.points().map((p) => [p.x, p.y])).toEqual([
+      [50, 0],
+      [100, 80],
+      [0, 80],
+    ]);
+    expect(h.editor.getState().selection.size).toBe(3);
+  });
+
+  it("çokgen: köşe sayısı ayarlanır (3–32), kutuyu doldurur, köşesi üstte", () => {
+    const h = createHarness();
+    expect(h.editor.getState().polygonSides).toBe(5);
+    h.editor.setPolygonSides(6);
+    h.editor.setTool("polygon");
+    h.drag([0, 0], [100, 100]);
+    const points = h.points();
+    expect(points).toHaveLength(6);
+    expect(points[0]?.x).toBeCloseTo(50);
+    expect(points[0]?.y).toBeCloseTo(0);
+    expect(Math.min(...points.map((p) => p.x))).toBeCloseTo(0);
+    expect(Math.max(...points.map((p) => p.x))).toBeCloseTo(100);
+    expect(Math.max(...points.map((p) => p.y))).toBeCloseTo(100);
+
+    h.editor.setPolygonSides(1);
+    expect(h.editor.getState().polygonSides).toBe(3);
+    h.editor.setPolygonSides(99);
+    expect(h.editor.getState().polygonSides).toBe(32);
+  });
+});

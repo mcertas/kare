@@ -48,7 +48,14 @@ export {
   createWarpMeshTool,
   createWeldTool,
 };
-export { dragBox, ellipsePoints, rectanglePoints, type ShapeKind } from "./tools/shapes";
+export {
+  dragBox,
+  ellipsePoints,
+  polygonPoints,
+  rectanglePoints,
+  trianglePoints,
+  type ShapeKind,
+} from "./tools/shapes";
 
 /** Varsayılan araçlar, araç çubuğundaki sırayla. */
 export function createDefaultTools(): ToolRegistry {
@@ -59,6 +66,8 @@ export function createDefaultTools(): ToolRegistry {
     createCurveTool(),
     createShapeTool("rectangle"),
     createShapeTool("ellipse"),
+    createShapeTool("triangle"),
+    createShapeTool("polygon"),
     createMoveTool(),
     createPaintBucketTool(),
     createGradientTool(),

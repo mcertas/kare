@@ -889,18 +889,32 @@ button.primary {
 .tick {
   position: absolute;
   bottom: 0;
-  height: 6px;
+  height: 5px;
   border-left: 1px solid var(--border);
-  font-size: 10px;
-  line-height: 1;
-  color: var(--text-muted);
-  padding-left: 2px;
+  pointer-events: none;
+}
+
+.tick.labeled {
+  height: 9px;
+  border-left-color: var(--text-muted);
 }
 
 .tick.major {
   height: 100%;
   border-left-color: var(--text-muted);
-  padding-top: 3px;
+}
+
+/* Kare numarası: çizginin sağında, cetvelin üst kısmında. */
+.tick-label {
+  position: absolute;
+  top: 2px;
+  padding-left: 3px;
+  font-size: 11px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  pointer-events: none;
+  user-select: none;
 }
 
 .track {
@@ -1522,6 +1536,18 @@ button.primary {
   color: #ffc83d;
 }
 
+.hint.warn p {
+  margin: 0;
+}
+
+/* Grup seçiliyken: içindeki katmanları tek tıkla seçme düğmeleri. */
+.hint-layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+}
+
 .style-rows {
   display: grid;
   gap: 6px;
@@ -2044,4 +2070,9 @@ kbd {
 
 .effects-section .check-row {
   margin-top: 6px;
+}
+
+/* Etkin aracın ayarları (ör. Polygon köşe sayısı), panelin en üstünde. */
+.tool-options {
+  margin-bottom: 8px;
 }

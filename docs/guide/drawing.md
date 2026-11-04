@@ -19,6 +19,9 @@ vector layer; if another layer type is active, the side panel tells you so.
   hide them with Hide Edge if you don't want them. **[** and **]** change the eraser size.
 - **Rectangle (R)** and **Ellipse (E):** drag to draw. Shift: square or circle. Alt: draw from
   the center.
+- **Triangle (Z)** and **Polygon (Y):** drag to draw a triangle or a regular polygon that fills
+  the dragged box. With Polygon active, **Sides** at the top of the side panel sets the number
+  of corners (3–32: 5 for a pentagon, 6 for a hexagon…). Shift and Alt work as with Rectangle.
 - **Curve (C):** shape the curves of the selected points (see below).
 - **Paint Bucket (B):** click inside a shape to apply the fill color; click a line (or hold
   Shift) to apply the stroke color. Alt+click picks up a shape's colors.

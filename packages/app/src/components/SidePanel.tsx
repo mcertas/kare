@@ -2,15 +2,23 @@ import {
   addTexture,
   defaultGradient,
   findLayer,
+  isContainer,
   parentSwitch,
   rigOf,
   type DocumentStore,
   type KareDocument,
+  type Layer,
   type OrderDirection,
   type ShapeStyle,
 } from "@kare/core";
 import type { FillRule } from "@kare/geometry";
-import { selectedShapes, type Editor, type EditorState } from "@kare/tools";
+import {
+  MAX_POLYGON_SIDES,
+  MIN_POLYGON_SIDES,
+  selectedShapes,
+  type Editor,
+  type EditorState,
+} from "@kare/tools";
 import { ActionsPanel } from "./ActionsPanel";
 import { BindingPanel } from "./BindingPanel";
 import { BrushFields } from "./BrushFields";
@@ -109,6 +117,17 @@ export function SidePanel({
 
   return (
     <aside className="side-panel">
+      {tool.id === "polygon" && (
+        <div className="tool-options">
+          <NumberField
+            label="Sides"
+            value={editorState.polygonSides}
+            min={MIN_POLYGON_SIDES}
+            max={MAX_POLYGON_SIDES}
+            onCommit={(sides) => editor.setPolygonSides(sides)}
+          />
+        </div>
+      )}
       {layer?.type !== "bone" &&
         (tool.id === "add-bone" ||
           tool.id === "manipulate-bones" ||
@@ -141,10 +160,36 @@ export function SidePanel({
           </p>
         ))}
       {layer && layer.type !== "vector" && tool.showsPoints !== false && (
-        <p className="hint warn">
-          {tool.label} tool only works on vector layers. To move the whole layer, use the Transform
-          Layer (L) tool.
-        </p>
+        <div className="hint warn">
+          {isContainer(layer) && vectorLayersIn(layer).length > 0 ? (
+            <>
+              <p>
+                {tool.label} edits the shapes of one vector layer. Pick the layer inside{" "}
+                {layer.name}:
+              </p>
+              <div className="hint-layers">
+                {vectorLayersIn(layer).map((child) => (
+                  <button
+                    key={child.id}
+                    type="button"
+                    onClick={() => editor.setActiveLayer(child.id)}
+                  >
+                    {child.name}
+                  </button>
+                ))}
+              </div>
+              <p>
+                To move the whole {layer.type === "group" ? "group" : "layer"}, use Transform Layer
+                (L).
+              </p>
+            </>
+          ) : (
+            <p>
+              {tool.label} tool only works on vector layers. To move the whole layer, use the
+              Transform Layer (L) tool.
+            </p>
+          )}
+        </div>
       )}
 
       <PanelSection
@@ -366,4 +411,10 @@ export function SidePanel({
       )}
     </aside>
   );
+}
+
+/** Kabın içindeki vektör katmanları, katman listesindeki sırayla (üstteki önce). */
+function vectorLayersIn(layer: Layer): Layer[] {
+  if (!isContainer(layer)) return layer.type === "vector" ? [layer] : [];
+  return [...layer.children].reverse().flatMap(vectorLayersIn);
 }

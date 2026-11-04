@@ -32,6 +32,11 @@ layer in a warp layer, so select the layer you want to bend first.
    ▸ / ▾ expands and collapses a layer with children.
 4. Double-click a layer's name to rename it.
 
+Shapes are always edited on their own vector layer, as in Moho. With a group (or another
+container) active, the drawing and point tools do nothing; the side panel lists the vector
+layers inside it, so one click picks the layer to edit. **Transform Layer** (L) moves, scales
+and rotates the whole group with everything in it.
+
 Ctrl+C, Ctrl+X, Ctrl+V and Ctrl+D copy, cut, paste and duplicate the active layer (with its
 children and animation) when no shapes are selected. A pasted layer goes above the active
 layer.
@@ -75,6 +80,9 @@ leaves the eye or a pattern that stays inside a shirt.
 2. Select the group and turn on **Mask with bottom layer** in its settings.
 3. The mask layer itself is hidden; turn on **Show mask** to draw it too (here: the white of
    the eye).
+4. To animate, select the layer inside the group: the pupil layer with **Transform Layer** (L)
+   to look around, or the mask layer with **Select** to move its points (a blink). The mask
+   follows at every frame.
 
 Only the filled shapes of the mask layer count (a group as the mask uses all its filled
 shapes; an image uses its rectangle). Masks follow bones, warps and animation, and groups can

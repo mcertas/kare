@@ -547,10 +547,14 @@ export function Timeline({
               {Array.from({ length: Math.ceil(duration / 5) }, (_, i) => i * 5).map((f) => (
                 <span
                   key={f}
-                  className={`tick ${f % fps === 0 ? "major" : ""}`}
+                  className={`tick ${f % fps === 0 ? "major" : ""} ${f % 10 === 0 ? "labeled" : ""}`}
                   style={{ left: f * FRAME_WIDTH }}
-                >
-                  {f % 10 === 0 || f % fps === 0 ? f : ""}
+                />
+              ))}
+              {/* Kare numaraları çizgilerden ayrı, cetvelin üstünde okunur boyutta. */}
+              {Array.from({ length: Math.ceil(duration / 10) }, (_, i) => i * 10).map((f) => (
+                <span key={`n${f}`} className="tick-label" style={{ left: f * FRAME_WIDTH }}>
+                  {f}
                 </span>
               ))}
             </div>

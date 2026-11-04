@@ -11,6 +11,8 @@ const ICONS: Record<string, string> = {
   "paint-bucket": "M5 12l7-7 7 7-7 7zM5 12h14M20 16c0 1.5-1 3-2 3s-2-1.5-2-3 2-3 2-3 2 1.5 2 3z",
   rectangle: "M4 6h16v12H4z",
   ellipse: "M12 5c4.4 0 8 3.1 8 7s-3.6 7-8 7-8-3.1-8-7 3.6-7 8-7z",
+  triangle: "M12 5l8 14H4z",
+  polygon: "M12 4l7.6 5.5-2.9 9H7.3l-2.9-9z",
   "add-bone": "M5 19l3-7 11-7-7 11zM8 12l4 4M17 15v6M14 18h6",
   "manipulate-bones": "M6 18l3-7 9-6-6 9zM9 11l4 4M4 8a8 8 0 0 1 6-5M3 3v5h5",
   "bone-strength": "M8 16l2-5 6-4-4 6zM12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0",
@@ -49,7 +51,10 @@ const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
     ["delete-edge", "weld"],
     ["magnet", ""],
   ],
-  [["rectangle", "ellipse"]],
+  [
+    ["rectangle", "ellipse"],
+    ["triangle", "polygon"],
+  ],
   [["transform-layer", "warp-mesh"]],
   [
     ["add-bone", "manipulate-bones"],

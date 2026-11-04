@@ -3,6 +3,20 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.4.1] — 2026-11-04
+
+### Added
+
+- **Triangle (Z)** and **Polygon (Y)** tools next to Rectangle and Ellipse. With Polygon active,
+  **Sides** in the side panel sets the number of corners (3–32).
+
+### Changed
+
+- With a group active, the side panel lists the vector layers inside it, so one click picks the
+  layer whose shapes you want to edit; the hint also points to Transform Layer for moving the
+  whole group.
+- Timeline frame numbers are larger, darker and sit above the ticks, so they are easy to read.
+
 ## [1.4.0] — 2026-11-04 · Look
 
 ### Added

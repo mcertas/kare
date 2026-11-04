@@ -9,7 +9,7 @@ const KAPPA = 0.5522847498;
 /** Elips önizlemesindeki parça sayısı. */
 const PREVIEW_SEGMENTS = 48;
 
-export type ShapeKind = "rectangle" | "ellipse";
+export type ShapeKind = "rectangle" | "ellipse" | "triangle" | "polygon";
 
 /**
  * Sürükleme kutusu: köşeden köşeye; Shift: kare/daire; Alt: başlangıç noktası merkez olur.
@@ -68,8 +68,59 @@ export function ellipsePoints(box: Rect): PathPoint[] {
   ];
 }
 
-function previewOutline(kind: ShapeKind, box: Rect): Vec2[] {
+/** Üçgen: kutunun üst ortası, sağ alt ve sol alt köşeleri. */
+export function trianglePoints(box: Rect): PathPoint[] {
   const { x, y, width, height } = box;
+  return [
+    createPoint(x + width / 2, y),
+    createPoint(x + width, y + height),
+    createPoint(x, y + height),
+  ];
+}
+
+/**
+ * Düzgün çokgen: köşelerden biri üstte, saat yönünde. Kutuyu tam dolduracak şekilde
+ * (köşelerin sınır kutusu sürükleme kutusuna) ölçeklenir.
+ */
+export function polygonPoints(box: Rect, sides: number): PathPoint[] {
+  const n = Math.max(3, Math.round(sides));
+  const unit = Array.from({ length: n }, (_, i) => {
+    const t = -Math.PI / 2 + (i / n) * 2 * Math.PI;
+    return { x: Math.cos(t), y: Math.sin(t) };
+  });
+  const xs = unit.map((p) => p.x);
+  const ys = unit.map((p) => p.y);
+  const minX = Math.min(...xs);
+  const minY = Math.min(...ys);
+  const spanX = Math.max(...xs) - minX || 1;
+  const spanY = Math.max(...ys) - minY || 1;
+  return unit.map((p) =>
+    createPoint(
+      box.x + ((p.x - minX) / spanX) * box.width,
+      box.y + ((p.y - minY) / spanY) * box.height,
+    ),
+  );
+}
+
+function shapePoints(kind: ShapeKind, box: Rect, sides: number): PathPoint[] {
+  switch (kind) {
+    case "rectangle":
+      return rectanglePoints(box);
+    case "ellipse":
+      return ellipsePoints(box);
+    case "triangle":
+      return trianglePoints(box);
+    case "polygon":
+      return polygonPoints(box, sides);
+  }
+}
+
+function previewOutline(kind: ShapeKind, box: Rect, sides: number): Vec2[] {
+  const { x, y, width, height } = box;
+  if (kind === "triangle" || kind === "polygon") {
+    const points = shapePoints(kind, box, sides).map((p) => ({ x: p.x, y: p.y }));
+    return points.length > 0 ? [...points, points[0] as Vec2] : points;
+  }
   if (kind === "rectangle") {
     return [
       { x, y },
@@ -101,9 +152,21 @@ const DEFINITIONS: Record<ShapeKind, Pick<Tool, "id" | "label" | "shortcut" | "h
     shortcut: "e",
     hint: "Drag to draw an ellipse. Shift: circle. Alt: draw from the center.",
   },
+  triangle: {
+    id: "triangle",
+    label: "Triangle",
+    shortcut: "z",
+    hint: "Drag to draw a triangle. Shift: as wide as tall. Alt: draw from the center.",
+  },
+  polygon: {
+    id: "polygon",
+    label: "Polygon",
+    shortcut: "y",
+    hint: "Drag to draw a regular polygon; set the number of sides in the panel. Shift: even size. Alt: draw from the center.",
+  },
 };
 
-/** Dikdörtgen veya elips çizen araç; şekil geçerli renklerle oluşur ve noktaları seçilir. */
+/** Dikdörtgen, elips, üçgen veya çokgen çizen araç; şekil geçerli renklerle oluşur ve noktaları seçilir. */
 export function createShapeTool(kind: ShapeKind): Tool {
   let drag: { start: Vec2; end: Vec2; square: boolean; fromCenter: boolean } | null = null;
 
@@ -115,7 +178,7 @@ export function createShapeTool(kind: ShapeKind): Tool {
     if (!layer || !rect) return;
     const min = MIN_SIZE_PX * pixelSize;
     if (rect.width < min || rect.height < min) return;
-    const points = kind === "rectangle" ? rectanglePoints(rect) : ellipsePoints(rect);
+    const points = shapePoints(kind, rect, ctx.polygonSides());
     const { fill, stroke, strokeWidth, brush } = ctx.currentStyle();
     // Dolgusu da çizgisi de yoksa görünmez olurdu; varsayılan çizgiyi kullan.
     const shape = createShape(
@@ -164,9 +227,9 @@ export function createShapeTool(kind: ShapeKind): Tool {
       return true;
     },
 
-    overlay() {
+    overlay(ctx) {
       const rect = box();
-      return rect ? { previewPolyline: previewOutline(kind, rect) } : {};
+      return rect ? { previewPolyline: previewOutline(kind, rect, ctx.polygonSides()) } : {};
     },
 
     deactivate() {

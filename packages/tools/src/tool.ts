@@ -106,6 +106,8 @@ export interface ToolContext {
    * Nokta etkin vektör katmanının koordinatında (yoksa dünya koordinatında).
    */
   snap(p: Vec2, e?: { readonly altKey: boolean }): Vec2;
+  /** Polygon aracının köşe sayısı (editör durumu). */
+  polygonSides(): number;
   /** Dünya koordinatında bir kaydırmayı ızgara adımlarına yuvarlar (katman taşıma). */
   snapDelta(delta: Vec2, e?: { readonly altKey: boolean }): Vec2;
   /** Şu anki görünümde bir ekran pikselinin dünya birimi karşılığı (1 / zoom). */

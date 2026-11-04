@@ -37,7 +37,7 @@ groups. Hover a tool to see its name, shortcut letter and a short hint.
 
 1. **Select** (V) and **Move** (T)
 2. **Add Point** (A) and **Curve** (C); **Pencil** (P) and **Paint Bucket** (B)
-3. **Rectangle** (R) and **Ellipse** (E)
+3. **Rectangle** (R) and **Ellipse** (E); **Triangle** (Z) and **Polygon** (Y)
 4. **Transform Layer** (L) and **Warp Mesh** (G)
 5. **Add Bone** (N) and **Manipulate Bones** (M); **Bone Strength** (S) and **Paint Weights**
    (W)

@@ -17,6 +17,8 @@ on macOS, <kbd>Ctrl</kbd> means <kbd>Cmd</kbd>. Every command is also in the com
 | Curve | <kbd>C</kbd> | Drag a selected point's handle tip: bend the curve. Alt+drag: break the handles. Alt+drag from a point: pull out a handle. Drag a point: move it. |
 | Rectangle | <kbd>R</kbd> | Drag to draw a rectangle. Shift: square. Alt: draw from the center. |
 | Ellipse | <kbd>E</kbd> | Drag to draw an ellipse. Shift: circle. Alt: draw from the center. |
+| Triangle | <kbd>Z</kbd> | Drag to draw a triangle. Shift: as wide as tall. Alt: draw from the center. |
+| Polygon | <kbd>Y</kbd> | Drag to draw a regular polygon; set the number of sides in the panel. Shift: even size. Alt: draw from the center. |
 | Move | <kbd>T</kbd> | Drag anywhere: move the selected points. With no selection, the clicked point or shape is moved. Arrow keys: 1 unit, 10 with Shift. |
 | Paint Bucket | <kbd>B</kbd> | Click inside a shape: apply the fill color. Click a line or hold Shift: apply the stroke color. Alt+click: pick up the shape's colors. |
 | Gradient | <kbd>U</kbd> | Drag across a shape to set its gradient from start to end; a shape without one gets a gradient from its fill color to white. Drag the round ends to adjust them. Shift: 15° steps. Pick Linear or Radial and edit the colors in the Fill box. |
