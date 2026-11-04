@@ -35,6 +35,7 @@ test("browser features", async ({ page }, testInfo) => {
         webAudio: typeof AudioContext === "function",
         serviceWorker: "serviceWorker" in navigator,
         launchQueue: "launchQueue" in w,
+        canvasFilter: "filter" in (document.createElement("canvas").getContext("2d") ?? {}),
       },
     };
   });

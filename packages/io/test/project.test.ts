@@ -353,6 +353,27 @@ describe("v1.4: maske ve patch", () => {
   });
 });
 
+describe("v1.4: karışım modu ve efektler", () => {
+  it("karışım modu ve efektler kaydedilip aynen açılır; geçersiz değer reddedilir", () => {
+    const layer = {
+      ...createVectorLayer("Glow"),
+      blend: "screen" as const,
+      effects: {
+        shadow: { x: 4, y: -2, blur: 6, color: "#102030", opacity: 0.5 },
+        blur: 2,
+        motionBlur: 4,
+      },
+    };
+    const doc = { ...createDocument(), layers: [layer] };
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const bad = (patch: object) =>
+      readJson(JSON.stringify({ ...doc, layers: [{ ...layer, ...patch }] })).ok;
+    expect(bad({ blend: "dodge" })).toBe(false);
+    expect(bad({ effects: { motionBlur: 2.5 } })).toBe(false);
+    expect(bad({ effects: { shadow: { ...layer.effects.shadow, color: "black" } } })).toBe(false);
+  });
+});
+
 describe("v1.3: gradyan ve doku", () => {
   it("gradyanlı ve dokulu şekil kaydedilip aynen açılır; doku resmi assets/ altında", () => {
     let doc = createDocument();

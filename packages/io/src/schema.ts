@@ -92,6 +92,23 @@ const layerBase = {
   locked: z.boolean(),
   opacity: z.number().min(0).max(1),
   transform,
+  // Karışım modu ve efektler (v1.4, isteğe bağlı).
+  blend: z.enum(["normal", "multiply", "screen", "overlay", "darken", "lighten", "add"]).optional(),
+  effects: z
+    .looseObject({
+      shadow: z
+        .looseObject({
+          x: z.number(),
+          y: z.number(),
+          blur: z.number().min(0),
+          color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+          opacity: z.number().min(0).max(1),
+        })
+        .optional(),
+      blur: z.number().min(0).optional(),
+      motionBlur: z.number().int().min(0).max(30).optional(),
+    })
+    .optional(),
 };
 
 const bone = z.looseObject({

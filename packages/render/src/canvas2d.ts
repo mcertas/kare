@@ -13,12 +13,14 @@ import {
   type OverlayBoneRegion,
   type OverlayWeightPoint,
   type OverlayPoint,
+  type BlendMode,
   type ResolvedLayer,
   type ResolvedScene,
   type ShapeStyle,
 } from "@kare/core";
 import type { Cubic, Segment, Vec2 } from "@kare/geometry";
 import { drawImageMesh } from "./image-mesh";
+import { createScratchCanvas, scratchContext, type ScratchCanvas } from "./scratch-canvas";
 import { createBrushImages, drawStamps, shapeStamps, type BrushImages } from "./brushes";
 import type { Renderer } from "./renderer";
 import { worldToScreen, type Viewport } from "./viewport";
@@ -103,13 +105,20 @@ interface Tint {
 }
 
 function drawScene(
-  ctx: Context2D,
+  root: Context2D,
   scene: ResolvedScene,
   images: ImageSource,
   brushes: BrushImages,
   clip: boolean,
   tint?: Tint,
+  canvases: ScratchPool = createScratchPool(),
 ) {
+  // Efektli katmanlar kendi tuvallerine çizilir; o sırada `ctx` o tuvali gösterir.
+  let ctx = root;
+  /** Yalıtılmış üst katmanın saydamlığı (alt katmanların saydamlığı buna bölünür). */
+  let alphaBase = 1;
+  /** Onion skin hayaletinin saydamlığı; yalıtılmış katmanın içinde 1 (dışta uygulanır). */
+  let tintFactor = tint?.opacity ?? 1;
   ctx.save();
   if (clip) {
     ctx.beginPath();
@@ -122,12 +131,19 @@ function drawScene(
   ctx.lineCap = "round";
 
   // Katman ağacı: düz listede ebeveyn çocuklarından önce gelir ve kardeşler çizim sırasındadır.
-  const children = new Map<string | null, ResolvedLayer[]>();
-  for (const layer of scene.layers) {
-    const list = children.get(layer.parentId);
-    if (list) list.push(layer);
-    else children.set(layer.parentId, [layer]);
-  }
+  const treeOf = (s: ResolvedScene) => {
+    const map = new Map<string | null, ResolvedLayer[]>();
+    for (const layer of s.layers) {
+      const list = map.get(layer.parentId);
+      if (list) list.push(layer);
+      else map.set(layer.parentId, [layer]);
+    }
+    return map;
+  };
+  // Hareket bulanıklığı izi çizilirken önceki karenin ağacına geçilir.
+  let children = treeOf(scene);
+  const trailTrees = new Map<number, Map<string | null, ResolvedLayer[]>>();
+  let inTrail = false;
   const isContainer = (layer: ResolvedLayer) =>
     layer.kind === "group" ||
     layer.kind === "bone" ||
@@ -139,9 +155,9 @@ function drawScene(
     if (isContainer(layer)) return;
     ctx.setTransform(view);
     ctx.transform(...layer.matrix);
-    // Not: grup saydamlığı alt katmanlara çarpılarak uygulanır; üst üste binen alt katmanlarda
-    // gerçek grup saydamlığından (önce birleştir, sonra soldur) biraz farklı görünür.
-    ctx.globalAlpha = layer.opacity * (tint?.opacity ?? 1);
+    // Saydamlık üst grupların saydamlığıyla çarpılmıştır; yalıtılmış (kendi tuvalinde çizilen)
+    // bir üst grubun saydamlığı ise birleştirirken bir kez uygulanır.
+    ctx.globalAlpha = (layer.opacity / alphaBase) * tintFactor;
 
     if (layer.kind === "image") {
       const image = images(layer.src);
@@ -227,9 +243,110 @@ function drawScene(
   };
 
   /** Bir kabın alt katmanlarını sırayla çizer: maskeler, patch katmanları, iç içe kaplar. */
+  /** Efektleri, karışım modu ya da (kapsa) yarı saydamlığı olan katman ayrı çizilip birleşir. */
+  const needsIsolation = (layer: ResolvedLayer) =>
+    layer.blend !== "normal" ||
+    !!layer.effects?.shadow ||
+    (layer.effects?.blur ?? 0) > 0 ||
+    (isContainer(layer) && layer.opacity / alphaBase < 0.999);
+
+  /**
+   * Katmanı (ve altındakileri) boş bir tuvale çizer, sonra karışım modu, gölge ve bulanıklıkla
+   * asıl tuvale koyar. Grup saydamlığı da böylece tek resim olarak uygulanır (üst üste binen alt
+   * katmanlar koyulaşmaz).
+   */
+  const isolate = (layer: ResolvedLayer, draw: () => void, fade = 1) => {
+    const parent = ctx;
+    const parentBase = alphaBase;
+    const parentTint = tintFactor;
+    const scratch = canvases.acquire(parent.canvas.width, parent.canvas.height);
+    if (!scratch) {
+      draw();
+      return;
+    }
+    ctx = scratch.ctx;
+    ctx.setTransform(view);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    alphaBase = layer.opacity;
+    tintFactor = 1;
+    draw();
+    ctx = parent;
+    alphaBase = parentBase;
+    tintFactor = parentTint;
+
+    const scale = Math.sqrt(Math.abs(view.a * view.d - view.b * view.c)) || 1;
+    parent.save();
+    parent.setTransform(1, 0, 0, 1, 0, 0);
+    parent.globalAlpha = (layer.opacity / parentBase) * parentTint * fade;
+    parent.globalCompositeOperation = COMPOSITE[layer.blend];
+    const blur = layer.effects?.blur ?? 0;
+    if (blur > 0 && "filter" in parent) parent.filter = `blur(${blur * scale}px)`;
+    const shadow = layer.effects?.shadow;
+    if (shadow) {
+      parent.shadowColor = withAlpha(shadow.color, shadow.opacity);
+      parent.shadowBlur = shadow.blur * scale;
+      parent.shadowOffsetX = shadow.x * scale;
+      parent.shadowOffsetY = shadow.y * scale;
+    }
+    parent.drawImage(scratch.canvas, 0, 0);
+    parent.restore();
+    canvases.release(scratch);
+  };
+
+  /**
+   * Hareket bulanıklığı: katmanın önceki karelerdeki hali, en eskisi en silik olmak üzere,
+   * katmanın arkasına çizilir.
+   */
+  const drawTrails = (layer: ResolvedLayer) => {
+    const trails = scene.trails ?? [];
+    const depth = Math.min(layer.effects?.motionBlur ?? 0, trails.length);
+    const current = children;
+    inTrail = true;
+    for (let k = depth; k >= 1; k--) {
+      const past = trails[k - 1];
+      const ghost = past?.layers.find((l) => l.id === layer.id);
+      if (!past || !ghost || !ghost.visible || ghost.opacity <= 0) continue;
+      let tree = trailTrees.get(k);
+      if (!tree) {
+        tree = treeOf(past);
+        trailTrees.set(k, tree);
+      }
+      children = tree;
+      isolate(ghost, () => drawOne([ghost], ghost, 0, false), 1 - k / (depth + 1));
+    }
+    children = current;
+    inTrail = false;
+  };
+
   const drawList = (list: readonly ResolvedLayer[], fillsOnly: boolean) => {
     list.forEach((layer, index) => {
       if (!layer.visible || layer.opacity <= 0) return;
+      if (!fillsOnly && !tint && !inTrail && (layer.effects?.motionBlur ?? 0) > 0) {
+        drawTrails(layer);
+      }
+      // Onion skin hayaletlerinde ve patch'in dolgu tekrarında efekt yok.
+      if (
+        !fillsOnly &&
+        !tint &&
+        !(layer.kind === "vector" && layer.patch) &&
+        needsIsolation(layer)
+      ) {
+        isolate(layer, () => drawOne(list, layer, index, fillsOnly));
+        return;
+      }
+      drawOne(list, layer, index, fillsOnly);
+    });
+  };
+
+  /** Tek katmanı çizer: patch, yaprak (vektör/resim) ya da kap (maskeli olabilir). */
+  function drawOne(
+    list: readonly ResolvedLayer[],
+    layer: ResolvedLayer,
+    index: number,
+    fillsOnly: boolean,
+  ) {
+    {
       if (layer.kind === "vector" && layer.patch) {
         if (fillsOnly) return;
         // Yama alanında alttaki kardeşlerin dolguları çizgisiz yeniden çizilir.
@@ -259,12 +376,61 @@ function drawScene(
       ctx.clip("nonzero");
       drawList(rest, fillsOnly);
       ctx.restore();
-    });
-  };
+    }
+  }
 
   drawList(children.get(null) ?? [], false);
-  ctx.globalAlpha = 1;
-  ctx.restore();
+  root.globalAlpha = 1;
+  root.restore();
+}
+
+/** Karışım modlarının Canvas karşılıkları. */
+const COMPOSITE: Record<BlendMode, GlobalCompositeOperation> = {
+  normal: "source-over",
+  multiply: "multiply",
+  screen: "screen",
+  overlay: "overlay",
+  darken: "darken",
+  lighten: "lighten",
+  add: "lighter",
+};
+
+/** `#rrggbb` ve saydamlık → `rgba(...)`. */
+function withAlpha(color: string, alpha: number): string {
+  const n = parseInt(color.slice(1), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+interface Scratch {
+  readonly canvas: ScratchCanvas;
+  readonly ctx: Context2D;
+}
+
+/** Efektli katmanlar için yeniden kullanılan tuvaller (her çizimde yenisini açmamak için). */
+interface ScratchPool {
+  acquire(width: number, height: number): Scratch | null;
+  release(scratch: Scratch): void;
+}
+
+function createScratchPool(): ScratchPool {
+  const free: Scratch[] = [];
+  return {
+    acquire(width, height) {
+      const found = free.findIndex((s) => s.canvas.width === width && s.canvas.height === height);
+      const scratch = found === -1 ? null : free.splice(found, 1)[0];
+      if (scratch) {
+        scratch.ctx.setTransform(1, 0, 0, 1, 0, 0);
+        scratch.ctx.clearRect(0, 0, width, height);
+        return scratch;
+      }
+      const canvas = createScratchCanvas(width, height);
+      const ctx = canvas && scratchContext(canvas);
+      return canvas && ctx ? { canvas, ctx } : null;
+    },
+    release(scratch) {
+      free.push(scratch);
+    },
+  };
 }
 
 /**
@@ -695,6 +861,9 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
     return pending;
   };
 
+  // Efektli katmanların ara tuvalleri çizimler arasında yeniden kullanılır.
+  const canvases = createScratchPool();
+
   const images: ImageSource = (src) => {
     const cached = cache.get(src);
     if (cached instanceof ImageBitmap) return cached;
@@ -725,9 +894,9 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
       }
       // Onion skin: komşu karelerin soluk, renklendirilmiş kopyaları asıl sahnenin altında.
       for (const ghost of ghosts) {
-        drawScene(ctx, ghost.scene, images, brushes, output, ghost);
+        drawScene(ctx, ghost.scene, images, brushes, output, ghost, canvases);
       }
-      drawScene(ctx, scene, images, brushes, output);
+      drawScene(ctx, scene, images, brushes, output, undefined, canvases);
 
       if (!output) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

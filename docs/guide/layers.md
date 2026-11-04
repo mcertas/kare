@@ -93,7 +93,27 @@ Where an arm meets a body, both shapes have an outline, so a line shows across t
 The patch shape is not drawn. Inside it, the fills of the layers below it in the same group are
 drawn again without their lines, so the seam disappears while the outer outline stays.
 
+## Blend modes and effects
+
+Every layer's settings end with a collapsed **Effects** section (it opens by itself when the
+layer has an effect):
+
+- **Blend** — how the layer mixes with what is below it: _Multiply_ darkens (shading),
+  _Screen_ and _Add_ lighten (light, glow), _Overlay_ adds contrast, _Darken_ and _Lighten_
+  keep the darker or lighter color.
+- **Shadow** — a soft drop shadow: **Offset** X / Y, **Softness**, opacity (%) and **Color**.
+- **Blur** — softens the whole layer (depth of field, glow).
+- **Motion blur** — the number of earlier frames drawn behind the layer, each fainter than
+  the one after it: a trail for fast moves. Frames before 0 are not used.
+
+Sizes are in document units, so effects keep their look at every zoom level and in exports.
+On a group, effects apply to the whole group as one picture. A group with opacity below 100%
+is also faded as one picture, so overlapping parts inside it don't show through each other.
+Effects are not animated. Onion skin shows layers without effects.
+
 ## Known limitations
 
-- A group's opacity is applied to each child layer separately. Where the children overlap,
-  this looks slightly different from fading the group as a single picture.
+- **Blur** needs canvas filters, which Safari added only recently; where they are missing, the
+  layer is drawn sharp (shadows and blend modes still work).
+- Effects are drawn into an extra canvas the size of the view; many effect layers make
+  drawing slower.

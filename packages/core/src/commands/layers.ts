@@ -1,5 +1,12 @@
 import type { Command } from "../command";
-import type { KareDocument, Layer, LayerBase, MaskSettings } from "../document";
+import type {
+  BlendMode,
+  KareDocument,
+  Layer,
+  LayerBase,
+  LayerEffects,
+  MaskSettings,
+} from "../document";
 import type { Id } from "../ids";
 import { omitKeys, withoutShapeChannels } from "../animation";
 import { patchDocument } from "./animation";
@@ -67,6 +74,37 @@ export function deleteLayer(doc: KareDocument, id: Id): Command {
       shapeIds,
     ),
   });
+}
+
+/** Katmanın karışım modunu ve efektlerini ayarlar; `normal` ve boş efekt kayıttan silinir. */
+export function setLayerLook(
+  doc: KareDocument,
+  id: Id,
+  look: { readonly blend?: BlendMode; readonly effects?: LayerEffects },
+  label = "Layer effects",
+): Command {
+  if (!findLayer(doc, id)) throw new Error(`Layer not found: ${id}`);
+  return editLayers(doc, label, (layers) =>
+    mapLayer(layers, id, (l) => {
+      const blend = "blend" in look ? look.blend : l.blend;
+      const given = "effects" in look ? look.effects : l.effects;
+      // Kapatılan (undefined) efektler kayıttan çıkar.
+      const effects =
+        given &&
+        (Object.fromEntries(
+          Object.entries(given).filter(([, v]) => v !== undefined),
+        ) as LayerEffects);
+      const { blend: _b, effects: _e, ...rest } = l;
+      void _b;
+      void _e;
+      const hasEffects = effects && Object.values(effects).some((v) => v !== undefined && v !== 0);
+      return {
+        ...rest,
+        ...(blend && blend !== "normal" ? { blend } : {}),
+        ...(hasEffects ? { effects } : {}),
+      } as typeof l;
+    }),
+  );
 }
 
 /** Grubun maskesini açar (`mask`) ya da kapatır (`null`). */

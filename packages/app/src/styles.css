@@ -2017,3 +2017,24 @@ kbd {
 .texture-fields .axis-field > span {
   white-space: nowrap;
 }
+
+/* Katman ayarlarında katlanır efekt bölümü. */
+.effects-section {
+  margin-top: 8px;
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+}
+
+.effects-section > summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.effects-section .prop-row {
+  grid-template-columns: 78px minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.effects-section .check-row {
+  margin-top: 6px;
+}

@@ -16,6 +16,7 @@ import {
 import { useRef } from "react";
 import { PanelSection } from "./PanelSection";
 import { NumberField } from "./NumberField";
+import { LayerEffectsFields } from "./LayerEffectsFields";
 
 interface LayerPropertiesProps {
   doc: KareDocument;
@@ -209,6 +210,7 @@ export function LayerProperties({
       >
         Reset transform
       </button>
+      <LayerEffectsFields key={layer.id} store={store} layer={layer} />
     </PanelSection>
   );
 }

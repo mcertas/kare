@@ -235,6 +235,13 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
 - Optional `patch` on a vector layer (kare 1.4): `true` makes it a patch layer. It is not drawn;
   inside its filled area, the layers below it in the same parent are drawn again with fills
   only (no strokes or brushes). kare 1.0–1.3 draw it as a normal layer.
+- Optional `blend` on any layer (kare 1.4): `"normal" | "multiply" | "screen" | "overlay" |
+"darken" | "lighten" | "add"`; missing means `normal`.
+- Optional `effects` on any layer (kare 1.4): `{ "shadow"?: { "x", "y", "blur" (≥ 0), "color"
+(#rrggbb), "opacity" (0–1) }, "blur"?: number ≥ 0, "motionBlur"?: integer 0–30 }`. Sizes are
+  in document units; `motionBlur` is a number of earlier frames. A layer with a blend mode,
+  shadow or blur (and a container with opacity below 1) is drawn on its own and then composited.
+  kare 1.0–1.3 ignore both fields.
 - Optional `style.fillGradient` (kare 1.3): `{ "type": "linear" | "radial", "from", "to", "stops":
 [{ "offset", "color" }, ...] }`. Points are in the layer's coordinates; for `radial`, `from` is
   the center and the radius is the distance to `to`. At least two stops, offsets 0–1, colors

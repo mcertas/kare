@@ -23,6 +23,8 @@ import type {
   StyleChannels,
   Wobble,
   MaskSettings,
+  BlendMode,
+  LayerEffects,
 } from "./document";
 import type { Id } from "./ids";
 import { layerMatrix, layerPointIds } from "./layers";
@@ -60,6 +62,9 @@ interface ResolvedLayerBase {
   readonly transform: LayerTransform;
   /** Katman koordinatından dünya koordinatına. */
   readonly matrix: Mat2D;
+  /** Karışım modu ve efektler (v1.4); efekti yoksa `null`. */
+  readonly blend: BlendMode;
+  readonly effects: LayerEffects | null;
 }
 
 export interface ResolvedVectorLayer extends ResolvedLayerBase {
@@ -198,6 +203,11 @@ export interface ResolvedScene {
   readonly brushes: ReadonlyMap<Id, string>;
   /** Doku resimleri: doku kimliği → `src` (data URL). */
   readonly textures: ReadonlyMap<Id, string>;
+  /**
+   * Hareket bulanıklığı için önceki karelerin sahneleri (v1.4): `trails[k - 1]` = `frame - k`.
+   * Yalnızca hareket bulanıklığı olan bir katman varsa doldurulur; 0. kareden öncesi yoktur.
+   */
+  readonly trails?: readonly ResolvedScene[];
 }
 
 /** Noktanın bu karedeki konumu: kanal varsa kanaldan, yoksa kayıttan; aksiyon farkıyla. */
@@ -642,6 +652,8 @@ function resolveLayers(
       ownOpacity,
       transform,
       matrix,
+      blend: layer.blend ?? "normal",
+      effects: layer.effects ?? null,
     };
     const state: ParentState = { ...base, rig: parent.rig, rigRest, warps: parent.warps };
     switch (layer.type) {
@@ -731,6 +743,20 @@ function resolveLayers(
  * Kare tam sayı olmak zorunda değildir (ara değer).
  */
 export function evaluate(doc: KareDocument, frame: number): ResolvedScene {
+  const scene = evaluateFrame(doc, frame);
+  let depth = 0;
+  for (const layer of scene.layers) {
+    if (layer.visible) depth = Math.max(depth, layer.effects?.motionBlur ?? 0);
+  }
+  depth = Math.min(depth, Math.floor(frame));
+  if (depth <= 0) return scene;
+  const trails: ResolvedScene[] = [];
+  for (let k = 1; k <= depth; k++) trails.push(evaluateFrame(doc, frame - k));
+  return { ...scene, trails };
+}
+
+/** Tek karenin sahnesi (hareket bulanıklığı izleri olmadan). */
+function evaluateFrame(doc: KareDocument, frame: number): ResolvedScene {
   const layers: ResolvedLayer[] = [];
   const root: ParentState = {
     id: null,

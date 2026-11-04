@@ -47,6 +47,43 @@ export interface LayerBase {
   /** 0–1. Grup saydamlığı alt katmanlarınkiyle çarpılır. */
   readonly opacity: number;
   readonly transform: LayerTransform;
+  /** Altındakilerle karışım modu (v1.4); yoksa `normal`. */
+  readonly blend?: BlendMode;
+  /** Katman efektleri (v1.4): gölge, bulanıklık, hareket bulanıklığı. */
+  readonly effects?: LayerEffects;
+}
+
+export type BlendMode = "normal" | "multiply" | "screen" | "overlay" | "darken" | "lighten" | "add";
+
+export const BLEND_MODES: readonly BlendMode[] = [
+  "normal",
+  "multiply",
+  "screen",
+  "overlay",
+  "darken",
+  "lighten",
+  "add",
+];
+
+/** Gölge: kayma ve yumuşaklık doküman biriminde, renk `#rrggbb`, saydamlık 0–1. */
+export interface LayerShadow {
+  readonly x: number;
+  readonly y: number;
+  readonly blur: number;
+  readonly color: string;
+  readonly opacity: number;
+}
+
+/**
+ * Katman efektleri. Efekti olan katman (kapsa bütün alt katmanlarıyla) önce kendi başına çizilir,
+ * sonra efektle birlikte altındakilerin üstüne konur.
+ */
+export interface LayerEffects {
+  readonly shadow?: LayerShadow;
+  /** Bulanıklık yarıçapı, doküman biriminde. */
+  readonly blur?: number;
+  /** Hareket bulanıklığı: katmanın bu kadar önceki karelerdeki hali silikleşerek arkasında. */
+  readonly motionBlur?: number;
 }
 
 /**

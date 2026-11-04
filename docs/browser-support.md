@@ -42,6 +42,7 @@ fallbacks in the code.
 | Audio playback and waveforms                    | ✓                | ✗                      | Audio tracks stay silent; nothing breaks |
 | MP4 (H.264) / WebM (VP9 or VP8) video           | ✓                | ✗                      | Shown as "not available in this browser" |
 | PNG sequence and GIF export                     | ✓                | ✓                      | —                                        |
+| Layer blur effect (canvas filter)               | ✓                | ✗                      | The layer is drawn without blur          |
 | Install as an app, open `.kare` by double-click | ✓ (Chrome, Edge) | ✗                      | Use kare in a browser tab                |
 
 ## Requirements

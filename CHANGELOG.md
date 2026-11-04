@@ -16,10 +16,21 @@ follows [Semantic Versioning](https://semver.org/).
   are drawn again without their lines.
 - File format: optional `mask` on groups and `patch` on vector layers (format 8 stays; older
   versions show everything unmasked and the patch as a normal shape). ADR 0023.
+- **Effects:** a collapsed **Effects** section in every layer's settings with **Blend** (Multiply,
+  Screen, Overlay, Darken, Lighten, Add), **Shadow** (offset, softness, opacity, color), **Blur**
+  and **Motion blur** (earlier frames drawn behind the layer, fading out). They look the same in
+  the editor, the player and exports. File format: optional `blend` and `effects` on layers
+  (format 8 stays). ADR 0024.
 
 ### Changed
 
 - The renderer now draws along the layer tree (needed for masks and patch layers).
+- A group's opacity now fades the group as one picture: overlapping children no longer show
+  through each other.
+
+### Known issues
+
+- Safari without canvas filters draws **Blur** sharp.
 - The active layer's settings come right below the layer list; Dials and Actions follow them.
 
 ## [1.3.0] — 2026-11-04 · Color and style
