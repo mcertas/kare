@@ -2006,3 +2006,14 @@ kbd {
 .texture-thumb[aria-selected="true"] {
   box-shadow: 0 0 0 2px var(--accent);
 }
+
+/* Doku ölçeği ve açısı: iki eşit sütun (etiketler alanların içinde). */
+.texture-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.texture-fields .axis-field > span {
+  white-space: nowrap;
+}

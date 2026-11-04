@@ -250,7 +250,7 @@ export function FillEditor({
             Import image…
           </button>
           {fill.texture && (
-            <div className="prop-row">
+            <div className="texture-fields">
               <NumberField
                 className="axis-field"
                 label="Scale %"
