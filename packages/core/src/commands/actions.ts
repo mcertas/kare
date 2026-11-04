@@ -2,6 +2,7 @@ import type { Command } from "../command";
 import type { Action, ActionDriver, Bone, BoneLayer, KareDocument, Layer } from "../document";
 import { EMPTY_ANIMATION } from "../document";
 import type { Id } from "../ids";
+import { isContainer } from "../layers";
 import { patchDocument } from "./animation";
 
 export function findAction(doc: KareDocument, actionId: Id): Action | undefined {
@@ -106,7 +107,7 @@ export function findBoneOwner(
         const bone = layer.bones.find((b) => b.id === boneId);
         if (bone) return { layer, bone };
       }
-      if (layer.type === "bone" || layer.type === "group" || layer.type === "switch") {
+      if (isContainer(layer)) {
         const found = walk(layer.children);
         if (found) return found;
       }
@@ -122,7 +123,7 @@ export function allBonesWithLayer(doc: KareDocument): { layer: BoneLayer; bone: 
   const walk = (layers: readonly Layer[]) => {
     for (const layer of layers) {
       if (layer.type === "bone") for (const bone of layer.bones) out.push({ layer, bone });
-      if (layer.type === "bone" || layer.type === "group" || layer.type === "switch") {
+      if (isContainer(layer)) {
         walk(layer.children);
       }
     }

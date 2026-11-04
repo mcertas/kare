@@ -9,6 +9,7 @@ import {
   flattenLayers,
   insertLayer,
   isContainer,
+  layerPointIds,
   locateLayer,
   mapLayer,
   removeLayer,
@@ -44,11 +45,7 @@ export function deleteLayer(doc: KareDocument, id: Id): Command {
   if (!layer) throw new Error(`Layer not found: ${id}`);
 
   const removed = flattenLayers([layer]).map((entry) => entry.layer);
-  const pointIds = removed.flatMap((l) =>
-    l.type === "vector"
-      ? l.shapes.flatMap((s) => s.contours.flatMap((c) => c.points.map((p) => p.id)))
-      : [],
-  );
+  const pointIds = removed.flatMap(layerPointIds);
   const boneIds = removed.flatMap((l) => (l.type === "bone" ? l.bones.map((b) => b.id) : []));
   return patchDocument(doc, "Delete layer", {
     layers: removeLayer(doc.layers, id),

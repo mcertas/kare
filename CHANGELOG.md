@@ -3,6 +3,28 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [0.14.0] — yayımlanmadı · Smart Warp
+
+### Eklendi
+
+- **Warp katmanı** (Layers → + More ▸ **Warp**): etkin katmanı, sınırını biraz taşan 4×4
+  hücreli bükülebilir bir ızgarayla sarar. Izgara noktalarını oynatınca içindeki bütün
+  çizimler (iç içe gruplar ve kemik katmanları dahil) yumuşakça bükülür; büküm hücre
+  sınırlarında kırılmaz, ızgaranın dışı yırtılmadan kenarı izler.
+- **Warp Mesh aracı (G):** ızgara noktalarını seçer (tıkla, Shift+tıkla, kutu ile) ve
+  sürükler; ok tuşları kaydırır (Shift: 10 birim), Ctrl+A tümünü seçer. Noktalar şekil
+  noktaları gibi otomatik anahtar alır, zaman çizelgesinde ve eğri editöründe görünür.
+- **Kadranla büküm:** aksiyon düzenlerken ızgarayı oynatmak aksiyona yazar; böylece bir kemik
+  (smart bone) ızgarayı sürer. Ör. "Sağa dön" (0° → 45°) ve "Sola dön" (0° → −45°) aksiyonları
+  tek kadranla sol–orta–sağ kafa dönüşü yapar.
+- Dosya formatı 8 (geçiş 7 → 8). `core`: `WarpLayer`, `createWarpMesh`, `wrapInWarpLayer`,
+  `setWarpPointPositions`, `warpField` / `warpAffine`, `layerPointIds`; ADR 0017.
+
+### Bilinen sınırlamalar
+
+- Büküm şekillerin noktalarını taşır (Moho gibi): az noktalı bir şekil ızgaranın ortasındaki
+  noktalardan az etkilenir. Resim katmanları henüz bükülmez (2. bölümde).
+
 ## [0.13.1] — 2026-11-03 · Fırça ayarları penceresi
 
 ### Değişti

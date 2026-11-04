@@ -14,6 +14,7 @@ Her artışta bu belge güncellenir, bir migrasyon fonksiyonu ve testi eklenir.
 | 5             | v0.11    | Kemik etki alanı (`strength`), esnek bağlama, ağırlıklar ve kemik kısıtları.           |
 | 6             | v0.12    | Aksiyonlar (`actions`): kemik açısıyla sürülen poz animasyonları.                      |
 | 7             | v0.13    | Fırçalı çizgiler (`style.brush`) ve içe aktarılmış fırçalar (`brushes`).               |
+| 8             | v0.14    | Warp katmanı (`type: "warp"`): alt katmanları büken ızgara (Smart Warp).               |
 
 Geçiş 1 → 2: `animation` nesnesine boş `bones: {}` eklenir; başka bir şey değişmez.
 Geçiş 2 → 3: `animation` nesnesine boş `switches: {}`, dokümana boş `audio: []` ve
@@ -23,11 +24,12 @@ Geçiş 4 → 5: her kemiğe `strength: length × 0,5` eklenir (alanı olan kemi
 Eski dosyalarda esnek bağ olmadığından görünüm değişmez.
 Geçiş 5 → 6: dokümana boş `actions: []` eklenir.
 Geçiş 6 → 7: dokümana boş `brushes: []` eklenir; mevcut çizgiler düz kalır.
+Geçiş 7 → 8: yapı değişmez (yeni katman türü eski dosyalarda yoktur); yalnızca sürüm artar.
 
-## formatVersion 7
+## formatVersion 8
 
 v0.6 ile kesinleşen biçime v0.8'de kemikler, v0.9'da switch katmanı ve ses, v0.10'da anahtar
-geçiş ayarları, v0.11'de esnek bağlama ve kemik kısıtları, v0.12'de aksiyonlar, v0.13'te fırçalar eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDocument`), doğrulama
+geçiş ayarları, v0.11'de esnek bağlama ve kemik kısıtları, v0.12'de aksiyonlar, v0.13'te fırçalar, v0.14'te warp katmanı eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDocument`), doğrulama
 şeması `packages/io/src/schema.ts`. Bundan sonraki her değişiklik `formatVersion`'ı artırır ve
 `packages/io/src/migrate.ts` içine bir geçiş ekler.
 
@@ -41,7 +43,9 @@ geçiş ayarları, v0.11'de esnek bağlama ve kemik kısıtları, v0.12'de aksiy
 ### Doğrulama kuralları
 
 - Şemadaki tüm alanlar zorunlu ve belirtilen türde olmalı; bilinmeyen alanlar korunur.
-- Katman, şekil, kontur, nokta ve kemik kimlikleri doküman genelinde tekildir.
+- Katman, şekil, kontur, nokta (warp ızgara noktaları dahil) ve kemik kimlikleri doküman
+  genelinde tekildir.
+- Warp ızgarasında `(cols + 1) × (rows + 1)` nokta bulunur.
 - Kemiğin `parentId`'si aynı kemik katmanındaki bir kemik (veya `null`) olmalı; kemik ağacında
   döngü olamaz.
 - Kanal anahtarları kare numarasına göre artan sırada ve tekildir.
@@ -49,7 +53,7 @@ geçiş ayarları, v0.11'de esnek bağlama ve kemik kısıtları, v0.12'de aksiy
 
 ```json
 {
-  "formatVersion": 7,
+  "formatVersion": 8,
   "id": "doc_x8k2m1q9z0ab",
   "meta": { "name": "Adsız", "fps": 24, "width": 1920, "height": 1080, "duration": 240 },
   "animation": {
@@ -150,7 +154,19 @@ geçiş ayarları, v0.11'de esnek bağlama ve kemik kısıtları, v0.12'de aksiy
   ölçek, pivot etrafında döndürme, sonra (x, y) kadar taşıma.
 - Katman türleri: `vector` (`shapes`), `group` (`children`: alt katmanlar, alttan üste),
   `image` (`src`: data URL, `width`, `height`; resim katman koordinatında (0,0)–(width,height)
-  alanını kaplar), `bone` (`bones`: iskelet, `children`: alt katmanlar, grup gibi).
+  alanını kaplar), `bone` (`bones`: iskelet, `children`: alt katmanlar, grup gibi), `switch` ve `warp`
+  (aşağıda).
+- Warp katmanı: `{ "type": "warp", "children": [...], "mesh": { "x", "y", "width",
+"height", "cols", "rows", "points": [{ "id", "x", "y" }, ...] } }`. Alt katmanlar grup gibi
+  taşınır ve ızgarayla bükülür. Dinlenme ızgarası `x, y, width, height` dikdörtgenini (warp
+  katmanının koordinatında) `cols × rows` (1–32) eşit hücreye böler; `points` köşelerin
+  kayıtlı konumlarıdır, satır satır (soldan sağa, yukarıdan aşağı). Izgara noktaları şekil
+  noktaları gibi `animation.points` kanallarıyla ve aksiyonlarla canlandırılır. Her alt
+  vektör katmandaki nokta, kemik dönüşümünden sonra, köşelerin dinlenmeden farkının
+  Catmull-Rom bikübik ara değeri kadar taşınır (ızgara dışındaki köşeler kenardan doğrusal
+  uzatılır; ızgara dışındaki nokta en yakın kenarın farkını alır). Kollar bükümün o noktadaki
+  türeviyle döner. İç içe warp katmanlarında önce içteki uygulanır. Resim katmanları henüz
+  bükülmez (yalnızca grup gibi taşınır).
 - `audio`: ses izleri, `{ "id", "name", "src", "startFrame", "volume", "muted" }`. `src` JSON'da
   data URL, `.kare` paketinde `assets/<sesId>.<uzantı>` (mp3, wav, ogg, m4a, aac, weba, flac).
   `startFrame` sesin başladığı kare (≥ 0), `volume` 0–1. Ses çizilmez; oynatmayla çalınır.

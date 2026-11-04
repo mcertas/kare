@@ -37,6 +37,8 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   // 6 → 7 (v0.13): şekil stiline isteğe bağlı fırça (`style.brush`) ve dokümana içe aktarılmış
   // fırçalar (`brushes`) eklendi; mevcut çizgiler düz çizgi olarak kalır.
   6: (doc) => ({ brushes: [], ...doc }),
+  // 7 → 8 (v0.14): warp katmanı (`type: "warp"`, ızgarasıyla) eklendi; eski dosyalarda yok.
+  7: (doc) => doc,
 };
 
 function isRecord(value: unknown): value is RawDocument {

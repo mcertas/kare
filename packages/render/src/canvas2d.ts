@@ -116,8 +116,14 @@ function drawScene(
   ctx.lineCap = "round";
   for (const layer of scene.layers) {
     if (!layer.visible || layer.opacity <= 0) continue;
-    // Grup, kemik ve switch katmanlarının kendisi çizilmez (kemikler editör katmanında çizilir).
-    if (layer.kind === "group" || layer.kind === "bone" || layer.kind === "switch") continue;
+    // Kap katmanlarının kendisi çizilmez (kemikler ve warp ızgarası editör katmanında çizilir).
+    if (
+      layer.kind === "group" ||
+      layer.kind === "bone" ||
+      layer.kind === "switch" ||
+      layer.kind === "warp"
+    )
+      continue;
     ctx.setTransform(view);
     ctx.transform(...layer.matrix);
     // Not: grup saydamlığı alt katmanlara çarpılarak uygulanır; üst üste binen alt katmanlarda
@@ -332,6 +338,14 @@ function drawOverlay(ctx: Context2D, overlay: Overlay, viewport: Viewport, theme
     });
     ctx.closePath();
   };
+
+  if (overlay.meshLines.length > 0) {
+    ctx.save();
+    ctx.lineWidth = 1;
+    ctx.globalAlpha = 0.7;
+    overlay.meshLines.forEach(line);
+    ctx.restore();
+  }
 
   if (overlay.selectionPolygon) {
     polygon(overlay.selectionPolygon);

@@ -16,9 +16,14 @@ import type { Id } from "./ids";
 // Katman ağacı yardımcıları. Katmanlar iç içe gruplar halinde bir ağaçtır; her dizi alttan
 // üste çizim sırasıdır. Tüm fonksiyonlar saftır ve değişmeyen dalları aynı nesne olarak bırakır.
 
-/** Grup, kemik ve switch katmanları alt katman taşır. */
+/** Grup, kemik, switch ve warp katmanları alt katman taşır. */
 export function isContainer(layer: Layer): layer is ContainerLayer {
-  return layer.type === "group" || layer.type === "bone" || layer.type === "switch";
+  return (
+    layer.type === "group" ||
+    layer.type === "bone" ||
+    layer.type === "switch" ||
+    layer.type === "warp"
+  );
 }
 
 export interface LayerLocation {
@@ -115,6 +120,21 @@ export function flattenLayers(
   ]);
 }
 
+/**
+ * Katmanın kendi noktalarının kimlikleri (alt katmanlarınki hariç): vektör katmanında şekil
+ * noktaları, warp katmanında ızgara noktaları. Nokta kanalları bu kimliklerle tutulur.
+ */
+export function layerPointIds(layer: Layer): Id[] {
+  switch (layer.type) {
+    case "vector":
+      return layer.shapes.flatMap((s) => s.contours.flatMap((c) => c.points.map((p) => p.id)));
+    case "warp":
+      return layer.mesh.points.map((p) => p.id);
+    default:
+      return [];
+  }
+}
+
 /** `id`, `layer`'ın kendisi veya alt katmanlarından biri mi? */
 export function containsLayer(layer: Layer, id: Id): boolean {
   if (layer.id === id) return true;
@@ -194,6 +214,7 @@ export function layerLocalBounds(layer: Layer): Rect | null {
     case "group":
     case "bone":
     case "switch":
+    case "warp":
       return boundsOf(
         layer.children.flatMap((child) => {
           const bounds = layerLocalBounds(child);

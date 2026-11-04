@@ -1,4 +1,4 @@
-import { FORMAT_VERSION, isContainer, type KareDocument } from "@kare/core";
+import { FORMAT_VERSION, isContainer, layerPointIds, type KareDocument } from "@kare/core";
 import { z } from "zod";
 
 // Hata iletileri İngilizce olsun.
@@ -93,6 +93,29 @@ const bone = z.looseObject({
     .optional(),
 });
 
+// Warp ızgarası: (cols + 1) × (rows + 1) nokta, satır satır.
+const warpMesh = z
+  .looseObject({
+    x: z.number(),
+    y: z.number(),
+    width: z.number().positive(),
+    height: z.number().positive(),
+    cols: z.number().int().min(1).max(32),
+    rows: z.number().int().min(1).max(32),
+    points: z.array(z.looseObject({ id, x: z.number(), y: z.number() })),
+  })
+  .check((ctx) => {
+    const { cols, rows, points } = ctx.value;
+    if (points.length !== (cols + 1) * (rows + 1)) {
+      ctx.issues.push({
+        code: "custom",
+        input: ctx.value,
+        path: ["points"],
+        message: "Warp mesh must have (cols + 1) × (rows + 1) points",
+      });
+    }
+  });
+
 // Gruplar iç içe olabildiği için şema kendine başvurur.
 const layer: z.ZodType<unknown> = z.lazy(() =>
   z.discriminatedUnion("type", [
@@ -116,6 +139,13 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
       flexiBindings: z.record(z.string(), z.array(id).min(1).nullable()).optional(),
       // Boyanmış ağırlıklar: nokta → (kemik → 0–1).
       pointWeights: z.record(z.string(), z.record(z.string(), z.number().min(0).max(1))).optional(),
+    }),
+    // Warp katmanı (v0.14): alt katmanlar ve onları büken ızgara.
+    z.looseObject({
+      ...layerBase,
+      type: z.literal("warp"),
+      children: z.array(layer),
+      mesh: warpMesh,
     }),
     z.looseObject({
       ...layerBase,
@@ -309,13 +339,14 @@ function findDuplicateId(doc: KareDocument): string | null {
         (isContainer(l) ? walk(l.children) : null) ??
         (l.type === "vector"
           ? (l.shapes
-              .flatMap((s) => [
-                s.id,
-                ...s.contours.flatMap((c) => [c.id, ...c.points.map((p) => p.id)]),
-              ])
+              .flatMap((s) => [s.id, ...s.contours.map((c) => c.id)])
               .map(check)
               .find((d) => d !== null) ?? null)
-          : null);
+          : null) ??
+        layerPointIds(l)
+          .map(check)
+          .find((d) => d !== null) ??
+        null;
       if (found) return found;
     }
     return null;

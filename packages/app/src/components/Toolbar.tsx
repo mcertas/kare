@@ -15,6 +15,8 @@ const ICONS: Record<string, string> = {
   "manipulate-bones": "M6 18l3-7 9-6-6 9zM9 11l4 4M4 8a8 8 0 0 1 6-5M3 3v5h5",
   "bone-strength": "M8 16l2-5 6-4-4 6zM12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0",
   "paint-weights": "M14 4l6 6-8 8H6v-6zM12 6l6 6M4 21h7",
+  "warp-mesh":
+    "M4 5c5 2 11-2 16 0M4 12c5 3 11-3 16 0M4 19c5 2 11-2 16 0M5 5c-1 5 1 9 0 14M12 4c2 5-2 11 0 16M19 5c1 5-1 9 0 14",
   move: "M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3",
 };
 const FALLBACK_ICON = "M5 5h14v14H5z";

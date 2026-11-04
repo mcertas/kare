@@ -76,6 +76,7 @@ function withoutBrush(layers: readonly Layer[], brushId: Id): readonly Layer[] {
       case "group":
       case "bone":
       case "switch":
+      case "warp":
         return { ...layer, children: withoutBrush(layer.children, brushId) };
       case "image":
         return layer;

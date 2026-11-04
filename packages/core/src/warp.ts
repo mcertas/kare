@@ -1,0 +1,134 @@
+import type { Mat2D, Vec2 } from "@kare/geometry";
+import type { WarpMesh } from "./document";
+
+// Warp ızgarası (Smart Warp). Dinlenme ızgarası düzgündür; noktaların dinlenme köşelerinden
+// farkları (yer değiştirmeler) Catmull-Rom bikübik olarak ara değerlenir. Böylece büküm hücre
+// sınırlarında kırılmaz (eğimi süreklidir) ve dinlenmedeki ızgara hiçbir şeyi değiştirmez.
+// Izgaranın dışındaki noktalar en yakın kenarın yer değiştirmesini alır (yırtılma olmaz).
+
+/** Bir karede çözülmüş ızgara: dinlenme dikdörtgeni ve köşelerin yer değiştirmeleri. */
+export interface WarpField {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly cols: number;
+  readonly rows: number;
+  /** Köşe yer değiştirmeleri, `points` ile aynı sırada (satır satır). */
+  readonly dx: Float64Array;
+  readonly dy: Float64Array;
+}
+
+/** `(i, j)` köşesinin dinlenme konumu. */
+export function warpRestPoint(mesh: WarpMesh, i: number, j: number): Vec2 {
+  return { x: mesh.x + (mesh.width * i) / mesh.cols, y: mesh.y + (mesh.height * j) / mesh.rows };
+}
+
+/**
+ * Izgaranın `positions` (görünen köşe konumları, `mesh.points` sırasıyla) ile bükümü. Hiçbir
+ * köşe yerinden oynamamışsa `null` (büküm etkisiz).
+ */
+export function warpField(mesh: WarpMesh, positions: readonly Vec2[]): WarpField | null {
+  const count = (mesh.cols + 1) * (mesh.rows + 1);
+  if (positions.length !== count) return null;
+  const dx = new Float64Array(count);
+  const dy = new Float64Array(count);
+  let moved = false;
+  for (let j = 0; j <= mesh.rows; j++) {
+    for (let i = 0; i <= mesh.cols; i++) {
+      const k = j * (mesh.cols + 1) + i;
+      const rest = warpRestPoint(mesh, i, j);
+      const p = positions[k] ?? rest;
+      dx[k] = p.x - rest.x;
+      dy[k] = p.y - rest.y;
+      if (dx[k] !== 0 || dy[k] !== 0) moved = true;
+    }
+  }
+  if (!moved) return null;
+  const { x, y, width, height, cols, rows } = mesh;
+  return { x, y, width, height, cols, rows, dx, dy };
+}
+
+/** Catmull-Rom ağırlıkları ve türevleri (`t` ∈ [0, 1], dört komşu köşe için). */
+function weights(t: number): [number[], number[]] {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return [
+    [(-t3 + 2 * t2 - t) / 2, (3 * t3 - 5 * t2 + 2) / 2, (-3 * t3 + 4 * t2 + t) / 2, (t3 - t2) / 2],
+    [
+      (-3 * t2 + 4 * t - 1) / 2,
+      (9 * t2 - 10 * t) / 2,
+      (-9 * t2 + 8 * t + 1) / 2,
+      (3 * t2 - 2 * t) / 2,
+    ],
+  ];
+}
+
+/**
+ * Köşe değeri; ızgara dışındaki komşular kenardan doğrusal uzatılır (2·kenar − içteki). Böylece
+ * kenar hücreleri de düzgün kalır ve doğrusal bükümler (kaydırma, eğme) aynen korunur.
+ */
+function corner(values: Float64Array, cols: number, rows: number, i: number, j: number): number {
+  if (i < 0) return 2 * corner(values, cols, rows, 0, j) - corner(values, cols, rows, 1, j);
+  if (i > cols) {
+    return 2 * corner(values, cols, rows, cols, j) - corner(values, cols, rows, cols - 1, j);
+  }
+  if (j < 0) return 2 * corner(values, cols, rows, i, 0) - corner(values, cols, rows, i, 1);
+  if (j > rows) {
+    return 2 * corner(values, cols, rows, i, rows) - corner(values, cols, rows, i, rows - 1);
+  }
+  return values[j * (cols + 1) + i] ?? 0;
+}
+
+/**
+ * `p` noktasında (warp katmanı koordinatında) bükümün yerel afin yaklaşımı: noktayı tam olarak
+ * bükülmüş konumuna taşır, doğrusal kısmı bükümün o noktadaki türevidir (kollar bununla döner).
+ */
+export function warpAffine(field: WarpField, p: Vec2): Mat2D {
+  const { cols, rows } = field;
+  const su = cols / field.width;
+  const sv = rows / field.height;
+  const rawU = (p.x - field.x) * su;
+  const rawV = (p.y - field.y) * sv;
+  // Dışarıda kenara kenetlenir; o yönde büküm sabit olduğundan türev de sıfırdır.
+  const u = Math.min(cols, Math.max(0, rawU));
+  const v = Math.min(rows, Math.max(0, rawV));
+  const du = rawU === u ? su : 0;
+  const dv = rawV === v ? sv : 0;
+  const i = Math.min(cols - 1, Math.floor(u));
+  const j = Math.min(rows - 1, Math.floor(v));
+  const [wu, wuD] = weights(u - i);
+  const [wv, wvD] = weights(v - j);
+  let x = 0;
+  let y = 0;
+  let xu = 0;
+  let yu = 0;
+  let xv = 0;
+  let yv = 0;
+  for (let b = 0; b < 4; b++) {
+    for (let a = 0; a < 4; a++) {
+      const cx = corner(field.dx, cols, rows, i - 1 + a, j - 1 + b);
+      const cy = corner(field.dy, cols, rows, i - 1 + a, j - 1 + b);
+      const w = (wu[a] ?? 0) * (wv[b] ?? 0);
+      const wU = (wuD[a] ?? 0) * (wv[b] ?? 0);
+      const wV = (wu[a] ?? 0) * (wvD[b] ?? 0);
+      x += w * cx;
+      y += w * cy;
+      xu += wU * cx;
+      yu += wU * cy;
+      xv += wV * cx;
+      yv += wV * cy;
+    }
+  }
+  const ma = 1 + xu * du;
+  const mb = yu * du;
+  const mc = xv * dv;
+  const md = 1 + yv * dv;
+  return [ma, mb, mc, md, p.x + x - (ma * p.x + mc * p.y), p.y + y - (mb * p.x + md * p.y)];
+}
+
+/** `p` noktasının bükülmüş konumu. */
+export function warpPoint(field: WarpField, p: Vec2): Vec2 {
+  const m = warpAffine(field, p);
+  return { x: m[0] * p.x + m[2] * p.y + m[4], y: m[1] * p.x + m[3] * p.y + m[5] };
+}

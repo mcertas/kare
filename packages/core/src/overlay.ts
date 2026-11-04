@@ -76,6 +76,8 @@ export interface Overlay {
   readonly boneLinks: readonly Segment[];
   readonly weightPoints: readonly OverlayWeightPoint[];
   readonly brush: OverlayBrush | null;
+  /** Etkin warp katmanının ızgara çizgileri (noktaları `points` içindedir). */
+  readonly meshLines: readonly Segment[];
 }
 
 export const EMPTY_OVERLAY: Overlay = {
@@ -91,4 +93,5 @@ export const EMPTY_OVERLAY: Overlay = {
   boneLinks: [],
   weightPoints: [],
   brush: null,
+  meshLines: [],
 };

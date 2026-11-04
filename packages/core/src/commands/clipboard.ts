@@ -10,7 +10,7 @@ import type {
   Shape,
 } from "../document";
 import { createId, type Id } from "../ids";
-import { findLayer, flattenLayers, insertLayer, mapLayer } from "../layers";
+import { findLayer, flattenLayers, insertLayer, layerPointIds, mapLayer } from "../layers";
 import { patchDocument } from "./animation";
 
 // Kopyala/yapıştır. Pano, dokümandan bağımsız düz veridir; yapıştırırken her nesne yeni
@@ -60,7 +60,7 @@ export function copyLayer(doc: KareDocument, layerId: Id): LayerClip | null {
   const layer = findLayer(doc, layerId);
   if (!layer) return null;
   const subtree = flattenLayers([layer]).map((entry) => entry.layer);
-  const pointIds = subtree.flatMap((l) => (l.type === "vector" ? pointIdsOf(l.shapes) : []));
+  const pointIds = subtree.flatMap(layerPointIds);
   const boneIds = subtree.flatMap((l) => (l.type === "bone" ? l.bones.map((b) => b.id) : []));
   return {
     kind: "layer",
@@ -229,6 +229,15 @@ function cloneLayer(
         flexiBindings,
         pointWeights,
       };
+    }
+    case "warp": {
+      const points = layer.mesh.points.map((p) => {
+        const newId = createId("pt");
+        pointMap.set(p.id, newId);
+        return { ...p, id: newId };
+      });
+      const children = cloneChildren(layer.children);
+      return { ...layer, id, name, children, mesh: { ...layer.mesh, points } };
     }
     case "switch": {
       const children = cloneChildren(layer.children);

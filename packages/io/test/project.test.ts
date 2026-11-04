@@ -22,6 +22,9 @@ import {
   createShape,
   createSwitchLayer,
   createVectorLayer,
+  createWarpLayer,
+  createWarpMesh,
+  setWarpPointPositions,
   flexiBindLayer,
   FORMAT_VERSION,
   setBoneConstraints,
@@ -328,6 +331,39 @@ describe("format 7: içe aktarılmış fırçalar", () => {
     void _unused;
     const opened = readJson(JSON.stringify({ ...v6, formatVersion: 6 }));
     expect(opened.ok && opened.doc.brushes).toEqual([]);
+  });
+});
+
+describe("format 8: warp katmanı", () => {
+  it("warp katmanı, ızgarası ve ızgara anahtarları kaydedilip aynen açılır; v7 dosyası açılır", () => {
+    const base = createDocument();
+    const warp = createWarpLayer(
+      "Warp",
+      createWarpMesh({ x: 0, y: 0, width: 200, height: 100 }, 2, 2),
+      [...base.layers],
+    );
+    let doc: KareDocument = { ...base, layers: [warp] };
+    const pointId = warp.mesh.points[4]?.id ?? "";
+    doc = setWarpPointPositions(doc, warp.id, new Map([[pointId, { x: 120, y: 40 }]]), 10).apply(
+      doc,
+    );
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const v7 = { ...JSON.parse(serializeJson(createDocument())), formatVersion: 7 };
+    const opened = readJson(JSON.stringify(v7));
+    expect(opened.ok && opened.doc.formatVersion).toBe(FORMAT_VERSION);
+  });
+
+  it("nokta sayısı ızgaraya uymayan warp katmanı reddedilir", () => {
+    const warp = createWarpLayer(
+      "Warp",
+      createWarpMesh({ x: 0, y: 0, width: 10, height: 10 }, 2, 2),
+    );
+    const broken = {
+      ...createDocument(),
+      layers: [{ ...warp, mesh: { ...warp.mesh, points: warp.mesh.points.slice(1) } }],
+    };
+    const result = readJson(JSON.stringify(broken));
+    expect(!result.ok && result.error).toMatch(/Warp mesh must have/);
   });
 });
 

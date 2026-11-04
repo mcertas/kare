@@ -12,6 +12,7 @@ import type {
   Layer,
 } from "./document";
 import type { Id } from "./ids";
+import { isContainer } from "./layers";
 
 // Aksiyonlar (smart bones). Sürücü kemiğin açısı aksiyonun bir karesini seçer; aksiyonun o
 // karedeki değerlerinin 0. kareye göre farkı ana animasyonun üstüne eklenir (toplamalı
@@ -35,7 +36,7 @@ export function actionFrame(driver: ActionDriver, angle: number, duration: numbe
 function allBones(layers: readonly Layer[], out = new Map<Id, Bone>()): Map<Id, Bone> {
   for (const layer of layers) {
     if (layer.type === "bone") for (const bone of layer.bones) out.set(bone.id, bone);
-    if (layer.type === "bone" || layer.type === "group" || layer.type === "switch") {
+    if (isContainer(layer)) {
       allBones(layer.children, out);
     }
   }

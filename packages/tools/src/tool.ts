@@ -13,8 +13,10 @@ import type {
   ResolvedLayer,
   ResolvedScene,
   ResolvedVectorLayer,
+  ResolvedWarpLayer,
   ShapeStyle,
   VectorLayer,
+  WarpLayer,
 } from "@kare/core";
 import type { Mat2D, Rect, Segment, Vec2 } from "@kare/geometry";
 
@@ -63,6 +65,10 @@ export interface ToolContext {
   activeLayer(): VectorLayer | null;
   /** Etkin katman (her türden), düzenlenebilirse. */
   activeNode(): Layer | null;
+  /** Etkin katman düzenlenebilir bir warp katmanıysa. */
+  activeWarpLayer(): WarpLayer | null;
+  /** Etkin warp katmanının geçerli karede çözülmüş hali (ızgara görünen konumlarıyla). */
+  resolvedWarpLayer(): ResolvedWarpLayer | null;
   /** Etkin katman düzenlenebilir bir kemik katmanıysa. */
   activeBoneLayer(): BoneLayer | null;
   /** Etkin kemik katmanının geçerli karede çözülmüş hali (kemik matrisleri dahil). */
@@ -117,6 +123,8 @@ export interface ToolOverlay {
   readonly showWeights?: boolean;
   /** Fırça dairesi, dünya koordinatında. */
   readonly brush?: OverlayBrush;
+  /** Üzerine gelinen warp ızgarası noktası (vurgulanır). */
+  readonly hoverMeshPointId?: Id | null;
 }
 
 export interface Tool {

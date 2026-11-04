@@ -85,6 +85,12 @@ export function SidePanel({
             bone layer.
           </p>
         )}
+      {tool.id === "warp-mesh" && layer?.type !== "warp" && (
+        <p className="hint warn">
+          Warp Mesh works on warp layers. Select a layer and choose + More ▸ Warp in Layers to wrap
+          it in a mesh, or select an existing warp layer.
+        </p>
+      )}
       {tool.id === "paint-weights" &&
         (layer?.type !== "vector" || !rigOf(doc, layer.id) ? (
           <p className="hint warn">

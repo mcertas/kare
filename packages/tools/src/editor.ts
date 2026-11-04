@@ -37,6 +37,9 @@ import {
   type OverlayWeightPoint,
   type PointPatch,
   type ResolvedBoneLayer,
+  type ResolvedWarpLayer,
+  type WarpLayer,
+  layerPointIds,
   type ResolvedLayer,
   type ResolvedScene,
   type ResolvedVectorLayer,
@@ -54,7 +57,7 @@ import {
   type Segment,
   type Vec2,
 } from "@kare/geometry";
-import { allPointIds, beginPointDrag, selectedShapes } from "./points";
+import { beginPointDrag, selectedShapes } from "./points";
 import type { ToolRegistry } from "./registry";
 import type {
   CurrentStyle,
@@ -289,6 +292,17 @@ export function createEditor(
     return resolved?.kind === "vector" ? resolved : null;
   };
 
+  const activeWarpLayer = (): WarpLayer | null => {
+    const layer = activeNode();
+    return layer?.type === "warp" ? layer : null;
+  };
+
+  const resolvedWarpLayer = (): ResolvedWarpLayer | null => {
+    const layer = activeWarpLayer();
+    const resolved = layer && scene().layers.find((l) => l.id === layer.id);
+    return resolved?.kind === "warp" ? resolved : null;
+  };
+
   const activeBoneLayer = (): BoneLayer | null => {
     const layer = activeNode();
     return layer?.type === "bone" ? layer : null;
@@ -350,6 +364,8 @@ export function createEditor(
     activeLayer,
     activeNode,
     activeBoneLayer,
+    activeWarpLayer,
+    resolvedWarpLayer,
     resolvedBoneLayer,
     resolvedRig,
     selectedBone: () => state.selectedBoneId,
@@ -392,8 +408,9 @@ export function createEditor(
     }
     const lastFrame = Math.max(0, doc.meta.duration - 1);
     if (state.frame > lastFrame) state = { ...state, frame: lastFrame };
-    const layer = activeLayer();
-    const existing = new Set(layer ? allPointIds(layer) : []);
+    // Seçim etkin katmanın noktalarıdır (vektörde şekil, warp katmanında ızgara noktaları).
+    const node = activeNode();
+    const existing = new Set(node ? layerPointIds(node) : []);
     hover = null;
     if (state.selectedBoneId !== null && !skeletonHas(state.activeLayerId, state.selectedBoneId)) {
       state = { ...state, selectedBoneId: null };
@@ -415,9 +432,9 @@ export function createEditor(
   };
 
   const selectAll = (): boolean => {
-    const layer = activeLayer();
-    if (!layer) return false;
-    setSelection(allPointIds(layer));
+    const node = activeNode();
+    if (node?.type !== "vector" && node?.type !== "warp") return false;
+    setSelection(layerPointIds(node));
     return true;
   };
 
@@ -515,6 +532,34 @@ export function createEditor(
         return;
     }
   };
+
+  /** Warp ızgarasının noktaları ve çizgileri, dünya koordinatında. */
+  const meshOverlay = (
+    warp: ResolvedWarpLayer,
+    hoverId: Id | null,
+  ): { points: OverlayPoint[]; meshLines: Segment[] } => {
+    const { cols, rows } = warp.mesh;
+    const world = warp.mesh.points.map((p) => transformPoint(warp.matrix, p));
+    const at = (i: number, j: number) => world[j * (cols + 1) + i];
+    const meshLines: Segment[] = [];
+    for (let j = 0; j <= rows; j++) {
+      for (let i = 0; i <= cols; i++) {
+        const a = at(i, j);
+        const right = i < cols ? at(i + 1, j) : undefined;
+        const down = j < rows ? at(i, j + 1) : undefined;
+        if (a && right) meshLines.push({ a, b: right });
+        if (a && down) meshLines.push({ a, b: down });
+      }
+    }
+    const points = warp.mesh.points.map((p, k): OverlayPoint => {
+      const state = pointState(p.id, hoverId);
+      return { ...(world[k] ?? p), state };
+    });
+    return { points, meshLines };
+  };
+
+  const pointState = (id: Id, hoverId: Id | null): OverlayPoint["state"] =>
+    state.selection.has(id) ? "selected" : id === hoverId ? "hover" : "normal";
 
   /** Etkin kemik katmanının görünür kemikleri (dünya koordinatında) ve aracın önizlemesi. */
   const boneOverlay = (
@@ -716,6 +761,20 @@ export function createEditor(
       const boneRegions = regionOverlay(toolOverlay.boneRegions);
       const boneLinks = linkOverlay();
       const brush = toolOverlay.brush ?? null;
+      const warp = resolvedWarpLayer();
+      if (warp) {
+        const { points, meshLines } = meshOverlay(warp, toolOverlay.hoverMeshPointId ?? null);
+        const { selectionRect } = toolOverlay;
+        return {
+          ...EMPTY_OVERLAY,
+          points: tool.showsPoints === false ? [] : points,
+          meshLines,
+          selectionPolygon: selectionRect ? rectCorners(selectionRect) : null,
+          layerBox,
+          bones,
+          boneLinks,
+        };
+      }
       const layer = resolvedLayer();
       if (!layer) return { ...EMPTY_OVERLAY, layerBox, bones, boneRegions, boneLinks, brush };
       const weightPoints = toolOverlay.showWeights ? weightOverlay(layer) : [];
@@ -763,6 +822,7 @@ export function createEditor(
         boneLinks,
         weightPoints,
         brush,
+        meshLines: [],
       };
     },
 

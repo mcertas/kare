@@ -18,9 +18,10 @@ import type {
   LayerTransform,
   Shape,
   ShapeStyle,
+  WarpMesh,
 } from "./document";
 import type { Id } from "./ids";
-import { layerMatrix } from "./layers";
+import { layerMatrix, layerPointIds } from "./layers";
 import { resolveAutoHandles } from "./path";
 import {
   autoWeights,
@@ -29,6 +30,7 @@ import {
   weightSegments,
   type BoneWeights,
 } from "./weights";
+import { warpAffine, warpField, type WarpField } from "./warp";
 
 export interface ResolvedShape {
   readonly id: Id;
@@ -60,9 +62,10 @@ export interface ResolvedVectorLayer extends ResolvedLayerBase {
   /** Kemiğe bağlı noktalar kemikle taşınmış olarak. */
   readonly shapes: readonly ResolvedShape[];
   /**
-   * Kemiğe bağlı noktaların bu karedeki dönüşümü (katman koordinatında: kayıtlı/canlandırılmış
-   * konumdan görünen konuma). Bağlı nokta yoksa boş. Araçlar görünen konumu kayda çevirmek
-   * için tersini kullanır.
+   * Kemiklerden ve üst warp katmanlarından etkilenen noktaların bu karedeki dönüşümü (katman
+   * koordinatında: kayıtlı/canlandırılmış konumdan görünen konuma; warp için noktadaki yerel
+   * afin yaklaşım). Etkilenen nokta yoksa boş. Araçlar görünen konumu kayda çevirmek için
+   * tersini kullanır.
    */
   readonly pointDeforms: ReadonlyMap<Id, Mat2D>;
   /**
@@ -122,12 +125,22 @@ export interface ResolvedSwitchLayer extends ResolvedLayerBase {
   readonly activeChildId: Id | null;
 }
 
+/** Warp katmanının kendisi çizilmez; ızgarası editörde gösterilir ve düzenlenir. */
+export interface ResolvedWarpLayer extends ResolvedLayerBase {
+  readonly kind: "warp";
+  /** Izgara, noktaları bu karedeki görünen konumlarında (kanallar ve aksiyonlarla). */
+  readonly mesh: WarpMesh;
+  /** Aksiyonların ızgara noktalarına eklediği konum farkları (araçlar kaydederken düşer). */
+  readonly pointOffsets: ReadonlyMap<Id, Vec2>;
+}
+
 export type ResolvedLayer =
   | ResolvedVectorLayer
   | ResolvedImageLayer
   | ResolvedGroupLayer
   | ResolvedBoneLayer
-  | ResolvedSwitchLayer;
+  | ResolvedSwitchLayer
+  | ResolvedWarpLayer;
 
 /**
  * Switch katmanında `frame` karesinde görünen alt katman: kanal varsa kanaldaki, yoksa
@@ -160,6 +173,19 @@ export interface ResolvedScene {
   readonly brushes: ReadonlyMap<Id, string>;
 }
 
+/** Noktanın bu karedeki konumu: kanal varsa kanaldan, yoksa kayıttan; aksiyon farkıyla. */
+function animatedPosition(
+  p: { readonly id: Id; readonly x: number; readonly y: number },
+  animation: Animation,
+  frame: number,
+  offsets: ReadonlyMap<Id, Vec2>,
+): Vec2 {
+  const channel = animation.points[p.id];
+  const base = (channel && channelValue(channel, frame)) ?? p;
+  const offset = offsets.get(p.id);
+  return offset ? { x: base.x + offset.x, y: base.y + offset.y } : base;
+}
+
 /** Canlandırılmış nokta konumlarını uygular; değişmeyen konturlar aynı nesne kalır. */
 function animateContour(
   contour: Contour,
@@ -169,11 +195,7 @@ function animateContour(
 ): Contour {
   let changed = false;
   const points = contour.points.map((p) => {
-    const channel = animation.points[p.id];
-    const keyed = channel && channelValue(channel, frame);
-    const offset = offsets.get(p.id);
-    const base = keyed ?? p;
-    const position = offset ? { x: base.x + offset.x, y: base.y + offset.y } : base;
+    const position = animatedPosition(p, animation, frame, offsets);
     if (position.x === p.x && position.y === p.y) return p;
     changed = true;
     return { ...p, x: position.x, y: position.y };
@@ -181,20 +203,13 @@ function animateContour(
   return changed ? { ...contour, points } : contour;
 }
 
-/** Katmandaki noktalara aksiyonların eklediği konum farkları. */
-function pointOffsetsFor(
-  layer: Layer & { type: "vector" },
-  actives: readonly ActiveAction[],
-): ReadonlyMap<Id, Vec2> {
+/** Katmandaki (şekil ya da ızgara) noktalara aksiyonların eklediği konum farkları. */
+function pointOffsetsFor(layer: Layer, actives: readonly ActiveAction[]): ReadonlyMap<Id, Vec2> {
   const out = new Map<Id, Vec2>();
   if (actives.length === 0) return out;
-  for (const shape of layer.shapes) {
-    for (const contour of shape.contours) {
-      for (const point of contour.points) {
-        const d = pointActionDelta(actives, point.id);
-        if (d) out.set(point.id, d);
-      }
-    }
+  for (const id of layerPointIds(layer)) {
+    const d = pointActionDelta(actives, id);
+    if (d) out.set(id, d);
   }
   return out;
 }
@@ -295,6 +310,59 @@ interface ParentState {
    * (0. karedeki dönüşümlerle). Esnek bağlamanın ağırlıkları bu konumlardan hesaplanır.
    */
   rigRest: Mat2D;
+  /** Üst warp katmanlarının bükümleri, dıştan içe. */
+  warps: readonly ActiveWarp[];
+}
+
+/** Bir üst warp katmanının bu karedeki bükümü. */
+interface ActiveWarp {
+  readonly field: WarpField;
+  /** Warp katmanının dünya matrisi ve tersi. */
+  readonly world: Mat2D;
+  readonly inverse: Mat2D;
+}
+
+/**
+ * Noktalara üst warp katmanlarının bükümünü ekler: kemik dönüşümünden sonra, içteki warp'tan
+ * dıştakine doğru. Her nokta için kemik dönüşümü ve bükümlerin o noktadaki yerel afin
+ * yaklaşımı tek matriste birleşir; böylece nokta tam bükülmüş konumuna gider, kolları bükümle
+ * döner ve araçlar tersini mevcut kemik dönüşümleri gibi kullanır.
+ */
+function withWarps(
+  layer: Layer & { type: "vector" },
+  matrix: Mat2D,
+  animation: Animation,
+  frame: number,
+  offsets: ReadonlyMap<Id, Vec2>,
+  deforms: ReadonlyMap<Id, Mat2D>,
+  warps: readonly ActiveWarp[],
+): ReadonlyMap<Id, Mat2D> {
+  if (warps.length === 0) return deforms;
+  const inverse = invert(matrix);
+  if (!inverse) return deforms;
+  // Katman koordinatından warp koordinatına ve geri.
+  const spaces = warps
+    .map((w) => ({
+      field: w.field,
+      toWarp: multiply(w.inverse, matrix),
+      fromWarp: multiply(inverse, w.world),
+    }))
+    .reverse();
+  const out = new Map(deforms);
+  for (const shape of layer.shapes) {
+    for (const contour of shape.contours) {
+      for (const point of contour.points) {
+        let m = deforms.get(point.id) ?? IDENTITY;
+        for (const space of spaces) {
+          const p = transformPoint(m, animatedPosition(point, animation, frame, offsets));
+          const local = warpAffine(space.field, transformPoint(space.toWarp, p));
+          m = multiply(space.fromWarp, multiply(local, multiply(space.toWarp, m)));
+        }
+        out.set(point.id, m);
+      }
+    }
+  }
+  return out;
 }
 
 /** Kemik katmanı koordinatındaki dönüşümü dünya koordinatına taşır: W · D · W⁻¹. */
@@ -470,11 +538,21 @@ function resolveLayers(
       transform,
       matrix,
     };
-    const state: ParentState = { ...base, rig: parent.rig, rigRest };
+    const state: ParentState = { ...base, rig: parent.rig, rigRest, warps: parent.warps };
     switch (layer.type) {
       case "vector": {
-        const { deforms, weights } = pointDeformsFor(layer, matrix, rigRest, parent.rig);
+        const bound = pointDeformsFor(layer, matrix, rigRest, parent.rig);
+        const weights = bound.weights;
         const pointOffsets = pointOffsetsFor(layer, actives);
+        const deforms = withWarps(
+          layer,
+          matrix,
+          animation,
+          frame,
+          pointOffsets,
+          bound.deforms,
+          parent.warps,
+        );
         out.push({
           ...base,
           kind: "vector",
@@ -502,6 +580,23 @@ function resolveLayers(
           const visible = state.visible && child.id === activeChildId;
           resolveLayers([child], { ...state, visible }, animation, frame, actives, out);
         }
+        break;
+      }
+      case "warp": {
+        const pointOffsets = pointOffsetsFor(layer, actives);
+        const points = layer.mesh.points.map((p) => {
+          const position = animatedPosition(p, animation, frame, pointOffsets);
+          return position.x === p.x && position.y === p.y ? p : { ...p, ...position };
+        });
+        const mesh = points.every((p, i) => p === layer.mesh.points[i])
+          ? layer.mesh
+          : { ...layer.mesh, points };
+        out.push({ ...base, kind: "warp", mesh, pointOffsets });
+        const field = warpField(mesh, mesh.points);
+        const warps = field
+          ? [...parent.warps, { field, world: matrix, inverse: invert(matrix) ?? IDENTITY }]
+          : parent.warps;
+        resolveLayers(layer.children, { ...state, warps }, animation, frame, actives, out);
         break;
       }
       case "bone": {
@@ -537,6 +632,7 @@ export function evaluate(doc: KareDocument, frame: number): ResolvedScene {
     visible: true,
     rig: null,
     rigRest: IDENTITY,
+    warps: [],
   };
   // Aksiyonların karesi bir kez, ana kanallardaki sürücü açılarından hesaplanır.
   resolveLayers(doc.layers, root, doc.animation, frame, activeActions(doc, frame), layers);

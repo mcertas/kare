@@ -13,6 +13,7 @@ import {
   locateLayer,
   moveLayer,
   updateLayer,
+  wrapInWarpLayer,
   type DocumentStore,
   type DropPosition,
   type Id,
@@ -38,6 +39,7 @@ const TYPE_LABELS: Record<Layer["type"], string> = {
   image: "Image",
   bone: "Bone",
   switch: "Switch",
+  warp: "Warp",
 };
 
 function nextName(doc: KareDocument, prefix: string): string {
@@ -166,6 +168,25 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
               label: "Switch",
               hint: "Shows one of its layers at a time: mouth shapes, poses, frame-by-frame drawings",
               onSelect: () => insert(withCenter(createSwitchLayer(nextName(doc, "Switch")))),
+            },
+            {
+              label: "Warp",
+              hint:
+                activeLayerId === null
+                  ? "Select a layer first: Warp wraps the active layer in a bendable mesh"
+                  : "Wraps the active layer in a bendable mesh; drag its points with Warp Mesh (G)",
+              disabled: activeLayerId === null,
+              onSelect: () => {
+                if (activeLayerId === null) return;
+                const { command, layerId } = wrapInWarpLayer(
+                  doc,
+                  activeLayerId,
+                  nextName(doc, "Warp"),
+                );
+                store.execute(command);
+                editor.setActiveLayer(layerId);
+                editor.setTool("warp-mesh");
+              },
             },
             {
               label: "Image…",
@@ -319,6 +340,7 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
 interface AddLayerItem {
   label: string;
   hint: string;
+  disabled?: boolean;
   onSelect: () => void;
 }
 
@@ -349,7 +371,7 @@ function AddLayerMenu({ items }: { items: readonly AddLayerItem[] }) {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Other layer types: group, bone, switch, image"
+        title="Other layer types: group, bone, switch, warp, image"
         onClick={() => setOpen(!open)}
       >
         + More ▾
@@ -363,6 +385,7 @@ function AddLayerMenu({ items }: { items: readonly AddLayerItem[] }) {
               role="menuitem"
               className="menu-item"
               title={item.hint}
+              disabled={item.disabled}
               onClick={() => {
                 setOpen(false);
                 item.onSelect();

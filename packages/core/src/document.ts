@@ -2,7 +2,7 @@ import { ZERO, type FillRule, type Vec2 } from "@kare/geometry";
 import { createId, type Id } from "./ids";
 
 /** Dosya formatı sürümü. Uygulama sürümünden bağımsızdır; her artış bir migrasyon gerektirir. */
-export const FORMAT_VERSION = 7;
+export const FORMAT_VERSION = 8;
 
 export interface DocumentMeta {
   readonly name: string;
@@ -282,9 +282,43 @@ export interface SwitchLayer extends LayerBase {
   readonly current: Id | null;
 }
 
-export type Layer = VectorLayer | GroupLayer | ImageLayer | BoneLayer | SwitchLayer;
+/** Warp ızgarasının bir kontrol noktası; konumu warp katmanının koordinatında. */
+export interface WarpPoint {
+  readonly id: Id;
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * Warp ızgarası. Dinlenme ızgarası `x, y, width, height` dikdörtgenini `cols × rows` eşit
+ * hücreye böler; `points` bu ızgaranın `(cols + 1) × (rows + 1)` köşesidir (satır satır,
+ * soldan sağa, yukarıdan aşağı). Noktanın dinlenme köşesinden farkı alt katmanları büker.
+ * Nokta kimlikleri şekil noktalarıyla aynı kimlik uzayındadır; `animation.points` kanalları
+ * ve aksiyonlar onları da canlandırır.
+ */
+export interface WarpMesh {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly cols: number;
+  readonly rows: number;
+  readonly points: readonly WarpPoint[];
+}
+
+/**
+ * Warp katmanı (Smart Warp): alt katmanlarını grup gibi taşır ve onları ızgarasıyla büker.
+ * Alt katmanlardaki noktalar önce kendi kemik ve aksiyonlarıyla taşınır, sonra ızgarayla.
+ */
+export interface WarpLayer extends LayerBase {
+  readonly type: "warp";
+  readonly children: readonly Layer[];
+  readonly mesh: WarpMesh;
+}
+
+export type Layer = VectorLayer | GroupLayer | ImageLayer | BoneLayer | SwitchLayer | WarpLayer;
 /** Alt katmanı olabilen katmanlar. */
-export type ContainerLayer = GroupLayer | BoneLayer | SwitchLayer;
+export type ContainerLayer = GroupLayer | BoneLayer | SwitchLayer | WarpLayer;
 export type LayerType = Layer["type"];
 
 /** Bir anahtar kare. `interpolation`, bu anahtardan bir sonrakine geçişin türüdür. */
@@ -486,6 +520,33 @@ export function createBoneLayer(name: string, children: readonly Layer[] = []): 
 
 export function createSwitchLayer(name: string, children: readonly Layer[] = []): SwitchLayer {
   return { ...layerBase(name), type: "switch", children, current: null };
+}
+
+/** Dikdörtgeni `cols × rows` hücreye bölen düzgün ızgara (dinlenme duruşu). */
+export function createWarpMesh(
+  rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number },
+  cols: number,
+  rows: number,
+): WarpMesh {
+  const points: WarpPoint[] = [];
+  for (let j = 0; j <= rows; j++) {
+    for (let i = 0; i <= cols; i++) {
+      points.push({
+        id: createId("pt"),
+        x: rect.x + (rect.width * i) / cols,
+        y: rect.y + (rect.height * j) / rows,
+      });
+    }
+  }
+  return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, cols, rows, points };
+}
+
+export function createWarpLayer(
+  name: string,
+  mesh: WarpMesh,
+  children: readonly Layer[] = [],
+): WarpLayer {
+  return { ...layerBase(name), type: "warp", children, mesh };
 }
 
 export const DEFAULT_BONE_COLOR = "#e5484d";

@@ -11,6 +11,7 @@ import { createPencilTool } from "./tools/pencil";
 import { createSelectTool } from "./tools/select";
 import { createShapeTool } from "./tools/shapes";
 import { createTransformLayerTool } from "./tools/transform-layer";
+import { createWarpMeshTool } from "./tools/warp-mesh";
 
 export * from "./tool";
 export * from "./registry";
@@ -31,6 +32,7 @@ export {
   createSelectTool,
   createShapeTool,
   createTransformLayerTool,
+  createWarpMeshTool,
 };
 export { dragBox, ellipsePoints, rectanglePoints, type ShapeKind } from "./tools/shapes";
 
@@ -50,5 +52,6 @@ export function createDefaultTools(): ToolRegistry {
     createManipulateBonesTool(),
     createBoneStrengthTool(),
     createPaintWeightsTool(),
+    createWarpMeshTool(),
   ]);
 }

@@ -11,6 +11,7 @@ import type {
   LayerTransform,
 } from "./document";
 import type { Id } from "./ids";
+import { layerPointIds } from "./layers";
 
 /** Bir kanalın adresi. */
 export type ChannelRef =
@@ -197,21 +198,18 @@ export function isLayerTransformAnimated(doc: KareDocument, layerId: Id): boolea
   return !!channels && TRANSFORM_PROPERTIES.some((p) => channels[p] !== undefined);
 }
 
-/** Bir katmanın (vektörse noktalarının, kemik katmanıysa kemiklerinin) bütün kanalları. */
+/**
+ * Bir katmanın (vektörse noktalarının, warp ise ızgara noktalarının, kemik katmanıysa
+ * kemiklerinin) bütün kanalları.
+ */
 export function layerChannelRefs(doc: KareDocument, layer: Layer): ChannelRef[] {
   const refs: ChannelRef[] = [];
   const channels = doc.animation.layers[layer.id] ?? {};
   for (const property of Object.keys(channels) as AnimatableLayerProperty[]) {
     refs.push({ kind: "layer", layerId: layer.id, property });
   }
-  if (layer.type === "vector") {
-    for (const shape of layer.shapes) {
-      for (const contour of shape.contours) {
-        for (const point of contour.points) {
-          if (doc.animation.points[point.id]) refs.push({ kind: "point", pointId: point.id });
-        }
-      }
-    }
+  for (const pointId of layerPointIds(layer)) {
+    if (doc.animation.points[pointId]) refs.push({ kind: "point", pointId });
   }
   if (layer.type === "switch" && doc.animation.switches[layer.id]) {
     refs.push({ kind: "switch", layerId: layer.id });

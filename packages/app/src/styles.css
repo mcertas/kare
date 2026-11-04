@@ -1392,6 +1392,10 @@ button.primary {
   color: #e5484d;
 }
 
+.layer-type.type-warp {
+  color: #8e4ec6;
+}
+
 .layer-name {
   flex: 1;
   min-width: 0;
