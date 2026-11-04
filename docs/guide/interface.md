@@ -63,9 +63,9 @@ collapse or expand it; kare remembers which sections you closed.
 | ------------------------- | ------------------------------------------------------------------- |
 | **Color**                 | Always: fill, stroke, width and brush of the selected or new shapes |
 | **Layers**                | Always: the layer list                                              |
+| **_name_ settings**       | When a layer is active: opacity, move, scale, pivot, angle          |
 | **Dials**                 | When the project has smart bones (see [Actions](actions.md))        |
 | **Actions**               | Always                                                              |
-| **_name_ settings**       | When a layer is active: opacity, move, scale, pivot, angle          |
 | **Bones · _skeleton_**    | When the active layer is inside a bone layer (binding)              |
 | **Switch · _name_**       | When the active layer is a switch layer or inside one               |
 | **Warp · _name_**         | When the active layer is a warp layer                               |

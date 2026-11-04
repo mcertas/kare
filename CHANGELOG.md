@@ -20,6 +20,7 @@ follows [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The renderer now draws along the layer tree (needed for masks and patch layers).
+- The active layer's settings come right below the layer list; Dials and Actions follow them.
 
 ## [1.3.0] — 2026-11-04 · Color and style
 

@@ -199,16 +199,7 @@ export function SidePanel({
       </PanelSection>
 
       <LayerPanel doc={doc} store={store} editor={editor} activeLayerId={activeLayerId} />
-      {editorState.actionId === null && (
-        <DialsPanel
-          doc={mainDoc}
-          store={mainStore}
-          scene={editor.getScene()}
-          frame={editorState.frame}
-          interpolation={editorState.interpolation}
-        />
-      )}
-      <ActionsPanel doc={mainDoc} store={mainStore} editor={editor} editorState={editorState} />
+      {/* Katman ayarları hemen katman listesinin altında; aksiyonlar ve kadranlar onun altında. */}
       {layer && (
         <LayerProperties
           doc={doc}
@@ -219,6 +210,16 @@ export function SidePanel({
           interpolation={editorState.interpolation}
         />
       )}
+      {editorState.actionId === null && (
+        <DialsPanel
+          doc={mainDoc}
+          store={mainStore}
+          scene={editor.getScene()}
+          frame={editorState.frame}
+          interpolation={editorState.interpolation}
+        />
+      )}
+      <ActionsPanel doc={mainDoc} store={mainStore} editor={editor} editorState={editorState} />
       {(() => {
         const rig = layer && rigOf(doc, layer.id);
         return (
