@@ -88,7 +88,11 @@ export function drawingEnd(
 }
 
 export interface PointDrag {
-  update(point: Vec2): void;
+  /**
+   * Sürüklemeyi `point`'e taşır. `e` verilirse ızgaraya yapıştırılır (snap açıksa; Alt
+   * basılıyken değil): imlece en yakın seçili nokta ızgaraya oturur, diğerleri onunla kayar.
+   */
+  update(point: Vec2, e?: { readonly altKey: boolean }): void;
 }
 
 /**
@@ -122,11 +126,27 @@ export function beginPointDrag(
   }
   if (origins.size === 0) return null;
 
+  // Izgaraya oturacak nokta: tutulan yere en yakın seçili nokta (görünen konumuyla).
+  let anchor: Vec2 | null = null;
+  for (const o of origins.values()) {
+    if (
+      !anchor ||
+      Math.hypot(o.x - start.x, o.y - start.y) < Math.hypot(anchor.x - start.x, anchor.y - start.y)
+    ) {
+      anchor = o;
+    }
+  }
+
   let moved = false;
   return {
-    update(point) {
-      const dx = point.x - start.x;
-      const dy = point.y - start.y;
+    update(point, e) {
+      let dx = point.x - start.x;
+      let dy = point.y - start.y;
+      if (e && anchor) {
+        const snapped = ctx.snap({ x: anchor.x + dx, y: anchor.y + dy }, e);
+        dx = snapped.x - anchor.x;
+        dy = snapped.y - anchor.y;
+      }
       if (!moved && dx === 0 && dy === 0) return;
       moved = true;
       const positions = new Map<Id, Vec2>();

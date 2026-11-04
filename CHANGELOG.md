@@ -3,6 +3,17 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] — unreleased · Points and snapping
+
+### Added
+
+- **Grid and snapping:** View → **Toggle Grid** (') shows a faint grid over the page and makes
+  points snap to it: Add Point, Rectangle and Ellipse corners, Add Bone, and points dragged
+  with Select, Move or Curve (the grabbed point lands on the grid, the rest follow). Transform
+  Layer moves layers in grid steps. Hold Alt to place freely; **Toggle Snap to Grid**
+  (Shift+') turns snapping off with the grid still visible. The spacing is set in Document
+  Settings → Grid and saved in the browser (the file format does not change).
+
 ## [1.1.0] — 2026-11-04 · Lines
 
 ### Added

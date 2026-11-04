@@ -163,7 +163,7 @@ export function createCurveTool(): Tool {
         return;
       }
       if (mode.kind === "points") {
-        mode.drag?.update(e.point);
+        mode.drag?.update(e.point, e);
         return;
       }
       const point = resolvedPoint(ctx, mode.pointId);

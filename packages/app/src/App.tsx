@@ -14,7 +14,13 @@ import {
   type Id,
   type KareDocument,
 } from "@kare/core";
-import { createDefaultTools, createEditingStore, createEditor } from "@kare/tools";
+import {
+  createDefaultTools,
+  createEditingStore,
+  createEditor,
+  DEFAULT_GRID,
+  type GridSettings,
+} from "@kare/tools";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { shortcutMap, type ShortcutOverrides } from "./actions/actions";
 import { buildMenus, createAppActions } from "./actions/appActions";
@@ -148,6 +154,10 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
   onionRef.current = onion;
   const perfStatsRef = useRef(perfStats);
   perfStatsRef.current = perfStats;
+  const [grid, setGrid] = usePreference<GridSettings>("grid", DEFAULT_GRID);
+  const gridRef = useRef(grid);
+  gridRef.current = grid;
+  useEffect(() => editor.setGrid(grid), [editor, grid]);
 
   useEffect(
     () =>
@@ -365,6 +375,17 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
           useSystemTheme: theme.useSystem,
           togglePerfStats: () => setPerfStats(!perfStatsRef.current),
           toggleOnion: () => setOnion({ ...onionRef.current, enabled: !onionRef.current.enabled }),
+          toggleGrid: () => {
+            const show = !gridRef.current.show;
+            // Görünmeyen ızgaraya yapışmak şaşırtır: gizlerken snap da kapanır.
+            setGrid({ ...gridRef.current, show, snap: show });
+            setNotice({ kind: "info", text: show ? "Grid on, snapping to it." : "Grid hidden." });
+          },
+          toggleSnap: () => {
+            const snap = !gridRef.current.snap;
+            setGrid({ ...gridRef.current, snap });
+            setNotice({ kind: "info", text: snap ? "Snap to grid on." : "Snap to grid off." });
+          },
           commandPalette: () => setDialog((d) => (d === "palette" ? null : "palette")),
         },
         window: {
@@ -403,6 +424,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
       setLayout,
       setPerfStats,
       setOnion,
+      setGrid,
       addDrawing,
       importAudio,
       jumpToMarker,
@@ -569,7 +591,13 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
       )}
       {dialog === "export" && <ExportDialog doc={doc} onClose={() => setDialog(null)} />}
       {dialog === "document" && (
-        <DocumentDialog doc={doc} store={store} onClose={() => setDialog(null)} />
+        <DocumentDialog
+          doc={doc}
+          store={store}
+          gridSize={grid.size}
+          onGridSize={(size) => setGrid({ ...gridRef.current, size })}
+          onClose={() => setDialog(null)}
+        />
       )}
       {dialog === "palette" && (
         <CommandPalette actions={actions} overrides={overrides} onClose={() => setDialog(null)} />

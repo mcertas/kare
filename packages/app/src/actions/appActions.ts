@@ -31,6 +31,9 @@ export interface ActionContext {
     useSystemTheme(): void;
     togglePerfStats(): void;
     toggleOnion(): void;
+    /** Izgarayı göster/gizle; snap da onunla açılıp kapanır. */
+    toggleGrid(): void;
+    toggleSnap(): void;
     commandPalette(): void;
   };
   readonly window: {
@@ -307,6 +310,20 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: ctx.view.useSystemTheme,
     },
     {
+      id: "view.grid",
+      label: "Toggle Grid",
+      category: "View",
+      shortcuts: ["'"],
+      run: ctx.view.toggleGrid,
+    },
+    {
+      id: "view.snap",
+      label: "Toggle Snap to Grid",
+      category: "View",
+      shortcuts: ["Shift+'"],
+      run: ctx.view.toggleSnap,
+    },
+    {
       id: "view.perfStats",
       label: "Show Performance Stats",
       category: "View",
@@ -424,6 +441,9 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "view.toggleTheme",
     "view.systemTheme",
+    "-",
+    "view.grid",
+    "view.snap",
     "-",
     "view.perfStats",
   ],

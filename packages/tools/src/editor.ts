@@ -79,6 +79,15 @@ export const DEFAULT_CURRENT_STYLE: CurrentStyle = {
   strokeWidth: DEFAULT_STYLE.strokeWidth,
 };
 
+/** Izgara: aralık (doküman birimi), görünür mü, noktalar ona yapışır mı? */
+export interface GridSettings {
+  readonly size: number;
+  readonly show: boolean;
+  readonly snap: boolean;
+}
+
+export const DEFAULT_GRID: GridSettings = { size: 20, show: false, snap: false };
+
 /** Dokümana ait olmayan, kaydedilmeyen editör durumu. */
 export interface EditorState {
   readonly toolId: string;
@@ -100,6 +109,8 @@ export interface EditorState {
    * araçlar aksiyonun kanallarına yazar ve 0. kare (dinlenme duruşu) kilitlidir.
    */
   readonly actionId: Id | null;
+  /** Izgara ve snap (arayüz tercihi olarak saklanır, dosyaya yazılmaz). */
+  readonly grid: GridSettings;
 }
 
 /** Arayüzün (panel, menü) seçime uyguladığı işlemler. */
@@ -138,6 +149,7 @@ export interface Editor {
   /** Geçerli kareyi değiştirir (0 ile doküman süresi arasında tutulur). */
   setFrame(frame: number): void;
   setInterpolation(id: string): void;
+  setGrid(grid: GridSettings): void;
   /** Geçerli karede çözülmüş sahne (önbellekli). */
   getScene(): ResolvedScene;
   pointerDown(e: EditorPointerEvent): void;
@@ -218,6 +230,7 @@ export function createEditor(
     frame: 0,
     interpolation: DEFAULT_INTERPOLATION,
     actionId: null,
+    grid: DEFAULT_GRID,
   };
   /** Aksiyon düzenlemeye girmeden önceki ana animasyon karesi. */
   let mainFrame = 0;
@@ -358,6 +371,20 @@ export function createEditor(
 
   const tolerance = (e: ToolPointerEvent) => HIT_RADIUS_PX * e.pixelSize;
 
+  /**
+   * Noktayı ızgaraya yapıştırır (snap açıksa ve Alt basılı değilse). Nokta etkin vektör
+   * katmanının koordinatındadır (yoksa dünya); ızgara doküman (dünya) koordinatındadır.
+   */
+  const snap = (p: Vec2, e?: { readonly altKey: boolean }): Vec2 => {
+    const { size, snap: on } = state.grid;
+    if (!on || size <= 0 || e?.altKey) return p;
+    const m = activeMatrix();
+    const inverse = invert(m);
+    const world = transformPoint(m, p);
+    const snapped = { x: Math.round(world.x / size) * size, y: Math.round(world.y / size) * size };
+    return inverse ? transformPoint(inverse, snapped) : p;
+  };
+
   const ctx: ToolContext = {
     doc: viewDoc,
     scene,
@@ -391,6 +418,12 @@ export function createEditor(
       return layer ? hitTestLayer(layer, e.point, tolerance(e), options) : null;
     },
     tolerance,
+    snap,
+    snapDelta: (delta, e) => {
+      const { size, snap: on } = state.grid;
+      if (!on || size <= 0 || e?.altKey) return delta;
+      return { x: Math.round(delta.x / size) * size, y: Math.round(delta.y / size) * size };
+    },
     viewPixelSize: () => viewPixelSize,
     beginTransaction: () => createId("tx"),
     invalidate,
@@ -720,6 +753,13 @@ export function createEditor(
       if (id !== state.interpolation) setState({ ...state, interpolation: id });
     },
 
+    setGrid(grid) {
+      const g = state.grid;
+      if (grid.size !== g.size || grid.show !== g.show || grid.snap !== g.snap) {
+        setState({ ...state, grid });
+      }
+    },
+
     getScene: scene,
 
     pointerDown(worldEvent) {
@@ -754,77 +794,8 @@ export function createEditor(
     },
 
     getOverlay() {
-      const tool = activeTool();
-      const toolOverlay = activeNode() ? (tool.overlay?.(ctx) ?? {}) : {};
-      const layerBox = toolOverlay.layerBox ?? null;
-      const bones = boneOverlay(toolOverlay.hoverBoneId ?? null, toolOverlay.previewBone);
-      const boneRegions = regionOverlay(toolOverlay.boneRegions);
-      const boneLinks = linkOverlay();
-      const brush = toolOverlay.brush ?? null;
-      const warp = resolvedWarpLayer();
-      if (warp) {
-        const { points, meshLines } = meshOverlay(warp, toolOverlay.hoverMeshPointId ?? null);
-        const { selectionRect } = toolOverlay;
-        return {
-          ...EMPTY_OVERLAY,
-          points: tool.showsPoints === false ? [] : points,
-          meshLines,
-          selectionPolygon: selectionRect ? rectCorners(selectionRect) : null,
-          layerBox,
-          bones,
-          boneLinks,
-          brush,
-        };
-      }
-      const layer = resolvedLayer();
-      if (!layer) return { ...EMPTY_OVERLAY, layerBox, bones, boneRegions, boneLinks, brush };
-      const weightPoints = toolOverlay.showWeights ? weightOverlay(layer) : [];
-
-      // Araçlar katman koordinatında çalışır; çizim için her şey dünyaya çevrilir.
-      const m = layer.matrix;
-      const world = (p: Vec2) => transformPoint(m, p);
-      const hoverPointId = hover?.kind === "point" ? hover.pointId : null;
-      const points: OverlayPoint[] = [];
-      const highlightedCurves: Cubic[] = [];
-
-      for (const shape of layer.shapes) {
-        for (const contour of shape.contours) {
-          if (tool.showsPoints !== false) {
-            for (const p of contour.points) {
-              const pointState = state.selection.has(p.id)
-                ? "selected"
-                : p.id === hoverPointId
-                  ? "hover"
-                  : "normal";
-              points.push({ ...world(p), state: pointState });
-            }
-          }
-          if (hover?.kind === "segment" && hover.contourId === contour.id) {
-            const ends = segmentEnds(contour, hover.index);
-            if (ends) {
-              const [p0, p1, p2, p3] = segmentCubic(ends.a, ends.b);
-              highlightedCurves.push([world(p0), world(p1), world(p2), world(p3)]);
-            }
-          }
-        }
-      }
-
-      const { previewLine, previewPolyline, selectionRect, handles } = toolOverlay;
-      return {
-        points,
-        handles: (handles ?? []).map((h) => ({ ...h, anchor: world(h.anchor), tip: world(h.tip) })),
-        highlightedCurves,
-        previewLine: previewLine ? { a: world(previewLine.a), b: world(previewLine.b) } : null,
-        previewPolyline: previewPolyline ? previewPolyline.map(world) : null,
-        selectionPolygon: selectionRect ? rectCorners(selectionRect).map(world) : null,
-        layerBox,
-        bones,
-        boneRegions,
-        boneLinks,
-        weightPoints,
-        brush,
-        meshLines: [],
-      };
+      const overlay = toolOverlayWithPoints();
+      return state.grid.show ? { ...overlay, grid: state.grid.size } : overlay;
     },
 
     dispose() {
@@ -833,6 +804,82 @@ export function createEditor(
       overlayListeners.clear();
     },
   };
+
+  /** Editör katmanı: aracın çizimleri, noktalar, kemikler (ızgara hariç). */
+  function toolOverlayWithPoints(): Overlay {
+    const tool = activeTool();
+    const toolOverlay = activeNode() ? (tool.overlay?.(ctx) ?? {}) : {};
+    const layerBox = toolOverlay.layerBox ?? null;
+    const bones = boneOverlay(toolOverlay.hoverBoneId ?? null, toolOverlay.previewBone);
+    const boneRegions = regionOverlay(toolOverlay.boneRegions);
+    const boneLinks = linkOverlay();
+    const brush = toolOverlay.brush ?? null;
+    const warp = resolvedWarpLayer();
+    if (warp) {
+      const { points, meshLines } = meshOverlay(warp, toolOverlay.hoverMeshPointId ?? null);
+      const { selectionRect } = toolOverlay;
+      return {
+        ...EMPTY_OVERLAY,
+        points: tool.showsPoints === false ? [] : points,
+        meshLines,
+        selectionPolygon: selectionRect ? rectCorners(selectionRect) : null,
+        layerBox,
+        bones,
+        boneLinks,
+        brush,
+      };
+    }
+    const layer = resolvedLayer();
+    if (!layer) return { ...EMPTY_OVERLAY, layerBox, bones, boneRegions, boneLinks, brush };
+    const weightPoints = toolOverlay.showWeights ? weightOverlay(layer) : [];
+
+    // Araçlar katman koordinatında çalışır; çizim için her şey dünyaya çevrilir.
+    const m = layer.matrix;
+    const world = (p: Vec2) => transformPoint(m, p);
+    const hoverPointId = hover?.kind === "point" ? hover.pointId : null;
+    const points: OverlayPoint[] = [];
+    const highlightedCurves: Cubic[] = [];
+
+    for (const shape of layer.shapes) {
+      for (const contour of shape.contours) {
+        if (tool.showsPoints !== false) {
+          for (const p of contour.points) {
+            const pointState = state.selection.has(p.id)
+              ? "selected"
+              : p.id === hoverPointId
+                ? "hover"
+                : "normal";
+            points.push({ ...world(p), state: pointState });
+          }
+        }
+        if (hover?.kind === "segment" && hover.contourId === contour.id) {
+          const ends = segmentEnds(contour, hover.index);
+          if (ends) {
+            const [p0, p1, p2, p3] = segmentCubic(ends.a, ends.b);
+            highlightedCurves.push([world(p0), world(p1), world(p2), world(p3)]);
+          }
+        }
+      }
+    }
+
+    const { previewLine, previewPolyline, selectionRect, handles } = toolOverlay;
+    return {
+      points,
+      handles: (handles ?? []).map((h) => ({ ...h, anchor: world(h.anchor), tip: world(h.tip) })),
+      highlightedCurves,
+      previewLine: previewLine ? { a: world(previewLine.a), b: world(previewLine.b) } : null,
+      previewPolyline: previewPolyline ? previewPolyline.map(world) : null,
+      selectionPolygon: selectionRect ? rectCorners(selectionRect).map(world) : null,
+      layerBox,
+      bones,
+      boneRegions,
+      boneLinks,
+      weightPoints,
+      brush,
+      meshLines: [],
+      grid: null,
+    };
+  }
 
   return editor;
 }

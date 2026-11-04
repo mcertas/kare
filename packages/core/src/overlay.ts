@@ -78,6 +78,8 @@ export interface Overlay {
   readonly brush: OverlayBrush | null;
   /** Etkin warp katmanının ızgara çizgileri (noktaları `points` içindedir). */
   readonly meshLines: readonly Segment[];
+  /** Hizalama ızgarasının aralığı (dünya birimi); gösterilmiyorsa `null`. */
+  readonly grid: number | null;
 }
 
 export const EMPTY_OVERLAY: Overlay = {
@@ -94,4 +96,5 @@ export const EMPTY_OVERLAY: Overlay = {
   weightPoints: [],
   brush: null,
   meshLines: [],
+  grid: null,
 };

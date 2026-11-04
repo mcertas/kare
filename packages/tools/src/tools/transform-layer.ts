@@ -155,7 +155,8 @@ export function createTransformLayerTool(): Tool {
 
       switch (drag.kind) {
         case "move": {
-          const delta = linear(drag.parentInverse, sub(p, drag.start));
+          // Izgara açıksa taşıma ızgara adımlarıyla (dünya koordinatında) yapılır.
+          const delta = linear(drag.parentInverse, ctx.snapDelta(sub(p, drag.start), e));
           apply(ctx, drag, { x: t.x + delta.x, y: t.y + delta.y });
           break;
         }

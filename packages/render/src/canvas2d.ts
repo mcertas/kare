@@ -323,6 +323,40 @@ function drawWeightPoint(
   ctx.stroke();
 }
 
+/** Izgara çizgileri arasında en az bu kadar ekran pikseli; sıksa her n. çizgi çizilir. */
+const MIN_GRID_PX = 6;
+
+/** Kağıdın üstünde soluk hizalama ızgarası (ekran uzayında, keskin 1 piksellik çizgiler). */
+function drawGrid(
+  ctx: Context2D,
+  size: number,
+  scene: { readonly width: number; readonly height: number },
+  viewport: Viewport,
+  theme: Canvas2DTheme,
+) {
+  let step = size;
+  while (step * viewport.zoom < MIN_GRID_PX) step *= 2;
+  const topLeft = worldToScreen(viewport, { x: 0, y: 0 });
+  const bottomRight = worldToScreen(viewport, { x: scene.width, y: scene.height });
+  ctx.save();
+  ctx.beginPath();
+  for (let x = 0; x <= scene.width + 1e-9; x += step) {
+    const sx = Math.round(worldToScreen(viewport, { x, y: 0 }).x) + 0.5;
+    ctx.moveTo(sx, topLeft.y);
+    ctx.lineTo(sx, bottomRight.y);
+  }
+  for (let y = 0; y <= scene.height + 1e-9; y += step) {
+    const sy = Math.round(worldToScreen(viewport, { x: 0, y }).y) + 0.5;
+    ctx.moveTo(topLeft.x, sy);
+    ctx.lineTo(bottomRight.x, sy);
+  }
+  ctx.strokeStyle = theme.accent;
+  ctx.globalAlpha = 0.18;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** Editör katmanı ekran uzayında çizilir; böylece tutamaçlar zoom'dan bağımsız boyuttadır. */
 function drawOverlay(ctx: Context2D, overlay: Overlay, viewport: Viewport, theme: Canvas2DTheme) {
   const screen = (p: Vec2) => worldToScreen(viewport, p);
@@ -576,6 +610,7 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
 
       if (!output) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (overlay.grid) drawGrid(ctx, overlay.grid, scene, viewport, theme);
         drawOverlay(ctx, overlay, viewport, theme);
       }
     },

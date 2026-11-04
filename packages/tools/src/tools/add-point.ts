@@ -62,7 +62,8 @@ export function createAddPointTool(): Tool {
         );
       } else if (end) {
         const index = end.end === "end" ? end.contour.points.length : 0;
-        const point = createPoint(e.point.x, e.point.y, pointId);
+        const at = ctx.snap(e.point, e);
+        const point = createPoint(at.x, at.y, pointId);
         ctx.execute(insertPoint(doc, layer.id, end.contour.id, index, point), transaction);
       } else {
         const { stroke, strokeWidth, brush } = ctx.currentStyle();
@@ -72,7 +73,8 @@ export function createAddPointTool(): Tool {
           strokeWidth,
           ...(brush ? { brush } : {}),
         };
-        const shape = createShape([createPoint(e.point.x, e.point.y, pointId)], style);
+        const at = ctx.snap(e.point, e);
+        const shape = createShape([createPoint(at.x, at.y, pointId)], style);
         ctx.execute(addShape(doc, layer.id, shape), transaction);
       }
 
@@ -82,7 +84,7 @@ export function createAddPointTool(): Tool {
 
     pointerMove(e, ctx) {
       if (drag) {
-        drag.update(e.point);
+        drag.update(e.point, e);
         return;
       }
       hover = e.point;

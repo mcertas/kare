@@ -65,7 +65,7 @@ export function createSelectTool(): Tool {
 
     pointerMove(e, ctx) {
       if (mode?.kind === "drag") {
-        mode.drag?.update(e.point);
+        mode.drag?.update(e.point, e);
       } else if (mode?.kind === "box") {
         mode = { ...mode, current: e.point };
         // Geçerli karedeki (canlandırılmış) konumlara göre seç.

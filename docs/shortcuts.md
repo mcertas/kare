@@ -88,6 +88,8 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Fit to Screen | <kbd>Shift+1</kbd> |
 | Toggle Light/Dark Theme | — |
 | Use System Theme | — |
+| Toggle Grid | <kbd>'</kbd> |
+| Toggle Snap to Grid | <kbd>Shift+'</kbd> |
 | Show Performance Stats | — |
 | Command Palette… | <kbd>Ctrl+Space</kbd> |
 

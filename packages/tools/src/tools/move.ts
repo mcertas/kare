@@ -22,7 +22,7 @@ export function createMoveTool(): Tool {
     },
 
     pointerMove(e) {
-      drag?.update(e.point);
+      drag?.update(e.point, e);
     },
 
     pointerUp() {

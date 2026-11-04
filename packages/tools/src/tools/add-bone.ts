@@ -71,19 +71,20 @@ export function createAddBoneTool(): Tool {
 
     pointerDown(e, ctx) {
       if (!ctx.activeBoneLayer()) return;
-      draft = { start: e.worldPoint, end: e.worldPoint };
+      const start = ctx.snap(e.worldPoint, e);
+      draft = { start, end: start };
       ctx.invalidate();
     },
 
     pointerMove(e, ctx) {
       if (!draft) return;
-      draft.end = e.worldPoint;
+      draft.end = ctx.snap(e.worldPoint, e);
       ctx.invalidate();
     },
 
     pointerUp(e, ctx) {
       if (!draft) return;
-      draft.end = e.worldPoint;
+      draft.end = ctx.snap(e.worldPoint, e);
       finish(ctx, e.worldPixelSize);
       draft = null;
       ctx.invalidate();

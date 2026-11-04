@@ -50,6 +50,23 @@ Useful keys while points are selected:
 - Ctrl+C, Ctrl+X, Ctrl+V and Ctrl+D copy, cut, paste and duplicate the selected shapes. With
   nothing selected they work on the whole active layer instead.
 
+## Grid and snapping
+
+Turn on **View → Toggle Grid** (**'**) to show a faint grid over the page. While the grid is on,
+points snap to it:
+
+- new points from **Add Point**, the corners of **Rectangle** and **Ellipse**, and the ends of new
+  bones with **Add Bone**;
+- points you drag with **Select**, **Move** or **Curve**: the point nearest to where you grabbed
+  lands on the grid and the other selected points move with it;
+- whole layers moved with **Transform Layer**, which move in grid steps.
+
+Hold **Alt** while dragging to place freely (except with Rectangle and Ellipse, where Alt draws
+from the center). Arrow keys always nudge by 1 unit. **View → Toggle Snap to Grid**
+(**Shift+'**) turns snapping off while keeping the grid visible; hiding the grid turns snapping
+off too. Set the grid spacing in **File → Document Settings… → Grid**; it is saved in this
+browser, not in the project file.
+
 ## Points and curves
 
 Every point has two handles that control how the curve bends through it.

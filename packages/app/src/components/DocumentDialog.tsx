@@ -11,8 +11,14 @@ import { useState } from "react";
 interface DocumentDialogProps {
   doc: KareDocument;
   store: DocumentStore;
+  /** Hizalama ızgarasının aralığı; dokümana değil tarayıcı tercihine yazılır. */
+  gridSize: number;
+  onGridSize: (size: number) => void;
   onClose: () => void;
 }
+
+const GRID_MIN = 1;
+const GRID_MAX = 1000;
 
 interface Field {
   key: "width" | "height" | "fps" | "duration";
@@ -30,8 +36,11 @@ const FIELDS: Field[] = [
 ];
 
 /** Doküman ayarları: ad, boyut, kare hızı, süre ve içerik özeti. Tek undo adımıyla uygulanır. */
-export function DocumentDialog({ doc, store, onClose }: DocumentDialogProps) {
+export function DocumentDialog({ doc, store, gridSize, onGridSize, onClose }: DocumentDialogProps) {
   const [name, setName] = useState(doc.meta.name);
+  const [grid, setGrid] = useState(String(gridSize));
+  const gridValue = Number(grid);
+  const gridValid = Number.isFinite(gridValue) && gridValue >= GRID_MIN && gridValue <= GRID_MAX;
   const [values, setValues] = useState<Record<Field["key"], string>>({
     width: String(doc.meta.width),
     height: String(doc.meta.height),
@@ -45,7 +54,7 @@ export function DocumentDialog({ doc, store, onClose }: DocumentDialogProps) {
       return [key, Number.isInteger(n) && n >= min && n <= max ? n : null];
     }),
   ) as Record<Field["key"], number | null>;
-  const valid = Object.values(parsed).every((n) => n !== null) && name.trim() !== "";
+  const valid = Object.values(parsed).every((n) => n !== null) && name.trim() !== "" && gridValid;
 
   const layers = flattenLayers(doc.layers).map((entry) => entry.layer);
   const shapes = layers.flatMap((l) => (l.type === "vector" ? l.shapes : []));
@@ -62,6 +71,7 @@ export function DocumentDialog({ doc, store, onClose }: DocumentDialogProps) {
   const apply = () => {
     const { width, height, fps, duration } = parsed;
     if (!valid || width === null || height === null || fps === null || duration === null) return;
+    if (gridValue !== gridSize) onGridSize(gridValue);
     // Ad ve ayarlar tek undo adımı olsun.
     const transaction = createId("tx");
     const current = store.getState().doc;
@@ -134,6 +144,23 @@ export function DocumentDialog({ doc, store, onClose }: DocumentDialogProps) {
               </div>
             </label>
           ))}
+          <label
+            className={`field ${gridValid ? "" : "invalid"}`}
+            title="Spacing of the grid shown with View → Toggle Grid ('). Saved in this browser, not in the file."
+          >
+            <span>Grid</span>
+            <div className="unit-input">
+              <input
+                type="number"
+                min={GRID_MIN}
+                max={GRID_MAX}
+                step="any"
+                value={grid}
+                onChange={(e) => setGrid(e.target.value)}
+              />
+              <span>px</span>
+            </div>
+          </label>
         </div>
         <p className="hint">
           {duration} frames = {(duration / fps).toFixed(2)} seconds. Keys stay on their frame

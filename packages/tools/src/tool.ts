@@ -99,6 +99,13 @@ export interface ToolContext {
   hitTest(e: ToolPointerEvent, options?: HitTestOptions): HitResult | null;
   /** Ekranda sabit piksel toleransının katman birimi karşılığı. */
   tolerance(e: ToolPointerEvent): number;
+  /**
+   * Noktayı ızgaraya yapıştırır (View → Snap to Grid açıksa; Alt basılıyken yapıştırmaz).
+   * Nokta etkin vektör katmanının koordinatında (yoksa dünya koordinatında).
+   */
+  snap(p: Vec2, e?: { readonly altKey: boolean }): Vec2;
+  /** Dünya koordinatında bir kaydırmayı ızgara adımlarına yuvarlar (katman taşıma). */
+  snapDelta(delta: Vec2, e?: { readonly altKey: boolean }): Vec2;
   /** Şu anki görünümde bir ekran pikselinin dünya birimi karşılığı (1 / zoom). */
   viewPixelSize(): number;
   /** Yeni bir undo adımı kimliği; aynı kimlikle gönderilen komutlar tek adımda birleşir. */

@@ -138,19 +138,20 @@ export function createShapeTool(kind: ShapeKind): Tool {
 
     pointerDown(e, ctx) {
       if (!ctx.activeLayer()) return;
-      drag = { start: e.point, end: e.point, square: e.shiftKey, fromCenter: e.altKey };
+      const start = ctx.snap(e.point);
+      drag = { start, end: start, square: e.shiftKey, fromCenter: e.altKey };
       ctx.invalidate();
     },
 
     pointerMove(e, ctx) {
       if (!drag) return;
-      drag = { ...drag, end: e.point, square: e.shiftKey, fromCenter: e.altKey };
+      drag = { ...drag, end: ctx.snap(e.point), square: e.shiftKey, fromCenter: e.altKey };
       ctx.invalidate();
     },
 
     pointerUp(e, ctx) {
       if (!drag) return;
-      drag = { ...drag, end: e.point, square: e.shiftKey, fromCenter: e.altKey };
+      drag = { ...drag, end: ctx.snap(e.point), square: e.shiftKey, fromCenter: e.altKey };
       finish(ctx, e.pixelSize);
       drag = null;
       ctx.invalidate();
