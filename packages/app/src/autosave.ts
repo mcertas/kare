@@ -1,5 +1,6 @@
 import type { DocumentStore, KareDocument } from "@kare/core";
 import { parseDocument } from "@kare/io";
+import type { ProjectFile } from "./files";
 
 // Geçici otomatik kayıt: dosyaya kaydetme v0.6'da gelene kadar çalışma tarayıcıda (IndexedDB)
 // tutulur. Dosya formatı o zamana kadar taslak olduğu için kayıt anahtarı sürümlüdür; biçim
@@ -48,8 +49,41 @@ export async function saveDraft(doc: KareDocument): Promise<void> {
   await run("readwrite", (store) => store.put(doc, KEY));
 }
 
+/** Kaydedilen dosyanın kaydı (ad, biçim ve dosya erişimi); sayfa yenilenince geri gelir. */
+const FILE_KEY = "project-file";
+
 export async function clearAutosave(): Promise<void> {
   await run("readwrite", (store) => store.delete(KEY));
+  await run("readwrite", (store) => store.delete(FILE_KEY));
+}
+
+/**
+ * Açık projenin dosyasını hatırlar: Save sayfa yenilense de aynı dosyaya yazsın. Dosya erişimi
+ * (FileSystemFileHandle) tarayıcının kendi deposunda saklanabilir; yazma izni gerekirse
+ * kaydederken bir kez sorulur. `null`: dosya yok (yeni ya da örnek proje).
+ */
+export async function rememberProjectFile(file: ProjectFile | null): Promise<void> {
+  try {
+    if (file?.handle) await run("readwrite", (store) => store.put(file, FILE_KEY));
+    else await run("readwrite", (store) => store.delete(FILE_KEY));
+  } catch {
+    // Saklanamazsa yalnızca bu oturumda hatırlanır.
+  }
+}
+
+export async function loadProjectFile(): Promise<ProjectFile | null> {
+  try {
+    const value = await run<unknown>("readonly", (store) => store.get(FILE_KEY));
+    if (typeof value !== "object" || value === null) return null;
+    const file = value as Partial<ProjectFile>;
+    return typeof file.name === "string" &&
+      (file.format === "kare" || file.format === "json") &&
+      file.handle
+      ? { name: file.name, format: file.format, handle: file.handle }
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 /**

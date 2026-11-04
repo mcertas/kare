@@ -78,10 +78,11 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
     }
   };
 
-  const setDriver = (patch: Partial<ActionDriver>) => {
+  const setDriver = (patch: Partial<ActionDriver>, transaction?: string) => {
     if (!shown?.driver) return;
     store.execute(
       updateAction(doc, shown.id, { driver: { ...shown.driver, ...patch } }, "Set smart bone"),
+      transaction,
     );
   };
 
@@ -211,7 +212,7 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
                 value={shown.driver.from}
                 min={-36000}
                 max={36000}
-                onCommit={(from) => setDriver({ from })}
+                onCommit={(from, tx) => setDriver({ from }, tx)}
               />
               <NumberField
                 className="axis-field"
@@ -219,7 +220,7 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
                 value={shown.driver.to}
                 min={-36000}
                 max={36000}
-                onCommit={(to) => setDriver({ to })}
+                onCommit={(to, tx) => setDriver({ to }, tx)}
               />
             </div>
           )}
@@ -228,6 +229,7 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
             <NumberField
               className="axis-field"
               label="Frames"
+              live={false}
               value={shown.duration}
               min={1}
               max={10000}

@@ -25,8 +25,17 @@ follows [Semantic Versioning](https://semver.org/).
   `style.fillGradient`, `style.fillTexture` and document `textures` (format 8 stays; older
   versions show the stored solid colors and no wobble). ADR 0021, ADR 0022.
 
+### Changed
+
+- Number fields apply while you type or click their arrows, instead of only after Enter. A run of
+  changes in one field is a single undo step. Fields where every in-between value would cause
+  trouble (document duration and frame rate, key Scale %, action length, warp mesh size) still
+  apply on Enter.
+
 ### Fixed
 
+- **Save** keeps saving to the same file after the page is reloaded (Chrome, Edge): the file is
+  remembered in the browser instead of asking for a location again.
 - Pasting a layer no longer drops channel groups it didn't know about (such as style channels).
 - The timing tests run on their own after the other tests, so a busy machine no longer makes
   them fail.

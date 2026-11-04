@@ -257,8 +257,8 @@ export function FillEditor({
                 value={Math.round(fill.texture.scale * 100)}
                 min={1}
                 max={10000}
-                onCommit={(scale) =>
-                  fill.texture && fill.onTexture({ ...fill.texture, scale: scale / 100 })
+                onCommit={(scale, tx) =>
+                  fill.texture && fill.onTexture({ ...fill.texture, scale: scale / 100 }, tx)
                 }
               />
               <NumberField
@@ -267,7 +267,9 @@ export function FillEditor({
                 value={fill.texture.angle}
                 min={-360}
                 max={360}
-                onCommit={(angle) => fill.texture && fill.onTexture({ ...fill.texture, angle })}
+                onCommit={(angle, tx) =>
+                  fill.texture && fill.onTexture({ ...fill.texture, angle }, tx)
+                }
               />
               <NumberField
                 className="axis-field"
@@ -275,7 +277,7 @@ export function FillEditor({
                 value={Math.round((fill.texture.x ?? 0) * 100) / 100}
                 min={-100000}
                 max={100000}
-                onCommit={(x) => fill.texture && fill.onTexture({ ...fill.texture, x })}
+                onCommit={(x, tx) => fill.texture && fill.onTexture({ ...fill.texture, x }, tx)}
               />
               <NumberField
                 className="axis-field"
@@ -283,7 +285,7 @@ export function FillEditor({
                 value={Math.round((fill.texture.y ?? 0) * 100) / 100}
                 min={-100000}
                 max={100000}
-                onCommit={(y) => fill.texture && fill.onTexture({ ...fill.texture, y })}
+                onCommit={(y, tx) => fill.texture && fill.onTexture({ ...fill.texture, y }, tx)}
               />
             </div>
           )}

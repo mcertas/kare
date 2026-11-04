@@ -25,7 +25,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { shortcutMap, type ShortcutOverrides } from "./actions/actions";
 import { buildMenus, createAppActions } from "./actions/appActions";
 import { eventToShortcut } from "./actions/shortcuts";
-import { clearAutosave, saveDraft, startAutosave } from "./autosave";
+import { clearAutosave, saveDraft, startAutosave, rememberProjectFile } from "./autosave";
 import { createClipboard } from "./clipboard";
 import { CanvasView, type CanvasApi } from "./components/CanvasView";
 import { CommandPalette } from "./components/CommandPalette";
@@ -103,7 +103,14 @@ export const DEFAULT_LAYOUT: Layout = {
 
 type Dialog = "export" | "document" | "palette" | "shortcuts" | null;
 
-export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
+export function App({
+  initialDoc,
+  initialFile = null,
+}: {
+  initialDoc: KareDocument | null;
+  /** Geri yüklenen çalışmanın kaydedildiği dosya (varsa). */
+  initialFile?: ProjectFile | null;
+}) {
   const [store] = useState(() =>
     createDocumentStore(initialDoc ?? createDocument({ name: "Untitled project" })),
   );
@@ -126,7 +133,9 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
     initialDoc ? { kind: "restored" } : null,
   );
 
-  const [projectFile, setProjectFile] = useState<ProjectFile | null>(null);
+  const [projectFile, setProjectFile] = useState<ProjectFile | null>(initialFile);
+  // Save sayfa yenilense de aynı dosyaya yazsın: dosya tarayıcının deposunda hatırlanır.
+  useEffect(() => void rememberProjectFile(projectFile), [projectFile]);
   // Son dosya kaydındaki doküman; şimdiki dokümanla aynı nesne değilse değişiklik var demektir.
   const [savedDoc, setSavedDoc] = useState(doc);
   const dirty = doc !== savedDoc;

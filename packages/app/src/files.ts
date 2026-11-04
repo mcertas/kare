@@ -33,6 +33,28 @@ function fileSystemApi(): FileSystemApi | null {
   return "showSaveFilePicker" in window ? (window as unknown as FileSystemApi) : null;
 }
 
+/** Dosya erişiminin izin sorguları (Chrome/Edge); standart tip tanımlarında henüz yok. */
+interface PermissionHandle {
+  queryPermission?(options: { mode: "readwrite" }): Promise<PermissionState>;
+  requestPermission?(options: { mode: "readwrite" }): Promise<PermissionState>;
+}
+
+/**
+ * Dosyaya yazma izni var mı? Sayfa yenilendikten sonra izin yeniden istenir (tarayıcı küçük bir
+ * soru gösterir); verilmezse `false` ve Save dosya seçme penceresini açar.
+ */
+async function canWrite(handle: FileSystemFileHandle): Promise<boolean> {
+  const h = handle as unknown as PermissionHandle;
+  try {
+    if (!h.queryPermission || (await h.queryPermission({ mode: "readwrite" })) === "granted") {
+      return true;
+    }
+    return (await h.requestPermission?.({ mode: "readwrite" })) === "granted";
+  } catch {
+    return false;
+  }
+}
+
 function isAbort(error: unknown): boolean {
   return error instanceof DOMException && error.name === "AbortError";
 }
@@ -142,7 +164,7 @@ export async function saveProjectFile(
   target: ProjectFile | null,
 ): Promise<ProjectFile | null> {
   const api = fileSystemApi();
-  if (target?.handle) {
+  if (target?.handle && (await canWrite(target.handle))) {
     const writable = await target.handle.createWritable();
     await writable.write(encode(doc, target.format));
     await writable.close();

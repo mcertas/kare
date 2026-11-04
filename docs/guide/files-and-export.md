@@ -34,7 +34,8 @@ The top bar shows the file name; a `•` after it means there are unsaved change
 How saving works depends on your browser:
 
 - In **Chrome** and **Edge**, you choose where to save the first time (as `.kare` or `.json`),
-  and Ctrl+S then saves over the same file.
+  and Ctrl+S then saves over the same file, also after you reload the page or reopen kare
+  (the browser may ask once to allow kare to save changes to that file).
 - In other browsers, saving downloads a new `.kare` file each time, named after the project.
   To get a `.json` file there, use **Export…** and choose **Project (.json)**.
 

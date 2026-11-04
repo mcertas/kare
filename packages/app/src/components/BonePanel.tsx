@@ -76,12 +76,16 @@ export function BonePanel({
   const resolvedBone = resolved?.bones.find((b) => b.id === selectedBoneId);
   const values = resolvedBone?.ownValues;
   const constraints = bone?.constraints ?? {};
-  const setConstraints = (patch: Partial<BoneConstraints>, label = "Bone constraints") => {
+  const setConstraints = (
+    patch: Partial<BoneConstraints>,
+    label = "Bone constraints",
+    transaction?: string,
+  ) => {
     if (!bone) return;
     const next = { ...constraints, ...patch };
     // Geçersiz birleşimde (ör. en küçük > en büyük) değişiklik uygulanmaz.
     try {
-      store.execute(setBoneConstraints(doc, layer.id, bone.id, next, label));
+      store.execute(setBoneConstraints(doc, layer.id, bone.id, next, label), transaction);
     } catch {
       /* alan eski değerine döner */
     }
@@ -96,10 +100,11 @@ export function BonePanel({
     store.execute(setBoneConstraints(doc, layer.id, bone.id, next, label));
   };
 
-  const setValues = (patch: BoneValuePatch) => {
+  const setValues = (patch: BoneValuePatch, transaction?: string) => {
     if (!bone) return;
     store.execute(
       setBoneValues(doc, layer.id, bone.id, patch, frame, "Transform bone", interpolation),
+      transaction,
     );
   };
 
@@ -258,7 +263,7 @@ export function BonePanel({
               value={round(values.x)}
               min={-100000}
               max={100000}
-              onCommit={(x) => setValues({ x })}
+              onCommit={(x, tx) => setValues({ x }, tx)}
             />
             <NumberField
               className="axis-field"
@@ -266,7 +271,7 @@ export function BonePanel({
               value={round(values.y)}
               min={-100000}
               max={100000}
-              onCommit={(y) => setValues({ y })}
+              onCommit={(y, tx) => setValues({ y }, tx)}
             />
           </div>
           <div className="prop-row">
@@ -277,7 +282,7 @@ export function BonePanel({
               value={round(values.angle)}
               min={-36000}
               max={36000}
-              onCommit={(angle) => setValues({ angle })}
+              onCommit={(angle, tx) => setValues({ angle }, tx)}
             />
           </div>
           <div className="prop-row">
@@ -288,7 +293,7 @@ export function BonePanel({
               value={round(values.length)}
               min={0}
               max={100000}
-              onCommit={(length) => setValues({ length })}
+              onCommit={(length, tx) => setValues({ length }, tx)}
             />
             <NumberField
               className="axis-field"
@@ -296,7 +301,7 @@ export function BonePanel({
               value={round(values.scale)}
               min={-100}
               max={100}
-              onCommit={(scale) => setValues({ scale })}
+              onCommit={(scale, tx) => setValues({ scale }, tx)}
             />
           </div>
           <div
@@ -310,8 +315,8 @@ export function BonePanel({
               value={round(bone.strength)}
               min={0}
               max={100000}
-              onCommit={(strength) =>
-                store.execute(updateBone(doc, layer.id, bone.id, { strength }, "Bone strength"))
+              onCommit={(strength, tx) =>
+                store.execute(updateBone(doc, layer.id, bone.id, { strength }, "Bone strength"), tx)
               }
             />
           </div>
@@ -349,7 +354,7 @@ export function BonePanel({
                 value={round(constraints.minAngle ?? -180)}
                 min={-36000}
                 max={36000}
-                onCommit={(minAngle) => setConstraints({ minAngle }, "Limit bone angle")}
+                onCommit={(minAngle, tx) => setConstraints({ minAngle }, "Limit bone angle", tx)}
               />
               <NumberField
                 className="axis-field"
@@ -357,7 +362,7 @@ export function BonePanel({
                 value={round(constraints.maxAngle ?? 180)}
                 min={-36000}
                 max={36000}
-                onCommit={(maxAngle) => setConstraints({ maxAngle }, "Limit bone angle")}
+                onCommit={(maxAngle, tx) => setConstraints({ maxAngle }, "Limit bone angle", tx)}
               />
             </div>
           )}
@@ -398,9 +403,9 @@ export function BonePanel({
                 value={round(constraints.follow.ratio)}
                 min={-10}
                 max={10}
-                onCommit={(ratio) =>
+                onCommit={(ratio, tx) =>
                   constraints.follow &&
-                  setConstraints({ follow: { ...constraints.follow, ratio } }, "Follow bone")
+                  setConstraints({ follow: { ...constraints.follow, ratio } }, "Follow bone", tx)
                 }
               />
             </div>
@@ -452,11 +457,12 @@ export function BonePanel({
                 value={constraints.target.chain}
                 min={1}
                 max={20}
-                onCommit={(chain) =>
+                onCommit={(chain, tx) =>
                   constraints.target &&
                   setConstraints(
                     { target: { ...constraints.target, chain: Math.round(chain) } },
                     "Set IK target",
+                    tx,
                   )
                 }
               />

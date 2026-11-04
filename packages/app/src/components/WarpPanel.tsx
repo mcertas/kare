@@ -59,6 +59,7 @@ export function WarpPanel({
         <NumberField
           className="axis-field"
           label="Columns"
+          live={false}
           value={cols}
           min={1}
           max={MAX_WARP_CELLS}
@@ -69,6 +70,7 @@ export function WarpPanel({
         <NumberField
           className="axis-field"
           label="Rows"
+          live={false}
           value={rows}
           min={1}
           max={MAX_WARP_CELLS}

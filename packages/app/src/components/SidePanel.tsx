@@ -185,7 +185,7 @@ export function SidePanel({
             value={style.strokeWidth}
             min={0}
             max={500}
-            onCommit={(strokeWidth) => setStyle({ strokeWidth })}
+            onCommit={(strokeWidth, tx) => setStyle({ strokeWidth }, tx)}
           />
         </div>
         <BrushFields
@@ -322,8 +322,11 @@ export function SidePanel({
               value={wobble?.amount ?? 0}
               min={0}
               max={1000}
-              onCommit={(amount) =>
-                setStyle({ wobble: amount > 0 ? { amount, every: wobble?.every ?? 2 } : undefined })
+              onCommit={(amount, tx) =>
+                setStyle(
+                  { wobble: amount > 0 ? { amount, every: wobble?.every ?? 2 } : undefined },
+                  tx,
+                )
               }
             />
             <NumberField
@@ -332,8 +335,8 @@ export function SidePanel({
               value={wobble?.every ?? 2}
               min={1}
               max={240}
-              onCommit={(every) =>
-                setStyle({ wobble: { amount: wobble?.amount ?? 3, every: Math.round(every) } })
+              onCommit={(every, tx) =>
+                setStyle({ wobble: { amount: wobble?.amount ?? 3, every: Math.round(every) } }, tx)
               }
             />
           </div>

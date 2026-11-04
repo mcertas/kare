@@ -400,6 +400,7 @@ export function Timeline({
         <NumberField
           className="inline-field scale-field"
           label="Scale %"
+          live={false}
           value={100}
           min={1}
           max={10000}
@@ -434,10 +435,10 @@ export function Timeline({
             value={Math.round((paramValues[i] ?? 0) * 1000) / 1000}
             min={param.min}
             max={param.max}
-            onCommit={(value) => {
+            onCommit={(value, tx) => {
               const next = [...paramValues];
               next[i] = value;
-              store.execute(setKeysParams(doc, selection, next));
+              store.execute(setKeysParams(doc, selection, next), tx);
             }}
           />
         ))}
@@ -446,6 +447,7 @@ export function Timeline({
         <div className="meta-fields">
           <NumberField
             label="FPS"
+            live={false}
             value={fps}
             min={1}
             max={120}
@@ -453,6 +455,7 @@ export function Timeline({
           />
           <NumberField
             label="Duration"
+            live={false}
             value={duration}
             min={1}
             max={100000}

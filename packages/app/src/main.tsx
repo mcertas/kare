@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { loadAutosave } from "./autosave";
+import { loadAutosave, loadProjectFile } from "./autosave";
 import { CrashGuard } from "./components/CrashGuard";
 import "./styles.css";
 
@@ -25,12 +25,12 @@ if ("serviceWorker" in navigator) {
   }
 }
 
-// Önceki çalışma varsa onunla başla.
-void loadAutosave().then((restored) => {
+// Önceki çalışma varsa onunla ve (kaydedildiyse) dosyasıyla başla.
+void Promise.all([loadAutosave(), loadProjectFile()]).then(([restored, file]) => {
   createRoot(root).render(
     <StrictMode>
       <CrashGuard version={__APP_VERSION__}>
-        <App initialDoc={restored} />
+        <App initialDoc={restored} initialFile={restored ? file : null} />
       </CrashGuard>
     </StrictMode>,
   );

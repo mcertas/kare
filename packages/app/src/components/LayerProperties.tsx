@@ -86,9 +86,10 @@ export function LayerProperties({
       transaction,
     );
 
-  const setPivot = (patch: Partial<LayerTransform>) =>
+  const setPivot = (patch: Partial<LayerTransform>, transaction?: string) =>
     store.execute(
       updateLayer(doc, layer.id, { transform: { ...layer.transform, ...patch } }, "Move pivot"),
+      transaction,
     );
 
   /** ◆ bu karede anahtar var, ◇ canlandırılmış ama bu karede anahtar yok. */
@@ -136,8 +137,8 @@ export function LayerProperties({
               value={round(transform[key])}
               min={row.min}
               max={row.max}
-              onCommit={(value) =>
-                isAnimatable(key) ? setValues({ [key]: value }) : setPivot({ [key]: value })
+              onCommit={(value, tx) =>
+                isAnimatable(key) ? setValues({ [key]: value }, tx) : setPivot({ [key]: value }, tx)
               }
             />
           ))}
