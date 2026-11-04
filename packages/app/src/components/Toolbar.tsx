@@ -19,6 +19,9 @@ const ICONS: Record<string, string> = {
   erase: "M15 4l5 5-9 9H6l-3-3zM9 10l5 5M6 18h14",
   "hide-edge": "M4 12h3M10 12h4M17 12h3M5 5l14 14",
   "delete-edge": "M4 18V9l8-5 8 5v9M9 13l6 6M15 13l-6 6",
+  weld: "M5 12h5M14 12h5M12 9v6M9 6l3 3 3-3M9 18l3-3 3 3",
+  magnet: "M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4",
+  simplify: "M3 17c2-1 3-6 5-6s3 4 5 4 3-7 5-7 2 2 3 3M6 6l2 2M16 18l2-2",
   "paint-weights": "M14 4l6 6-8 8H6v-6zM12 6l6 6M4 21h7",
   "warp-mesh":
     "M4 5c5 2 11-2 16 0M4 12c5 3 11-3 16 0M4 19c5 2 11-2 16 0M5 5c-1 5 1 9 0 14M12 4c2 5-2 11 0 16M19 5c1 5-1 9 0 14",
@@ -38,10 +41,11 @@ const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
     ["pencil", "blob"],
     ["erase", "paint-bucket"],
   ],
-  // Çizginin görünüşü: kalınlık, kenar gizleme ve silme.
+  // Çizgi ve noktalar: kalınlık, kenar gizleme/silme, kaynak, mıknatıs, sadeleştirme.
   [
     ["line-width", "hide-edge"],
-    ["delete-edge", ""],
+    ["delete-edge", "weld"],
+    ["magnet", "simplify"],
   ],
   [["rectangle", "ellipse"]],
   [["transform-layer", "warp-mesh"]],

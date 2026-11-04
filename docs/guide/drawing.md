@@ -82,6 +82,20 @@ In the **Points** section of the side panel:
 - **Smooth** computes the handles automatically from the neighboring points.
 - **Sharpen** removes the handles and makes a sharp corner.
 
+### Joining, pulling and cleaning up points
+
+- **Weld (J):** drag a point onto another point; it snaps onto it as you get close (a circle
+  shows the target). Release to join them. Joining the two ends of one line closes and fills
+  the shape; joining the ends of two lines makes them one line. Points that are not line ends
+  are just placed on top of the target.
+- **Magnet (Q):** drag anywhere on a drawing. The points under the circle follow, less the
+  farther they are from where you grabbed, so you can reshape a line smoothly. **[** and **]**
+  change the circle size.
+- **Simplify (K):** click a shape to remove points it doesn't need while keeping its look;
+  useful after drawing with Pencil. Click again to simplify further. If the shape is selected,
+  all selected shapes are simplified. **[** makes it gentler, **]** stronger. Points you
+  curved by hand (corner or smooth points with handles) and the ends of open lines are kept.
+
 ## Fill and stroke
 
 The **Color** section shows the colors of the selected shapes, or of new shapes when nothing

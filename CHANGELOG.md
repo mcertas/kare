@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [1.2.0] — unreleased · Points and snapping
+## [1.2.0] — 2026-11-04 · Points and snapping
 
 ### Added
 
@@ -13,6 +13,14 @@ follows [Semantic Versioning](https://semver.org/).
   Layer moves layers in grid steps. Hold Alt to place freely; **Toggle Snap to Grid**
   (Shift+') turns snapping off with the grid still visible. The spacing is set in Document
   Settings → Grid and saved in the browser (the file format does not change).
+- **Weld (J):** drag a point onto another to join them: the two ends of a line close (and fill)
+  the shape, the ends of two lines become one line. The point snaps onto the target as you
+  get close.
+- **Magnet (Q):** drag anywhere to pull nearby points along, less the farther away they are;
+  **[** / **]** size the circle.
+- **Simplify (K):** click a shape to remove points it doesn't need while keeping its look;
+  hand-curved points and line ends are kept, and the remaining points keep their keys and
+  widths. **[** / **]** set how strongly.
 
 ## [1.1.0] — 2026-11-04 · Lines
 

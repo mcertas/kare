@@ -24,6 +24,9 @@ on macOS, <kbd>Ctrl</kbd> means <kbd>Cmd</kbd>. Every command is also in the com
 | Line Width | <kbd>I</kbd> | Drag a point right to thicken the line there, left to thin it. Selected points change together. ] turns on soft selection (nearby points change less) and grows it, [ shrinks or turns it off. A pen's pressure sets the width while drawing with Pencil. |
 | Hide Edge | <kbd>H</kbd> | Click a line between two points to hide it; the fill stays. Click a hidden line again to show it. The line under the pointer is highlighted. |
 | Delete Edge | <kbd>D</kbd> | Click a line between two points to delete it. A closed shape opens there and loses its fill; an open line splits in two. To keep the fill and only hide the line, use Hide Edge (H). |
+| Weld | <kbd>J</kbd> | Drag a point onto another point and release to join them. Joining the two ends of a line closes and fills the shape; joining the ends of two lines makes one line. Other points are just placed on top of the target. |
+| Magnet | <kbd>Q</kbd> | Drag anywhere on a drawing: nearby points follow, less the farther they are from where you grabbed. The circle shows the reach; [ and ] change its size. |
+| Simplify | <kbd>K</kbd> | Click a shape to remove points it doesn't need, keeping its look; click again to simplify more. If the shape is selected, all selected shapes are simplified. [ and ] make it gentler or stronger. Points you curved by hand are kept. |
 | Transform Layer | <kbd>L</kbd> | Drag the active layer: move. Corner: scale. Top handle: rotate (Shift: 15°). Plus: move the pivot. |
 | Add Bone | <kbd>N</kbd> | On a bone layer, drag to draw a bone. A new bone is attached to the selected bone; press Esc first to start a new chain. |
 | Manipulate Bones | <kbd>M</kbd> | Click a bone to select it. Drag it to rotate (Shift: 15° steps), Ctrl+drag to pull its tip with the parent bone following (IK), Alt+drag to change its length, drag its round end to move it. Child bones follow. |

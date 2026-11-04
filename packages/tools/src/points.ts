@@ -97,16 +97,18 @@ export interface PointDrag {
 
 /**
  * Seçili noktaları sürüklemeye başlar. Tüm güncellemeler tek transaction'da birleşir;
- * fare hiç kımıldamazsa geçmişe boş adım eklenmez.
+ * fare hiç kımıldamazsa geçmişe boş adım eklenmez. `weights` verilirse seçim yerine o noktalar,
+ * her biri kendi oranıyla (0–1) taşınır (mıknatıs); o zaman ızgaraya yapıştırılmaz.
  */
 export function beginPointDrag(
   ctx: ToolContext,
   start: Vec2,
   transaction: string = ctx.beginTransaction(),
+  weights?: ReadonlyMap<Id, number>,
 ): PointDrag | null {
   // Başlangıç konumları geçerli karedeki (canlandırılmış) konumlardır.
   const layer = ctx.resolvedLayer();
-  const selection = ctx.selection();
+  const selection: ReadonlySet<Id> = weights ? new Set(weights.keys()) : ctx.selection();
   if (!layer || selection.size === 0) return null;
 
   // Kemiğe bağlı noktalar ekranda kemikle taşınmış görünür; sürüklenen görünen konum,
@@ -142,7 +144,7 @@ export function beginPointDrag(
     update(point, e) {
       let dx = point.x - start.x;
       let dy = point.y - start.y;
-      if (e && anchor) {
+      if (e && anchor && !weights) {
         const snapped = ctx.snap({ x: anchor.x + dx, y: anchor.y + dy }, e);
         dx = snapped.x - anchor.x;
         dy = snapped.y - anchor.y;
@@ -151,7 +153,8 @@ export function beginPointDrag(
       moved = true;
       const positions = new Map<Id, Vec2>();
       for (const [id, o] of origins) {
-        const shown = { x: o.x + dx, y: o.y + dy };
+        const w = weights?.get(id) ?? 1;
+        const shown = { x: o.x + dx * w, y: o.y + dy * w };
         const inverse = inverses.get(id);
         const undeformed = inverse ? transformPoint(inverse, shown) : shown;
         // Aksiyonların eklediği fark kayda yazılmaz.

@@ -32,3 +32,4 @@ export * from "./commands/warp";
 export * from "./stroke";
 export * from "./boolean";
 export * from "./commands/paint";
+export * from "./commands/points";
