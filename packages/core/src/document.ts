@@ -97,6 +97,16 @@ export interface ShapeStyle {
   readonly fillRule: FillRule;
   /** Çizgi fırçayla basılır; yoksa düz çizgi. Dolguyu etkilemez. */
   readonly brush?: StrokeBrush;
+  /**
+   * Vektör titremesi (v1.3): noktalar her `every` karede bir, en çok `amount` (katman birimi)
+   * kadar rastgele oynar. Aynı kare her zaman aynı görünür.
+   */
+  readonly wobble?: Wobble;
+}
+
+export interface Wobble {
+  readonly amount: number;
+  readonly every: number;
 }
 
 /**
@@ -380,7 +390,24 @@ export interface Animation {
   readonly bones: Readonly<
     Record<Id, Readonly<Partial<Record<AnimatableBoneProperty, Channel<number>>>>>
   >;
+  /** Şekil stili kanalları (v1.3, isteğe bağlı): şekil kimliği → dolgu, çizgi, kalınlık. */
+  readonly shapes?: Readonly<Record<Id, StyleChannels>>;
 }
+
+/**
+ * Şeklin canlandırılabilen stili. Renk değerleri `#rrggbb` (iki renk arasında karışır) ya da
+ * `"none"` (dolgu/çizgi yok; bir sonraki anahtara kadar geçerli).
+ */
+export interface StyleChannels {
+  readonly fill?: Channel<string>;
+  readonly stroke?: Channel<string>;
+  readonly strokeWidth?: Channel<number>;
+}
+
+export type AnimatableStyleProperty = keyof StyleChannels;
+
+/** Stil kanalında "yok" değeri (`null` renk). */
+export const NO_COLOR = "none";
 
 /** Kemiğin canlandırılabilen özellikleri. */
 export type AnimatableBoneProperty = "x" | "y" | "angle" | "length" | "scale";

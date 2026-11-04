@@ -24,6 +24,7 @@ import {
   createVectorLayer,
   createWarpLayer,
   createWarpMesh,
+  setShapeStyle,
   setWarpPointPositions,
   flexiBindLayer,
   FORMAT_VERSION,
@@ -331,6 +332,25 @@ describe("format 7: içe aktarılmış fırçalar", () => {
     void _unused;
     const opened = readJson(JSON.stringify({ ...v6, formatVersion: 6 }));
     expect(opened.ok && opened.doc.brushes).toEqual([]);
+  });
+});
+
+describe("v1.3: stil kanalları ve titreme", () => {
+  it("canlanan renkler ve titreme kaydedilip aynen açılır; geçersiz renk reddedilir", () => {
+    let doc = createDocument();
+    const layerId = doc.layers[0]?.id ?? "";
+    const shape = createShape([createPoint(0, 0), createPoint(50, 50)], {
+      wobble: { amount: 2, every: 3 },
+    });
+    doc = addShape(doc, layerId, shape).apply(doc);
+    doc = setShapeStyle(doc, layerId, new Set([shape.id]), { stroke: "#ff0000" }, 12).apply(doc);
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const broken = JSON.parse(serializeJson(doc)) as {
+      animation: { shapes: Record<string, { stroke: { keys: { value: string }[] } }> };
+    };
+    const key = broken.animation.shapes[shape.id]?.stroke.keys[1];
+    if (key) key.value = "red";
+    expect(readJson(JSON.stringify(broken)).ok).toBe(false);
   });
 });
 

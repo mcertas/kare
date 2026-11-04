@@ -57,8 +57,13 @@ export function SidePanel({
   const shapes = layer?.type === "vector" ? selectedShapes(layer, editorState.selection) : [];
   // Tek şekil seçiliyse onun renkleri, değilse yeni şekillerin renkleri gösterilir.
   const only = shapes.length === 1 ? shapes[0] : undefined;
-  const style = only?.style ?? editorState.style;
+  // Canlanan renkler ve kalınlık bu karedeki halleriyle gösterilir.
+  const shown = only && editor.getScene().layers.find((l) => l.id === activeLayerId);
+  const animated =
+    shown?.kind === "vector" ? shown.shapes.find((s) => s.id === only?.id)?.style : undefined;
+  const style = animated ?? only?.style ?? editorState.style;
   const fillRule = shapes[0]?.style.fillRule;
+  const wobble = shapes[0]?.style.wobble;
 
   const setStyle = (patch: Partial<ShapeStyle>, transaction?: string) =>
     editor.perform({ type: "style", patch, transaction });
@@ -255,6 +260,32 @@ export function SidePanel({
           >
             Combine (cut holes)
           </button>
+          <div
+            className="prop-row"
+            title="Wobble makes the points jitter a little, like a hand-drawn line that boils. Every N frames sets how often it changes; 0 turns it off."
+          >
+            <span className="prop-label">Wobble</span>
+            <NumberField
+              className="axis-field"
+              label="Amount"
+              value={wobble?.amount ?? 0}
+              min={0}
+              max={1000}
+              onCommit={(amount) =>
+                setStyle({ wobble: amount > 0 ? { amount, every: wobble?.every ?? 2 } : undefined })
+              }
+            />
+            <NumberField
+              className="axis-field"
+              label="Every"
+              value={wobble?.every ?? 2}
+              min={1}
+              max={240}
+              onCommit={(every) =>
+                setStyle({ wobble: { amount: wobble?.amount ?? 3, every: Math.round(every) } })
+              }
+            />
+          </div>
         </PanelSection>
       )}
 

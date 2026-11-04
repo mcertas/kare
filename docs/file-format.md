@@ -222,6 +222,15 @@ migration to `packages/io/src/migrate.ts`.
   array order). The target cannot be a bone in the chain or a child of the top of the chain; a
   constraint that refers to an invalid or nonexistent bone is ignored. Channels give the
   bone's own values; constraints do not change the rest pose.
+- Optional `animation.shapes` (kare 1.1+ / 1.3): `{ "<shapeId>": { "fill": Channel, "stroke":
+Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrggbb` or
+  `"none"` (no fill / no line); two colors blend in RGB with the key's interpolation, `"none"`
+  holds until the next key. `strokeWidth` is a number ≥ 0. A channel replaces the stored style
+  value, like other channels. kare 1.0–1.2 ignore the field (colors stay as stored).
+- Optional `style.wobble` (kare 1.3): `{ "amount", "every" }`. Every point moves by up to
+  `amount` (layer units) in a direction and distance taken from a seeded random generator
+  (seed: point ID and `floor(frame / every)`), after bones and warps and before auto handles
+  are computed. kare 1.0–1.2 ignore it.
 - `animation.bones`: `{ "<boneId>": { "x": Channel, "y", "angle", "length", "scale" } }`.
   The stored values are the rest pose.
 - Optional `layerBindings` (`{ "<layerId>": "<boneId>" }`) and `pointBindings`

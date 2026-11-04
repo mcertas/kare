@@ -63,6 +63,8 @@ export interface ToolContext {
   frame(): number;
   /** Yeni anahtarların geçiş türü. */
   interpolation(): string;
+  /** Stil (renk, kalınlık) değişikliklerinin otomatik anahtar karesi; aksiyon düzenlerken 0. */
+  styleFrame(): number;
   /** Etkin katman düzenlenebilir (kendisi ve üst grupları görünür, kilitsiz) bir vektörse. */
   activeLayer(): VectorLayer | null;
   /** Etkin katman (her türden), düzenlenebilirse. */

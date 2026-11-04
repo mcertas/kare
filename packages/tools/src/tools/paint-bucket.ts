@@ -22,7 +22,9 @@ export function createPaintBucketTool(): Tool {
       if (!shape) return;
 
       if (e.altKey) {
-        const { fill, stroke, strokeWidth } = shape.style;
+        // Canlanan renkler bu karedeki halleriyle alınır.
+        const shown = ctx.resolvedLayer()?.shapes.find((s) => s.id === shape.id) ?? shape;
+        const { fill, stroke, strokeWidth } = shown.style;
         ctx.setCurrentStyle({ fill, stroke, strokeWidth });
         return;
       }
@@ -32,7 +34,16 @@ export function createPaintBucketTool(): Tool {
         hit.kind === "fill" && !e.shiftKey
           ? { fill: current.fill }
           : { stroke: current.stroke, strokeWidth: current.strokeWidth };
-      ctx.execute(setShapeStyle(ctx.doc(), layer.id, new Set([shape.id]), patch));
+      ctx.execute(
+        setShapeStyle(
+          ctx.doc(),
+          layer.id,
+          new Set([shape.id]),
+          patch,
+          ctx.styleFrame(),
+          ctx.interpolation(),
+        ),
+      );
     },
   };
 }

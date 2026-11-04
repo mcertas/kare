@@ -4,6 +4,7 @@ import {
   layerChannelRefs,
   ANIMATABLE_LAYER_PROPERTIES,
   type AnimatableLayerProperty,
+  type AnimatableStyleProperty,
   type ChannelRef,
   type Id,
   type KareDocument,
@@ -21,6 +22,12 @@ const PROPERTY_LABELS: Record<AnimatableLayerProperty, string> = {
   scaleY: "Scale Y",
   opacity: "Opacity",
 };
+
+const STYLE_ROWS: readonly (readonly [AnimatableStyleProperty, string])[] = [
+  ["fill", "Fill color"],
+  ["stroke", "Line color"],
+  ["strokeWidth", "Line width"],
+];
 
 export interface Row {
   id: string;
@@ -49,6 +56,11 @@ export function rowsFor(doc: KareDocument, layer: Layer): Row[] {
   }
   const switchRef = refs.find((r) => r.kind === "switch");
   if (switchRef) rows.push({ id: "switch", label: "Switch", channels: [switchRef] });
+  // Stil kanalları özelliğe göre birleşir (katmandaki bütün şekiller tek satırda).
+  for (const [property, label] of STYLE_ROWS) {
+    const channels = refs.filter((r) => r.kind === "style" && r.property === property);
+    if (channels.length > 0) rows.push({ id: `style:${property}`, label, channels });
+  }
   const points = refs.filter((r) => r.kind === "point");
   if (points.length > 0) rows.push({ id: "points", label: "Points", channels: points });
   // Kemik katmanında her canlandırılmış kemik bir satır.

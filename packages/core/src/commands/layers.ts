@@ -1,7 +1,7 @@
 import type { Command } from "../command";
 import type { KareDocument, Layer, LayerBase } from "../document";
 import type { Id } from "../ids";
-import { omitKeys } from "../animation";
+import { omitKeys, withoutShapeChannels } from "../animation";
 import { patchDocument } from "./animation";
 import {
   containsLayer,
@@ -47,20 +47,25 @@ export function deleteLayer(doc: KareDocument, id: Id): Command {
   const removed = flattenLayers([layer]).map((entry) => entry.layer);
   const pointIds = removed.flatMap(layerPointIds);
   const boneIds = removed.flatMap((l) => (l.type === "bone" ? l.bones.map((b) => b.id) : []));
+  const shapeIds = removed.flatMap((l) => (l.type === "vector" ? l.shapes.map((s) => s.id) : []));
   return patchDocument(doc, "Delete layer", {
     layers: removeLayer(doc.layers, id),
-    animation: {
-      layers: omitKeys(
-        doc.animation.layers,
-        removed.map((l) => l.id),
-      ),
-      points: omitKeys(doc.animation.points, pointIds),
-      switches: omitKeys(
-        doc.animation.switches,
-        removed.map((l) => l.id),
-      ),
-      bones: omitKeys(doc.animation.bones, boneIds),
-    },
+    animation: withoutShapeChannels(
+      {
+        ...doc.animation,
+        layers: omitKeys(
+          doc.animation.layers,
+          removed.map((l) => l.id),
+        ),
+        points: omitKeys(doc.animation.points, pointIds),
+        switches: omitKeys(
+          doc.animation.switches,
+          removed.map((l) => l.id),
+        ),
+        bones: omitKeys(doc.animation.bones, boneIds),
+      },
+      shapeIds,
+    ),
   });
 }
 

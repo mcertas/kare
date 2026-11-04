@@ -3,6 +3,25 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] — unreleased · Color and style
+
+### Added
+
+- **Animated colors and line width:** a shape's fill color, line color and line width now take
+  keys like everything else: change them on a frame other than 0 (in the Color section or
+  with Paint Bucket) and kare keys them. Colors blend between keys; **None** turns the fill or
+  line off from that key on. The timeline shows **Fill color**, **Line color** and **Line
+  width** rows, and Line width appears in the curve editor. The Color section and Paint
+  Bucket's Alt+click show the colors of the current frame.
+- **Wobble** (Shape section): points jitter a little every few frames, like a boiling
+  hand-drawn line. Amount and Every (frames) set it; the result is the same on every play.
+- File format: optional `animation.shapes` style channels and `style.wobble` (format 8 stays;
+  older versions show the stored colors and no wobble). ADR 0021.
+
+### Fixed
+
+- Pasting a layer no longer drops channel groups it didn't know about (such as style channels).
+
 ## [1.2.0] — 2026-11-04 · Points and snapping
 
 ### Added

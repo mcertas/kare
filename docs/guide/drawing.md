@@ -133,6 +133,13 @@ and thin parts. Brushed lines follow the point widths too.
 
 The edge under the pointer is highlighted before you click.
 
+### Wobble
+
+**Wobble** in the Shape section makes a shape's points jitter a little on every frame, like a
+hand-drawn line that "boils". **Amount** is how far the points move (0 turns it off); **Every**
+sets how many frames each wobble lasts (2 is typical for animation drawn "on twos"). The same
+frame always looks the same, in the editor, the player and exports.
+
 ### Stacking, holes and combining
 
 When shapes are selected, the **Shape** section offers:

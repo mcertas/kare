@@ -13,7 +13,7 @@
     "app": "pnpm build && pnpm --filter @kare/app preview --port 4173 --strictPort",
     "build": "pnpm -r typecheck && pnpm --filter @kare/app build",
     "typecheck": "pnpm -r typecheck && tsc -p e2e",
-    "test": "pnpm -r test",
+    "test": "pnpm -r --workspace-concurrency=1 test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

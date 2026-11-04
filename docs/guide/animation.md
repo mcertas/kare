@@ -29,8 +29,15 @@ You never need a separate "record" mode. The rule is:
   included).
 
 This works for layer position, angle, scale and opacity, the positions of shape points, bones,
-warp mesh points and switch layers. Handles and colors are not animated; they are the same on
-every frame.
+warp mesh points, switch layers, and a shape's **fill color**, **line color** and **line
+width** (set them in the Color section or with Paint Bucket on the frame you want). Colors
+blend smoothly between keys; setting a color to **None** turns the fill or line off from that
+key on. Handles, brushes and the widths drawn with Line Width are the same on every frame.
+
+Animated colors and widths appear in the timeline as **Fill color**, **Line color** and **Line
+width** rows under the layer; Line width can also be shaped in the curve editor. While you edit
+an action, color and width changes apply to the drawing itself (actions don't animate styles
+yet).
 
 You can also key on purpose: **◆ Add key** keys the active layer's current values on this
 frame.

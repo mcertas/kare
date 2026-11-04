@@ -372,6 +372,12 @@ export function createEditor(
   const tolerance = (e: ToolPointerEvent) => HIT_RADIUS_PX * e.pixelSize;
 
   /**
+   * Stil değişikliklerinin yazılacağı kare. Aksiyonlar stili canlandırmaz (henüz); aksiyon
+   * düzenlenirken stil anahtarı yerine kayıtlı değer değişir.
+   */
+  const styleFrame = () => (state.actionId === null ? state.frame : 0);
+
+  /**
    * Noktayı ızgaraya yapıştırır (snap açıksa ve Alt basılı değilse). Nokta etkin vektör
    * katmanının koordinatındadır (yoksa dünya); ızgara doküman (dünya) koordinatındadır.
    */
@@ -400,6 +406,7 @@ export function createEditor(
     resolvedLayer,
     resolvedNode,
     frame: () => state.frame,
+    styleFrame,
     interpolation: () => state.interpolation,
     worldMatrix: (id) => resolvedNode(id)?.matrix ?? IDENTITY,
     parentMatrix: (id) => {
@@ -550,7 +557,10 @@ export function createEditor(
         };
         state = { ...state, style };
         if (layer && shapeIds.size > 0) {
-          run(setShapeStyle(doc, layer.id, shapeIds, action.patch), action.transaction);
+          run(
+            setShapeStyle(doc, layer.id, shapeIds, action.patch, styleFrame(), state.interpolation),
+            action.transaction,
+          );
         }
         setState(state);
         return;

@@ -9,6 +9,7 @@ import {
 import { channelValue, evaluateLayerProperties } from "./animation";
 import { evaluateBoneValues, restBoneMatrices, type BoneValues } from "./bones";
 import { poseBones } from "./constraints";
+import { NO_COLOR } from "./document";
 import type {
   Animation,
   Bone,
@@ -19,10 +20,13 @@ import type {
   Shape,
   ShapeStyle,
   WarpMesh,
+  StyleChannels,
+  Wobble,
 } from "./document";
 import type { Id } from "./ids";
 import { layerMatrix, layerPointIds } from "./layers";
 import { resolveAutoHandles } from "./path";
+import { hashSeed, seededRandom } from "./brush";
 import {
   autoWeights,
   blendDeforms,
@@ -253,6 +257,40 @@ function deformContour(contour: Contour, deforms: ReadonlyMap<Id, Mat2D>): Conto
   return changed ? { ...contour, points } : contour;
 }
 
+/** Stil kanallarının bu karedeki değerleri; kanalı olmayan özellik kayıtlı değerinde. */
+function animatedStyle(style: ShapeStyle, channels: StyleChannels | undefined, frame: number) {
+  if (!channels) return style;
+  const color = (channel: StyleChannels["fill"], base: string | null) => {
+    const value = channel && channelValue(channel, frame);
+    return value === undefined ? base : value === NO_COLOR ? null : value;
+  };
+  const width = channels.strokeWidth && channelValue(channels.strokeWidth, frame);
+  return {
+    ...style,
+    fill: color(channels.fill, style.fill),
+    stroke: color(channels.stroke, style.stroke),
+    strokeWidth: width === undefined ? style.strokeWidth : Math.max(0, width),
+  };
+}
+
+/**
+ * Vektör titremesi: her nokta, karenin titreme dilimine ve kendi kimliğine bağlı tohumla en çok
+ * `amount` kadar kayar. Otomatik kollar kaydırılmış konumlardan hesaplanır, eğri yumuşak kalır.
+ */
+function wobbleContour(contour: Contour, wobble: Wobble, frame: number): Contour {
+  if (wobble.amount <= 0) return contour;
+  const slice = Math.floor(frame / Math.max(1, Math.round(wobble.every)));
+  return {
+    ...contour,
+    points: contour.points.map((p) => {
+      const random = seededRandom(hashSeed(`${p.id}@${slice}`));
+      const angle = random() * 2 * Math.PI;
+      const distance = Math.sqrt(random()) * wobble.amount;
+      return { ...p, x: p.x + Math.cos(angle) * distance, y: p.y + Math.sin(angle) * distance };
+    }),
+  };
+}
+
 function resolveShapes(
   shapes: readonly Shape[],
   animation: Animation,
@@ -261,13 +299,17 @@ function resolveShapes(
   offsets: ReadonlyMap<Id, Vec2>,
 ): readonly ResolvedShape[] {
   return shapes.map((shape) => {
-    // Önce konumlar canlandırılır (aksiyon farklarıyla) ve kemiklerle taşınır, sonra
+    // Önce konumlar canlandırılır (aksiyon farklarıyla), kemiklerle taşınır ve titrer, sonra
     // otomatik kollar yeni konumlardan hesaplanır.
-    const contours = shape.contours.map((c) =>
-      resolveAutoHandles(deformContour(animateContour(c, animation, frame, offsets), deforms)),
-    );
-    // Değişen kontur yoksa aynı nesneyi kullan (gereksiz kopya yapma).
-    return contours.every((c, i) => c === shape.contours[i]) ? shape : { ...shape, contours };
+    const wobble = shape.style.wobble;
+    const contours = shape.contours.map((c) => {
+      const moved = deformContour(animateContour(c, animation, frame, offsets), deforms);
+      return resolveAutoHandles(wobble ? wobbleContour(moved, wobble, frame) : moved);
+    });
+    const style = animatedStyle(shape.style, animation.shapes?.[shape.id], frame);
+    // Değişen kontur ya da stil yoksa aynı nesneyi kullan (gereksiz kopya yapma).
+    if (style === shape.style && contours.every((c, i) => c === shape.contours[i])) return shape;
+    return { ...shape, contours, style };
   });
 }
 

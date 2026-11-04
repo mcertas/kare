@@ -2,13 +2,16 @@ import { lerp, splitCubic, sub, type Vec2 } from "@kare/geometry";
 import type { Command } from "../command";
 import {
   createPoint,
+  NO_COLOR,
+  type AnimatableStyleProperty,
+  type Channel,
   type Contour,
   type KareDocument,
   type PathPoint,
   type Shape,
   type ShapeStyle,
 } from "../document";
-import { withChannel } from "../animation";
+import { autoKey, withChannel } from "../animation";
 import { createId, type Id } from "../ids";
 import { findLayer, mapLayer } from "../layers";
 import { keyPointPositions, patchDocument } from "./animation";
@@ -332,15 +335,48 @@ export function setContourClosed(
   );
 }
 
+const STYLE_PROPERTIES: readonly AnimatableStyleProperty[] = ["fill", "stroke", "strokeWidth"];
+
+/**
+ * Şekillerin stilini değiştirir. Dolgu, çizgi rengi ve kalınlık otomatik anahtar kuralına
+ * uyar (`frame` 0 değilse ya da kanal varsa anahtar yazılır, yoksa kayıtlı değer değişir);
+ * diğer alanlar (fırça, dolgu kuralı, titreme) her zaman kayıtlı değerdir.
+ */
 export function setShapeStyle(
   doc: KareDocument,
   layerId: Id,
   shapeIds: ReadonlySet<Id>,
   patch: Partial<ShapeStyle>,
+  frame = 0,
+  interpolation?: string,
 ): Command {
-  return editShapes(doc, layerId, "Change style", (shapes) =>
-    shapes.map((s) => (shapeIds.has(s.id) ? { ...s, style: { ...s.style, ...patch } } : s)),
-  );
+  let animation = doc.animation;
+  const shapes = vectorShapes(doc, layerId).map((s) => {
+    if (!shapeIds.has(s.id)) return s;
+    const keyedProperties = new Set<string>();
+    for (const property of STYLE_PROPERTIES) {
+      if (!(property in patch)) continue;
+      const ref = { kind: "style" as const, shapeId: s.id, property };
+      const toValue = (v: string | number | null) => (v === null ? NO_COLOR : v);
+      const value = toValue(patch[property] as string | number | null);
+      const channel = animation.shapes?.[s.id]?.[property] as Channel<string | number> | undefined;
+      const keyed = autoKey(channel, toValue(s.style[property]), frame, value, interpolation);
+      if (keyed) {
+        animation = withChannel(animation, ref, keyed);
+        keyedProperties.add(property);
+      }
+    }
+    // Anahtarlanan özellikler kayda yazılmaz.
+    const base = Object.fromEntries(
+      Object.entries(patch).filter(([key]) => !keyedProperties.has(key)),
+    ) as Partial<ShapeStyle>;
+    return Object.keys(base).length > 0 ? { ...s, style: { ...s.style, ...base } } : s;
+  });
+  const layers = mapLayer(doc.layers, layerId, (l) => (l.type === "vector" ? { ...l, shapes } : l));
+  return patchDocument(doc, "Change style", {
+    ...(layers !== doc.layers ? { layers } : {}),
+    ...(animation !== doc.animation ? { animation } : {}),
+  });
 }
 
 export type OrderDirection = "front" | "forward" | "backward" | "back";

@@ -2,6 +2,8 @@ import { lerp, type Vec2 } from "@kare/geometry";
 import { DEFAULT_INTERPOLATION, ease } from "./interpolation";
 import type {
   AnimatableBoneProperty,
+  AnimatableStyleProperty,
+  StyleChannels,
   AnimatableLayerProperty,
   Animation,
   Channel,
@@ -18,7 +20,8 @@ export type ChannelRef =
   | { readonly kind: "layer"; readonly layerId: Id; readonly property: AnimatableLayerProperty }
   | { readonly kind: "point"; readonly pointId: Id }
   | { readonly kind: "bone"; readonly boneId: Id; readonly property: AnimatableBoneProperty }
-  | { readonly kind: "switch"; readonly layerId: Id };
+  | { readonly kind: "switch"; readonly layerId: Id }
+  | { readonly kind: "style"; readonly shapeId: Id; readonly property: AnimatableStyleProperty };
 
 /** Kanal değeri: sayı, konum veya (switch kanalında) alt katman kimliği. */
 export type ChannelValue = number | Vec2 | string;
@@ -33,11 +36,30 @@ export function channelKey(ref: ChannelRef): string {
       return `bone:${ref.boneId}:${ref.property}`;
     case "switch":
       return `switch:${ref.layerId}`;
+    case "style":
+      return `style:${ref.shapeId}:${ref.property}`;
   }
 }
 
+const HEX = /^#[0-9a-f]{6}$/i;
+
+/** İki `#rrggbb` rengini karıştırır (RGB'de doğrusal). */
+export function mixColor(a: string, b: string, t: number): string {
+  const channel = (c: string, i: number) => parseInt(c.slice(1 + 2 * i, 3 + 2 * i), 16);
+  const out = [0, 1, 2].map((i) =>
+    Math.round(channel(a, i) + (channel(b, i) - channel(a, i)) * t)
+      .toString(16)
+      .padStart(2, "0"),
+  );
+  return `#${out.join("")}`;
+}
+
 function mix<T extends ChannelValue>(a: T, b: T, t: number): T {
-  // Metin (switch) değerleri karışmaz: sonraki anahtara kadar öndeki geçerlidir.
+  // İki renk karışır; diğer metinler (switch kimlikleri, "none") karışmaz: sonraki anahtara
+  // kadar öndeki geçerlidir.
+  if (typeof a === "string" && typeof b === "string" && HEX.test(a) && HEX.test(b)) {
+    return mixColor(a, b, t) as T;
+  }
   if (typeof a === "string" || typeof b === "string") return a;
   if (typeof a === "number" && typeof b === "number") return (a + (b - a) * t) as T;
   return lerp(a as Vec2, b as Vec2, t) as T;
@@ -82,6 +104,8 @@ export function getChannel(
       return animation.bones[ref.boneId]?.[ref.property];
     case "switch":
       return animation.switches[ref.layerId];
+    case "style":
+      return animation.shapes?.[ref.shapeId]?.[ref.property];
   }
 }
 
@@ -121,6 +145,21 @@ export function withChannel(
       ? { ...animation.switches, [ref.layerId]: channel as Channel<string> }
       : omitKeys(animation.switches, [ref.layerId]);
     return { ...animation, switches };
+  }
+  if (ref.kind === "style") {
+    const all = animation.shapes ?? {};
+    const current = all[ref.shapeId] ?? {};
+    const styleChannels = keep
+      ? { ...current, [ref.property]: channel }
+      : omitKeys(current as Record<string, unknown>, [ref.property]);
+    const shapes =
+      Object.keys(styleChannels).length > 0
+        ? { ...all, [ref.shapeId]: styleChannels as StyleChannels }
+        : omitKeys(all, [ref.shapeId]);
+    if (Object.keys(shapes).length > 0) return { ...animation, shapes };
+    const { shapes: _removed, ...rest } = animation;
+    void _removed;
+    return rest;
   }
   if (ref.kind === "bone") {
     const current = animation.bones[ref.boneId] ?? {};
@@ -211,6 +250,14 @@ export function layerChannelRefs(doc: KareDocument, layer: Layer): ChannelRef[] 
   for (const pointId of layerPointIds(layer)) {
     if (doc.animation.points[pointId]) refs.push({ kind: "point", pointId });
   }
+  if (layer.type === "vector") {
+    for (const shape of layer.shapes) {
+      const styleChannels = doc.animation.shapes?.[shape.id] ?? {};
+      for (const property of Object.keys(styleChannels) as AnimatableStyleProperty[]) {
+        refs.push({ kind: "style", shapeId: shape.id, property });
+      }
+    }
+  }
   if (layer.type === "switch" && doc.animation.switches[layer.id]) {
     refs.push({ kind: "switch", layerId: layer.id });
   }
@@ -223,4 +270,15 @@ export function layerChannelRefs(doc: KareDocument, layer: Layer): ChannelRef[] 
     }
   }
   return refs;
+}
+
+/** Silinen şekillerin stil kanallarını çıkarır; hiç kalmazsa `shapes` alanı da kalkar. */
+export function withoutShapeChannels(animation: Animation, shapeIds: Iterable<Id>): Animation {
+  if (!animation.shapes) return animation;
+  const shapes = omitKeys(animation.shapes, shapeIds);
+  if (Object.keys(shapes).length === Object.keys(animation.shapes).length) return animation;
+  if (Object.keys(shapes).length > 0) return { ...animation, shapes };
+  const { shapes: _removed, ...rest } = animation;
+  void _removed;
+  return rest;
 }

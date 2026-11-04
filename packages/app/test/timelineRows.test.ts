@@ -1,7 +1,11 @@
 import {
+  addShape,
   createDocument,
   createGroupLayer,
+  createPoint,
+  createShape,
   createVectorLayer,
+  setShapeStyle,
   setLayerValues,
   type KareDocument,
 } from "@kare/core";
@@ -44,5 +48,24 @@ describe("zaman çizelgesi ağacı", () => {
   it("açık grubun kendi satırı yalnızca kendi kanallarını gösterir", () => {
     const rows = timelineTree(scene(), new Set(["karakter"]));
     expect(rows[0]?.item.row.channels).toEqual([]);
+  });
+});
+
+describe("stil satırları", () => {
+  it("canlanan dolgu ve kalınlık katmanın altında satır olur", () => {
+    let doc: KareDocument = {
+      ...createDocument(),
+      layers: [{ ...createVectorLayer("Top"), id: "top" }],
+    };
+    const shape = createShape([createPoint(0, 0), createPoint(10, 0)]);
+    doc = addShape(doc, "top", shape).apply(doc);
+    doc = setShapeStyle(
+      doc,
+      "top",
+      new Set([shape.id]),
+      { fill: "#ff0000", strokeWidth: 8 },
+      6,
+    ).apply(doc);
+    expect(labels(doc, ["top"])).toEqual(["Top", "  Fill color", "  Line width"]);
   });
 });

@@ -1,5 +1,5 @@
 import type { Vec2 } from "@kare/geometry";
-import { omitKeys } from "../animation";
+import { omitKeys, withoutShapeChannels } from "../animation";
 import type { Command } from "../command";
 import type {
   AnimatableLayerProperty,
@@ -8,6 +8,7 @@ import type {
   KareDocument,
   Layer,
   Shape,
+  StyleChannels,
 } from "../document";
 import { createId, type Id } from "../ids";
 import { findLayer, flattenLayers, insertLayer, layerPointIds, mapLayer } from "../layers";
@@ -23,6 +24,8 @@ export interface ShapesClip {
   readonly kind: "shapes";
   readonly shapes: readonly Shape[];
   readonly pointChannels: Readonly<Record<Id, Channel<Vec2>>>;
+  /** Şekillerin stil kanalları (v1.3). */
+  readonly styleChannels?: Readonly<Record<Id, StyleChannels>>;
 }
 
 export interface LayerClip {
@@ -32,6 +35,7 @@ export interface LayerClip {
   readonly pointChannels: Readonly<Record<Id, Channel<Vec2>>>;
   readonly boneChannels: Readonly<Record<Id, BoneChannels>>;
   readonly switchChannels: Readonly<Record<Id, Channel<Id>>>;
+  readonly styleChannels?: Readonly<Record<Id, StyleChannels>>;
 }
 
 export type Clip = ShapesClip | LayerClip;
@@ -52,6 +56,10 @@ export function copyShapes(doc: KareDocument, layerId: Id, shapeIds: ReadonlySet
     kind: "shapes",
     shapes,
     pointChannels: pickChannels(doc.animation.points, pointIdsOf(shapes)),
+    styleChannels: pickChannels(
+      doc.animation.shapes ?? {},
+      shapes.map((s) => s.id),
+    ),
   };
 }
 
@@ -70,6 +78,10 @@ export function copyLayer(doc: KareDocument, layerId: Id): LayerClip | null {
       subtree.map((l) => l.id),
     ),
     pointChannels: pickChannels(doc.animation.points, pointIds),
+    styleChannels: pickChannels(
+      doc.animation.shapes ?? {},
+      subtree.flatMap((l) => (l.type === "vector" ? l.shapes.map((s) => s.id) : [])),
+    ),
     boneChannels: pickChannels(doc.animation.bones, boneIds),
     switchChannels: pickChannels(
       doc.animation.switches,
@@ -80,11 +92,42 @@ export function copyLayer(doc: KareDocument, layerId: Id): LayerClip | null {
 
 const offsetVec = (v: Vec2, d: Vec2): Vec2 => ({ x: v.x + d.x, y: v.y + d.y });
 
+function newShapeId(old: Id, shapeMap?: Map<Id, Id>): Id {
+  const id = createId("shp");
+  shapeMap?.set(old, id);
+  return id;
+}
+
+/** Stil kanallarını yeni şekil kimliklerine taşır. */
+function remapStyleChannels(
+  channels: Readonly<Record<Id, StyleChannels>> | undefined,
+  shapeMap: ReadonlyMap<Id, Id>,
+): Record<Id, StyleChannels> {
+  return Object.fromEntries(
+    Object.entries(channels ?? {}).flatMap(([old, value]) => {
+      const id = shapeMap.get(old);
+      return id ? [[id, value]] : [];
+    }),
+  );
+}
+
+/** Yapıştırılan şekillerin stil kanallarını animasyona ekler. */
+function withStyleChannels(animation: Animation, added: Record<Id, StyleChannels>): Animation {
+  return Object.keys(added).length === 0
+    ? animation
+    : { ...animation, shapes: { ...animation.shapes, ...added } };
+}
+
 /** Şekillere yeni kimlik verir ve kaydırır; eski → yeni nokta kimliklerini `pointMap`'e yazar. */
-function cloneShapes(shapes: readonly Shape[], offset: Vec2, pointMap: Map<Id, Id>): Shape[] {
+function cloneShapes(
+  shapes: readonly Shape[],
+  offset: Vec2,
+  pointMap: Map<Id, Id>,
+  shapeMap?: Map<Id, Id>,
+): Shape[] {
   return shapes.map((shape) => ({
     ...shape,
-    id: createId("shp"),
+    id: newShapeId(shape.id, shapeMap),
     contours: shape.contours.map((contour) => {
       const points = contour.points.map((p) => {
         const id = createId("pt");
@@ -133,7 +176,8 @@ export function pasteShapes(
   const layer = findLayer(doc, layerId);
   if (layer?.type !== "vector") throw new Error(`Vector layer not found: ${layerId}`);
   const pointMap = new Map<Id, Id>();
-  const shapes = cloneShapes(clip.shapes, offset, pointMap);
+  const shapeMap = new Map<Id, Id>();
+  const shapes = cloneShapes(clip.shapes, offset, pointMap, shapeMap);
   const layers = mapLayer(doc.layers, layerId, (l) =>
     l.type === "vector" ? { ...l, shapes: [...l.shapes, ...shapes] } : l,
   );
@@ -144,7 +188,10 @@ export function pasteShapes(
   return {
     command: patchDocument(doc, "Paste shapes", {
       layers,
-      animation: { ...doc.animation, points },
+      animation: withStyleChannels(
+        { ...doc.animation, points },
+        remapStyleChannels(clip.styleChannels, shapeMap),
+      ),
     }),
     pointIds: [...pointMap.values()],
   };
@@ -157,15 +204,21 @@ function cloneLayer(
   pointMap: Map<Id, Id>,
   boneMap: Map<Id, Id>,
   rename: boolean,
+  shapeMap: Map<Id, Id>,
 ): Layer {
   const cloneChildren = (children: readonly Layer[]) =>
-    children.map((child) => cloneLayer(child, layerMap, pointMap, boneMap, false));
+    children.map((child) => cloneLayer(child, layerMap, pointMap, boneMap, false, shapeMap));
   const id = createId("lyr");
   layerMap.set(layer.id, id);
   const name = rename ? `${layer.name} copy` : layer.name;
   switch (layer.type) {
     case "vector":
-      return { ...layer, id, name, shapes: cloneShapes(layer.shapes, { x: 0, y: 0 }, pointMap) };
+      return {
+        ...layer,
+        id,
+        name,
+        shapes: cloneShapes(layer.shapes, { x: 0, y: 0 }, pointMap, shapeMap),
+      };
     case "group":
       return {
         ...layer,
@@ -265,7 +318,8 @@ export function pasteLayer(
   const layerMap = new Map<Id, Id>();
   const pointMap = new Map<Id, Id>();
   const boneMap = new Map<Id, Id>();
-  const layer = cloneLayer(clip.layer, layerMap, pointMap, boneMap, true);
+  const shapeMap = new Map<Id, Id>();
+  const layer = cloneLayer(clip.layer, layerMap, pointMap, boneMap, true, shapeMap);
   const boneChannels: Record<Id, BoneChannels> = {};
   for (const [oldId, channels] of Object.entries(clip.boneChannels)) {
     const newId = boneMap.get(oldId);
@@ -278,7 +332,9 @@ export function pasteLayer(
     if (newId)
       layerChannels[newId] = channels as Partial<Record<AnimatableLayerProperty, Channel<number>>>;
   }
-  const animation: Animation = {
+  // Diğer kanal grupları (ör. stil) korunur; yapıştırılanlar üstüne eklenir.
+  const merged: Animation = {
+    ...doc.animation,
     layers: { ...doc.animation.layers, ...layerChannels },
     points: {
       ...doc.animation.points,
@@ -298,6 +354,7 @@ export function pasteLayer(
     },
     bones: { ...doc.animation.bones, ...boneChannels },
   };
+  const animation = withStyleChannels(merged, remapStyleChannels(clip.styleChannels, shapeMap));
   return {
     command: patchDocument(doc, "Paste layer", {
       layers: insertLayer(doc.layers, parentId, index, layer),
@@ -316,9 +373,9 @@ export function deleteShapes(doc: KareDocument, layerId: Id, shapeIds: ReadonlyS
     layers: mapLayer(doc.layers, layerId, (l) =>
       l.type === "vector" ? { ...l, shapes: l.shapes.filter((s) => !shapeIds.has(s.id)) } : l,
     ),
-    animation: {
-      ...doc.animation,
-      points: omitKeys(doc.animation.points, pointIdsOf(removed)),
-    },
+    animation: withoutShapeChannels(
+      { ...doc.animation, points: omitKeys(doc.animation.points, pointIdsOf(removed)) },
+      removed.map((s) => s.id),
+    ),
   });
 }

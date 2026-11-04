@@ -49,6 +49,8 @@ const style = z.looseObject({
   strokeWidth: z.number().min(0),
   fillRule: z.enum(["nonzero", "evenodd"]),
   brush: z.looseObject({ id: z.string(), settings: brushSettings }).optional(),
+  // Vektör titremesi (v1.3, isteğe bağlı).
+  wobble: z.looseObject({ amount: z.number().min(0), every: z.number().int().min(1) }).optional(),
 });
 
 const shape = z.looseObject({ id, contours: z.array(contour), style });
@@ -191,6 +193,7 @@ function channel<T extends z.ZodType>(value: T) {
 }
 
 const numberChannel = channel(z.number());
+const colorValue = z.string().regex(/^(#[0-9a-fA-F]{6}|none)$/, "Expected #rrggbb or none");
 
 const animation = z.looseObject({
   layers: z.record(
@@ -216,6 +219,17 @@ const animation = z.looseObject({
       scale: numberChannel.optional(),
     }),
   ),
+  // Şekil stili kanalları (v1.3, isteğe bağlı): renk "#rrggbb" ya da "none".
+  shapes: z
+    .record(
+      z.string(),
+      z.looseObject({
+        fill: channel(colorValue).optional(),
+        stroke: channel(colorValue).optional(),
+        strokeWidth: numberChannel.optional(),
+      }),
+    )
+    .optional(),
 });
 
 export const documentSchema = z.looseObject({
