@@ -80,12 +80,28 @@ export interface ResolvedVectorLayer extends ResolvedLayerBase {
   readonly pointOffsets: ReadonlyMap<Id, Vec2>;
 }
 
+/**
+ * Bükülmüş resim: resmin (0,0)–(width,height) alanını `cols × rows` hücreye bölen ızgaranın
+ * köşelerinin bükülmüş konumları (katman koordinatında, satır satır). Renderer her hücreyi iki
+ * üçgen olarak dokulu çizer.
+ */
+export interface ImageMesh {
+  readonly cols: number;
+  readonly rows: number;
+  readonly points: readonly Vec2[];
+}
+
 export interface ResolvedImageLayer extends ResolvedLayerBase {
   readonly kind: "image";
   readonly src: string;
   readonly width: number;
   readonly height: number;
+  /** Üstünde etkin warp varsa bükülmüş ızgara; yoksa `null` (düz çizilir). */
+  readonly mesh: ImageMesh | null;
 }
+
+/** Bükülen resmin bir kenarındaki hücre sayısı (en büyüğü; diğer kenar orantılı). */
+export const IMAGE_WARP_CELLS = 24;
 
 /** Grubun kendisi çizilmez; dönüşümü için (ör. dönüştürme aracı) sahnede yer alır. */
 export interface ResolvedGroupLayer extends ResolvedLayerBase {
@@ -337,32 +353,72 @@ function withWarps(
   deforms: ReadonlyMap<Id, Mat2D>,
   warps: readonly ActiveWarp[],
 ): ReadonlyMap<Id, Mat2D> {
-  if (warps.length === 0) return deforms;
+  const spaces = warpSpaces(matrix, warps);
+  if (!spaces) return deforms;
+  const out = new Map(deforms);
+  for (const shape of layer.shapes) {
+    for (const contour of shape.contours) {
+      for (const point of contour.points) {
+        const p = animatedPosition(point, animation, frame, offsets);
+        out.set(point.id, warped(spaces, deforms.get(point.id) ?? IDENTITY, p));
+      }
+    }
+  }
+  return out;
+}
+
+/** Bir üst warp'ın bükümü, katmanın koordinatından warp koordinatına ve geri dönüşümle. */
+interface WarpSpace {
+  readonly field: WarpField;
+  readonly toWarp: Mat2D;
+  readonly fromWarp: Mat2D;
+}
+
+/** Katman için üst warp'lar, içten dışa; büküm yoksa `null`. */
+function warpSpaces(matrix: Mat2D, warps: readonly ActiveWarp[]): WarpSpace[] | null {
+  if (warps.length === 0) return null;
   const inverse = invert(matrix);
-  if (!inverse) return deforms;
-  // Katman koordinatından warp koordinatına ve geri.
-  const spaces = warps
+  if (!inverse) return null;
+  return warps
     .map((w) => ({
       field: w.field,
       toWarp: multiply(w.inverse, matrix),
       fromWarp: multiply(inverse, w.world),
     }))
     .reverse();
-  const out = new Map(deforms);
-  for (const shape of layer.shapes) {
-    for (const contour of shape.contours) {
-      for (const point of contour.points) {
-        let m = deforms.get(point.id) ?? IDENTITY;
-        for (const space of spaces) {
-          const p = transformPoint(m, animatedPosition(point, animation, frame, offsets));
-          const local = warpAffine(space.field, transformPoint(space.toWarp, p));
-          m = multiply(space.fromWarp, multiply(local, multiply(space.toWarp, m)));
-        }
-        out.set(point.id, m);
-      }
-    }
+}
+
+/** `m` dönüşümünden sonra bükümleri ekler; `p` noktasındaki yerel afin yaklaşımla. */
+function warped(spaces: readonly WarpSpace[], m: Mat2D, p: Vec2): Mat2D {
+  let out = m;
+  for (const space of spaces) {
+    const q = transformPoint(out, p);
+    const local = warpAffine(space.field, transformPoint(space.toWarp, q));
+    out = multiply(space.fromWarp, multiply(local, multiply(space.toWarp, out)));
   }
   return out;
+}
+
+/** Üstünde warp olan resmin bükülmüş ızgarası. */
+function imageMesh(
+  width: number,
+  height: number,
+  matrix: Mat2D,
+  warps: readonly ActiveWarp[],
+): ImageMesh | null {
+  const spaces = warpSpaces(matrix, warps);
+  if (!spaces) return null;
+  const longest = Math.max(width, height);
+  const cols = Math.max(1, Math.round((IMAGE_WARP_CELLS * width) / longest));
+  const rows = Math.max(1, Math.round((IMAGE_WARP_CELLS * height) / longest));
+  const points: Vec2[] = [];
+  for (let j = 0; j <= rows; j++) {
+    for (let i = 0; i <= cols; i++) {
+      const p = { x: (width * i) / cols, y: (height * j) / rows };
+      points.push(transformPoint(warped(spaces, IDENTITY, p), p));
+    }
+  }
+  return { cols, rows, points };
 }
 
 /** Kemik katmanı koordinatındaki dönüşümü dünya koordinatına taşır: W · D · W⁻¹. */
@@ -565,7 +621,8 @@ function resolveLayers(
       }
       case "image": {
         const { src, width, height } = layer;
-        out.push({ ...base, kind: "image", src, width, height });
+        const mesh = imageMesh(width, height, matrix, parent.warps);
+        out.push({ ...base, kind: "image", src, width, height, mesh });
         break;
       }
       case "group":

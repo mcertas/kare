@@ -773,6 +773,7 @@ export function createEditor(
           layerBox,
           bones,
           boneLinks,
+          brush,
         };
       }
       const layer = resolvedLayer();

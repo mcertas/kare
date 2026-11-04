@@ -38,7 +38,7 @@ export interface ActionContext {
     toggleHistory(): void;
     resetLayout(): void;
   };
-  readonly help: { shortcuts(): void; tour(): void };
+  readonly help: { shortcuts(): void; tour(): void; headTurnExample(): void };
   readonly notify: (text: string) => void;
 }
 
@@ -361,6 +361,13 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: ctx.help.shortcuts,
     },
     { id: "help.tour", label: "Show Tour", category: "Help", shortcuts: [], run: ctx.help.tour },
+    {
+      id: "help.headTurnExample",
+      label: "Open Example: Head Turn",
+      category: "Help",
+      shortcuts: [],
+      run: ctx.help.headTurnExample,
+    },
   ];
 }
 
@@ -420,7 +427,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "view.perfStats",
   ],
   Window: ["window.panel", "window.timeline", "window.history", "-", "window.resetLayout"],
-  Help: ["help.shortcuts", "help.tour"],
+  Help: ["help.shortcuts", "help.tour", "-", "help.headTurnExample"],
 };
 
 /** Eylemlerden menüler; kısayol metni kullanıcının ayarladığıdır. */

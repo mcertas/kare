@@ -14,9 +14,32 @@ export interface WarpField {
   readonly height: number;
   readonly cols: number;
   readonly rows: number;
-  /** Köşe yer değiştirmeleri, `points` ile aynı sırada (satır satır). */
+  /**
+   * Köşe yer değiştirmeleri, satır satır, her yanda bir köşe payla: `(i, j)` köşesi
+   * `(j + 1) · (cols + 3) + i + 1` konumundadır (i, j ∈ −1..cols+1, −1..rows+1). Paydaki
+   * köşeler kenardan doğrusal uzatılır (2·kenar − içteki); böylece kenar hücreleri de düzgün
+   * kalır ve doğrusal bükümler (kaydırma, eğme) aynen korunur.
+   */
   readonly dx: Float64Array;
   readonly dy: Float64Array;
+}
+
+/** Yer değiştirmeleri paylı diziye yazar ve payı kenarlardan doğrusal uzatır. */
+function padded(values: Float64Array, cols: number, rows: number): Float64Array {
+  const stride = cols + 3;
+  const out = new Float64Array(stride * (rows + 3));
+  const at = (i: number, j: number) => (j + 1) * stride + i + 1;
+  const get = (i: number, j: number) => out[at(i, j)] ?? 0;
+  for (let j = 0; j <= rows; j++) {
+    for (let i = 0; i <= cols; i++) out[at(i, j)] = values[j * (cols + 1) + i] ?? 0;
+    out[at(-1, j)] = 2 * get(0, j) - get(1, j);
+    out[at(cols + 1, j)] = 2 * get(cols, j) - get(cols - 1, j);
+  }
+  for (let i = -1; i <= cols + 1; i++) {
+    out[at(i, -1)] = 2 * get(i, 0) - get(i, 1);
+    out[at(i, rows + 1)] = 2 * get(i, rows) - get(i, rows - 1);
+  }
+  return out;
 }
 
 /** `(i, j)` köşesinin dinlenme konumu. */
@@ -46,7 +69,16 @@ export function warpField(mesh: WarpMesh, positions: readonly Vec2[]): WarpField
   }
   if (!moved) return null;
   const { x, y, width, height, cols, rows } = mesh;
-  return { x, y, width, height, cols, rows, dx, dy };
+  return {
+    x,
+    y,
+    width,
+    height,
+    cols,
+    rows,
+    dx: padded(dx, cols, rows),
+    dy: padded(dy, cols, rows),
+  };
 }
 
 /** Catmull-Rom ağırlıkları ve türevleri (`t` ∈ [0, 1], dört komşu köşe için). */
@@ -62,22 +94,6 @@ function weights(t: number): [number[], number[]] {
       (3 * t2 - 2 * t) / 2,
     ],
   ];
-}
-
-/**
- * Köşe değeri; ızgara dışındaki komşular kenardan doğrusal uzatılır (2·kenar − içteki). Böylece
- * kenar hücreleri de düzgün kalır ve doğrusal bükümler (kaydırma, eğme) aynen korunur.
- */
-function corner(values: Float64Array, cols: number, rows: number, i: number, j: number): number {
-  if (i < 0) return 2 * corner(values, cols, rows, 0, j) - corner(values, cols, rows, 1, j);
-  if (i > cols) {
-    return 2 * corner(values, cols, rows, cols, j) - corner(values, cols, rows, cols - 1, j);
-  }
-  if (j < 0) return 2 * corner(values, cols, rows, i, 0) - corner(values, cols, rows, i, 1);
-  if (j > rows) {
-    return 2 * corner(values, cols, rows, i, rows) - corner(values, cols, rows, i, rows - 1);
-  }
-  return values[j * (cols + 1) + i] ?? 0;
 }
 
 /**
@@ -105,10 +121,13 @@ export function warpAffine(field: WarpField, p: Vec2): Mat2D {
   let yu = 0;
   let xv = 0;
   let yv = 0;
+  const stride = cols + 3;
   for (let b = 0; b < 4; b++) {
+    // (i − 1, j − 1 + b) köşesi paylı dizide (j + b) · stride + i.
+    const row = (j + b) * stride + i;
     for (let a = 0; a < 4; a++) {
-      const cx = corner(field.dx, cols, rows, i - 1 + a, j - 1 + b);
-      const cy = corner(field.dy, cols, rows, i - 1 + a, j - 1 + b);
+      const cx = field.dx[row + a] ?? 0;
+      const cy = field.dy[row + a] ?? 0;
       const w = (wu[a] ?? 0) * (wv[b] ?? 0);
       const wU = (wuD[a] ?? 0) * (wv[b] ?? 0);
       const wV = (wu[a] ?? 0) * (wvD[b] ?? 0);

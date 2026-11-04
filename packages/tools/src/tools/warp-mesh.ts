@@ -6,14 +6,26 @@ import type { Tool, ToolContext, ToolPointerEvent } from "../tool";
 const HIT_RADIUS_PX = 6;
 const NUDGE = 1;
 const NUDGE_LARGE = 10;
+/** Yumuşak seçim: `]` ile açılınca başlangıç yarıçapı ve `[` / `]` adımı (ekran pikseli). */
+const FALLOFF_START_PX = 80;
+const FALLOFF_MIN_PX = 20;
+const FALLOFF_MAX_PX = 800;
+const FALLOFF_STEP = 1.25;
+
+/** Taşınan nokta: başlangıçtaki görünen konumu ve taşımaya katılma oranı (0–1). */
+interface Moved {
+  readonly from: Vec2;
+  readonly weight: number;
+}
 
 interface Drag {
   readonly layerId: Id;
   readonly transaction: string;
   /** Sürükleme başında imleç, warp katmanı koordinatında. */
   readonly start: Vec2;
-  /** Taşınan noktaların başlangıçtaki görünen konumları. */
-  readonly from: ReadonlyMap<Id, Vec2>;
+  /** Tutulan noktanın dünya konumu (yumuşak seçim dairesinin merkezi). */
+  readonly anchor: Vec2;
+  readonly moved: ReadonlyMap<Id, Moved>;
 }
 
 /** Görünen ızgara noktaları, dünya koordinatında. */
@@ -43,14 +55,17 @@ function toLocal(warp: ResolvedWarpLayer, p: Vec2): Vec2 {
 function moveBy(
   ctx: ToolContext,
   warp: ResolvedWarpLayer,
-  from: ReadonlyMap<Id, Vec2>,
+  moved: ReadonlyMap<Id, Moved>,
   delta: Vec2,
   transaction?: string,
 ) {
   const positions = new Map<Id, Vec2>();
-  for (const [id, p] of from) {
+  for (const [id, { from, weight }] of moved) {
     const offset = warp.pointOffsets.get(id) ?? { x: 0, y: 0 };
-    positions.set(id, { x: p.x + delta.x - offset.x, y: p.y + delta.y - offset.y });
+    positions.set(id, {
+      x: from.x + delta.x * weight - offset.x,
+      y: from.y + delta.y * weight - offset.y,
+    });
   }
   ctx.execute(
     setWarpPointPositions(ctx.doc(), warp.id, positions, ctx.frame(), ctx.interpolation()),
@@ -58,12 +73,32 @@ function moveBy(
   );
 }
 
-function selectedPositions(warp: ResolvedWarpLayer, selection: ReadonlySet<Id>) {
-  return new Map(
-    warp.mesh.points.flatMap((p) =>
-      selection.has(p.id) ? [[p.id, { x: p.x, y: p.y }] as const] : [],
-    ),
-  );
+/**
+ * Taşınacak noktalar: seçililer tam, yumuşak seçim açıksa (`radius` > 0, dünya biriminde)
+ * seçili noktalara bu uzaklıktan yakın olanlar uzaklıkla yumuşakça azalan oranda.
+ */
+function movedPoints(
+  warp: ResolvedWarpLayer,
+  selection: ReadonlySet<Id>,
+  radius = 0,
+): Map<Id, Moved> {
+  const world = worldPoints(warp);
+  const anchors = world.filter((p) => selection.has(p.id)).map((p) => p.at);
+  const out = new Map<Id, Moved>();
+  warp.mesh.points.forEach((p, k) => {
+    const from = { x: p.x, y: p.y };
+    if (selection.has(p.id)) {
+      out.set(p.id, { from, weight: 1 });
+      return;
+    }
+    const at = world[k]?.at;
+    if (radius <= 0 || !at) return;
+    const d = Math.min(...anchors.map((a) => Math.hypot(a.x - at.x, a.y - at.y)));
+    if (d >= radius) return;
+    const t = 1 - (d / radius) ** 2;
+    out.set(p.id, { from, weight: t * t });
+  });
+  return out;
 }
 
 /**
@@ -76,6 +111,8 @@ export function createWarpMeshTool(): Tool {
   let drag: Drag | null = null;
   let box: { readonly start: Vec2; readonly end: Vec2; readonly additive: boolean } | null = null;
   let hover: Id | null = null;
+  /** Yumuşak seçim yarıçapı, ekran pikseli; 0 kapalı. */
+  let falloffPx = 0;
 
   const setHover = (ctx: ToolContext, id: Id | null) => {
     if (id === hover) return;
@@ -96,7 +133,7 @@ export function createWarpMeshTool(): Tool {
     label: "Warp Mesh",
     shortcut: "g",
     cursor: "default",
-    hint: "Select a warp layer, then drag its mesh points to bend everything inside it. Shift+click adds to the selection; drag on empty space to box-select. Edit an action to drive the bend with a dial.",
+    hint: "Select a warp layer, then drag its mesh points to bend everything inside it. Shift+click adds to the selection; drag on empty space to box-select. ] turns on soft selection (nearby points follow less) and grows it, [ shrinks or turns it off. Edit an action to drive the bend with a dial.",
 
     pointerDown(e, ctx) {
       const warp = ctx.resolvedWarpLayer();
@@ -114,11 +151,13 @@ export function createWarpMeshTool(): Tool {
         return;
       }
       if (!selection.has(hit)) ctx.setSelection([hit]);
+      const anchor = worldPoints(warp).find((p) => p.id === hit)?.at ?? e.worldPoint;
       drag = {
         layerId: warp.id,
         transaction: ctx.beginTransaction(),
         start: toLocal(warp, e.worldPoint),
-        from: selectedPositions(warp, ctx.selection()),
+        anchor,
+        moved: movedPoints(warp, ctx.selection(), falloffPx * e.worldPixelSize),
       };
     },
 
@@ -139,7 +178,7 @@ export function createWarpMeshTool(): Tool {
       moveBy(
         ctx,
         warp,
-        drag.from,
+        drag.moved,
         { x: p.x - drag.start.x, y: p.y - drag.start.y },
         drag.transaction,
       );
@@ -170,6 +209,17 @@ export function createWarpMeshTool(): Tool {
     },
 
     keyDown(e, ctx) {
+      if (e.key === "]" || e.key === "[") {
+        if (e.key === "]") {
+          falloffPx =
+            falloffPx === 0 ? FALLOFF_START_PX : Math.min(FALLOFF_MAX_PX, falloffPx * FALLOFF_STEP);
+        } else {
+          const smaller = falloffPx / FALLOFF_STEP;
+          falloffPx = smaller < FALLOFF_MIN_PX ? 0 : smaller;
+        }
+        ctx.invalidate();
+        return true;
+      }
       const step = e.shiftKey ? NUDGE_LARGE : NUDGE;
       const delta =
         e.key === "ArrowLeft"
@@ -183,14 +233,25 @@ export function createWarpMeshTool(): Tool {
                 : null;
       const warp = ctx.resolvedWarpLayer();
       if (!delta || !warp) return false;
-      const from = selectedPositions(warp, ctx.selection());
-      if (from.size > 0) moveBy(ctx, warp, from, delta);
+      const moved = movedPoints(warp, ctx.selection(), falloffPx * ctx.viewPixelSize());
+      if (moved.size > 0) moveBy(ctx, warp, moved, delta);
       return true;
     },
 
-    overlay() {
+    overlay(ctx) {
       const selectionRect = boxRect();
-      return { hoverMeshPointId: drag ? null : hover, ...(selectionRect ? { selectionRect } : {}) };
+      // Yumuşak seçim açıkken etki alanı tutulan ya da üzerine gelinen noktanın çevresinde.
+      const warp = ctx.resolvedWarpLayer();
+      const center =
+        drag?.anchor ??
+        (hover && warp ? worldPoints(warp).find((p) => p.id === hover)?.at : undefined);
+      const brush =
+        falloffPx > 0 && center ? { center, radius: falloffPx * ctx.viewPixelSize() } : undefined;
+      return {
+        hoverMeshPointId: drag ? null : hover,
+        ...(selectionRect ? { selectionRect } : {}),
+        ...(brush ? { brush } : {}),
+      };
     },
 
     deactivate() {

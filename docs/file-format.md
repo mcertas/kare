@@ -165,8 +165,9 @@ geçiş ayarları, v0.11'de esnek bağlama ve kemik kısıtları, v0.12'de aksiy
   vektör katmandaki nokta, kemik dönüşümünden sonra, köşelerin dinlenmeden farkının
   Catmull-Rom bikübik ara değeri kadar taşınır (ızgara dışındaki köşeler kenardan doğrusal
   uzatılır; ızgara dışındaki nokta en yakın kenarın farkını alır). Kollar bükümün o noktadaki
-  türeviyle döner. İç içe warp katmanlarında önce içteki uygulanır. Resim katmanları henüz
-  bükülmez (yalnızca grup gibi taşınır).
+  türeviyle döner. İç içe warp katmanlarında önce içteki uygulanır. Resim katmanları da
+  bükülür: resmin alanı uzun kenarda 24 hücrelik bir ızgaraya bölünür, köşeleri aynı bükümle
+  taşınır ve her hücre iki üçgen olarak çizilir.
 - `audio`: ses izleri, `{ "id", "name", "src", "startFrame", "volume", "muted" }`. `src` JSON'da
   data URL, `.kare` paketinde `assets/<sesId>.<uzantı>` (mp3, wav, ogg, m4a, aac, weba, flac).
   `startFrame` sesin başladığı kare (≥ 0), `volume` 0–1. Ses çizilmez; oynatmayla çalınır.

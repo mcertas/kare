@@ -19,6 +19,7 @@ import { LayerPanel } from "./LayerPanel";
 import { LayerProperties } from "./LayerProperties";
 import { PanelSection } from "./PanelSection";
 import { SwitchPanel } from "./SwitchPanel";
+import { WarpPanel } from "./WarpPanel";
 import { NumberField } from "./NumberField";
 
 /** Hızlı seçim için 8 renk (tek satır). */
@@ -220,6 +221,17 @@ export function SidePanel({
           )
         );
       })()}
+      {layer?.type === "warp" && (
+        <WarpPanel
+          store={store}
+          mainDoc={mainDoc}
+          mainStore={mainStore}
+          layer={layer}
+          selection={editorState.selection}
+          frame={editorState.frame}
+          interpolation={editorState.interpolation}
+        />
+      )}
       {layer?.type === "bone" && (
         <BonePanel
           doc={doc}

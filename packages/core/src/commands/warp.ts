@@ -1,8 +1,24 @@
-import { rectCorners, transformPoint, type Vec2 } from "@kare/geometry";
+import {
+  IDENTITY,
+  rectCorners,
+  transformPoint,
+  type Mat2D,
+  type Rect,
+  type Vec2,
+} from "@kare/geometry";
+import { omitKeys } from "../animation";
 import type { Command } from "../command";
-import { createWarpLayer, createWarpMesh, type KareDocument, type WarpLayer } from "../document";
+import {
+  createWarpLayer,
+  createWarpMesh,
+  type Action,
+  type KareDocument,
+  type Layer,
+  type WarpLayer,
+} from "../document";
 import type { Id } from "../ids";
 import { findLayer, layerLocalBounds, layerMatrix, locateLayer, mapLayer } from "../layers";
+import { warpField, warpPoint, warpRestPoint } from "../warp";
 import { keyPointPositions, patchDocument } from "./animation";
 
 // Warp katmanı komutları: katmanı ızgarayla sarmak ve ızgara noktalarını taşımak.
@@ -11,6 +27,29 @@ import { keyPointPositions, patchDocument } from "./animation";
 export const DEFAULT_WARP_CELLS = 4;
 /** Izgara, sarılan katmanın sınırından bu oranda taşar (kenarlar rahat bükülsün). */
 const WARP_MARGIN = 0.1;
+/** Izgaranın bir kenarındaki en çok hücre sayısı. */
+export const MAX_WARP_CELLS = 32;
+
+/**
+ * Katmanın (`matrix` ile dönüştürülmüş) sınırını biraz taşan dikdörtgen; katman boşsa
+ * dokümanın kendisi.
+ */
+function contentRect(doc: KareDocument, layer: Layer, matrix: Mat2D): Rect {
+  const bounds = layerLocalBounds(layer);
+  const corners = bounds ? rectCorners(bounds).map((p) => transformPoint(matrix, p)) : [];
+  const xs = corners.map((p) => p.x);
+  const ys = corners.map((p) => p.y);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  const width = Math.max(...xs) - x;
+  const height = Math.max(...ys) - y;
+  if (corners.length === 0 || !(width > 0) || !(height > 0)) {
+    return { x: 0, y: 0, width: doc.meta.width, height: doc.meta.height };
+  }
+  const mx = width * WARP_MARGIN;
+  const my = height * WARP_MARGIN;
+  return { x: x - mx, y: y - my, width: width + 2 * mx, height: height + 2 * my };
+}
 
 function requireWarp(doc: KareDocument, id: Id): WarpLayer {
   const layer = findLayer(doc, id);
@@ -31,32 +70,7 @@ export function wrapInWarpLayer(
 ): { command: Command; layerId: Id } {
   const location = locateLayer(doc.layers, layerId);
   if (!location) throw new Error(`Layer not found: ${layerId}`);
-  const bounds = layerLocalBounds(location.layer);
-  const m = layerMatrix(location.layer.transform);
-  const corners = bounds ? rectCorners(bounds).map((p) => transformPoint(m, p)) : [];
-  const xs = corners.map((p) => p.x);
-  const ys = corners.map((p) => p.y);
-  let rect =
-    corners.length > 0
-      ? {
-          x: Math.min(...xs),
-          y: Math.min(...ys),
-          width: Math.max(...xs) - Math.min(...xs),
-          height: Math.max(...ys) - Math.min(...ys),
-        }
-      : { x: 0, y: 0, width: doc.meta.width, height: doc.meta.height };
-  if (rect.width <= 0 || rect.height <= 0) {
-    rect = { x: 0, y: 0, width: doc.meta.width, height: doc.meta.height };
-  } else {
-    const mx = rect.width * WARP_MARGIN;
-    const my = rect.height * WARP_MARGIN;
-    rect = {
-      x: rect.x - mx,
-      y: rect.y - my,
-      width: rect.width + 2 * mx,
-      height: rect.height + 2 * my,
-    };
-  }
+  const rect = contentRect(doc, location.layer, layerMatrix(location.layer.transform));
   const warp = createWarpLayer(name, createWarpMesh(rect, cells, cells), [location.layer]);
   const replace = (list: KareDocument["layers"]) => list.map((l) => (l.id === layerId ? warp : l));
   const parentId = location.parent?.id;
@@ -79,6 +93,7 @@ export function setWarpPointPositions(
   positions: ReadonlyMap<Id, Vec2>,
   frame = 0,
   interpolation?: string,
+  label = "Move mesh points",
 ): Command {
   const layer = requireWarp(doc, layerId);
   const bases = new Map(
@@ -102,8 +117,96 @@ export function setWarpPointPositions(
               }
             : l,
         );
-  return patchDocument(doc, "Move mesh points", {
+  return patchDocument(doc, label, {
     ...(animation !== doc.animation ? { animation } : {}),
     ...(layers !== doc.layers ? { layers } : {}),
   });
+}
+
+/** Aksiyonlardan verilen noktaların kanallarını kaldırır. */
+function withoutPointChannels(actions: readonly Action[], ids: readonly Id[]): Action[] {
+  return actions.map((action) =>
+    ids.some((id) => action.animation.points[id])
+      ? {
+          ...action,
+          animation: { ...action.animation, points: omitKeys(action.animation.points, ids) },
+        }
+      : action,
+  );
+}
+
+/**
+ * Izgarayı yeniden kurar: yeni dikdörtgen ve hücre sayısı, yeni nokta kimlikleri. Yeni
+ * noktaların kayıtlı konumları eski ızgaranın kayıtlı bükümünden alınır (kurulum duruşundaki
+ * büküm korunur). Eski noktaların kanalları ana animasyondan ve aksiyonlardan silinir.
+ */
+function rebuildMesh(
+  doc: KareDocument,
+  layerId: Id,
+  rect: Rect,
+  cols: number,
+  rows: number,
+  label: string,
+): Command {
+  const layer = requireWarp(doc, layerId);
+  const field = warpField(layer.mesh, layer.mesh.points);
+  const fresh = createWarpMesh(rect, cols, rows);
+  const points = fresh.points.map((p, k) => {
+    const rest = warpRestPoint(fresh, k % (cols + 1), Math.floor(k / (cols + 1)));
+    return { ...p, ...(field ? warpPoint(field, rest) : rest) };
+  });
+  const oldIds = layer.mesh.points.map((p) => p.id);
+  return patchDocument(doc, label, {
+    layers: mapLayer(doc.layers, layerId, (l) =>
+      l.type === "warp" ? { ...l, mesh: { ...fresh, points } } : l,
+    ),
+    animation: { ...doc.animation, points: omitKeys(doc.animation.points, oldIds) },
+    actions: withoutPointChannels(doc.actions, oldIds),
+  });
+}
+
+/** Izgaranın hücre sayısını değiştirir (1–32); ızgaranın anahtarları silinir. */
+export function resizeWarpMesh(
+  doc: KareDocument,
+  layerId: Id,
+  cols: number,
+  rows: number,
+): Command {
+  const { mesh } = requireWarp(doc, layerId);
+  const clamp = (n: number) => Math.min(MAX_WARP_CELLS, Math.max(1, Math.round(n)));
+  return rebuildMesh(doc, layerId, mesh, clamp(cols), clamp(rows), "Change mesh size");
+}
+
+/** Izgarayı alt katmanların sınırına oturtur; ızgaranın anahtarları silinir. */
+export function fitWarpMesh(doc: KareDocument, layerId: Id): Command {
+  const layer = requireWarp(doc, layerId);
+  const rect = contentRect(doc, layer, IDENTITY);
+  return rebuildMesh(doc, layerId, rect, layer.mesh.cols, layer.mesh.rows, "Fit mesh");
+}
+
+/**
+ * Izgara noktalarını `frame` karesinde dinlenme konumlarına döndürür (otomatik anahtar
+ * kuralıyla); `ids` verilirse yalnızca onları.
+ */
+export function resetWarpPoints(
+  doc: KareDocument,
+  layerId: Id,
+  frame = 0,
+  interpolation?: string,
+  ids?: ReadonlySet<Id>,
+): Command {
+  const { mesh } = requireWarp(doc, layerId);
+  const positions = new Map(
+    mesh.points.flatMap((p, k) =>
+      ids && !ids.has(p.id)
+        ? []
+        : [
+            [
+              p.id,
+              warpRestPoint(mesh, k % (mesh.cols + 1), Math.floor(k / (mesh.cols + 1))),
+            ] as const,
+          ],
+    ),
+  );
+  return setWarpPointPositions(doc, layerId, positions, frame, interpolation, "Reset mesh");
 }

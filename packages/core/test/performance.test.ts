@@ -6,6 +6,8 @@ import {
   createPoint,
   createShape,
   createVectorLayer,
+  createWarpLayer,
+  createWarpMesh,
   evaluate,
   onionSkin,
   type Animation,
@@ -151,5 +153,41 @@ describe("fırça damgası performansı", () => {
     const median = times[Math.floor(times.length / 2)] ?? 0;
     console.info(`fırça ${BRUSHED_SHAPES} şekil, ${stamps} damga: medyan ${median.toFixed(2)} ms`);
     expect(median).toBeLessThan(STAMP_BUDGET_MS * 2);
+  });
+});
+
+// Warp (docs/performance.md): 500 şeklin tamamı 8×8 hücreli, canlanan bir ızgaranın içinde.
+const WARP_BUDGET_MS = 8;
+
+describe("warp performansı", () => {
+  it(`${SHAPES} şekil bir warp içinde: evaluate kare başına ${WARP_BUDGET_MS} ms altında`, () => {
+    const base = benchmarkDocument();
+    const mesh = createWarpMesh({ x: 0, y: 0, width: 1920, height: 1200 }, 8, 8);
+    const points: Record<string, Channel<Vec2>> = { ...base.animation.points };
+    for (const [k, p] of mesh.points.entries()) {
+      if (k % 3 !== 0) continue;
+      points[p.id] = {
+        keys: [
+          { frame: 0, value: { x: p.x, y: p.y }, interpolation: "ease" },
+          { frame: FRAMES - 1, value: { x: p.x + 40, y: p.y - 20 }, interpolation: "linear" },
+        ],
+      };
+    }
+    const doc: KareDocument = {
+      ...base,
+      layers: [createWarpLayer("Warp", mesh, base.layers)],
+      animation: { ...base.animation, points },
+    };
+    for (let f = 0; f < 20; f++) evaluate(doc, f);
+    const times: number[] = [];
+    for (let f = 0; f < FRAMES; f++) {
+      const start = performance.now();
+      evaluate(doc, f);
+      times.push(performance.now() - start);
+    }
+    times.sort((a, b) => a - b);
+    const median = times[Math.floor(times.length / 2)] ?? 0;
+    console.info(`warp ${SHAPES} şekil: medyan ${median.toFixed(2)} ms`);
+    expect(median).toBeLessThan(WARP_BUDGET_MS * 2);
   });
 });

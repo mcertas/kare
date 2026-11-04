@@ -3,7 +3,7 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
-## [0.14.0] — yayımlanmadı · Smart Warp
+## [0.14.0] — 2026-11-04 · Smart Warp
 
 ### Eklendi
 
@@ -17,13 +17,29 @@ Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 - **Kadranla büküm:** aksiyon düzenlerken ızgarayı oynatmak aksiyona yazar; böylece bir kemik
   (smart bone) ızgarayı sürer. Ör. "Sağa dön" (0° → 45°) ve "Sola dön" (0° → −45°) aksiyonları
   tek kadranla sol–orta–sağ kafa dönüşü yapar.
+- **Resimler de bükülür:** warp katmanının içindeki resim katmanları ızgarayla birlikte
+  bükülür (editörde, oynatıcıda ve dışa aktarmada aynı).
+- **Warp paneli** (warp katmanı seçiliyken): ızgaranın sütun ve satır sayısı (1–32),
+  **Fit to content** (ızgarayı içindeki çizimlere oturtur) ve **Reset mesh** / **Reset
+  selected** (noktaları bu karede dinlenme yerlerine döndürür). Izgarayı yeniden kurmak
+  kurulum bükümünü korur ama ızgaranın anahtarlarını (aksiyonlardakiler dahil) siler; önce
+  sorar.
+- **Yumuşak seçim:** Warp Mesh aracında `]` yumuşak seçimi açar ve büyütür, `[` küçültür
+  ya da kapatır. Açıkken seçili noktaların çevresindeki noktalar uzaklıkla azalarak gelir;
+  etki alanı tuvalde daire olarak görünür.
+- **Örnek proje:** Help → **Open Example: Head Turn**. Tek kadran ("Head Turn" kemiği) iki
+  aksiyonla (Turn Right, Turn Left) yüzü sola ve sağa döndürür; oynatınca bir kez sağa, bir
+  kez sola bakar.
 - Dosya formatı 8 (geçiş 7 → 8). `core`: `WarpLayer`, `createWarpMesh`, `wrapInWarpLayer`,
-  `setWarpPointPositions`, `warpField` / `warpAffine`, `layerPointIds`; ADR 0017.
+  `setWarpPointPositions`, `resizeWarpMesh`, `fitWarpMesh`, `resetWarpPoints`,
+  `warpField` / `warpAffine`, `layerPointIds`, `ResolvedImageLayer.mesh`; ADR 0017.
+- Performans bütçesi: 500 şekil bir warp içinde, `evaluate` kare başına 8 ms (ilk ölçüm
+  medyan ≈ 3,7 ms).
 
 ### Bilinen sınırlamalar
 
 - Büküm şekillerin noktalarını taşır (Moho gibi): az noktalı bir şekil ızgaranın ortasındaki
-  noktalardan az etkilenir. Resim katmanları henüz bükülmez (2. bölümde).
+  noktalardan az etkilenir. Ayrıntılı çizimler ve resimler düzgün bükülür.
 
 ## [0.13.1] — 2026-11-03 · Fırça ayarları penceresi
 

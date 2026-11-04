@@ -49,6 +49,7 @@ import { audioEngine } from "./audio/engine";
 import { pickAudioFile, readAsDataUrl } from "./audio/importAudio";
 import { MarkerDialog } from "./components/TimelineTracks";
 import { usePlayback } from "./usePlayback";
+import { headTurnExample } from "./examples/headTurn";
 
 export type SaveStatus =
   { kind: "restored" } | { kind: "saved"; at: Date } | { kind: "error" } | null;
@@ -223,6 +224,24 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
     [store, savedDoc, stopPlayback, runFileTask],
   );
 
+  /** Örnek projeyi kaydedilmemiş yeni bir proje olarak açar. */
+  const openExample = useCallback(
+    (example: KareDocument, hint: string) => {
+      if (
+        store.getState().doc !== savedDoc &&
+        !window.confirm("You have unsaved changes. Open the example anyway?")
+      ) {
+        return;
+      }
+      stopPlayback();
+      store.reset(example);
+      setProjectFile(null);
+      setSavedDoc(example);
+      setNotice({ kind: "info", text: hint });
+    },
+    [store, savedDoc, stopPlayback],
+  );
+
   // Yüklü uygulamada bir .kare dosyasına çift tıklanınca o dosyayı aç.
   const openWithRef = useRef(openWith);
   openWithRef.current = openWith;
@@ -361,6 +380,11 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
         help: {
           shortcuts: () => setDialog("shortcuts"),
           tour: () => setTouring(true),
+          headTurnExample: () =>
+            openExample(
+              headTurnExample(),
+              "Opened the Head Turn example. Press Play, or turn the blue Head Turn bone with Manipulate Bones (M).",
+            ),
         },
         notify: (text) => setNotice({ kind: "info", text }),
       }),
@@ -369,6 +393,7 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
       editor,
       clipboard,
       openWith,
+      openExample,
       save,
       runFileTask,
       togglePlayback,

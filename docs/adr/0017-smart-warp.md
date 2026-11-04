@@ -33,8 +33,19 @@ getiriyor: alt katmanları büken bir ızgara, ızgaranın smart bone / kadranla
    içine yazılır. Kollar türevle döner; nokta sürükleme gibi mevcut araçlar görünen konumu
    kayda bu matrisin tersiyle çevirdiği için değişmeden çalışır. Sıra: canlandırma ve aksiyon
    farkı, kemikler, sonra içteki warp'tan dıştakine bükümler.
-6. **Resimler 1. bölümde bükülmez.** Resim katmanını bükmek üçgenlere bölünmüş dokulu çizim
-   gerektirir (renderer değişikliği); 2. bölüme bırakıldı.
+6. **Resimler üçgenlerle bükülür.** Üstünde warp olan resim katmanı için `evaluate`, resmin
+   alanını uzun kenarda 24 hücrelik düzgün bir ızgaraya böler ve köşeleri aynı bükümle taşır
+   (`ResolvedImageLayer.mesh`). Renderer her hücreyi iki üçgen olarak çizer: üçgende kaynağı
+   hedefe taşıyan afin dönüşüm, hedef üçgenle kırpma ve resmin yalnızca hücreyi içeren
+   parçası. Dikişler görünmesin diye kırpma üçgeni yarım pikselden biraz fazla büyütülür.
+   Renderer warp'ı bilmez; yalnızca çözülmüş ızgarayı görür.
+7. **Izgarayı yeniden kurmak anahtarları siler.** Hücre sayısını değiştirmek ya da ızgarayı
+   içeriğe oturtmak yeni noktalar (yeni kimlikler) üretir. Yeni noktaların kayıtlı konumları
+   eski ızgaranın kayıtlı bükümünden alınır (kurulum duruşu korunur); eski noktaların
+   kanalları ana animasyondan ve aksiyonlardan silinir. Anahtarları yeni ızgaraya
+   örneklemek yerine bu basit kural seçildi; arayüz önce sorar.
+8. **Yumuşak seçim araçtadır.** Etki yarıçapı aracın kendi durumudur (ekran pikseli,
+   `[` / `]`), dokümana yazılmaz.
 
 ## Sonuçlar
 
@@ -42,5 +53,7 @@ getiriyor: alt katmanları büken bir ızgara, ızgaranın smart bone / kadranla
 - Oynatıcı ve dışa aktarma `evaluate` kullandığından bükümü ek kod olmadan gösterir.
 - Büküm yalnızca noktaları taşır: az noktalı şekiller ızgaranın iç noktalarından az etkilenir
   (Moho'da da böyle). Ayrıntılı çizimler doğal olarak iyi bükülür.
+- Izgara köşelerinin ara değeri paylı (kenardan uzatılmış) bir dizide önceden hazırlanır;
+  500 şekil (4000 nokta) bir warp içinde `evaluate` medyanı ≈ 3,7 ms.
 - Katmanın noktalarını listeleyen her yer (silme, kopyalama, kimlik denetimi, zaman çizelgesi)
   `layerPointIds` kullanır; ızgara noktaları böylece kendiliğinden dahil olur.

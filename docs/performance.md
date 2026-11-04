@@ -30,6 +30,13 @@ Canlanan fırçalı şeklin damgaları her karede yeniden hesaplanır (canlanmay
 başına 4 ms (`core/test/performance.test.ts`, test iki katında başarısız olur). İlk ölçüm:
 medyan 3,6 ms. Şekil başına en fazla 20 000 damga basılır; aşılırsa aralık büyütülür.
 
+## Warp (Smart Warp)
+
+Warp katmanının içindeki her nokta her karede ızgarayla bükülür. Bütçe: 500 şekil (4000 nokta)
+8×8 hücreli, canlanan bir ızgaranın içinde `evaluate` kare başına 8 ms
+(`core/test/performance.test.ts`, test iki katında başarısız olur). İlk ölçüm: medyan 3,7 ms.
+Bükülen resim uzun kenarda 24 hücreye (≈ 1150 üçgen) bölünür.
+
 ## Uygulamada ölçüm
 
 View → **Show Performance Stats** tuvalin sol altında son bir saniyedeki çizim sayısını (FPS),

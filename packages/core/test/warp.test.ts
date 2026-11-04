@@ -9,6 +9,7 @@ import {
   createBoneLayer,
   createDocument,
   createGroupLayer,
+  createImageLayer,
   createPoint,
   createShape,
   createVectorLayer,
@@ -17,7 +18,10 @@ import {
   deleteLayer,
   evaluate,
   findLayer,
+  fitWarpMesh,
   pasteLayer,
+  resetWarpPoints,
+  resizeWarpMesh,
   setBoneValues,
   setWarpPointPositions,
   warpAffine,
@@ -261,5 +265,56 @@ describe("kafa dönüşü (kabul ölçütü)", () => {
       expect(x).toBeGreaterThan(previous);
       previous = x;
     }
+  });
+});
+
+describe("bükülmüş resim", () => {
+  it("warp yoksa resim düz; warp varsa ızgarası bükümle taşınır", () => {
+    const image = { ...createImageLayer("Resim", "data:,", 200, 100), id: "resim" };
+    const flat = evaluate({ ...createDocument(), layers: [image] }, 0).layers[0];
+    expect(flat?.kind === "image" && flat.mesh).toBeNull();
+    const doc = mapMesh(warpDoc([image]), (p) => ({ x: p.x + 0.5 * p.y, y: p.y }));
+    const layer = evaluate(doc, 0).layers.find((l) => l.id === "resim");
+    if (layer?.kind !== "image" || !layer.mesh) throw new Error("ızgara yok");
+    const { cols, rows, points } = layer.mesh;
+    expect(cols).toBe(24);
+    expect(rows).toBe(12);
+    expect(points).toHaveLength(25 * 13);
+    // Sağ alt köşe (200,100) eğmeyle (250,100) olur.
+    expect(points.at(-1)?.x).toBeCloseTo(250, 9);
+    expect(points.at(-1)?.y).toBeCloseTo(100, 9);
+  });
+});
+
+describe("ızgara ayarları", () => {
+  it("hücre sayısı değişince kurulum bükümü korunur, eski anahtarlar silinir", () => {
+    let doc = mapMesh(warpDoc(), (p) => ({ x: p.x + 0.5 * p.y, y: p.y }));
+    doc = moveMesh(doc, { m1_1: { x: 160, y: 100 } }, 10);
+    doc = addAction(doc, { ...createAction("A", null, 10), id: "a" }).apply(doc);
+    let view = actionView(doc, "a");
+    view = setWarpPointPositions(view, "warp", new Map([["m2_2", { x: 1, y: 1 }]]), 5).apply(view);
+    doc = commitActionView(doc, "a", view, "Bend").apply(doc);
+    const before = pointAt(doc, 0, "burun");
+    const command = resizeWarpMesh(doc, "warp", 6, 2);
+    const next = command.apply(doc);
+    const warp = findLayer(next, "warp") as WarpLayer;
+    expect(warp.mesh).toMatchObject({ cols: 6, rows: 2 });
+    expect(warp.mesh.points).toHaveLength(21);
+    expect(next.animation.points["m1_1"]).toBeUndefined();
+    expect(next.actions[0]?.animation.points["m2_2"]).toBeUndefined();
+    // Eğme doğrusal olduğu için yeni ızgara da aynı bükümü verir.
+    const after = pointAt(next, 0, "burun");
+    expect(after.x).toBeCloseTo(before.x, 9);
+    expect(command.revert(next)).toEqual(doc);
+  });
+
+  it("ızgarayı içeriğe oturtur; noktaları dinlenme konumuna döndürür", () => {
+    let doc = moveMesh(warpDoc(), { m1_1: { x: 130, y: 70 } });
+    const fitted = (findLayer(fitWarpMesh(doc, "warp").apply(doc), "warp") as WarpLayer).mesh;
+    expect(fitted.x).toBeCloseTo(93, 9);
+    expect(fitted.cols).toBe(3);
+    doc = resetWarpPoints(doc, "warp").apply(doc);
+    expect((findLayer(doc, "warp") as WarpLayer).mesh.points[5]).toMatchObject({ x: 100, y: 100 });
+    expect(pointAt(doc, 0, "burun")).toMatchObject({ x: 150, y: 150 });
   });
 });

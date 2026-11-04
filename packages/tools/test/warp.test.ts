@@ -73,3 +73,27 @@ describe("Warp Mesh aracı", () => {
     expect(after.animation.points[center]).toBeUndefined();
   });
 });
+
+describe("yumuşak seçim", () => {
+  it("] ile açılınca komşular uzaklıkla azalan oranda gelir; [ kapatır", () => {
+    const { h, meshOf } = warped();
+    expect(h.key("]")).toBe(true);
+    h.editor.setFrame(0);
+    // Orta noktayı 40 birim sağa çek: 80 px yarıçapta, 100 birim uzaktaki komşular gelmez.
+    h.drag([100, 100], [140, 100]);
+    expect(meshOf().points[4]?.x).toBeCloseTo(140, 9);
+    expect(meshOf().points[3]?.x).toBe(0);
+    // Yarıçapı büyüt: komşu (0,100) artık az da olsa gelir.
+    for (let i = 0; i < 4; i++) h.key("]");
+    h.drag([140, 100], [180, 100]);
+    const neighbour = meshOf().points[3]?.x ?? 0;
+    expect(neighbour).toBeGreaterThan(0);
+    expect(neighbour).toBeLessThan(40);
+    const at = { pixelSize: 1, shiftKey: false, altKey: false, modKey: false };
+    h.editor.pointerMove({ ...at, point: { x: 180, y: 100 } });
+    expect(h.editor.getOverlay().brush).not.toBeNull();
+    for (let i = 0; i < 20; i++) h.key("[");
+    h.drag([180, 100], [200, 100]);
+    expect(meshOf().points[3]?.x).toBeCloseTo(neighbour, 9);
+  });
+});

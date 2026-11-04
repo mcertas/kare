@@ -13,6 +13,7 @@ import {
   type ResolvedScene,
 } from "@kare/core";
 import type { Cubic, Segment, Vec2 } from "@kare/geometry";
+import { drawImageMesh } from "./image-mesh";
 import { createBrushImages, drawStamps, shapeStamps, type BrushImages } from "./brushes";
 import type { Renderer } from "./renderer";
 import { worldToScreen, type Viewport } from "./viewport";
@@ -132,7 +133,8 @@ function drawScene(
 
     if (layer.kind === "image") {
       const image = images(layer.src);
-      if (image) ctx.drawImage(image, 0, 0, layer.width, layer.height);
+      if (image && layer.mesh) drawImageMesh(ctx, image, layer.width, layer.height, layer.mesh);
+      else if (image) ctx.drawImage(image, 0, 0, layer.width, layer.height);
       continue;
     }
 
