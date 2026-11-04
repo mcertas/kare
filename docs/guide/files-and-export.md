@@ -1,0 +1,94 @@
+# Files and export
+
+## Autosave
+
+kare keeps your current project in the browser's own storage all the time. If you reload the
+page, close the tab or the browser crashes, your work is back the next time you open kare. The
+top bar shows when it was last kept, for example "Saved in browser · 14:05".
+
+Autosave is a safety net, not a file. To keep a project for good, move it to another computer
+or share it, save it as a file. **File → New** starts over (kare asks first if there are
+unsaved changes).
+
+The development address (port 5173) and the installed app (port 4173) are separate sites to
+the browser, so each has its own autosave.
+
+## Project files: .kare and .json
+
+- **.kare** is the normal project file: one package that holds the project with its images,
+  audio and imported brushes.
+- **.json** is the same project as a single text file, with images, audio and brushes embedded
+  in it.
+
+Use `.kare` for everyday work. `.json` is handy if you want to read or process the project with
+other tools. Both open in kare and in the player.
+
+## Open and save
+
+- **File → Open…** (Ctrl+O) opens a `.kare` or `.json` file.
+- **File → Save** (Ctrl+S) saves the project.
+- **File → Save As…** (Ctrl+Shift+S) saves it under a new name.
+
+The top bar shows the file name; a `•` after it means there are unsaved changes.
+
+How saving works depends on your browser:
+
+- In **Chrome** and **Edge**, you choose where to save the first time (as `.kare` or `.json`),
+  and Ctrl+S then saves over the same file.
+- In other browsers, saving downloads a new `.kare` file each time, named after the project.
+  To get a `.json` file there, use **Export…** and choose **Project (.json)**.
+
+Files from every earlier kare release open in kare 1.0 and are updated automatically. If a file
+is damaged, kare tells you what is wrong with it instead of opening a broken project.
+
+## Export
+
+Choose **File → Export…** (Ctrl+E) and pick a format:
+
+| Format                  | Result                                                         |
+| ----------------------- | -------------------------------------------------------------- |
+| **Video (MP4, H.264)**  | A video file, with sound if the project has audio.             |
+| **Video (WebM)**        | A video file, with sound if the project has audio.             |
+| **GIF**                 | An animated GIF, no sound.                                     |
+| **PNG sequence (.zip)** | One PNG per frame in a zip; the background can be transparent. |
+| **Project (.json)**     | The project as a `.json` file.                                 |
+
+1. Choose a format.
+2. For images and video, choose a **Size**: 100%, 50% or 25% of the document size. The dialog
+   shows the resulting size, the number of frames and the length.
+3. Click **Export**. A progress bar shows the frames; **Cancel** stops the export.
+4. The file is downloaded when it is done.
+
+Notes:
+
+- The video formats need a browser that can encode video. If yours cannot, they are marked
+  "not available in this browser".
+- If the browser cannot encode sound, the video is exported without it and kare tells you.
+- GIF frame delays use 10 ms steps, so the speed may differ slightly from the project's FPS.
+- The page size, frame rate and length come from **File → Document Settings…**.
+
+## Preview and the player
+
+**File → Preview** opens your animation in the kare player in a new tab, without the editor.
+Click the picture or press Space or Enter to play and pause; drag the slider to scrub. You can
+also drop a `.kare` or `.json` file onto the player to play it.
+
+Browsers do not start sound without a click, so the player starts silent; press play to hear
+the audio.
+
+The player can be embedded in another web page with an `iframe`. Point `src` at your project
+file:
+
+```html
+<iframe src="https://<your-site>/player.html?src=animation.kare" width="640" height="400"></iframe>
+```
+
+## Install kare as an app
+
+In **Chrome** or **Edge** you can install kare so it runs in its own window and works offline.
+
+1. Start the stable build with `pnpm app` (see the main [README](../../README.md)) and open
+   http://localhost:4173.
+2. Click the **Install** icon in the address bar.
+3. The installed kare opens in its own window. Double-clicking a `.kare` file opens it in kare,
+   and it keeps working when the server is off.

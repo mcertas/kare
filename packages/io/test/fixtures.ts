@@ -26,6 +26,6 @@ export function readFixtureText(name: string): string {
 
 declare global {
   interface ImportMeta {
-    readonly dirname: string;
+    dirname: string;
   }
 }

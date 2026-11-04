@@ -1,0 +1,71 @@
+# Layers
+
+Everything in a kare project sits on a layer. Layers are listed in the **Layers** section of
+the side panel; the top of the list is drawn in front.
+
+## Layer types
+
+| Type       | What it does                                                                 |
+| ---------- | ---------------------------------------------------------------------------- |
+| **Vector** | Holds shapes. All drawing tools work here.                                   |
+| **Group**  | Holds other layers to move and organize them together. Groups can be nested. |
+| **Image**  | A PNG or JPG picture, for backgrounds or reference.                          |
+| **Bone**   | A skeleton. Layers inside it can follow its bones. See [Bones](bones.md).    |
+| **Switch** | Shows one of its layers at a time. See [Switch layers](switch-and-audio.md). |
+| **Warp**   | A bendable mesh around other layers. See [Smart Warp](warp.md).              |
+
+## Adding and deleting layers
+
+- **+ Vector** adds a new vector layer.
+- **+ More ▾** opens the other types: **Group**, **Bone**, **Switch**, **Warp** and
+  **Image…** (choose a PNG or JPG; it is centered to fit the page).
+- **Delete** deletes the active layer.
+
+A new layer is added above the active layer. **Warp** works differently: it wraps the active
+layer in a warp layer, so select the layer you want to bend first.
+
+## Organizing layers
+
+1. Click a layer to make it the active layer. Tools and the side panel work on it.
+2. Drag a layer up or down the list to change its order.
+3. Drop a layer onto the middle of a group, bone, switch or warp layer to put it inside.
+   ▸ / ▾ expands and collapses a layer with children.
+4. Double-click a layer's name to rename it.
+
+Ctrl+C, Ctrl+X, Ctrl+V and Ctrl+D copy, cut, paste and duplicate the active layer (with its
+children and animation) when no shapes are selected. A pasted layer goes above the active
+layer.
+
+## Visibility and lock
+
+Each row has two buttons:
+
+- ◉ / ○ (**Hide** / **Show**) turns the layer's visibility off and on.
+- 🔓 / 🔒 (**Lock** / **Unlock**) protects the layer from changes.
+
+Layers inside a hidden or locked group cannot be edited either.
+
+## Moving, scaling and rotating a layer
+
+Pick **Transform Layer** (L) to change the whole active layer:
+
+1. Drag the layer to move it.
+2. Drag a corner to scale it around its pivot.
+3. Drag the top handle to rotate it. Hold Shift for 15° steps.
+4. Drag the plus sign to move the pivot (the point the layer scales and rotates around). The
+   layer itself does not move.
+
+On a group, the child layers transform together.
+
+The **_name_ settings** section, right under the layer list, shows the same values as numbers:
+**Opacity**, **Move** (X, Y), **Scale** (X, Y), **Pivot** (X, Y) and **Angle**. Changing them on
+a frame after 0 creates a key (see [Animation](animation.md)). A ◆ next to a value means it
+has a key on this frame; ◇ means it is animated but has no key here. **Reset transform** sets
+position, angle and scale back to the default on this frame and keeps the pivot.
+
+Tip: set the pivot before you animate a layer. The pivot itself is not animated.
+
+## Known limitations
+
+- A group's opacity is applied to each child layer separately. Where the children overlap,
+  this looks slightly different from fading the group as a single picture.

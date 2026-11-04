@@ -1,7 +1,10 @@
 import { evaluate, findLayer, setBoneValues, type ResolvedVectorLayer } from "@kare/core";
 import { serializeJson, readJson } from "@kare/io";
 import { describe, expect, it } from "vitest";
+import { EXAMPLES } from "../src/examples";
+import { bouncingBallExample } from "../src/examples/bouncingBall";
 import { headTurnExample } from "../src/examples/headTurn";
+import { wavingArmExample } from "../src/examples/wavingArm";
 
 function noseX(doc: ReturnType<typeof headTurnExample>, frame: number): number {
   const face = evaluate(doc, frame).layers.find(
@@ -33,5 +36,50 @@ describe("Head Turn örneği", () => {
     expect(noseX(turned(-45), 200)).toBeLessThan(center - 50);
     // Ana animasyonda 36. karede sağa dönük.
     expect(noseX(doc, 36)).toBeGreaterThan(center + 50);
+  });
+});
+
+describe("Bouncing Ball örneği", () => {
+  it("top tepeden yavaş başlayarak düşer, yerde ezilir, kaydedilip aynen açılır", () => {
+    const doc = bouncingBallExample();
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    const ball = (frame: number) => {
+      const layer = evaluate(doc, frame).layers.find(
+        (l) =>
+          l.kind === "vector" && l.shapes.length === 1 && l.shapes[0]?.style.fill === "#ffc83d",
+      );
+      if (!layer || layer.kind !== "vector") throw new Error("top yok");
+      return layer.transform;
+    };
+    expect(ball(0).y).toBeCloseTo(-520, 6);
+    expect(ball(12)).toMatchObject({ y: 0 });
+    expect(ball(12).scaleY).toBeLessThan(1);
+    // Ease-in: ilk yarıda yolun yarısından azı alınır.
+    expect(ball(5).y).toBeLessThan(-520 + (520 - 60) / 2);
+    const keys = Object.values(doc.animation.layers)[0]?.y?.keys;
+    expect(keys?.[0]).toMatchObject({ frame: 0, interpolation: "ease-in" });
+  });
+});
+
+describe("Waving Arm örneği", () => {
+  it("ön kol iki yana sallanır; esnek bağlı kol çizimi kemiklerle bükülür", () => {
+    const doc = wavingArmExample();
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    const arm = (frame: number) => {
+      const layer = evaluate(doc, frame).layers.find(
+        (l): l is ResolvedVectorLayer => l.kind === "vector" && l.boneWeights.size > 0,
+      );
+      const tip = layer?.shapes[0]?.contours[0]?.points[11];
+      if (!tip) throw new Error("kol yok");
+      return tip;
+    };
+    expect(arm(8).x).not.toBeCloseTo(arm(16).x, 0);
+    expect(arm(0)).toEqual(arm(1));
+  });
+});
+
+describe("örnek listesi", () => {
+  it("her örneğin Help menüsünde bir eylemi var", () => {
+    expect(EXAMPLES.map((e) => e.title)).toEqual(["Bouncing Ball", "Waving Arm", "Head Turn"]);
   });
 });

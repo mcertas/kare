@@ -1,6 +1,7 @@
 {
   "name": "kare",
-  "version": "0.14.2",
+  "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@9.15.0",
@@ -11,14 +12,18 @@
     "dev": "pnpm --filter @kare/app dev",
     "app": "pnpm build && pnpm --filter @kare/app preview --port 4173 --strictPort",
     "build": "pnpm -r typecheck && pnpm --filter @kare/app build",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && tsc -p e2e",
     "test": "pnpm -r test",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:e2e": "playwright test --project=chromium --project=webkit",
+    "test:e2e:all": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^9.29.0",
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^22",
     "eslint": "^9.29.0",
     "eslint-plugin-react-hooks": "^5.2.0",
     "globals": "^16.2.0",

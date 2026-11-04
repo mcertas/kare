@@ -1,18 +1,19 @@
 import { brushStamps, seededRandom, type BrushStamp, type ResolvedShape } from "@kare/core";
+import { createScratchCanvas, scratchContext, type ScratchCanvas } from "./scratch-canvas";
 
 // Fırça görüntüleri ve damga çizimi. Yerleşik fırçaların görüntüleri burada, tohumlu rastgele
 // sayılarla (her açılışta aynı) üretilir: saydam zemin üstünde siyah; siyah = çizgi renginde
 // tam opak. Renklendirilmiş kopyalar renge göre önbelleklenir.
 
 type Context2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
-export type BrushImage = OffscreenCanvas | ImageBitmap;
+export type BrushImage = ScratchCanvas | ImageBitmap;
 
 /** Fırça görüntülerinin kenarı, piksel. Damgalar bundan küçültülerek ya da büyütülerek basılır. */
 const TIP_SIZE = 128;
 
-type TipPainter = (ctx: OffscreenCanvasRenderingContext2D, size: number) => void;
+type TipPainter = (ctx: Context2D, size: number) => void;
 
-const circle = (ctx: OffscreenCanvasRenderingContext2D, x: number, y: number, r: number) => {
+const circle = (ctx: Context2D, x: number, y: number, r: number) => {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, 2 * Math.PI);
   ctx.fill();
@@ -82,15 +83,8 @@ const TIPS: Readonly<Record<string, TipPainter>> = {
   },
 };
 
-function createCanvas(width: number, height = width): OffscreenCanvas | null {
-  return typeof OffscreenCanvas === "undefined" ? null : new OffscreenCanvas(width, height);
-}
-
 /** CSS rengini RGB'ye çevirir (tarayıcının kendi ayrıştırıcısıyla). */
-function parseColor(
-  ctx: OffscreenCanvasRenderingContext2D,
-  color: string,
-): [number, number, number] {
+function parseColor(ctx: Context2D, color: string): [number, number, number] {
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, 1, 1);
   const [r = 0, g = 0, b = 0] = ctx.getImageData(0, 0, 1, 1).data;
@@ -109,8 +103,8 @@ export function createBrushImages(external: (id: string) => BrushImage | null = 
   const tip = (id: string): BrushImage | null => {
     if (!tips.has(id)) {
       const painter = TIPS[id];
-      const canvas = painter ? createCanvas(TIP_SIZE) : null;
-      const ctx = canvas?.getContext("2d");
+      const canvas = painter ? createScratchCanvas(TIP_SIZE) : null;
+      const ctx = canvas && scratchContext(canvas);
       if (canvas && ctx && painter) painter(ctx, TIP_SIZE);
       tips.set(id, painter ? canvas : null);
     }
@@ -129,8 +123,8 @@ export function createBrushImages(external: (id: string) => BrushImage | null = 
       const key = `${id}|${color}`;
       if (tinted.has(key)) return tinted.get(key) ?? null;
       const source = tip(id);
-      const canvas = source && createCanvas(source.width, source.height);
-      const ctx = canvas?.getContext("2d", { willReadFrequently: true });
+      const canvas = source && createScratchCanvas(source.width, source.height);
+      const ctx = canvas && scratchContext(canvas, { willReadFrequently: true });
       if (!source || !canvas || !ctx) return null;
       const [r, g, b] = parseColor(ctx, color);
       ctx.drawImage(source, 0, 0);

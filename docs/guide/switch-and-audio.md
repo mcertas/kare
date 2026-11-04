@@ -1,0 +1,77 @@
+# Switch layers and audio
+
+## Switch layers
+
+A **switch layer** shows only one of its child layers at a time. Use it for things that swap
+rather than move: mouth shapes, hand poses, eyes open and closed, or hand-drawn frame-by-frame
+animation.
+
+1. In the Layers section, choose **+ More ▾ → Switch**.
+2. Drag layers into the switch layer, or add new drawings (see below).
+3. The **Switch · _name_** section lists the child layers. The one shown on the current frame
+   is marked ●.
+4. Go to a frame and click a child layer in that list: it is shown from this frame on. A key is
+   created automatically.
+5. Double-click a child layer in the list to open it for editing.
+
+Switch keys appear in a "Switch" row in the timeline. They always jump from one drawing to the
+next (there is no in-between).
+
+## Frame-by-frame drawing
+
+1. Add a switch layer and select it.
+2. Go to the frame where the drawing should start and press **Shift+N** (**Animation → New
+   Drawing at Frame**, or **New drawing** in the Switch section). An empty drawing is added and
+   shown from this frame on.
+3. Draw it.
+4. Go a few frames further and repeat. To start from a copy of the drawing you see, press
+   **Alt+Shift+N** (**Duplicate Drawing at Frame**, or **Duplicate drawing**) instead.
+5. Turn on onion skin with **Shift+O** to see the neighboring drawings faintly: earlier frames
+   in green, later ones in gray. **Onion** and ±1 to ±5 in the timeline set how many.
+
+These commands work when the active layer is a switch layer or a layer inside one.
+
+## Audio
+
+1. Choose **File → Import Audio…** and pick a sound file (MP3, WAV, OGG and other formats your
+   browser can play).
+2. The audio appears as a waveform row in the timeline. If it is longer than the animation,
+   kare offers to make the animation that long.
+3. Drag the waveform left or right to change the frame where it starts.
+
+While you work:
+
+- Playback follows the audio, so picture and sound stay in sync.
+- Stepping with `,` and `.` plays a short bit of that frame's sound, which makes it easy to
+  find syllables.
+- The buttons next to the track mute it or remove it. Click the track's name to open its
+  settings: **Name**, **Start frame**, **Volume** and mute.
+
+You can import more than one audio track. Exported MP4 and WebM videos include all of them
+mixed together; GIF and PNG have no sound.
+
+## Lip sync
+
+First, put the mouth shapes into a switch layer, one drawing per shape. Then choose one of the
+two ways below.
+
+### From markers (accurate)
+
+1. Name the mouth layers after the sounds, for example "AI", "E", "O", "MBP" and "rest".
+2. Step through the audio with `,` and `.`. Where a sound starts, press **Shift+M** to add a
+   marker.
+3. Double-click each marker and set its **Label** to the name of the mouth shape.
+4. Select the switch layer and click **Key from markers** in the Switch section. Every marker
+   whose label matches a layer name in the switch shows that layer from its frame.
+
+### From the audio's loudness (quick)
+
+1. Order the mouth shapes from closed to open, **bottom to top**, in the switch layer. The
+   bottom one is used for silence.
+2. Select the switch layer and click **Lip-sync from audio** in the Switch section. With more
+   than one audio track, first choose the track in the list next to it.
+3. kare picks a mouth shape on every frame from how loud the sound is: quiet frames get the
+   bottom shape, louder frames get shapes further up. Very short flickers are smoothed out.
+
+Lip-sync from audio replaces the switch's keys only where the audio plays; keys outside it are
+kept. It follows loudness, not actual syllables, so for exact mouth shapes use markers.

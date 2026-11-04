@@ -1,0 +1,120 @@
+# Drawing
+
+Drawings in kare are vector shapes: points connected by curves, with a fill and a stroke.
+Shapes live on **vector layers** (see [Layers](layers.md)). The drawing tools only work on a
+vector layer; if another layer type is active, the side panel tells you so.
+
+## Drawing tools
+
+- **Add Point (A):** click to add points one after another. Click the first point to close
+  and fill the shape. Click a line to insert a point. Esc finishes the shape.
+- **Pencil (P):** drag to draw freehand. When you let go, the line becomes a smooth curve. End
+  where you started to close and fill the shape. Esc cancels.
+- **Rectangle (R)** and **Ellipse (E):** drag to draw. Shift: square or circle. Alt: draw from
+  the center.
+- **Curve (C):** shape the curves of the selected points (see below).
+- **Paint Bucket (B):** click inside a shape to apply the fill color; click a line (or hold
+  Shift) to apply the stroke color. Alt+click picks up a shape's colors.
+
+New shapes get the current colors from the **Color** section. Rectangles and ellipses come
+with their points selected, so you can move or color them right away.
+
+### Draw a shape point by point
+
+1. Pick **Add Point** (A).
+2. Click on the canvas to place the first point, then keep clicking to add more. A preview
+   line shows where the next segment goes.
+3. Click the first point again to close the shape. It is filled with the current fill color.
+   To leave the shape open, press Esc instead.
+
+## Selecting and moving
+
+- **Select (V):** click a point to select it, or click a fill to select the whole shape.
+  Shift adds to or removes from the selection. Drag on empty space to box-select. Drag the
+  selection to move it.
+- **Move (T):** drag anywhere to move the selected points. With nothing selected, the point or
+  shape you click is moved.
+
+Useful keys while points are selected:
+
+- Arrow keys nudge by 1 unit, Shift+arrow by 10.
+- Delete (or Backspace) deletes the selected points.
+- Ctrl+A selects everything on the layer; Esc clears the selection.
+- Ctrl+C, Ctrl+X, Ctrl+V and Ctrl+D copy, cut, paste and duplicate the selected shapes. With
+  nothing selected they work on the whole active layer instead.
+
+## Points and curves
+
+Every point has two handles that control how the curve bends through it.
+
+1. Select one or more points with **Select** (V).
+2. Pick **Curve** (C). The handles of the selected points appear.
+3. Drag a handle tip to bend the curve.
+4. Alt+drag a handle to break the pair, so the two sides bend independently.
+5. Alt+drag from a point that has no handles to pull a new handle out of it.
+
+In the **Points** section of the side panel:
+
+- **Smooth** computes the handles automatically from the neighboring points.
+- **Sharpen** removes the handles and makes a sharp corner.
+
+## Fill and stroke
+
+The **Color** section shows the colors of the selected shapes, or of new shapes when nothing
+is selected (its heading says which).
+
+1. Click the **Fill** or **Stroke** box. A color picker opens.
+2. Drag in the square to choose saturation and brightness, and in the bar to choose the hue.
+   You can also type a hex code at the bottom, or pick **None** for no fill or no stroke.
+3. The change shows live while you drag; one drag is one undo step.
+
+**Width** sets the stroke width.
+
+### Stacking, holes and combining
+
+When shapes are selected, the **Shape** section offers:
+
+- **To front**, **Forward**, **Backward**, **To back**: change which shape is drawn on top.
+- **Fill rule**: **Even-odd (nested = hole)** or **Nonzero (direction-based)**.
+- **Combine (cut holes)**: merges the selected shapes into one shape. Shapes inside other
+  shapes become holes (for example the hole in a donut or the letter O).
+
+## Brushes
+
+By default a stroke is a plain line. With a brush, kare stamps a brush image along the stroke
+instead, for a hand-drawn look. The fill does not change.
+
+1. Select the shapes you want to change (or select nothing to set the brush for new shapes).
+2. In the **Color** section, pick a brush from the **Brush** list. The built-in brushes are
+   **Soft Round**, **Pencil**, **Ink** (tapered ends), **Chalk** and **Dots**. **Plain line**
+   goes back to a normal stroke.
+3. Click **Settings…** next to the list to fine-tune the brush. The preview strip shows the
+   result as you change:
+   - **Spacing**: the gap between stamps, as a percentage of the stroke width.
+   - **Jitter**: random variation of **Angle°**, **Size%**, **Opacity%** and **Scatter%** for
+     every stamp.
+   - **Taper**: thinner **Start%** and **End%** of open strokes.
+   - **Follow stroke direction**: turns each stamp along the stroke.
+   - **Tint with stroke color**: paints the brush in the stroke color.
+   - **Same on every frame**: when off, the random variation changes on every frame, giving
+     a "boiling" hand-drawn line.
+4. Click **Apply** (one undo step), **Cancel** (or Esc) to discard, or **Reset** to go back
+   to the brush's own settings.
+
+The stroke width is still set with **Width** in the Color section. A brush stroke looks the
+same every time, in the editor, the player and exported videos.
+
+### Make your own brush from an image
+
+1. Open **Settings…** next to the **Brush** list.
+2. Click **Import brush image…** and choose a PNG, WebP, GIF or JPEG. A black shape on a
+   transparent background works best. Images larger than 256 pixels are scaled down.
+3. The new brush is selected right away and its settings open in the same window.
+4. With **Tint with stroke color** on, the dark, opaque parts of the image take the stroke
+   color and the light or transparent parts disappear (like Moho). With it off, the image is
+   stamped in its own colors.
+
+Imported brushes appear in the **Brush** list under **In this project**. They are saved inside
+the project file, so they come along when you open the file on another computer. You can
+rename an imported brush or remove it with **Delete brush** in its **Settings…** window;
+strokes that used a deleted brush become plain lines again (you can undo this).

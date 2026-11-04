@@ -306,7 +306,6 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
               <button
                 type="button"
                 className="icon-button"
-                aria-pressed={!layer.visible}
                 aria-label={layer.visible ? "Hide" : "Show"}
                 title={layer.visible ? "Hide" : "Show"}
                 onClick={(e) => {

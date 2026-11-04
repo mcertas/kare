@@ -1,18 +1,24 @@
-# Üçüncü taraf lisansları
+# Third-party licenses
 
-Uygulamayla birlikte dağıtılan (çalışma zamanı) bağımlılıklar:
+kare itself is released under the [MIT License](LICENSE).
 
-| Paket      | Lisans | Kullanıldığı yer | Amaç                                 |
-| ---------- | ------ | ---------------- | ------------------------------------ |
-| react      | MIT    | app              | Arayüz                               |
-| react-dom  | MIT    | app              | Arayüz                               |
-| nanoid     | MIT    | core             | Kimlik üretimi                       |
-| zod        | MIT    | io               | Dosya şeması doğrulama               |
-| fflate     | MIT    | io, app          | `.kare` paketi (zip), PNG sıkıştırma |
-| gifenc     | MIT    | app              | GIF dışa aktarma                     |
-| mp4-muxer  | MIT    | app              | MP4 dışa aktarma (kapsayıcı)         |
-| webm-muxer | MIT    | app              | WebM dışa aktarma (kapsayıcı)        |
+Dependencies shipped with the application (runtime):
 
-Geliştirme araçları (TypeScript, Vite, Vitest, ESLint, Prettier) uygulamayla dağıtılmaz.
-Video kodlama tarayıcının kendi WebCodecs kodlayıcılarıyla yapılır; ayrı bir kodek
-kütüphanesi dağıtılmaz.
+| Package    | License | Used in | Purpose                                |
+| ---------- | ------- | ------- | -------------------------------------- |
+| react      | MIT     | app     | User interface                         |
+| react-dom  | MIT     | app     | User interface                         |
+| nanoid     | MIT     | core    | ID generation                          |
+| zod        | MIT     | io      | File schema validation                 |
+| fflate     | MIT     | io, app | `.kare` package (zip), PNG compression |
+| gifenc     | MIT     | app     | GIF export                             |
+| mp4-muxer  | MIT     | app     | MP4 export (container)                 |
+| webm-muxer | MIT     | app     | WebM export (container)                |
+
+Development tools are not shipped with the application: TypeScript, Vite, Vitest, ESLint,
+Prettier (all MIT, except TypeScript: Apache-2.0) and Playwright (Apache-2.0), which runs the
+browser tests in `e2e/`. The browsers Playwright downloads for testing (Chromium, Firefox,
+WebKit) stay on the developer's machine.
+
+Video is encoded with the browser's own WebCodecs encoders; no separate codec library is
+shipped.

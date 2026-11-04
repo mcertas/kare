@@ -1,6 +1,7 @@
 {
   "name": "@kare/geometry",
-  "version": "0.14.2",
+  "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "exports": {

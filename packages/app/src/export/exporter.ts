@@ -1,6 +1,6 @@
 import { evaluate, type KareDocument } from "@kare/core";
 import { serializeJson } from "@kare/io";
-import { createCanvas2DRenderer } from "@kare/render";
+import { createCanvas2DRenderer, createScratchCanvas, scratchContext } from "@kare/render";
 import { zipSync, type Zippable } from "fflate";
 import { applyPalette, GIFEncoder, quantize } from "gifenc";
 import { ArrayBufferTarget as Mp4Target, Muxer as Mp4Muxer } from "mp4-muxer";
@@ -22,7 +22,7 @@ const hasVideoEncoder = () => typeof VideoEncoder !== "undefined";
 
 export const EXPORT_FORMATS: readonly ExportFormatInfo[] = [
   { id: "mp4", label: "Video (MP4, H.264)", extension: "mp4", supported: hasVideoEncoder },
-  { id: "webm", label: "Video (WebM, VP9)", extension: "webm", supported: hasVideoEncoder },
+  { id: "webm", label: "Video (WebM)", extension: "webm", supported: hasVideoEncoder },
   { id: "gif", label: "GIF", extension: "gif", supported: () => true },
   { id: "png", label: "PNG sequence (.zip)", extension: "zip", supported: () => true },
   { id: "json", label: "Project (.json)", extension: "json", supported: () => true },
@@ -55,9 +55,9 @@ function createFrameRenderer(doc: KareDocument, scale: number, background: strin
   // Video kodlayıcıları çift boyut ister.
   const width = Math.max(2, Math.round((doc.meta.width * scale) / 2) * 2);
   const height = Math.max(2, Math.round((doc.meta.height * scale) / 2) * 2);
-  const canvas = new OffscreenCanvas(width, height);
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  if (!ctx) throw new Error("Couldn't create a drawing context");
+  const canvas = createScratchCanvas(width, height);
+  const ctx = canvas && scratchContext(canvas, { willReadFrequently: true });
+  if (!canvas || !ctx) throw new Error("Couldn't create a drawing context");
   const renderer = createCanvas2DRenderer(ctx, { mode: "output", background });
   const viewport = {
     width,

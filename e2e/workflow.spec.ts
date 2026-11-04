@@ -1,0 +1,157 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Temel iş akışı her tarayıcıda: çiz, anahtar kare oluştur, .kare olarak kaydet, yeni bir
+// pencerede aç, PNG dışa aktar. Dosya penceresi (File System Access API) otomatikleşemediği
+// için yalnızca Chromium'da olan bu API kapatılır; tüm tarayıcılar indirme/dosya seçme yolunu
+// kullanır (Firefox ve Safari'de zaten böyledir). İndirilen dosya, kare'nin indirmeyi başlattığı
+// yerde (indirme bağlantısının tıklanması) sayfanın içinde yakalanır: WebDriver BiDi ile
+// sürülen Firefox Playwright'ın indirme denetimini desteklemiyor.
+
+async function openApp(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    delete w["showSaveFilePicker"];
+    delete w["showOpenFilePicker"];
+    localStorage.setItem("kare.tourSeen", "true");
+    const downloads: { name: string; base64: string }[] = [];
+    w["__downloads"] = downloads;
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+      if (!this.download) return click.call(this);
+      const name = this.download;
+      void fetch(this.href)
+        .then((r) => r.arrayBuffer())
+        .then((buffer) => {
+          let binary = "";
+          for (const byte of new Uint8Array(buffer)) binary += String.fromCharCode(byte);
+          downloads.push({ name, base64: btoa(binary) });
+        });
+    };
+  });
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+}
+
+/** Tuvalin ortasına göre (dx, dy) piksel kaydırılmış nokta. */
+async function canvasPoint(page: Page, dx: number, dy: number) {
+  const box = await page.getByLabel("Drawing canvas").boundingBox();
+  if (!box) throw new Error("canvas not visible");
+  return { x: box.x + box.width / 2 + dx, y: box.y + box.height / 2 + dy };
+}
+
+async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 5 });
+  await page.mouse.move(to.x, to.y, { steps: 5 });
+  await page.mouse.up();
+}
+
+/** `action` sırasında kare'nin indirdiği dosya. */
+async function download(page: Page, action: () => Promise<void>) {
+  const count = () =>
+    page.evaluate(() => (window as unknown as { __downloads: unknown[] }).__downloads.length);
+  const before = await count();
+  await action();
+  await expect.poll(count, { timeout: 30_000 }).toBeGreaterThan(before);
+  const file = await page.evaluate(
+    (i) =>
+      (window as unknown as { __downloads: { name: string; base64: string }[] }).__downloads[i],
+    before,
+  );
+  if (!file) throw new Error("no download");
+  return { name: file.name, buffer: Buffer.from(file.base64, "base64") };
+}
+
+const undoTitle = (page: Page) => page.getByRole("button", { name: "Undo" }).getAttribute("title");
+
+test("draw, animate, save, reopen and export", async ({ page, browser }) => {
+  await openApp(page);
+
+  // Dikdörtgen çiz.
+  await page.getByRole("button", { name: "Rectangle" }).click();
+  await drag(page, await canvasPoint(page, -80, -60), await canvasPoint(page, 80, 60));
+  await expect.poll(() => undoTitle(page)).toContain("Add shape");
+
+  // 12. karede katmanı taşı: otomatik anahtar.
+  for (let i = 0; i < 12; i++) await page.keyboard.press(".");
+  await page.getByRole("button", { name: "Transform Layer" }).click();
+  // Ortadaki pivot tutamacından uzakta, şeklin içinden tut.
+  await drag(page, await canvasPoint(page, 40, 30), await canvasPoint(page, 160, 70));
+  await expect.poll(() => undoTitle(page)).toContain("Transform layer");
+  await expect(page.locator(".timeline .key").first()).toBeVisible();
+  const keysBefore = await page.locator(".timeline .key").count();
+  expect(keysBefore).toBeGreaterThan(0);
+
+  // Kaydet (.kare indirilir).
+  const saved = await download(page, () => page.keyboard.press("Control+S"));
+  expect(saved.name).toMatch(/\.kare$/);
+
+  // Yeni bir pencerede (boş otomatik kayıt) dosyayı aç.
+  const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+  const other = await context.newPage();
+  await openApp(other);
+  const choosing = other.waitForEvent("filechooser");
+  await other.getByRole("menuitem", { name: "File" }).click();
+  await other.getByRole("menuitem", { name: /^Open…/ }).click();
+  await (
+    await choosing
+  ).setFiles({
+    name: saved.name,
+    mimeType: "application/zip",
+    buffer: saved.buffer,
+  });
+  await expect(other.getByText(`Opened ${saved.name}.`)).toBeVisible();
+  await expect(other.locator(".timeline .key")).toHaveCount(keysBefore);
+
+  // PNG dizisi olarak dışa aktar.
+  await other.getByRole("menuitem", { name: "File" }).click();
+  await other.getByRole("menuitem", { name: /^Export…/ }).click();
+  await other.getByLabel("PNG sequence (.zip)").check();
+  const exported = await download(other, () =>
+    other.getByRole("dialog", { name: "Export" }).getByRole("button", { name: "Export" }).click(),
+  );
+  expect(exported.name).toMatch(/\.zip$/);
+  // Zip dosyası "PK" ile başlar.
+  expect(exported.buffer.subarray(0, 2).toString()).toBe("PK");
+  await context.close();
+});
+
+test("example projects open from the Help menu", async ({ page }) => {
+  await openApp(page);
+  for (const title of ["Bouncing Ball", "Waving Arm", "Head Turn"]) {
+    page.once("dialog", (dialog) => void dialog.accept());
+    await page.getByRole("menuitem", { name: "Help" }).click();
+    await page.getByRole("menuitem", { name: `Open Example: ${title}` }).click();
+    await expect(page.getByText(`Opened the ${title} example.`)).toBeVisible();
+    await expect(page).toHaveTitle(new RegExp(title));
+  }
+});
+
+test("every control has an accessible name and keyboard focus is visible", async ({ page }) => {
+  await openApp(page);
+  const unnamed = await page
+    .locator("button:visible, input:visible, select:visible, textarea:visible")
+    .evaluateAll((elements) =>
+      elements
+        .filter((el) => {
+          const labelled =
+            el.getAttribute("aria-label") ||
+            el.getAttribute("aria-labelledby") ||
+            el.getAttribute("title") ||
+            (el as HTMLInputElement).labels?.length ||
+            el.closest("label") ||
+            (el.textContent ?? "").trim();
+          return !labelled;
+        })
+        .map((el) => el.outerHTML.slice(0, 120)),
+    );
+  expect(unnamed).toEqual([]);
+
+  await page.keyboard.press("Tab");
+  const outline = await page.evaluate(() => {
+    const el = document.activeElement;
+    return el && el !== document.body ? getComputedStyle(el).outlineStyle : null;
+  });
+  expect(outline).not.toBe("none");
+});

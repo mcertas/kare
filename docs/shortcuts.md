@@ -1,0 +1,106 @@
+# Keyboard shortcuts
+
+<!-- Generated from the app's actions and tools by
+     packages/app/test/shortcutDocs.test.ts; do not edit by hand. To update, run
+     `pnpm --filter @kare/app test:docs`. -->
+
+These are the default shortcuts. Change them in **Help → Keyboard Shortcuts…** (<kbd>Ctrl+/</kbd>);
+on macOS, <kbd>Ctrl</kbd> means <kbd>Cmd</kbd>. Every command is also in the command palette.
+
+## Tools
+
+| Tool | Key | How to use |
+| ---- | --- | ---------- |
+| Select | <kbd>V</kbd> | Click: select a point. Click a fill: select the whole shape. Shift: add to/remove from selection. Drag on empty space: box select. Drag the selection: move it. |
+| Add Point | <kbd>A</kbd> | Click: add a point and connect it to the previous one. Click a line: insert a point. Click the first point: close and fill the shape. Esc: finish drawing. |
+| Pencil | <kbd>P</kbd> | Drag to draw freehand; on release it becomes a smooth curve. Return to where you started to close and fill the shape. Esc: cancel drawing. |
+| Curve | <kbd>C</kbd> | Drag a selected point's handle tip: bend the curve. Alt+drag: break the handles. Alt+drag from a point: pull out a handle. Drag a point: move it. |
+| Rectangle | <kbd>R</kbd> | Drag to draw a rectangle. Shift: square. Alt: draw from the center. |
+| Ellipse | <kbd>E</kbd> | Drag to draw an ellipse. Shift: circle. Alt: draw from the center. |
+| Move | <kbd>T</kbd> | Drag anywhere: move the selected points. With no selection, the clicked point or shape is moved. Arrow keys: 1 unit, 10 with Shift. |
+| Paint Bucket | <kbd>B</kbd> | Click inside a shape: apply the fill color. Click a line or hold Shift: apply the stroke color. Alt+click: pick up the shape's colors. |
+| Transform Layer | <kbd>L</kbd> | Drag the active layer: move. Corner: scale. Top handle: rotate (Shift: 15°). Plus: move the pivot. |
+| Add Bone | <kbd>N</kbd> | On a bone layer, drag to draw a bone. A new bone is attached to the selected bone; press Esc first to start a new chain. |
+| Manipulate Bones | <kbd>M</kbd> | Click a bone to select it. Drag it to rotate (Shift: 15° steps), Ctrl+drag to pull its tip with the parent bone following (IK), Alt+drag to change its length, drag its round end to move it. Child bones follow. |
+| Bone Strength | <kbd>S</kbd> | Click a bone to select it, then drag away from or toward it to grow or shrink its shaded area of influence. Flexi-bound shapes follow the bones whose areas they are in. |
+| Paint Weights | <kbd>W</kbd> | On a layer inside a bone layer: paint to make the selected bone move these points more (Alt: less). Red = follows the bone fully, blue = not at all. Ctrl+click a bone to pick it; [ and ] change the brush size. |
+| Warp Mesh | <kbd>G</kbd> | Select a warp layer, then drag its mesh points to bend everything inside it. Shift+click adds to the selection; drag on empty space to box-select. ] turns on soft selection (nearby points follow less) and grows it, [ shrinks or turns it off. Edit an action to drive the bend with a dial. |
+
+Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
+
+## File
+
+| Command | Shortcut |
+| ------- | -------- |
+| New | — |
+| Open… | <kbd>Ctrl+O</kbd> |
+| Save | <kbd>Ctrl+S</kbd> |
+| Save As… | <kbd>Ctrl+Shift+S</kbd> |
+| Document Settings… | — |
+| Import Audio… | — |
+| Export… | <kbd>Ctrl+E</kbd> |
+| Preview | — |
+
+## Edit
+
+| Command | Shortcut |
+| ------- | -------- |
+| Undo | <kbd>Ctrl+Z</kbd> |
+| Redo | <kbd>Ctrl+Y</kbd> or <kbd>Ctrl+Shift+Z</kbd> |
+| Cut | <kbd>Ctrl+X</kbd> |
+| Copy | <kbd>Ctrl+C</kbd> |
+| Paste | <kbd>Ctrl+V</kbd> |
+| Duplicate | <kbd>Ctrl+D</kbd> |
+| Delete | <kbd>Delete</kbd> or <kbd>Backspace</kbd> |
+| Select All | <kbd>Ctrl+A</kbd> |
+| Deselect | <kbd>Escape</kbd> |
+
+## Playback
+
+| Command | Shortcut |
+| ------- | -------- |
+| Play / Pause | <kbd>Enter</kbd> |
+| Previous Frame | <kbd>,</kbd> |
+| Next Frame | <kbd>.</kbd> |
+| First Frame | <kbd>Home</kbd> |
+| Last Frame | <kbd>End</kbd> |
+
+## Animation
+
+| Command | Shortcut |
+| ------- | -------- |
+| New Drawing at Frame | <kbd>Shift+N</kbd> |
+| Duplicate Drawing at Frame | <kbd>Alt+Shift+N</kbd> |
+| Add Marker at Frame | <kbd>Shift+M</kbd> |
+| Next Marker | <kbd>Alt+.</kbd> |
+| Previous Marker | <kbd>Alt+,</kbd> |
+| Toggle Onion Skin | <kbd>Shift+O</kbd> |
+
+## View
+
+| Command | Shortcut |
+| ------- | -------- |
+| Fit to Screen | <kbd>Shift+1</kbd> |
+| Toggle Light/Dark Theme | — |
+| Use System Theme | — |
+| Show Performance Stats | — |
+| Command Palette… | <kbd>Ctrl+Space</kbd> |
+
+## Window
+
+| Command | Shortcut |
+| ------- | -------- |
+| Toggle Side Panel | — |
+| Toggle Timeline | — |
+| Toggle History | <kbd>Ctrl+H</kbd> |
+| Reset Layout | — |
+
+## Help
+
+| Command | Shortcut |
+| ------- | -------- |
+| Keyboard Shortcuts… | <kbd>Ctrl+/</kbd> |
+| Show Tour | — |
+| Open Example: Bouncing Ball | — |
+| Open Example: Waving Arm | — |
+| Open Example: Head Turn | — |

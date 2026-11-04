@@ -192,7 +192,6 @@ export function BonePanel({
                 <button
                   type="button"
                   className="icon-button"
-                  aria-pressed={!b.hidden}
                   title={b.hidden ? "Show bone" : "Hide bone"}
                   aria-label={b.hidden ? "Show bone" : "Hide bone"}
                   onClick={(e) => {

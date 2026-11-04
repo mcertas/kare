@@ -2,3 +2,5 @@ dist
 node_modules
 pnpm-lock.yaml
 animasyon-programi-yol-haritasi.md
+# Üretilen belge (packages/app/test/shortcutDocs.test.ts)
+docs/shortcuts.md

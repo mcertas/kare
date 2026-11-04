@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.base.json",
+  // Testler Node'da çalışır, tarayıcıdaki kodu da (evaluate) tanımlar.
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["*.ts", "../playwright.config.ts"]
+}

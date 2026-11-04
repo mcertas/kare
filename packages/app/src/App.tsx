@@ -49,7 +49,7 @@ import { audioEngine } from "./audio/engine";
 import { pickAudioFile, readAsDataUrl } from "./audio/importAudio";
 import { MarkerDialog } from "./components/TimelineTracks";
 import { usePlayback } from "./usePlayback";
-import { headTurnExample } from "./examples/headTurn";
+import { EXAMPLES } from "./examples";
 
 export type SaveStatus =
   { kind: "restored" } | { kind: "saved"; at: Date } | { kind: "error" } | null;
@@ -380,11 +380,10 @@ export function App({ initialDoc }: { initialDoc: KareDocument | null }) {
         help: {
           shortcuts: () => setDialog("shortcuts"),
           tour: () => setTouring(true),
-          headTurnExample: () =>
-            openExample(
-              headTurnExample(),
-              "Opened the Head Turn example. Press Play, or turn the blue Head Turn bone with Manipulate Bones (M).",
-            ),
+          openExample: (id) => {
+            const example = EXAMPLES.find((e) => e.id === id);
+            if (example) openExample(example.create(), example.hint);
+          },
         },
         notify: (text) => setNotice({ kind: "info", text }),
       }),

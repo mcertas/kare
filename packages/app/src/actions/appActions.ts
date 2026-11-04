@@ -2,6 +2,7 @@ import type { DocumentStore } from "@kare/core";
 import type { Editor } from "@kare/tools";
 import type { Clipboard } from "../clipboard";
 import type { Menu, MenuEntry } from "../components/MenuBar";
+import { EXAMPLES } from "../examples";
 import { effectiveShortcuts, type AppAction, type ShortcutOverrides } from "./actions";
 
 /** Eylemlerin uygulamadan ihtiyaç duyduğu her şey. */
@@ -38,7 +39,7 @@ export interface ActionContext {
     toggleHistory(): void;
     resetLayout(): void;
   };
-  readonly help: { shortcuts(): void; tour(): void; headTurnExample(): void };
+  readonly help: { shortcuts(): void; tour(): void; openExample(id: string): void };
   readonly notify: (text: string) => void;
 }
 
@@ -361,13 +362,13 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: ctx.help.shortcuts,
     },
     { id: "help.tour", label: "Show Tour", category: "Help", shortcuts: [], run: ctx.help.tour },
-    {
-      id: "help.headTurnExample",
-      label: "Open Example: Head Turn",
+    ...EXAMPLES.map((example): AppAction => ({
+      id: `help.example.${example.id}`,
+      label: `Open Example: ${example.title}`,
       category: "Help",
       shortcuts: [],
-      run: ctx.help.headTurnExample,
-    },
+      run: () => ctx.help.openExample(example.id),
+    })),
   ];
 }
 
@@ -427,7 +428,12 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "view.perfStats",
   ],
   Window: ["window.panel", "window.timeline", "window.history", "-", "window.resetLayout"],
-  Help: ["help.shortcuts", "help.tour", "-", "help.headTurnExample"],
+  Help: [
+    "help.shortcuts",
+    "help.tour",
+    "-",
+    ...EXAMPLES.map((example) => `help.example.${example.id}`),
+  ],
 };
 
 /** Eylemlerden menüler; kısayol metni kullanıcının ayarladığıdır. */

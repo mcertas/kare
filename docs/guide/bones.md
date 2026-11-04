@@ -1,0 +1,138 @@
+# Bones
+
+Bones let you pose and animate a drawing by turning a skeleton instead of moving every point.
+A skeleton lives on a **bone layer**; the layers you put inside it can follow its bones.
+
+To see a finished rig, open **Help → Open Example: Waving Arm**: an arm made of three bones
+(Upper Arm, Forearm, Hand) that waves, with the drawing flexi-bound so it bends at the elbow.
+
+## Frame 0 is the setup pose
+
+Like in Moho, **frame 0 is the setup pose** (also called the rest pose). Moving bones on frame
+0 changes where the drawings are bound, so the bound shapes stay where they are. To animate,
+go to frame 1 or later and move the bones there; the shapes then follow.
+
+kare reminds you at the top of the canvas and in the **Bones** section whenever you are on
+frame 0 of a rig.
+
+## Build a skeleton
+
+1. Add a bone layer with **+ More ▾ → Bone** in the Layers section.
+2. Pick **Add Bone** (N) and drag on the canvas to draw a bone.
+3. Keep dragging to draw more bones: each new bone becomes a child of the selected bone, so
+   bones drawn one after another form a chain (shoulder → elbow → wrist).
+4. To start a new chain (for example the other arm), press Esc first, then drag.
+5. Drag your drawing layers into the bone layer in the layer list.
+
+The **Bones** section of a bone layer lists its bones as a tree:
+
+- Double-click a bone to rename it. The ● button (**Hide bone** / **Show bone**) hides or
+  shows it.
+- Drag a bone onto the middle of another bone to make it a child, or above/below it to
+  reorder. Bones stay in place in the setup pose when you do this.
+- For the selected bone: **Parent** (or **None (root)**), **Color**, **Move** (X, Y),
+  **Angle**, **Length**, **Scale** and **Strength**.
+- **Delete bone** deletes the selected bone; its children stay where they are.
+
+While you work on a layer inside a skeleton, the bones are shown faded for reference.
+
+## Pose and animate bones
+
+Pick **Manipulate Bones** (M) with the bone layer active:
+
+- Click a bone to select it.
+- Drag a bone to rotate it around its start. Hold Shift for 15° steps. Child bones follow.
+- **Ctrl+drag** pulls the bone's tip toward the cursor, and the parent bone turns too
+  (simple IK).
+- **Alt+drag** changes the bone's length.
+- Drag a bone's round end to move it.
+
+On frames after 0, every change creates a key automatically, just like layers. Every animated
+bone gets its own row in the timeline. **◆ Add key** keys the selected bone (or all bones if
+none is selected).
+
+## Binding drawings to bones
+
+Select a layer that is inside the bone layer. The **Bones · _skeleton name_** section shows how
+it is bound. There are three ways:
+
+### The whole layer follows one bone (rigid)
+
+Choose a bone in the **Layer** list. The whole layer moves with that bone, like a hand drawn
+on its own layer. This works for any layer type, including images and other bone layers.
+
+### Points follow bones (rigid)
+
+1. Select points with **Select** (V).
+2. Choose a bone in the **Points** list. Those points now move with that bone.
+3. Or click **Bind all points to nearest bones** to bind every point to its nearest bone (in
+   the setup pose).
+
+The hint below shows how many points are bound. Don't bind both the layer and its points:
+they would move twice, and kare warns you if they do.
+
+### The shape bends with the bones (flexible)
+
+For a vector layer, choose **Flexible (bends)** in the **Layer** list. Each point now follows
+the nearby bones, weighted by distance, so the shape bends smoothly at a joint like an elbow
+instead of breaking. Under **Bones that bend this layer**, untick bones that should not
+affect it.
+
+Binding a layer rigidly removes its flexible binding, and the other way around.
+
+## Fine-tuning a flexible binding
+
+### Bone Strength (S)
+
+Each bone has an area of influence, shown as a shaded capsule.
+
+1. Make the bone layer active and pick **Bone Strength** (S).
+2. Click a bone to select it.
+3. Drag away from the bone to grow its area, or toward it to shrink it.
+
+Flexi-bound shapes follow the bones whose areas they are in. You can also type the value in
+the **Strength** field of the Bones section. Strength is not animated.
+
+### Paint Weights (W)
+
+When the automatic result is not quite right, paint how strongly a bone moves each point.
+
+1. Make the drawing layer (inside the skeleton) active and pick **Paint Weights** (W).
+2. Ctrl+click a bone, or choose it in the **Weights** list, to pick whose weights to paint.
+3. Paint over the points to make them follow that bone more. Hold Alt to paint less.
+4. `[` and `]` make the brush smaller and larger.
+
+Points are colored by weight: red follows the bone fully, blue not at all. **Reset painted
+weights** removes painted weights (only of the selected points, if any are selected). Binding
+points rigidly removes their painted weights, and painting removes their rigid binding.
+
+## Constraints and IK
+
+Select a bone on the bone layer; the **Constraints** part of the Bones section offers:
+
+- **Limit angle:** keeps the bone's angle, relative to its parent, between **Min°** and
+  **Max°**. Good for knees and elbows that should not bend backwards.
+- **Follow:** the bone turns along when the chosen bone turns. **Ratio** 1 turns the same
+  amount, −1 the opposite way, 0.5 half as much.
+- **IK target:** on every frame, the bone and its parents turn so the bone's tip reaches the
+  target bone. **Bones** sets how many bones turn, counting this one (default 2). A dashed
+  line connects the tip and the target.
+- **Soften full stretch** (with an IK target): near full stretch the tip eases toward the
+  target instead of snapping straight, so the knee does not pop. The limb then never gets
+  fully straight.
+
+When a constraint turns a bone away from its own value, the panel shows the angle it gets on
+this frame. Constraints are not written into keys.
+
+### Pin a foot to the ground
+
+1. On the bone layer, press Esc and draw a short root bone at the tip of the foot. This is the
+   target; leave it where the foot should stay.
+2. Select the shin bone and choose the target bone as its **IK target**.
+3. On a frame after 0, move the hip. The leg bends and the foot stays planted.
+
+## Skeletons inside skeletons
+
+To attach one skeleton to a bone of another (a hat rig on a head bone, for example), drag the
+inner bone layer into the outer bone layer and choose the bone in its **Layer** list. Flexible
+drawings inside the inner skeleton follow both.

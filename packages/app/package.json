@@ -1,6 +1,7 @@
 {
   "name": "@kare/app",
-  "version": "0.14.2",
+  "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:docs": "vitest run test/shortcutDocs.test.ts"
   },
   "dependencies": {
     "@kare/core": "workspace:*",

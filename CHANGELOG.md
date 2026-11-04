@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] — unreleased · Stable release
+## [1.0.0] — 2026-11-04 · Stable release
 
 ### Added
 
@@ -18,6 +18,16 @@ follows [Semantic Versioning](https://semver.org/).
 - Corrupt files (empty, truncated, invalid JSON, wrong field types) always give a readable
   error; a fuzz test damages a sample file hundreds of times to check that kare never crashes
   and that anything it opens also renders.
+- **User guide** in English (`docs/guide/`) and a generated **keyboard shortcut list**
+  (`docs/shortcuts.md`, kept in sync with the app by a test).
+- **Tutorial projects** in the Help menu: **Open Example: Bouncing Ball** (squash and stretch
+  with layer keys), **Open Example: Waving Arm** (three bones, flexi-bound drawing) and the
+  existing Head Turn.
+- **Browser tests:** the basic workflow (draw, animate, save, reopen, export) runs
+  automatically in Chromium, Firefox and WebKit with Playwright (`pnpm test:e2e`); see
+  `docs/browser-support.md`.
+- **License and privacy:** kare is open source under the MIT License (`LICENSE`);
+  `PRIVACY.md` explains that nothing leaves your browser.
 - Large-project performance guarantee: 1000 shapes with bones, actions and a warp resolve in
   ≤ 12 ms per frame (first measurement: median 9.7 ms).
 
@@ -25,6 +35,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 - **File format 8 is frozen** as the kare 1.0 format (ADR 0018): 1.x releases only add
   optional fields; anything older versions cannot ignore waits for 2.0.
+- Accessibility: every control has an accessible name (checked by a browser test), keyboard
+  focus is visible on all controls, white text on blue meets WCAG AA contrast in both themes,
+  and animations are turned off when the system asks for reduced motion.
+- The WebM export option is labeled "Video (WebM)": it uses VP9 and falls back to VP8.
+- Exporting and importing brush images also work in browsers without OffscreenCanvas (older
+  Safari): a hidden canvas is used instead.
 - All documentation is now in English (developer docs, ADRs, changelog, README); kare uses
   English as its universal language, translations come later.
 

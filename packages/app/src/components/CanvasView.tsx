@@ -312,6 +312,7 @@ export function CanvasView({
       <canvas
         ref={canvasRef}
         className="canvas"
+        aria-label="Drawing canvas"
         style={{ cursor: panCursor ?? toolCursor }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
