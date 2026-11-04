@@ -408,8 +408,15 @@ textarea:focus-visible,
 }
 
 .section-chevron {
-  width: 10px;
-  font-size: 10px;
+  display: list-item;
+  list-style: disclosure-open inside;
+  width: 12px;
+  font-size: 13px;
+  line-height: 1;
+}
+
+.panel-section.collapsed .section-chevron {
+  list-style-type: disclosure-closed;
 }
 
 .panel-section.collapsed h2 {

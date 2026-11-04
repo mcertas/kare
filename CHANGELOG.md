@@ -27,6 +27,7 @@ follows [Semantic Versioning](https://semver.org/).
 - The renderer now draws along the layer tree (needed for masks and patch layers).
 - A group's opacity now fades the group as one picture: overlapping children no longer show
   through each other.
+- Side panel section headers use the same larger disclosure triangle as the Effects section.
 
 ### Known issues
 

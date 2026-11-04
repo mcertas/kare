@@ -24,9 +24,8 @@ export function PanelSection({ id, title, className = "", children }: PanelSecti
           aria-expanded={!collapsed}
           onClick={() => setCollapsed(!collapsed)}
         >
-          <span className="section-chevron" aria-hidden="true">
-            {collapsed ? "▸" : "▾"}
-          </span>
+          {/* Efekt bölümündeki (details) üçgenle aynı: tarayıcının açılır/kapanır işareti. */}
+          <span className="section-chevron" aria-hidden="true" />
           {title}
         </button>
       </h2>
