@@ -22,18 +22,6 @@ import { SwitchPanel } from "./SwitchPanel";
 import { WarpPanel } from "./WarpPanel";
 import { NumberField } from "./NumberField";
 
-/** Hızlı seçim için 8 renk (tek satır). */
-const PALETTE = [
-  "#16171b",
-  "#ffffff",
-  "#e53935",
-  "#fb8c00",
-  "#ffc83d",
-  "#7cb342",
-  "#3d74ff",
-  "#8e24aa",
-];
-
 const ORDER_BUTTONS: { direction: OrderDirection; label: string }[] = [
   { direction: "front", label: "To front" },
   { direction: "forward", label: "Forward" },
@@ -152,19 +140,6 @@ export function SidePanel({
           width={style.strokeWidth}
           onChange={(patch, tx) => setStyle(patch, tx)}
         />
-        <div className="palette" role="group" aria-label="Palette">
-          {PALETTE.map((color) => (
-            <button
-              key={color}
-              type="button"
-              className="swatch"
-              style={{ background: color }}
-              title={`${color} · click: fill, Shift+click: stroke`}
-              aria-label={color}
-              onClick={(e) => setStyle(e.shiftKey ? { stroke: color } : { fill: color })}
-            />
-          ))}
-        </div>
       </PanelSection>
 
       <LayerPanel doc={doc} store={store} editor={editor} activeLayerId={activeLayerId} />

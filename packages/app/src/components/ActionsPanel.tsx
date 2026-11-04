@@ -89,12 +89,7 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
 
   return (
     <PanelSection id="actions" title="Actions" className="actions-panel">
-      {doc.actions.length === 0 ? (
-        <p className="hint">
-          An action is a short pose (a blink, a raised eyebrow) played by turning a bone, the smart
-          bone. Select a bone, then click New action and pose the character on frame 1 or later.
-        </p>
-      ) : (
+      {doc.actions.length > 0 && (
         <ul className="layer-list action-list" aria-label="Actions">
           {doc.actions.map((action) => (
             <li

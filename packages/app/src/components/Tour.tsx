@@ -26,7 +26,7 @@ const STEPS: readonly [TourStep, ...TourStep[]] = [
   {
     target: ".color-row",
     title: "3 · Give it a color",
-    text: "With the ball selected, click Fill to pick a color, or click a palette swatch.",
+    text: "With the ball selected, click Fill to pick a color.",
   },
   {
     target: ".layer-panel",

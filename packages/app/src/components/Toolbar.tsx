@@ -22,36 +22,48 @@ const ICONS: Record<string, string> = {
 const FALLBACK_ICON = "M5 5h14v14H5z";
 
 /**
- * Araç çubuğu iki sütundur; her satırda birbiriyle ilişkili iki araç yan yana durur. Burada
- * olmayan (yeni kaydedilmiş) araçlar sona, kayıt sırasıyla eklenir.
+ * Araç çubuğu iki sütundur; her satırda birbiriyle ilişkili iki araç yan yana durur. Gruplar
+ * arasına soluk bir çizgi girer. Burada olmayan (yeni kaydedilmiş) araçlar sona, ayrı bir
+ * grup olarak kayıt sırasıyla eklenir.
  */
-const TOOL_ROWS: readonly (readonly [string, string])[] = [
-  ["select", "move"],
-  ["add-point", "curve"],
-  ["pencil", "paint-bucket"],
-  ["rectangle", "ellipse"],
-  ["transform-layer", "warp-mesh"],
-  ["add-bone", "manipulate-bones"],
-  ["bone-strength", "paint-weights"],
+const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
+  [["select", "move"]],
+  [
+    ["add-point", "curve"],
+    ["pencil", "paint-bucket"],
+  ],
+  [["rectangle", "ellipse"]],
+  [["transform-layer", "warp-mesh"]],
+  [
+    ["add-bone", "manipulate-bones"],
+    ["bone-strength", "paint-weights"],
+  ],
 ];
 
-/** Araçları satır satır dizer; eşi kayıtlı olmayan aracın yanı boş kalır. */
-export function arrangeTools(tools: readonly Tool[]): (Tool | null)[] {
+/** Araç çubuğunun hücreleri: araç, boş hücre (`null`) ya da gruplar arası çizgi. */
+export type ToolbarCell = Tool | null | "separator";
+
+/** Araçları gruplar ve satırlar halinde dizer; eşi kayıtlı olmayan aracın yanı boş kalır. */
+export function arrangeTools(tools: readonly Tool[]): ToolbarCell[] {
   const byId = new Map(tools.map((t) => [t.id, t]));
   const placed = new Set<string>();
-  const out: (Tool | null)[] = [];
-  for (const row of TOOL_ROWS) {
-    const cells = row.map((id) => byId.get(id) ?? null);
-    if (cells.every((t) => t === null)) continue;
-    for (const tool of cells) {
-      out.push(tool);
-      if (tool) placed.add(tool.id);
+  const groups: (Tool | null)[][] = [];
+  for (const group of TOOL_GROUPS) {
+    const cells: (Tool | null)[] = [];
+    for (const row of group) {
+      const pair = row.map((id) => byId.get(id) ?? null);
+      if (pair.every((t) => t === null)) continue;
+      for (const tool of pair) {
+        cells.push(tool);
+        if (tool) placed.add(tool.id);
+      }
     }
+    if (cells.length > 0) groups.push(cells);
   }
-  const rest = tools.filter((t) => !placed.has(t.id));
-  out.push(...rest);
-  if (rest.length % 2 === 1) out.push(null);
-  return out;
+  const rest: (Tool | null)[] = tools.filter((t) => !placed.has(t.id));
+  if (rest.length % 2 === 1) rest.push(null);
+  if (rest.length > 0) groups.push(rest);
+  return groups.flatMap((cells, i): ToolbarCell[] => (i === 0 ? cells : ["separator", ...cells]));
 }
 
 interface ToolbarProps {
@@ -66,7 +78,9 @@ export function Toolbar({ tools, activeId, onSelect, shortcutFor }: ToolbarProps
   return (
     <nav className="toolbar" aria-label="Tools">
       {arrangeTools(tools).map((tool, index) =>
-        tool === null ? (
+        tool === "separator" ? (
+          <hr key={`separator-${index}`} className="tool-separator" />
+        ) : tool === null ? (
           <span key={`empty-${index}`} className="tool-spacer" aria-hidden="true" />
         ) : (
           <button

@@ -3,6 +3,21 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [0.14.2] — 2026-11-04 · Sadeleşen arayüz
+
+### Değişti
+
+- Araç çubuğunda araç grupları arasında boşluk ve soluk bir çizgi var: seçme ve taşıma;
+  nokta, eğri, kalem ve boya kovası; dikdörtgen ve elips; katman dönüştürme ve warp; kemik
+  araçları.
+
+### Kaldırıldı
+
+- Renk bölümündeki hazır renk paleti (renkler Fill ve Stroke kutularından seçilir).
+- Actions bölümündeki açıklama yazısı (New action düğmesi yerinde).
+- Açılışta üst çubukta görünen "Restored your previous work" yazısı (çalışma yine geri
+  yüklenir).
+
 ## [0.14.1] — 2026-11-04 · İki sütunlu araç çubuğu
 
 ### Değişti

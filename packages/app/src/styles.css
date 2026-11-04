@@ -156,7 +156,7 @@ input:focus-visible {
   grid-area: tools;
   display: grid;
   grid-template-columns: repeat(2, 36px);
-  grid-auto-rows: 36px;
+  grid-auto-rows: auto;
   justify-content: center;
   align-content: start;
   gap: 4px;
@@ -165,8 +165,18 @@ input:focus-visible {
   overflow-y: auto;
 }
 
+/* Araç grupları arasında soluk yatay çizgi. */
+.tool-separator {
+  grid-column: 1 / -1;
+  height: 1px;
+  margin: 4px 2px;
+  border: 0;
+  background: var(--border);
+}
+
 .tool-button {
   width: 36px;
+  height: 36px;
   height: 36px;
   padding: 0;
   display: grid;
@@ -1685,20 +1695,6 @@ button.primary {
 .picker-footer button[aria-pressed="true"] {
   border-color: var(--accent);
   color: var(--accent);
-}
-
-.palette {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 4px;
-  margin-top: 10px;
-}
-
-.swatch {
-  aspect-ratio: 1;
-  padding: 0;
-  border-radius: 4px;
-  border-color: var(--swatch-border);
 }
 
 .button-grid {

@@ -22,8 +22,8 @@ interface TopBarProps {
 }
 
 function statusText(status: SaveStatus): string {
-  if (!status) return "";
-  if (status.kind === "restored") return "Restored your previous work";
+  // Geri yüklenen çalışma için yazı gösterilmez (kullanıcı isteği).
+  if (!status || status.kind === "restored") return "";
   if (status.kind === "error") return "Couldn't save to the browser";
   const time = status.at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   return `Saved in browser · ${time}`;
