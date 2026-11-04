@@ -1,54 +1,62 @@
-# ADR 0016 — Fırça motoru
+# ADR 0016 — Brush engine
 
-- Durum: Kabul edildi
-- Tarih: 2026-11-03
+- Status: Accepted
+- Date: 2026-11-03
 
-## Bağlam
+## Context
 
-v0.13 (ara sürüm) çizgilere el çizimi karakteri veren bir fırça motoru getiriyor: birkaç
-yerleşik fırça ve (2. bölümde) kendi PNG dosyalarımızdan fırça. Moho'da fırça bir PNG'dir ve
-çizgi boyunca aralıklarla basılır; ayarları aralık, yöne hizalama, açı titremesi, çizgi
-rengiyle renklendirme ve "kareden kareye rastgeleliği azalt"tır. Kabul ölçütü: aynı kare
-her zaman aynı çizgiyi vermeli; fırçalı çizgiler oynatma bütçesini aşmamalı.
+v0.13 (an interim release) brings a brush engine that gives strokes a hand-drawn character: a
+few built-in brushes and (in part 2) brushes made from our own PNG files. In Moho a brush is a
+PNG and is stamped at intervals along the stroke; its settings are spacing, alignment to
+direction, angle jitter, coloring with the stroke color, and "reduce frame-to-frame
+randomness". Acceptance criterion: the same frame must always give the same stroke; brushed
+strokes must not exceed the playback budget.
 
-## Karar
+## Decision
 
-1. **Damga tabanlı fırça.** Fırçalı çizgi, çizgi boyunca yay uzunluğuna göre eşit aralıklı
-   damgalardan oluşur. Damga yerleşimi (`brushStamps`) çekirdekte saf bir fonksiyondur: konum,
-   boyut, açı ve saydamlık. Renderer yalnızca fırça görüntüsünü bu damgalara basar; çekirdek
-   DOM'suz kalır ve yerleşim Node'da test edilir.
-2. **Tohumlu rastgelelik.** Rastgele değerler şeklin kimliğinden ve kontur sırasından türeyen
-   tohumla (mulberry32 + FNV-1a) üretilir, her damgada aynı sırayla çekilir. Böylece aynı şekil
-   her açılışta, oynatıcıda ve videoda aynı görünür. `stable: false` olduğunda karenin tam
-   sayı kısmı tohuma katılır: çizgi her karede değişir ("kaynayan çizgi").
-3. **Fırça şeklin stilinde.** `ShapeStyle.brush = { id, settings }`: kayıttaki fırçanın
-   kimliği ve ayarların tam kopyası (fırçanın varsayılanları değişse bile mevcut çizgiler
-   değişmez). Fırça yalnızca çizgiyi etkiler; dolgu aynıdır. Bilinmeyen fırça ya da henüz
-   yüklenmemiş görüntü düz çizgiye düşer.
-4. **Fırçalar kayıtta** (`registerBrush`), geçiş türleri gibi. Yerleşik fırçalar `builtin:`
-   ile başlar; görüntüleri renderer'da tohumlu olarak üretilir (her açılışta aynı). Görüntü
-   saydam zeminde siyahtır (renklendirme için bkz. 8. madde).
-5. **Aralık kalınlığa orantılı** (yüzde), en küçük 0,25 birim; şekil başına en fazla
-   20 000 damga (aşılırsa aralık büyütülür). Damgalar konturlar aynı kaldıkça önbellekten
-   gelir; canlanan şekiller her karede yeniden hesaplanır (100 şekil, 34 bin damga ≈ 3,6 ms).
-6. **İncelme yalnızca açık çizgilerde**; kapalı konturda son damga ilkinin üstüne binmez.
-7. **İçe aktarılan fırçalar dokümanda** (`KareDocument.brushes`), kayıtta değil: proje başka
-   bilgisayarda da aynı görünsün. Görüntü en fazla 256 piksele küçültülüp PNG olarak saklanır;
-   pakette resimler ve sesler gibi `assets/` altındadır. Renderer görüntüyü sahnedeki
-   `brushes` haritasından (kimlik → `src`) resimlerle aynı önbellekle yükler; yüklenene kadar
-   çizgi düz çizilir. Dışa aktarmada `prepare` fırça görüntülerini de bekler.
-8. **Renklendirme Moho kuralıyla:** opaklık = saydamlık × (1 − parlaklık), renk = çizgi rengi.
-   Yerleşik fırçalar saydam zeminde siyah olduğu için aynı kural onlara da uygulanır.
-   Renklendirilmiş kopya fırça ve renk başına bir kez hesaplanır.
-9. **Fırça silinince** onu kullanan şekillerin fırçası kaldırılır (düz çizgi); komut geri
-   alınabilir. Başka projeden yapıştırılan şeklin fırçası projede yoksa düz çizilir.
+1. **Stamp-based brush.** A brushed stroke consists of stamps evenly spaced by arc length along
+   the stroke. Stamp placement (`brushStamps`) is a pure function in the core: position, size,
+   angle, and opacity. The renderer only stamps the brush image onto these stamps; the core
+   stays DOM-free and the placement is tested in Node.
+2. **Seeded randomness.** Random values are generated with a seed derived from the shape's ID
+   and contour order (mulberry32 + FNV-1a), drawn in the same order at each stamp. This way the
+   same shape looks the same on every open, in the player, and in video. When `stable: false`,
+   the integer part of the frame joins the seed: the stroke changes on every frame ("boiling
+   line").
+3. **The brush is in the shape's style.** `ShapeStyle.brush = { id, settings }`: the ID of the
+   brush in the registry and a full copy of the settings (so existing strokes do not change
+   even if the brush's defaults change). The brush affects only the stroke; the fill is the
+   same. An unknown brush or an image that has not loaded yet falls back to a plain stroke.
+4. **Brushes are in the registry** (`registerBrush`), like interpolation types. Built-in
+   brushes start with `builtin:`; their images are generated in the renderer with a seed (the
+   same on every open). The image is black on a transparent background (for coloring see
+   item 8).
+5. **Spacing is proportional to the thickness** (percent), minimum 0.25 units; at most 20,000
+   stamps per shape (if exceeded the spacing is increased). Stamps come from the cache as long
+   as the contours stay the same; animated shapes are recomputed on every frame (100 shapes,
+   34 thousand stamps ≈ 3.6 ms).
+6. **Tapering only on open strokes;** on a closed contour the last stamp does not overlap the
+   first.
+7. **Imported brushes are in the document** (`KareDocument.brushes`), not in the registry: so
+   that the project looks the same on another computer too. The image is scaled down to at
+   most 256 pixels and stored as PNG; in the package it is under `assets/` like images and
+   audio. The renderer loads the image from the `brushes` map in the scene (ID → `src`) with
+   the same cache as images; until it loads, the stroke is drawn plain. On export, `prepare`
+   also waits for the brush images.
+8. **Coloring with Moho's rule:** opacity = opacity × (1 − brightness), color = stroke color.
+   Since built-in brushes are black on a transparent background, the same rule applies to them
+   too. The colored copy is computed once per brush and color.
+9. **When a brush is deleted**, the brush of the shapes that use it is removed (plain stroke);
+   the command is undoable. If the brush of a shape pasted from another project is not in the
+   project, it is drawn plain.
 
-## Sonuçlar
+## Consequences
 
-- Dosya formatı 7 (geçiş: `brushes: []`; `style.brush` isteğe bağlı).
-- Damgalarla çizim düz çizgiden yavaştır; çok uzun ve ince çizgilerde aralık otomatik büyür.
-- Damgalar ayrı ayrı basıldığından yarı saydam fırçada üst üste binen damgalar koyulaşır
-  (Moho'daki gibi); çizgi bütününe tek saydamlık uygulanmaz.
-- Fırça görüntüsünün parlaklığı opaklığı belirlediğinden renkli bir görüntü renklendirmede
-  açık tonlarda soluk basılır (yalnızca siyah tam opaktır); kendi renkleri için renklendirme
-  kapatılır.
+- File format 7 (migration: `brushes: []`; `style.brush` is optional).
+- Drawing with stamps is slower than a plain stroke; on very long and thin strokes the spacing
+  grows automatically.
+- Since stamps are stamped individually, overlapping stamps get darker with a semi-transparent
+  brush (as in Moho); a single opacity is not applied to the whole stroke.
+- Since the brightness of the brush image determines the opacity, a colored image is stamped
+  faded in light tones when coloring is on (only black is fully opaque); coloring is turned
+  off for its own colors.

@@ -1,34 +1,39 @@
-# ADR 0002 — Editör ve araç sistemi
+# ADR 0002 — Editor and tool system
 
-- Durum: Kabul edildi
-- Tarih: 2026-10-30
+- Status: Accepted
+- Date: 2026-10-30
 
-## Bağlam
+## Context
 
-v0.2 ile kullanıcı tuvalde nokta ekleyip seçip taşıyabiliyor. Araçlar ileride çoğalacak
-(bezier, kemik, ağırlık boyama...) ve her biri dokümanı değiştirecek. Araç mantığının test
-edilebilir olması ve arayüzden ayrılması gerekiyor.
+As of v0.2 the user can add, select, and move points on the canvas. Tools will multiply later
+(bezier, bone, weight painting...) and each will modify the document. Tool logic needs to be
+testable and separated from the UI.
 
-## Karar
+## Decision
 
-1. **`tools` paketi DOM'suzdur.** Araçlar tarayıcı olaylarını değil, dünya koordinatlı soyut
-   `ToolPointerEvent` / `ToolKeyEvent` alır. Arayüz (`app`) çeviriyi yapar. Böylece araçlar
-   ve editör Node'da uçtan uca test edilir.
-2. **Araçlar bir registry'ye kaydedilir.** `Tool` arayüzü (`pointerDown/Move/Up`, `keyDown`,
-   `overlay`, `cursor`, `shortcut`, `hint`) yeni araç eklemenin tek yoludur.
-3. **Editör durumu dokümandan ayrıdır.** Seçim, etkin araç ve etkin katman `Editor`'da tutulur,
-   kaydedilmez ve undo geçmişine girmez. Undo sonrası artık olmayan noktalar seçimden düşer.
-4. **Araçlar dokümanı yalnızca komutlarla değiştirir.** Sürükleme, aracın açtığı bir
-   transaction kimliğiyle tek undo adımına birleşir; nokta ekleyip sürüklemek de tek adımdır.
-5. **Editör yardımcıları `Overlay` olarak çizilir.** Tutamaçlar, vurgu, önizleme ve seçim kutusu
-   sahneye ait değildir; renderer bunları ekran uzayında, zoom'dan bağımsız boyutta çizer.
-   Oynatıcı ve dışa aktarma overlay vermez.
-6. **Hit-test saf fonksiyondur (`core`).** Tolerans ekran pikseli olarak tanımlanır ve dünya
-   birimine `pixelSize` (1 / zoom) ile çevrilir.
+1. **The `tools` package is DOM-free.** Tools receive abstract `ToolPointerEvent` /
+   `ToolKeyEvent` objects with world coordinates, not browser events. The UI (`app`) does the
+   translation. This way tools and the editor are tested end to end in Node.
+2. **Tools are registered in a registry.** The `Tool` interface (`pointerDown/Move/Up`,
+   `keyDown`, `overlay`, `cursor`, `shortcut`, `hint`) is the only way to add a new tool.
+3. **Editor state is separate from the document.** Selection, active tool, and active layer
+   are held in `Editor`, are not saved, and do not enter the undo history. Points that no
+   longer exist after an undo drop out of the selection.
+4. **Tools modify the document only through commands.** A drag is merged into a single undo
+   step with a transaction ID opened by the tool; adding a point and dragging it is also a
+   single step.
+5. **Editor helpers are drawn as an `Overlay`.** Handles, highlights, previews, and the
+   selection box do not belong to the scene; the renderer draws them in screen space at a
+   size independent of zoom. The player and export provide no overlay.
+6. **Hit-testing is a pure function (`core`).** Tolerance is defined in screen pixels and is
+   converted to world units with `pixelSize` (1 / zoom).
 
-## Sonuçlar
+## Consequences
 
-- Araç davranışı (100 noktalı şekil, kutu seçim, tek adımlık sürükleme) tarayıcısız test edilir.
-- Komutlar oluşturuldukları andaki şekil listesini yakalar; bu, doğrusal geçmişte doğrudur ama
-  ileride eş zamanlı düzenlemeye geçilirse delta tabanlı komutlar gerekebilir.
-- Katman dönüşümleri (v0.4) geldiğinde araçlar dünya koordinatını katman koordinatına çevirmeli.
+- Tool behavior (a 100-point shape, box selection, single-step drag) is tested without a
+  browser.
+- Commands capture the shape list at the moment they are created; this is correct for a
+  linear history, but delta-based commands may be needed if we later move to concurrent
+  editing.
+- When layer transforms (v0.4) arrive, tools must convert world coordinates to layer
+  coordinates.

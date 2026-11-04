@@ -1,44 +1,48 @@
-# ADR 0008 — Eylemler, kısayollar ve kullanıcı tercihleri
+# ADR 0008 — Actions, shortcuts, and user preferences
 
-- Durum: Kabul edildi
-- Tarih: 2026-11-03
+- Status: Accepted
+- Date: 2026-11-03
 
-## Bağlam
+## Context
 
-v0.7 ile menü çubuğu Dosya'nın ötesine geçti; komut paleti, değiştirilebilir kısayollar ve
-kısayolları listeleyen bir pencere eklendi. Kısayollar o güne kadar üç yerde sabit kodluydu:
-`App.tsx` (dosya, undo, oynatma), editör (araç harfleri, Delete, Esc, Ctrl+A) ve `CanvasView`
-(Shift+1). Menüdeki kısayol metinleri de elle yazılıyordu.
+With v0.7 the menu bar went beyond File; a command palette, configurable shortcuts, and a
+window listing the shortcuts were added. Until then, shortcuts were hard-coded in three
+places: `App.tsx` (file, undo, playback), the editor (tool letters, Delete, Esc, Ctrl+A), and
+`CanvasView` (Shift+1). The shortcut texts in the menus were also written by hand.
 
-## Karar
+## Decision
 
-1. **Tek eylem listesi.** Kullanıcının çalıştırabildiği her şey bir `AppAction`'dır
-   (`app/src/actions`): kimlik, etiket, kategori, varsayılan kısayollar, `run`, isteğe bağlı
-   `enabled`. Menüler (`buildMenus`), komut paleti ve kısayol penceresi bu listeden üretilir.
-   `AppAction`, dokümanı değiştiren `Command`'dan ayrı bir kavramdır: bir eylem çalışınca
-   genellikle bir veya daha çok `Command` üretir; undo/redo `Command` düzeyinde kalır.
-2. **Kısayolları uygulama yönetir.** Editör `createEditor(..., { shortcuts: false })` ile
-   kurulur; araç harfleri, Delete, Esc ve Ctrl+A'yı işlemez, bunlar eylem olarak tanımlanır
-   (`editor.selectAll`, `deleteSelection`, `clearSelection`, `setTool`). Editörde yalnızca
-   araca özgü tuşlar kalır (ok tuşlarıyla kaydırma, Kalem'de Esc ile iptal); bunlar eylem
-   eşlemesinden önce sorulur.
-3. **Kısayol metni düzenden bağımsız.** `eventToShortcut` harf ve rakamları fiziksel tuştan
-   (`KeyboardEvent.code`) okur: Türkçe Q klavyede Shift+1 "!" değil "1" olur. Cmd, Ctrl
-   sayılır. Biçim `Ctrl+Alt+Shift+Tuş`.
-4. **Kullanıcının değiştirdikleri yalnızca fark olarak saklanır** (`ShortcutOverrides`:
-   eylem kimliği → kısayollar). Varsayılan değişirse değiştirmemiş kullanıcılar yenisini alır.
-5. **Tercihler localStorage'da** (`app/src/preferences.ts`, `kare.` önekiyle): kısayollar,
-   panel yerleşimi, tema, performans göstergesi, turun görüldüğü. Dokümana ait değildir ve
-   dosyaya yazılmaz; erişilemezse varsayılanlarla çalışılır.
-6. **Komut paleti Ctrl+Space'te** (Ctrl+K değil; kullanıcı tercihi). Metin alanındayken de
-   çalışan eylemler `global` işaretlidir (Kaydet, Aç, Dışa aktar, palet).
+1. **A single action list.** Everything the user can run is an `AppAction`
+   (`app/src/actions`): ID, label, category, default shortcuts, `run`, optional `enabled`.
+   Menus (`buildMenus`), the command palette, and the shortcuts window are generated from this
+   list. `AppAction` is a separate concept from `Command`, which modifies the document: when
+   an action runs it usually produces one or more `Command`s; undo/redo stays at the `Command`
+   level.
+2. **The application manages shortcuts.** The editor is created with
+   `createEditor(..., { shortcuts: false })`; it does not handle tool letters, Delete, Esc,
+   and Ctrl+A, which are defined as actions (`editor.selectAll`, `deleteSelection`,
+   `clearSelection`, `setTool`). Only tool-specific keys remain in the editor (panning with
+   arrow keys, cancelling with Esc in the Pen tool); these are asked before the action
+   mapping.
+3. **Shortcut text is layout-independent.** `eventToShortcut` reads letters and digits from
+   the physical key (`KeyboardEvent.code`): on a Turkish Q keyboard, Shift+1 becomes "1", not
+   "!". Cmd counts as Ctrl. The format is `Ctrl+Alt+Shift+Key`.
+4. **What the user changes is stored only as a diff** (`ShortcutOverrides`: action ID →
+   shortcuts). If a default changes, users who have not changed it get the new one.
+5. **Preferences are in localStorage** (`app/src/preferences.ts`, with the `kare.` prefix):
+   shortcuts, panel layout, theme, performance meter, whether the tour has been seen. They do
+   not belong to the document and are not written to the file; if storage is inaccessible,
+   the app works with defaults.
+6. **The command palette is on Ctrl+Space** (not Ctrl+K; user preference). Actions that also
+   work while in a text field are marked `global` (Save, Open, Export, palette).
 
-## Sonuçlar
+## Consequences
 
-- Yeni bir komut eklemek tek bir eylem kaydıdır; menüde, palette ve kısayol penceresinde
-  kendiliğinden görünür.
-- Ctrl+Space bazı sistemlerde giriş dilini değiştirir (Windows IME, macOS giriş kaynağı).
-  Çakışırsa kullanıcı paleti Klavye kısayolları penceresinden başka tuşa atayabilir.
-- Tarayıcının kendi kısayollarıyla çakışan atamalar (Ctrl+D yer imi, Ctrl+H geçmiş)
-  `preventDefault` ile alınır; Ctrl+W, Ctrl+T gibi tarayıcının bırakmadıkları atanabilir ama
-  çalışmaz.
+- Adding a new command is a single action registration; it appears automatically in the menu,
+  the palette, and the shortcuts window.
+- On some systems Ctrl+Space switches the input language (Windows IME, macOS input source).
+  If it conflicts, the user can assign the palette to another key from the Keyboard shortcuts
+  window.
+- Assignments that conflict with the browser's own shortcuts (Ctrl+D bookmark, Ctrl+H
+  history) are captured with `preventDefault`; ones the browser does not release, such as
+  Ctrl+W and Ctrl+T, can be assigned but do not work.

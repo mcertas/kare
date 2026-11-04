@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   brushStamps,
+  createAction,
+  createBone,
+  createBoneLayer,
+  EMPTY_ANIMATION,
   createDocument,
   strokeBrush,
   createPoint,
@@ -11,6 +15,7 @@ import {
   evaluate,
   onionSkin,
   type Animation,
+  type BoneLayer,
   type Channel,
   type KareDocument,
   type Layer,
@@ -189,5 +194,88 @@ describe("warp performansı", () => {
     const median = times[Math.floor(times.length / 2)] ?? 0;
     console.info(`warp ${SHAPES} şekil: medyan ${median.toFixed(2)} ms`);
     expect(median).toBeLessThan(WARP_BUDGET_MS * 2);
+  });
+});
+
+// Büyük proje (docs/performance.md): 1000 şekil (8000 nokta). Yarısı bir iskeletin altında
+// (esnek ve katı bağlı, kemikler canlanıyor, kadranla sürülen 3 aksiyon), yarısı canlanan bir
+// warp ızgarasının içinde. Kare başına evaluate bütçesi; test iki katında başarısız olur.
+const LARGE_BUDGET_MS = 12;
+
+function largeProject(): KareDocument {
+  const first = benchmarkDocument();
+  const second = benchmarkDocument();
+  const bones = Array.from({ length: 12 }, (_, i) =>
+    createBone(
+      {
+        name: `Bone ${i}`,
+        parentId: i === 0 ? null : `bone${i - 1}`,
+        x: i === 0 ? 100 : 150,
+        y: i === 0 ? 400 : 0,
+        length: 150,
+      },
+      `bone${i}`,
+    ),
+  );
+  const dial = createBone({ name: "Dial", x: 50, y: 1000, length: 60 }, "dial");
+  const rigLayers = first.layers;
+  const rig: BoneLayer = {
+    ...createBoneLayer("Rig", rigLayers),
+    bones: [...bones, dial],
+    flexiBindings: Object.fromEntries(rigLayers.slice(0, 7).map((l) => [l.id, null])),
+    layerBindings: Object.fromEntries(rigLayers.slice(7).map((l, i) => [l.id, `bone${i * 3}`])),
+  };
+  const mesh = createWarpMesh({ x: 0, y: 0, width: 1920, height: 1200 }, 6, 6);
+  const meshKeys: Record<string, Channel<Vec2>> = {};
+  for (const [k, p] of mesh.points.entries()) {
+    if (k % 2 !== 0) continue;
+    meshKeys[p.id] = {
+      keys: [
+        { frame: 0, value: { x: p.x, y: p.y }, interpolation: "ease" },
+        { frame: FRAMES - 1, value: { x: p.x + 30, y: p.y + 10 }, interpolation: "linear" },
+      ],
+    };
+  }
+  const angle = (to: number): Animation["bones"][string] => ({
+    angle: {
+      keys: [
+        { frame: 0, value: 0, interpolation: "ease" },
+        { frame: FRAMES - 1, value: to, interpolation: "linear" },
+      ],
+    },
+  });
+  const boneChannels = Object.fromEntries(bones.map((b, i) => [b.id, angle(i % 2 ? 20 : -20)]));
+  const actions = [0, 1, 2].map((i) => ({
+    ...createAction(`Action ${i}`, { boneId: "dial", from: 0, to: 90 }, 10),
+    animation: { ...EMPTY_ANIMATION, bones: { [`bone${i * 4 + 1}`]: angle(40) } },
+  }));
+  return {
+    ...first,
+    layers: [rig, createWarpLayer("Warp", mesh, second.layers)],
+    animation: {
+      layers: { ...first.animation.layers, ...second.animation.layers },
+      points: { ...first.animation.points, ...second.animation.points, ...meshKeys },
+      switches: {},
+      bones: { ...boneChannels, dial: angle(90) },
+    },
+    actions,
+  };
+}
+
+describe("büyük proje performansı", () => {
+  it(`1000 şekil, kemik, aksiyon ve warp: evaluate kare başına ${LARGE_BUDGET_MS} ms altında`, () => {
+    const doc = largeProject();
+    for (let f = 0; f < 20; f++) evaluate(doc, f);
+    const times: number[] = [];
+    for (let f = 0; f < FRAMES; f++) {
+      const start = performance.now();
+      evaluate(doc, f);
+      times.push(performance.now() - start);
+    }
+    times.sort((a, b) => a - b);
+    const median = times[Math.floor(times.length / 2)] ?? 0;
+    const p95 = times[Math.floor(times.length * 0.95)] ?? 0;
+    console.info(`büyük proje: medyan ${median.toFixed(2)} ms, p95 ${p95.toFixed(2)} ms`);
+    expect(median).toBeLessThan(LARGE_BUDGET_MS * 2);
   });
 });

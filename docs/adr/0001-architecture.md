@@ -1,36 +1,37 @@
-# ADR 0001 — Temel mimari
+# ADR 0001 — Core architecture
 
-- Durum: Kabul edildi
-- Tarih: 2026-10-30
+- Status: Accepted
+- Date: 2026-10-30
 
-## Bağlam
+## Context
 
-kare, tarayıcıda çalışan bir 2D vektör/kemik animasyon programı olacak. Sonradan değiştirmesi
-en pahalı kararlar (dil, paket yapısı, veri modeli, değişiklik/geri alma modeli, renderer sınırı)
-ilk sürümde verilmeli.
+kare will be a 2D vector/bone animation program that runs in the browser. The decisions that are
+most expensive to change later (language, package structure, data model, change/undo model,
+renderer boundary) have to be made in the first release.
 
-## Karar
+## Decision
 
-1. **TypeScript (strict) + pnpm monorepo + Vite + Vitest.** Arayüz için React.
-2. **Headless çekirdek.** `core` ve `geometry` DOM'a bağımlı değildir; tsconfig `lib`
-   ayarında DOM bulunmaz, bu yüzden ihlal derleme hatası verir. Testler Node'da çalışır.
-3. **Düz, değiştirilemez doküman.** Doküman JSON'a çevrilebilir düz veridir, her nesnenin
-   önekli kalıcı bir ID'si vardır (`lyr_…`). Değişiklikler yeni nesne üretir.
-4. **Command + geçmiş.** Her değişiklik `apply`/`revert` çifti olan bir `Command`'dır. Geçmiş
-   saf fonksiyonlarla (`execute`, `undo`, `redo`) yönetilir. Aynı `transaction` kimliğine
-   sahip ardışık komutlar tek undo adımında birleşir.
-5. **`evaluate(doc, frame) → ResolvedScene`.** Renderer doküman modelini bilmez, yalnızca
-   çözülmüş sahneyi çizer.
-6. **Renderer arayüzü.** Canvas2D ile başlanır; renderer bağlamı dışarıdan alır ve global
-   DOM kullanmaz (ileride OffscreenCanvas/Worker). Viewport matematiği saf fonksiyonlardır.
-7. **Kaynak olarak paket paylaşımı.** İç paketler derlenmeden, `exports` ile doğrudan
-   `src/index.ts` üzerinden kullanılır; ayrı derleme adımı yoktur.
+1. **TypeScript (strict) + pnpm monorepo + Vite + Vitest.** React for the UI.
+2. **Headless core.** `core` and `geometry` do not depend on the DOM; the tsconfig `lib`
+   setting does not include DOM, so a violation is a compile error. Tests run in Node.
+3. **Flat, immutable document.** The document is flat data that can be serialized to JSON, and
+   every object has a persistent, prefixed ID (`lyr_…`). Changes produce new objects.
+4. **Command + history.** Every change is a `Command` with an `apply`/`revert` pair. History
+   is managed by pure functions (`execute`, `undo`, `redo`). Consecutive commands with the
+   same `transaction` ID are merged into a single undo step.
+5. **`evaluate(doc, frame) → ResolvedScene`.** The renderer does not know the document model;
+   it only draws the resolved scene.
+6. **Renderer interface.** Start with Canvas2D; the renderer receives its context from the
+   outside and uses no global DOM (OffscreenCanvas/Worker later). Viewport math consists of
+   pure functions.
+7. **Sharing packages as source.** Internal packages are used without a build step, directly
+   through `src/index.ts` via `exports`; there is no separate build step.
 
-## Sonuçlar
+## Consequences
 
-- Çekirdek mantık hızlı ve deterministik şekilde test edilebilir; oynatıcı, dışa aktarma ve
-  ileride sunucu tarafı render aynı çekirdeği kullanır.
-- Değiştirilemez veri, undo/redo'yu ve React ile senkronu basitleştirir; çok büyük
-  dokümanlarda yapısal paylaşıma dikkat etmek gerekir.
-- Performans gerektiren hesaplamalar (IK, mesh deformasyon) ileride saf fonksiyon sınırından
-  Rust/WebAssembly'ye taşınabilir.
+- Core logic can be tested quickly and deterministically; the player, export, and later
+  server-side rendering use the same core.
+- Immutable data simplifies undo/redo and synchronization with React; very large documents
+  need attention to structural sharing.
+- Performance-critical computations (IK, mesh deformation) can later be moved to
+  Rust/WebAssembly across the pure-function boundary.

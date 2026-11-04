@@ -1,56 +1,60 @@
-# ADR 0011 — Ses ve görüntü senkronu
+# ADR 0011 — Audio and video sync
 
-- Durum: Kabul edildi
-- Tarih: 2026-11-03
+- Status: Accepted
+- Date: 2026-11-03
 
-## Bağlam
+## Context
 
-v0.9 ile ses izleri, işaretçiler ve el ile ağız senkronu geldi. Ağız senkronunda bir karelik
-kayma bile fark edildiği için oynatmada ses ile görüntünün nasıl hizalandığı tanımlanmalı.
+v0.9 brought audio tracks, markers, and manual lip sync. Since even a one-frame offset is
+noticeable in lip sync, how audio and video are aligned during playback must be defined.
 
-## Karar
+## Decision
 
-1. **Ses dokümanda veridir, çalma uygulamadadır.** `AudioTrack` (core) yalnızca kaynak, başlangıç
-   karesi, ses düzeyi ve sessizlik bilgisidir. Çözme, dalga formu ve çalma Web Audio ile
-   `app/src/audio`'dadır; core DOM'suz kalır.
-2. **Ses varken saat sesin saatidir.** Tüm izler aynı ana (`AudioContext.currentTime` + 50 ms
-   pay) zamanlanır. Ekranda gösterilen kare, o an _duyulan_ sesin karesidir:
-   `kare = başlangıç + ⌊(currentTime − başlama − çıkış gecikmesi) × fps⌋`
-   (`heardFrame`). Çıkış gecikmesi `outputLatency + baseLatency`. Ses yokken saat
-   `performance.now()`'dur. Tarayıcı yavaşlarsa kare atlanır; ses hiçbir zaman beklemez.
-3. **Kare adımında kısa ses.** Oynatma dışında kare değişince o karenin 2 karelik sesi çalınır;
-   ağız senkronunda heceyi bulmak için.
-4. **Ağız senkronu işaretçilerle.** İşaretçi etiketi, switch katmanındaki bir alt katmanın
-   adıyla eşleşirse "Key from markers" o kareye o alt katmanın anahtarını koyar
-   (`keySwitchFromMarkers`). Otomatik fonem tanıma yoktur.
+1. **Audio is data in the document, playback is in the application.** `AudioTrack` (core) is
+   only the source, start frame, volume, and mute information. Decoding, waveform, and
+   playback are in `app/src/audio` with Web Audio; core stays DOM-free.
+2. **When audio is present, the clock is the audio clock.** All tracks are scheduled to the
+   same instant (`AudioContext.currentTime` + 50 ms margin). The frame shown on screen is the
+   frame of the sound being _heard_ at that moment:
+   `frame = start + ⌊(currentTime − startTime − output latency) × fps⌋` (`heardFrame`). The
+   output latency is `outputLatency + baseLatency`. When there is no audio, the clock is
+   `performance.now()`. If the browser slows down, frames are skipped; the audio never waits.
+3. **Short audio on frame step.** Outside playback, when the frame changes, 2 frames of audio
+   for that frame are played; to find the syllable in lip sync.
+4. **Lip sync with markers.** If a marker label matches the name of a child layer in the
+   switch layer, "Key from markers" places that child layer's key at that frame
+   (`keySwitchFromMarkers`). There is no automatic phoneme recognition.
 
-5. **Otomatik ağız senkronu ses yüksekliğiyle.** Kare başına RMS düzeyi en yükseğe oranlanır;
-   eşiğin (%12) altı ilk alt katman (kapalı ağız), üstü sırayla daha açık şekiller. Bir şekil en
-   az 2 kare kalır. Gerçek fonem tanıma bir konuşma tanıma modeli (büyük bağımlılık, lisans,
-   indirme boyutu) gerektirdiği için şimdilik yok.
-6. **Dışa aktarmada ses karışımı.** Sesler `OfflineAudioContext` ile tek stereo ize (48 kHz)
-   karıştırılır ve WebCodecs `AudioEncoder` ile kodlanır: MP4'te AAC (yoksa Opus), WebM'de Opus.
-   Video zaman damgaları kare numarasından, ses zaman damgaları örnek sayısından gelir; ikisi de
-   0'dan başladığı için dosyada senkrondur.
-7. **Tarayıcı sesi başlatmadıysa** (kullanıcı etkileşimi yok) ses saati durur; o sürede görüntü
-   kendi saatiyle ilerler, ses başlayınca ses saatine geçer. Oynatıcıda otomatik oynatma bu
-   yüzden sessiz başlar.
+5. **Automatic lip sync by audio loudness.** The per-frame RMS level is normalized to the
+   highest; below the threshold (12%) is the first child layer (closed mouth), above it
+   progressively more open shapes. A shape stays for at least 2 frames. Real phoneme
+   recognition requires a speech recognition model (a large dependency, licensing, download
+   size), so it is not available for now.
+6. **Audio mix on export.** The audio is mixed into a single stereo track (48 kHz) with
+   `OfflineAudioContext` and encoded with the WebCodecs `AudioEncoder`: AAC in MP4 (Opus if
+   unavailable), Opus in WebM. Video timestamps come from the frame number and audio
+   timestamps from the sample count; since both start from 0, they are in sync in the file.
+7. **If the browser has not started audio** (no user interaction), the audio clock stops; in
+   the meantime the video advances with its own clock, and switches to the audio clock once
+   audio starts. This is why autoplay in the player starts muted.
 
-## Ölçüm ve tolerans
+## Measurement and tolerance
 
-- Tolerans: **±1 kare** (24 fps'te ±42 ms). Görüntünün sesin önüne geçmemesi için gösterilen
-  kare her zaman duyulan sesin karesidir ya da bir öncekidir (aşağı yuvarlama).
-- Saat hesabı `app/test/audioTiming.test.ts` ile birim testlidir (gecikme düşülmesi, ses
-  başlamadan karenin ilerlememesi, başlangıç ve ortadan çalma zamanlaması).
-- Geliştirme makinesinde (Chromium, Windows, dahili ses) ölçülen: `baseLatency` 10 ms,
-  `outputLatency` 0 ms (tarayıcı bildirmedi). Oynatmada 1 saniyede 21 kare ilerledi:
-  24 kareden farkı başlangıçtaki 50 ms pay ve 10 ms gecikme kadardır (≈ 1,5 kare), sonrası
-  ses saatiyle birebir.
-- Bilinen sınır: Bluetooth kulaklıkların gecikmesini tarayıcılar çoğu zaman eksik bildirir;
-  o durumda görüntü sesin 100–200 ms önüne geçebilir. Gerekirse kullanıcı ayarlı bir ofset
-  eklenecek.
+- Tolerance: **±1 frame** (±42 ms at 24 fps). So that the video never gets ahead of the audio,
+  the frame shown is always the frame of the sound being heard or the one before it (rounding
+  down).
+- The clock computation is unit tested in `app/test/audioTiming.test.ts` (subtracting
+  latency, the frame not advancing before audio starts, scheduling when playing from the start
+  and from the middle).
+- Measured on the development machine (Chromium, Windows, built-in audio): `baseLatency`
+  10 ms, `outputLatency` 0 ms (the browser did not report it). During playback it advanced
+  21 frames in 1 second: the difference from 24 frames is the 50 ms margin at the start and the
+  10 ms latency (≈ 1.5 frames); after that it matches the audio clock exactly.
+- Known limitation: browsers often under-report the latency of Bluetooth headphones; in that
+  case the video may get ahead of the audio by 100–200 ms. If needed, a user-adjustable offset
+  will be added.
 
-## Sonuçlar
+## Consequences
 
-- Dışa aktarılan MP4/WebM'de ses var; GIF ve PNG dizisinde yok.
-- Oynatıcıda ses ilk tıklamadan sonra başlar (tarayıcı kuralı).
+- Exported MP4/WebM have audio; GIF and PNG sequences do not.
+- In the player, audio starts after the first click (browser rule).

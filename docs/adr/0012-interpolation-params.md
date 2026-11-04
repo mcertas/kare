@@ -1,37 +1,41 @@
-# ADR 0012 — Parametreli geçiş türleri
+# ADR 0012 — Parameterized interpolation types
 
-- Durum: Kabul edildi
-- Tarih: 2026-11-03
+- Status: Accepted
+- Date: 2026-11-03
 
-## Bağlam
+## Context
 
-v0.10 Bézier eğrileri ve "bounce", "elastic" gibi hazır hareketler getiriyor. Bézier'in kolları
-ve esnemenin genliği her anahtarda farklı olabilmeli; eğri editörü (2. bölüm) bunları
-sürükleyerek değiştirecek. Yol haritasının kabul ölçütü: yeni bir geçiş türü çekirdeğe
-dokunmadan eklenebilmeli.
+v0.10 brings Bézier curves and ready-made motions such as "bounce" and "elastic". The handles
+of the Bézier and the amplitude of the elasticity must be able to differ at each key; the
+curve editor (part 2) will change them by dragging. The roadmap's acceptance criterion: a new
+interpolation type must be addable without touching the core.
 
-## Karar
+## Decision
 
-1. **Geçiş = kayıttaki bir fonksiyon `easing(t, params)`.** `t` 0–1 ilerleme, sonuç karışım
-   oranı (0'da 0, 1'de 1; arada 0–1 dışına çıkabilir). `params` anahtarın kendi ayarları; yoksa
-   türün `defaultParams`'ı. Türün `params` listesi (ad, en küçük, en büyük) arayüzü besler: zaman
-   çizelgesi ayar alanlarını kayda bakarak kendisi çizer.
-2. **Ayarlar anahtarda saklanır** (`Keyframe.params?: number[]`), o anahtardan sonrakine geçişe
-   aittir (geçiş türü gibi). Tür değişince eski ayarlar silinir; aynı türde kalınca değer yazmak
-   (otomatik anahtar) ayarları korur.
-3. **Bézier CSS ile aynı tanımdır:** `[x1, y1, x2, y2]`, uçlar (0,0) ve (1,1). x tekdüze
-   olsun diye x kolları 0–1'e sıkıştırılır; y serbesttir (taşma mümkün). x(s) = t Newton ile,
-   yakınsamazsa ikiye bölmeyle çözülür.
-4. **Bilinmeyen tür doğrusal sayılır;** böylece eklentiyle kaydedilmiş bir türü bilmeyen sürüm
-   dosyayı yine açar.
+1. **Interpolation = a function in the registry `easing(t, params)`.** `t` is the 0–1
+   progress, the result is the blend ratio (0 at 0, 1 at 1; in between it can go outside
+   0–1). `params` are the key's own settings; if absent, the type's `defaultParams`. The
+   type's `params` list (name, minimum, maximum) feeds the UI: the timeline draws the setting
+   fields by itself by looking at the registry.
+2. **Settings are stored on the key** (`Keyframe.params?: number[]`), and belong to the
+   transition from that key to the next (like the interpolation type). When the type changes,
+   the old settings are deleted; when it stays the same type, writing a value (auto-key)
+   preserves the settings.
+3. **Bézier has the same definition as CSS:** `[x1, y1, x2, y2]`, with endpoints (0,0) and
+   (1,1). To keep x monotonic, the x handles are clamped to 0–1; y is free (overshoot is
+   possible). x(s) = t is solved with Newton's method, or by bisection if it does not
+   converge.
+4. **An unknown type is treated as linear;** this way a version that does not know a type
+   registered by a plugin can still open the file.
 
-5. **Eğri editörü hesap yapmaz, örnekler.** Eğriler `sampleCurve` ile `channelValue`'dan
-   (oynatmanın kullandığı fonksiyon) çeyrek kare aralıkla örneklenir; bu yüzden editörde
-   görülen eğri oynatmadakiyle aynıdır (`core/test/interpolation.test.ts`). Bezier kolları
-   anahtarlar arasındaki orana çevrilip `setKeysParams` ile yazılır; x 0–1'e sıkıştırılır.
+5. **The curve editor does not compute, it samples.** Curves are sampled from `channelValue`
+   (the function playback uses) with a quarter-frame step via `sampleCurve`; so the curve seen
+   in the editor is the same as in playback (`core/test/interpolation.test.ts`). The Bezier
+   handles are converted to the ratio between keys and written with `setKeysParams`; x is
+   clamped to 0–1.
 
-## Sonuçlar
+## Consequences
 
-- Dosya formatı 4 (geçiş 3 → 4 yapısal değişiklik yapmaz).
-- `core/test/interpolation.test.ts` çekirdeği değiştirmeden bir tür kaydedip dokümanda
-  kullanarak mimari ölçütü doğrular.
+- File format 4 (migration 3 → 4 makes no structural change).
+- `core/test/interpolation.test.ts` verifies the architectural criterion by registering a type
+  without changing the core and using it in a document.

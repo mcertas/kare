@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { loadAutosave } from "./autosave";
+import { CrashGuard } from "./components/CrashGuard";
 import "./styles.css";
 
 const root = document.getElementById("root");
@@ -28,7 +29,9 @@ if ("serviceWorker" in navigator) {
 void loadAutosave().then((restored) => {
   createRoot(root).render(
     <StrictMode>
-      <App initialDoc={restored} />
+      <CrashGuard version={__APP_VERSION__}>
+        <App initialDoc={restored} />
+      </CrashGuard>
     </StrictMode>,
   );
 });

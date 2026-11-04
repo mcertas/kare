@@ -18,6 +18,11 @@ export default tseslint.config(
     languageOptions: { globals: globals.serviceworker },
   },
   {
+    // Örnek dosya üreten betikler Node'da çalışır.
+    files: ["packages/*/fixtures/**/*.mjs"],
+    languageOptions: { globals: globals.node },
+  },
+  {
     files: ["packages/app/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },
     languageOptions: { globals: globals.browser },

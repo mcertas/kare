@@ -1,36 +1,37 @@
-# ADR 0007 — Platform stratejisi (web, PWA, masaüstü, mobil)
+# ADR 0007 — Platform strategy (web, PWA, desktop, mobile)
 
-- Durum: Kabul edildi
-- Tarih: 2026-10-30
+- Status: Accepted
+- Date: 2026-10-30
 
-## Bağlam
+## Context
 
-kare web uygulaması olarak geliştiriliyor; ileride Windows, macOS, Linux, iPad ve Android'de
-yüklenen bir uygulama olması isteniyor.
+kare is being developed as a web application; later it is wanted as an installed application
+on Windows, macOS, Linux, iPad, and Android.
 
-## Karar
+## Decision
 
-1. **Şimdi: PWA.** Web uygulama manifest'i, `.kare` dosya bağlantısı (`file_handlers` +
-   `launchQueue`) ve derlenmiş sürümde önce-ağ service worker'ı. Ek bir çerçeve gerekmez.
-2. **1.0 sonrası masaüstü: Tauri** (Rust arka uç, işletim sisteminin web görünümü). Electron
-   yedek seçenektir (her yerde aynı Chromium, ama büyük kurulum).
-3. **Mobil (iPad/Android):** paketleme (Capacitor veya Tauri 2) kolaydır; asıl iş dokunmatik
-   arayüzdür ve yol haritasında 1.0 sonrasındadır.
-4. **Taşınabilirliği korumak için kurallar:**
-   - `core`, `geometry`, `tools`, `io` tarayıcıdan bağımsız kalır.
-   - Tarayıcıya özgü işler ayrı, değiştirilebilir modüllerdedir: `app/src/files.ts` (dosya
-     aç/kaydet), `app/src/autosave.ts` (IndexedDB), `app/src/export/` (WebCodecs, tuval).
-     Masaüstü sürümünde bunların yerine işletim sistemi karşılıkları yazılır.
-   - Girdi her zaman işaretçi olaylarıyla (pointer events) alınır; kalem ve dokunmatik ekran
-     fareyle aynı yoldan gelir.
-5. **Service worker yalnızca derlenmiş sürümde.** Geliştirme sunucusu modülleri her
-   değişiklikte farklı adreslerle sunduğu için önbellek farklı zamanların kodunu karıştırıyordu;
-   geliştirmede eski kayıtlar silinir.
+1. **Now: PWA.** A web app manifest, a `.kare` file association (`file_handlers` +
+   `launchQueue`), and a network-first service worker in the built version. No additional
+   framework is needed.
+2. **Desktop after 1.0: Tauri** (Rust backend, the operating system's web view). Electron is
+   the fallback option (the same Chromium everywhere, but a large installation).
+3. **Mobile (iPad/Android):** packaging (Capacitor or Tauri 2) is easy; the real work is the
+   touch interface, which is after 1.0 in the roadmap.
+4. **Rules to preserve portability:**
+   - `core`, `geometry`, `tools`, and `io` stay independent of the browser.
+   - Browser-specific work lives in separate, replaceable modules: `app/src/files.ts` (file
+     open/save), `app/src/autosave.ts` (IndexedDB), `app/src/export/` (WebCodecs, canvas).
+     In the desktop version, operating-system equivalents are written in their place.
+   - Input is always received through pointer events; pen and touch screen come through the
+     same path as the mouse.
+5. **The service worker is only in the built version.** Because the development server serves
+   modules at different addresses on every change, the cache was mixing code from different
+   times; in development, old registrations are removed.
 
-## Sonuçlar
+## Consequences
 
-- Yüklü PWA, Chrome/Edge'in desteklediği platformlarda dosya bağlantısıyla çalışır. iPad'de
-  Safari dosya bağlantısını ve WebCodecs kodlamayı sınırlı desteklediği için tam deneyim
-  yerel paketleme (Tauri/Capacitor) bekler.
-- Uygulama henüz bir sunucuda yayında değil; yüklenen PWA bu bilgisayardaki `pnpm app`
-  sunucusundan bir kez yüklenip sonra önbellekten çalışır.
+- The installed PWA works with file association on platforms supported by Chrome/Edge. Since
+  Safari on iPad has limited support for file association and WebCodecs encoding, the full
+  experience awaits native packaging (Tauri/Capacitor).
+- The application is not yet published on a server; the installed PWA is installed once from
+  the `pnpm app` server on this computer and then runs from the cache.

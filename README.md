@@ -1,166 +1,175 @@
 # kare
 
-Tarayıcıda çalışan 2D vektör ve kemik animasyon programı. Geliştirme planı için
-[yol haritasına](animasyon-programi-yol-haritasi.md) bakın.
+A 2D vector and bone animation program that runs in the browser. For the development plan, see
+the [roadmap](animasyon-programi-yol-haritasi.md).
 
-## Çalıştırma
+## Running
 
-Gerekenler: Node.js 20 veya üstü ve pnpm (`npm install -g pnpm@9`).
+Requirements: Node.js 20 or later and pnpm (`npm install -g pnpm@9`).
 
 ```bash
 pnpm install
 pnpm dev
 ```
 
-Ardından http://localhost:5173 adresini açın (geliştirme sürümü; kod değişince kendiliğinden
-yenilenir).
+Then open http://localhost:5173 (development build; it refreshes automatically when the code
+changes).
 
-### Uygulama olarak yüklemek
+### Installing as an app
 
 ```bash
 pnpm app
 ```
 
-Kararlı sürümü derleyip http://localhost:4173 adresinde açar. Chrome veya Edge'de adres
-çubuğundaki **Yükle** simgesine basın. Yüklenen kare kendi penceresinde açılır, `.kare`
-dosyalarına çift tıklayınca o dosya kare'de açılır ve sunucu kapalıyken de çalışır.
-Geliştirme sürümü (5173) ile yüklü sürüm (4173) ayrı adreslerdir; tarayıcıdaki otomatik
-kayıtları da ayrıdır.
+This builds the stable release and serves it at http://localhost:4173. In Chrome or Edge, click
+the **Install** icon in the address bar. The installed kare opens in its own window,
+double-clicking a `.kare` file opens that file in kare, and it works even when the server is
+off. The development build (5173) and the installed build (4173) are separate addresses; their
+automatic saves in the browser are separate too.
 
-## Araçlar
+## Tools
 
-| Araç            | Kısayol | Kullanım                                                                |
-| --------------- | ------- | ----------------------------------------------------------------------- |
-| Seç             | V       | Tıkla, Shift ile ekle/çıkar, boş alanda sürükle: kutu seçim             |
-| Nokta ekle      | A       | Art arda tıkla; ilk noktaya tıkla: kapat; çizgiye tıkla: araya ekle     |
-| Kalem           | P       | Sürükleyerek serbest çiz; başlangıca dönersen şekil kapanır             |
-| Eğri            | C       | Seçili noktanın kolunu sürükle; Alt: kolları ayır / noktadan kol çek    |
-| Dikdörtgen      | R       | Sürükle; Shift: kare; Alt: merkezden                                    |
-| Elips           | E       | Sürükle; Shift: daire; Alt: merkezden                                   |
-| Taşı            | T       | Herhangi bir yerden sürükle: seçimi taşı                                |
-| Boya kovası     | B       | İçe tıkla: dolgu; çizgiye tıkla: çizgi rengi; Alt+tıkla: renk al        |
-| Katman dönüştür | L       | Sürükle: taşı; köşe: ölçekle; üst tutamaç: döndür; artı: pivot          |
-| Kemik ekle      | N       | Kemik katmanında sürükle; seçili kemiğe çocuk eklenir, Esc: yeni zincir |
-| Kemik oynat     | M       | Kemiğe tıkla: seç; sürükle: döndür; Alt: boy; yuvarlak uç: taşı         |
+| Tool             | Shortcut | Usage                                                                   |
+| ---------------- | -------- | ----------------------------------------------------------------------- |
+| Select           | V        | Click; Shift to add/remove; drag on empty space: box selection          |
+| Add Point        | A        | Click repeatedly; click the first point: close; click a line: insert    |
+| Pencil           | P        | Draw freehand by dragging; returning to the start closes the shape      |
+| Curve            | C        | Drag a selected point's handle; Alt: split handles / pull a handle out  |
+| Rectangle        | R        | Drag; Shift: square; Alt: from center                                   |
+| Ellipse          | E        | Drag; Shift: circle; Alt: from center                                   |
+| Move             | T        | Drag from anywhere: move the selection                                  |
+| Paint Bucket     | B        | Click inside: fill; click a line: stroke color; Alt+click: pick a color |
+| Transform Layer  | L        | Drag: move; corner: scale; top handle: rotate; plus: pivot              |
+| Add Bone         | N        | Drag on a bone layer; adds a child to the selected bone, Esc: new chain |
+| Manipulate Bones | M        | Click a bone: select; drag: rotate; Alt: length; round tip: move        |
 
-Katmanlar sağ paneldedir: ekle (vektör, grup, kemik, resim), sürükle-bırak ile sırala veya gruba taşı,
-çift tıklayarak yeniden adlandır.
+Layers are in the right panel: add (vector, group, bone, image), reorder or move into a group
+by drag and drop, rename by double-clicking.
 
-Delete: seçili noktaları sil · Esc: seçimi kaldır / çizimi bitir · Ctrl+A: tümünü seç ·
-Ok tuşları: 1 birim kaydır (Shift ile 10)
+Delete: delete selected points · Esc: clear selection / finish drawing · Ctrl+A: select all ·
+Arrow keys: nudge 1 unit (10 with Shift)
 
-## Kemikler
+## Bones
 
-1. Layers → **+ Bone** ile kemik katmanı ekleyin, **Kemik ekle (N)** ile kemikleri çizin.
-2. Çizim katmanlarını kemik katmanının içine sürükleyin.
-3. Çizim katmanını seçin; sağ paneldeki **Bones** bölümünden katmanı bir kemiğe bağlayın ya da
-   **Bind all points to nearest bones** ile noktaları en yakın kemiklere bağlayın.
-4. Kemik katmanını seçin, **Kemik oynat (M)** ile başka bir karede kemikleri döndürün: bağlı
-   şekiller birlikte hareket eder ve anahtarlar kendiliğinden oluşur.
+1. Add a bone layer with Layers → **+ Bone** and draw the bones with **Add Bone (N)**.
+2. Drag drawing layers into the bone layer.
+3. Select a drawing layer; in the **Bones** section of the right panel, bind the layer to a
+   bone, or use **Bind all points to nearest bones** to bind the points to the nearest bones.
+4. Select the bone layer and, on another frame, rotate the bones with **Manipulate Bones (M)**:
+   the bound shapes move along with them and the keys are created automatically.
 
-**Esnek bağlama (bükülen şekiller):** çizim katmanının Bones bölümünde Layer → **Flexible
-(bends)** seçin; noktalar yakınlarındaki kemiklerle birlikte bükülür (dirsek gibi). Kemik
-katmanında **Bone Strength (S)** ile kemiğe tıklayıp sürükleyerek etki alanını büyütün veya
-küçültün. İnce ayar için çizim katmanında **Paint Weights (W)**: Ctrl+tıklamayla kemik seçin,
-boyayarak noktaların o kemiği daha çok izlemesini sağlayın (Alt: daha az; kırmızı tam, mavi
-hiç). `[` ve `]` fırçayı küçültüp büyütür.
+**Flexi-binding (bending shapes):** in the Bones section of a drawing layer, choose Layer →
+**Flexible (bends)**; the points bend together with nearby bones (like an elbow). On the bone
+layer, click and drag a bone with **Bone Strength (S)** to enlarge or shrink its area of
+influence. For fine-tuning, use **Paint Weights (W)** on the drawing layer: Ctrl+click to pick
+a bone, then paint so that points follow that bone more (Alt: less; red is full, blue is
+none). `[` and `]` shrink and enlarge the brush.
 
-**IK ve kısıtlar:** Manipulate Bones'ta **Ctrl+sürükleme** kemiğin ucunu çeker, ebeveyni de
-döner. Ayağı yere sabitlemek için ayağın ucuna kök bir "hedef" kemik çizin, baldır kemiğini
-seçip Bones → Constraints → **IK target** olarak onu seçin; kalça hareket edince bacak bükülür,
-ayak yerinde kalır. Aynı bölümde açı sınırı (**Limit angle**) ve başka bir kemiği izleme
-(**Follow**) var. Bir iskeleti başka bir iskeletin kemiğine bağlamak için kemik katmanını öteki
-kemik katmanının içine sürükleyip Bones bölümünden o kemiğe bağlayın.
+**IK and constraints:** in Manipulate Bones, **Ctrl+drag** pulls the tip of a bone and the
+parent rotates too. To pin a foot to the ground, draw a root "target" bone at the tip of the
+foot, select the shin bone, and choose that bone as Bones → Constraints → **IK target**; when
+the hip moves, the leg bends and the foot stays in place. The same section has an angle limit
+(**Limit angle**) and following another bone (**Follow**). To attach one skeleton to a bone of
+another skeleton, drag the bone layer into the other bone layer and bind it to that bone in
+the Bones section.
 
-## Fırçalar
+## Brushes
 
-Color bölümündeki **Brush** listesinden bir fırça seçin (Soft Round, Pencil, Ink, Chalk, Dots);
-seçili şekillerin ve yeni çizilenlerin çizgisi fırçayla basılır. Aralık, titreme, incelme gibi
-ayarlar yanındaki **Settings…** düğmesiyle açılan pencerededir; önizleme sonucu gösterir. **Same on every frame**
-kapatılınca çizgi her karede hafifçe değişir (kaynayan çizgi).
+Pick a brush from the **Brush** list in the Color section (Soft Round, Pencil, Ink, Chalk,
+Dots); the strokes of selected shapes and of newly drawn ones are stamped with the brush.
+Settings such as spacing, jitter and tapering are in the window opened by the **Settings…**
+button next to it; the preview shows the result. When **Same on every frame** is turned off,
+the stroke changes slightly on every frame (a boiling line).
 
-Kendi fırçanız için **Settings…** penceresindeki **Import brush image…** ile bir PNG seçin: saydam zeminde siyah bir şekil en
-iyisidir. **Tint with stroke color** açıkken koyu kısımlar çizgi renginde basılır; kapalıyken
-görüntü kendi renkleriyle basılır. İçe aktarılan fırçalar proje dosyasına kaydedilir.
+For your own brush, choose a PNG with **Import brush image…** in the **Settings…** window: a
+black shape on a transparent background works best. When **Tint with stroke color** is on, the
+dark parts are stamped in the stroke color; when it is off, the image is stamped in its own
+colors. Imported brushes are saved in the project file.
 
-## Aksiyonlar ve smart bone'lar
+## Actions and smart bones
 
-Bir kemiği çevirince oynayan kısa pozlar (göz kırpma, kaş kaldırma) için:
+For short poses that play when a bone is rotated (blinking, raising an eyebrow):
 
-1. Kemik katmanında "kadran" olarak kullanılacak bir kemik çizin ve seçin.
-2. Actions → **New action**: yeni aksiyon açılır ve düzenlenmeye başlar (tuvalin üstünde yazar).
-3. Aksiyonun son karesine gidip pozu verin (kemikleri döndürün, noktaları taşıyın). 0. kare
-   dinlenme duruşudur, değiştirilemez.
-4. **Done** ile ana animasyona dönün. **Dials** panelindeki kaydırıcıyı çevirdikçe aksiyon oynar;
-   istediğiniz karelerde kaydırıcıyla anahtar oluşturun.
+1. On the bone layer, draw and select a bone to be used as the "dial".
+2. Actions → **New action**: a new action is created and editing starts (it says so above the
+   canvas).
+3. Go to the last frame of the action and strike the pose (rotate bones, move points). Frame 0
+   is the rest pose and cannot be changed.
+4. Return to the main animation with **Done**. As you turn the slider in the **Dials** panel,
+   the action plays; create keys with the slider on the frames you want.
 
-Aksiyonun etkisi ana animasyonun üstüne eklenir; birden çok aksiyon birlikte kullanılabilir.
+The effect of an action is added on top of the main animation; several actions can be used
+together.
 
-## Kare kare ve switch
+## Frame by frame and switch
 
-Layers → **+ More → Switch** ile switch katmanı ekleyin. Bir kareye gidip **Shift+N** ile o karede
-yeni bir çizim açın ve çizin; sonraki karelerde tekrarlayın. **Shift+O** onion skin'i açar:
-önceki kareler yeşil, sonrakiler gri görünür. Ağız şekilleri gibi hazır çizimler için
-switch'in içine katmanlar sürükleyin ve sağ paneldeki Switch bölümünden hangisinin hangi karede
-görüneceğini seçin.
+Add a switch layer with Layers → **+ More → Switch**. Go to a frame, press **Shift+N** to open
+a new drawing on that frame and draw; repeat on the following frames. **Shift+O** turns on
+onion skin: earlier frames appear green, later ones gray. For ready-made drawings such as mouth
+shapes, drag layers into the switch and choose in the Switch section of the right panel which
+one appears on which frame.
 
-## Ses ve ağız senkronu
+## Audio and lip sync
 
-1. **File → Import Audio…** ile ses dosyasını ekleyin; zaman çizelgesinde dalga formu görünür.
-2. Ağız şekillerini (ör. adları "AI", "E", "O", "MBP", "rest" olan çizimler) bir switch katmanına
-   koyun.
-3. Sesi dinleyerek (`,` / `.` ile kare kare ilerlerken o karenin sesi duyulur) hecelerin
-   başladığı karelere **Shift+M** ile işaretçi ekleyin ve etiketini ağız şeklinin adı yapın.
-4. Switch katmanını seçip sağ paneldeki **Key from markers** düğmesine basın.
+1. Add the audio file with **File → Import Audio…**; the waveform appears in the timeline.
+2. Put the mouth shapes (e.g. drawings named "AI", "E", "O", "MBP", "rest") into a switch
+   layer.
+3. Listening to the audio (when stepping frame by frame with `,` / `.`, that frame's sound is
+   played), add a marker with **Shift+M** at the frames where syllables begin and set its label
+   to the name of the mouth shape.
+4. Select the switch layer and press the **Key from markers** button in the right panel.
 
-Hızlı yol: ağız şekillerini switch'te alttan üste kapalıdan açığa sıralayın ve **Lip-sync from
-audio** ile ses yüksekliğine göre otomatik anahtarlayın. Ses düzeyi için zaman çizelgesinde ses
-izinin adına tıklayın. MP4/WebM dışa aktarmada ses videoya eklenir.
+Quick way: order the mouth shapes in the switch from closed to open, bottom to top, and use
+**Lip-sync from audio** to key them automatically according to the audio loudness. For the
+audio level, click the name of the audio track in the timeline. In MP4/WebM export the audio is
+added to the video.
 
-## Hareketin hissi
+## The feel of motion
 
-Zaman çizelgesinde anahtarları seçip **Interpolation** listesinden geçiş türünü değiştirin:
-Linear, Ease, Step, Bezier, Bounce (sekme), Elastic (yay), Back (taşıp geri gelme). Seçili
-anahtarların türüne göre ayarları (ör. Elastic'in genliği) yanında çıkar. **Scale %** seçili
-anahtarların arasını açar ya da kısar; **Ripple** açıkken anahtar taşımak sonrakileri de kaydırır.
-**Curves** görünümü hareket eğrilerini gösterir: anahtarları sürükleyin, Bezier anahtarlarının
-kollarıyla hareketin hızlanıp yavaşlamasını biçimlendirin; kanal adlarına tıklayarak hangi
-eğrilerin görüneceğini seçin.
+In the timeline, select keys and change the interpolation type from the **Interpolation**
+list: Linear, Ease, Step, Bezier, Bounce, Elastic (spring), Back (overshoot and return). The
+settings for the selected keys' type (e.g. Elastic's amplitude) appear next to it. **Scale %**
+stretches or shrinks the span between the selected keys; with **Ripple** on, moving a key
+shifts the following ones too. The **Curves** view shows the motion curves: drag the keys and
+shape the acceleration and deceleration of the motion with the handles of Bezier keys; click
+channel names to choose which curves are shown.
 
-## Animasyon
+## Animation
 
-Alttaki zaman çizelgesinde bir kareye gidin ve katmanı veya noktaları değiştirin; o karede
-anahtar kendiliğinden oluşur. Enter: oynat/durdur · `,` / `.`: önceki/sonraki kare ·
-Home / End: başa/sona. Anahtarlar sürüklenebilir; zaman çizelgesi odaktayken Delete siler,
-Ctrl+C / Ctrl+V kopyalar/yapıştırır.
+Go to a frame in the timeline at the bottom and change the layer or points; a key is created
+automatically on that frame. Enter: play/pause · `,` / `.`: previous/next frame · Home / End:
+to start/end. Keys can be dragged; while the timeline is focused, Delete removes and
+Ctrl+C / Ctrl+V copies/pastes.
 
-## Dosyalar ve dışa aktarma
+## Files and export
 
-- **Kaydet** (Ctrl+S) / **Farklı kaydet** (Ctrl+Shift+S) / **Aç** (Ctrl+O): `.kare` paketi
-  veya `.json`. Çalışma ayrıca tarayıcıya otomatik kaydedilir.
-- **Dışa aktar** (Ctrl+E): MP4, WebM, GIF, PNG dizisi.
-- **Önizle**: animasyonu editörsüz oynatıcıda açar. Oynatıcı başka bir sayfaya gömülebilir:
+- **Save** (Ctrl+S) / **Save as** (Ctrl+Shift+S) / **Open** (Ctrl+O): a `.kare` package or
+  `.json`. The work is also saved automatically in the browser.
+- **Export** (Ctrl+E): MP4, WebM, GIF, PNG sequence.
+- **Preview**: opens the animation in the player without the editor. The player can be
+  embedded in another page:
 
 ```html
 <iframe src="https://<adres>/player.html?src=animasyon.kare" width="640" height="400"></iframe>
 ```
 
-## Tuval kısayolları
+## Canvas shortcuts
 
-| Eylem    | Kısayol                               |
-| -------- | ------------------------------------- |
-| Kaydır   | Orta tuş veya Space + sol tuş sürükle |
-| Yakınlaş | Fare tekerleği (imleç etrafında)      |
-| Sığdır   | Shift+1                               |
-| Geri al  | Ctrl+Z                                |
-| Yinele   | Ctrl+Y veya Ctrl+Shift+Z              |
+| Action | Shortcut                                  |
+| ------ | ----------------------------------------- |
+| Pan    | Middle button or Space + left-button drag |
+| Zoom   | Mouse wheel (around the cursor)           |
+| Fit    | Shift+1                                   |
+| Undo   | Ctrl+Z                                    |
+| Redo   | Ctrl+Y or Ctrl+Shift+Z                    |
 
-## Komutlar ve kısayollar
+## Commands and shortcuts
 
-- **Ctrl+Space**: komut paleti; her komutu adıyla bulup çalıştırır.
-- **Ctrl+/** (Help → Keyboard Shortcuts…): tüm kısayolları görür ve değiştirirsiniz.
-- **Ctrl+C / X / V / D**: seçili şekilleri (seçim yoksa katmanı) kopyala, kes, yapıştır, çoğalt.
-- **Ctrl+H**: geçmiş paneli. Window menüsünden paneller gizlenir; kenarlarından sürüklenerek
-  boyutlandırılır. View menüsünden açık/koyu tema.
+- **Ctrl+Space**: command palette; finds and runs any command by name.
+- **Ctrl+/** (Help → Keyboard Shortcuts…): see and change all shortcuts.
+- **Ctrl+C / X / V / D**: copy, cut, paste, duplicate the selected shapes (the layer if there is
+  no selection).
+- **Ctrl+H**: history panel. Panels are hidden from the Window menu; they are resized by
+  dragging their edges. Light/dark theme from the View menu.
 
-Performans bütçesi: [docs/performance.md](docs/performance.md).
+Performance budget: [docs/performance.md](docs/performance.md).

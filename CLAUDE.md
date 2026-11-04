@@ -1,9 +1,11 @@
 # Proje Kuralları (kare)
 
 Web tabanlı 2D vektör/kemik animasyon programı. Yol haritası: `animasyon-programi-yol-haritasi.md`.
-Kullanıcıyla Türkçe konuş. Programın arayüz metinleri (menüler, düğmeler, ipuçları, hata
-iletileri, undo geçmişindeki işlem adları) **İngilizce**; kod tanımlayıcıları İngilizce;
-kod yorumları, belgeler (`docs/`, CHANGELOG) ve commit mesajları Türkçe.
+Kullanıcıyla Türkçe konuş. kare evrensel dil olarak İngilizceyi kullanır (yerel diller ileride
+çeviri olarak eklenecek): arayüz metinleri (menüler, düğmeler, ipuçları, hata iletileri, undo
+geçmişindeki işlem adları), örnek/eğitim projeleri, kullanıcı belgeleri (README, `docs/guide/`,
+kısayol listesi, PRIVACY) ve geliştirici belgeleri (`docs/adr`, `docs/*.md`, CHANGELOG)
+**İngilizce**; kod tanımlayıcıları İngilizce. Kod yorumları ve commit mesajları Türkçe.
 
 ## Komutlar
 

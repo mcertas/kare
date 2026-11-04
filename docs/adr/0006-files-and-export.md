@@ -1,41 +1,45 @@
-# ADR 0006 — Dosyalar, doğrulama ve dışa aktarma
+# ADR 0006 — Files, validation, and export
 
-- Durum: Kabul edildi
-- Tarih: 2026-10-30
+- Status: Accepted
+- Date: 2026-10-30
 
-## Bağlam
+## Context
 
-v0.6 ile çalışmalar dosyaya kaydedilip açılıyor ve resim/video olarak dışa aktarılıyor
-(Alpha 1). Kaydedilen dosyalar ileride daha yeni sürümlerde açılabilmeli; bozuk veya eksik
-dosyalar uygulamayı çökertmemeli.
+With v0.6, projects are saved to and opened from files and exported as images/video
+(Alpha 1). Saved files must be openable in newer versions later; corrupt or incomplete files
+must not crash the application.
 
-## Karar
+## Decision
 
-1. **Ayrı `io` paketi, DOM'suz.** Dosya biçimleri (okuma, yazma, doğrulama, geçiş) Node'da
-   test edilir. Dosya seçme, indirme ve dışa aktarma (tuval, WebCodecs) arayüzdedir (`app`).
-2. **İki biçim:** `.kare` (zip: `project.json` + `assets/` içinde resimler; resimler yeniden
-   sıkıştırılmaz) ve düz `.json` (resimler data URL olarak içinde). Açarken uzantıya değil
-   içeriğe bakılır (zip imzası "PK").
-3. **Açma sırası: JSON → geçiş (migrasyon) → varlıkları çözme → şema doğrulama.** Şema
-   `zod` ile tanımlıdır; nesneler `looseObject` olduğu için bilinmeyen alanlar korunur
-   (daha yeni bir sürümün eklediği alanlar eski sürümde kaydedince kaybolmaz). Şemanın
-   yakalayamadığı kurallar (kimliklerin tekilliği, anahtarların sıralı olması) ayrıca
-   denetlenir. Hata iletisi bozuk alanın yolunu verir (`layers[0].opacity: ...`).
-4. **`formatVersion` uygulama sürümünden bağımsızdır.** `MIGRATIONS[n]`, n → n+1 geçişidir;
-   daha yeni bir formatla kaydedilmiş dosya anlaşılır bir hatayla reddedilir.
-5. **Dosya açmak geri alınamaz;** `DocumentStore.reset` geçmişi temizler.
-6. **Video dışa aktarma WebCodecs ile kare kare yapılır**, zaman damgası kare numarasından
-   hesaplanır (`kare × 1 000 000 / FPS` µs). Gerçek zamanlı kayıt (MediaRecorder) yerine bu
-   seçildi: kare atlanmaz ve videodaki kare sayısı editördekiyle birebir aynıdır. Kapsayıcı
-   için `mp4-muxer` / `webm-muxer` kullanılır.
-7. **Renderer'ın `output` modu** dışa aktarmada ve oynatıcıda aynı çizimi üretir; editörden
-   farkı yalnızca çalışma alanı, kağıt gölgesi ve editör katmanının olmamasıdır.
-8. **PNG kodlama kendi kodumuzla** (`fflate` ile zlib) yapılır; tarayıcının `convertToBlob`
-   işlevi bazı ortamlarda kare başına yüzlerce milisaniye sürdü.
+1. **A separate, DOM-free `io` package.** File formats (reading, writing, validation,
+   migration) are tested in Node. File picking, downloading, and export (canvas, WebCodecs)
+   live in the UI (`app`).
+2. **Two formats:** `.kare` (zip: `project.json` + images under `assets/`; images are not
+   recompressed) and plain `.json` (images embedded as data URLs). When opening, the content
+   is checked, not the extension (zip signature "PK").
+3. **Opening order: JSON → migration → resolving assets → schema validation.** The schema is
+   defined with `zod`; since objects are `looseObject`, unknown fields are preserved (fields
+   added by a newer version are not lost when saving in an older version). Rules the schema
+   cannot capture (uniqueness of IDs, keys being sorted) are checked separately. The error
+   message gives the path of the broken field (`layers[0].opacity: ...`).
+4. **`formatVersion` is independent of the application version.** `MIGRATIONS[n]` is the
+   migration from n to n+1; a file saved with a newer format is rejected with an
+   understandable error.
+5. **Opening a file cannot be undone;** `DocumentStore.reset` clears the history.
+6. **Video export is done frame by frame with WebCodecs**, and the timestamp is computed from
+   the frame number (`frame × 1 000 000 / FPS` µs). This was chosen over real-time recording
+   (MediaRecorder): no frames are dropped and the number of frames in the video exactly
+   matches the editor. `mp4-muxer` / `webm-muxer` are used for the container.
+7. **The renderer's `output` mode** produces the same drawing in export and in the player;
+   its only difference from the editor is the absence of the workspace, the paper shadow, and
+   the editor layer.
+8. **PNG encoding with our own code** (zlib via `fflate`); the browser's `convertToBlob`
+   took hundreds of milliseconds per frame in some environments.
 
-## Sonuçlar
+## Consequences
 
-- Format değişiklikleri artık bir geçiş fonksiyonu ve testi gerektirir (CLAUDE.md kuralı).
-- WebCodecs olmayan tarayıcılarda video seçenekleri pasif görünür; GIF ve PNG her yerde çalışır.
-- Oynatıcı ayrı bir sayfadır (`player.html`) ve editör kodunu içermez; gömmek için yalnızca
-  core + render + io gerekir.
+- Format changes now require a migration function and a test (CLAUDE.md rule).
+- In browsers without WebCodecs the video options appear disabled; GIF and PNG work
+  everywhere.
+- The player is a separate page (`player.html`) and does not contain editor code; embedding
+  it requires only core + render + io.

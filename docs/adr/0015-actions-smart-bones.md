@@ -1,47 +1,52 @@
-# ADR 0015 — Aksiyonlar ve smart bone'lar
+# ADR 0015 — Actions and smart bones
 
-- Durum: Kabul edildi
-- Tarih: 2026-11-03
+- Status: Accepted
+- Date: 2026-11-03
 
-## Bağlam
+## Context
 
-v0.12, Moho'daki smart bone sistemini getiriyor: kısa poz animasyonları (aksiyonlar) bir
-kemiğin açısıyla sürülür (ör. kadranı çevirince kaş kalkar). Kabul ölçütleri: aksiyon farklı
-değerlerde doğru karışmalı; aksiyon karışımı kanal sistemiyle çakışmamalı.
+v0.12 brings Moho's smart bone system: short pose animations (actions) are driven by a bone's
+angle (e.g. turning the dial raises the eyebrow). Acceptance criteria: an action must blend
+correctly at different values; the action blend must not conflict with the channel system.
 
-## Karar
+## Decision
 
-1. **Aksiyon = dokümandaki ayrı bir `Animation`.** `KareDocument.actions[]` her biri
-   `{ id, name, duration, animation, driver }`. Kanal yapısı ana animasyonla aynıdır; böylece
-   anahtar, geçiş ve eğri işlemleri değişmeden aksiyonlarda da çalışır. Switch kanalları
-   aksiyonda kullanılmaz.
-2. **Sürücü: kemiğin kendi açısı.** `driver { boneId, from, to }`; açı `from`'dan `to`'ya
-   giderken aksiyon 0. karesinden son karesine doğrusal ilerler, aralık dışında uçta kalır.
-   Açı ana kanallardan, aksiyonlar ve kısıtlar uygulanmadan okunur: aksiyonlar birbirini
-   sürmez ve kemik kendi sürdüğü aksiyondan etkilenmez; döngü olamaz.
-3. **Toplamalı karışım.** Aksiyonun etkisi, kanallarının seçilen karedeki değerinin 0.
-   kareye göre farkıdır; farklar kemiklerin kendi değerlerine (kısıtlardan önce), noktaların
-   canlandırılmış konumlarına (kemik dönüşümünden önce) ve katman özelliklerine eklenir. Birden
-   çok aksiyonun farkları toplanır. Aksiyonun 0. karesi dinlenme duruşudur; farkı sıfırdır.
-4. **Kendi değer ile gösterilen değer ayrıdır.** `ResolvedBone.ownValues`,
-   `ResolvedLayer.transform` / `ownOpacity` ve `ResolvedVectorLayer.pointOffsets` aksiyon
-   farklarını içermez; araçlar ve paneller bunlara göre yazar. Böylece aksiyonun katkısı ana
-   anahtarlara yazılmaz (kanal sistemiyle çakışma yok).
-5. **Düzenleme bir görünümle yapılır.** `actionView(doc, id)` animasyonu aksiyonunkiyle,
-   süreyi aksiyonun uzunluğuyla değiştirir ve aksiyon listesini boşaltır. Editör aksiyon
-   düzenlerken araçlara bu görünümü verir; araçların ürettiği komut görünüme uygulanır ve
-   `commitActionView` sonucu (kanallar aksiyona, katman ağacı dokümana) tek bir geri
-   alınabilir komut olarak yazar. Mevcut araç ve komutların hiçbiri aksiyonu bilmek zorunda
-   değildir.
-6. **Aksiyonun 0. karesi kilitli.** Otomatik anahtar kuralı 0. karede kanalsız değeri kayda
-   yazardı; bu dinlenme duruşunu değiştirirdi. Editör aksiyon düzenlerken 0. karedeki
-   değişiklikleri uygulamaz ve aksiyonu 1. karesinden açar; ana animasyonun karesi saklanır.
+1. **Action = a separate `Animation` in the document.** `KareDocument.actions[]`, each
+   `{ id, name, duration, animation, driver }`. The channel structure is the same as the main
+   animation; this way key, interpolation, and curve operations work unchanged on actions too.
+   Switch channels are not used in an action.
+2. **Driver: the bone's own angle.** `driver { boneId, from, to }`; as the angle goes from
+   `from` to `to`, the action advances linearly from its frame 0 to its last frame, and stays
+   at the end outside the range. The angle is read from the main channels, before actions and
+   constraints are applied: actions do not drive each other and a bone is not affected by the
+   action it drives; cycles cannot occur.
+3. **Additive blend.** The action's effect is the difference of its channels' value at the
+   selected frame from frame 0; the differences are added to the bones' own values (before
+   constraints), to the points' animated positions (before the bone transform), and to the
+   layer properties. The differences of multiple actions are summed. The action's frame 0 is
+   the rest pose; its difference is zero.
+4. **Own value and displayed value are separate.** `ResolvedBone.ownValues`,
+   `ResolvedLayer.transform` / `ownOpacity`, and `ResolvedVectorLayer.pointOffsets` do not
+   include the action differences; tools and panels write according to them. This way the
+   action's contribution is not written to the main keys (no conflict with the channel
+   system).
+5. **Editing is done through a view.** `actionView(doc, id)` replaces the animation with the
+   action's, the duration with the action's length, and empties the action list. While editing
+   an action, the editor gives tools this view; the commands the tools produce are applied to
+   the view, and `commitActionView` writes the result (channels to the action, the layer tree
+   to the document) as a single undoable command. None of the existing tools and commands
+   needs to know about actions.
+6. **The action's frame 0 is locked.** The auto-key rule would write a value without a channel
+   to the stored value at frame 0; that would change the rest pose. While editing an action,
+   the editor does not apply changes at frame 0 and opens the action at its frame 1; the main
+   animation's frame is saved.
 
-## Sonuçlar
+## Consequences
 
-- Dosya formatı 6 (geçiş: `actions: []`).
-- Oynatıcı ve dışa aktarma `evaluate` kullandığı için aksiyonları ek kod olmadan gösterir.
-- Kemik silinince aksiyonlardaki kanalları kalkar, sürdüğü aksiyonlar sürücüsüz kalır.
-- Arayüz `createEditingStore` ile panellere düzenlenen dokümanı verir; zaman çizelgesi ve
-  paneller aksiyonu ayrı kod olmadan düzenler. Aksiyon listesi ve kadranlar asıl dokümanla
-  çalışır.
+- File format 6 (migration: `actions: []`).
+- Since the player and export use `evaluate`, they show actions without extra code.
+- When a bone is deleted, its channels in actions are removed, and the actions it drives are
+  left without a driver.
+- The UI gives the panels the document being edited with `createEditingStore`; the timeline
+  and panels edit the action without separate code. The action list and dials work with the
+  main document.

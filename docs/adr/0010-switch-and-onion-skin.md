@@ -1,36 +1,37 @@
-# ADR 0010 — Switch katmanı, kare kare çizim ve onion skin
+# ADR 0010 — Switch layer, frame-by-frame drawing, and onion skin
 
-- Durum: Kabul edildi
-- Tarih: 2026-11-03
+- Status: Accepted
+- Date: 2026-11-03
 
-## Bağlam
+## Context
 
-v0.9'un ilk bölümü geleneksel animasyonu getiriyor: aynı yerde kareye göre farklı çizimler
-(ağız şekilleri, el pozları), kare kare çizim ve komşu karelerin soluk gösterimi (onion skin).
+The first part of v0.9 brings traditional animation: different drawings in the same place
+depending on the frame (mouth shapes, hand poses), frame-by-frame drawing, and a faded display
+of neighboring frames (onion skin).
 
-## Karar
+## Decision
 
-1. **Switch bir kap katmandır** (`isContainer`); alt katmanları gruptaki gibi taşınır, sıralanır,
-   kopyalanır. Her karede yalnızca biri görünür. Görünmeyenler de sahnede çözülür (görünmez
-   işaretli) ki araçlar onları düzenleyebilsin.
-2. **Hangi alt katmanın görüneceği bir kanaldır** (`animation.switches`, değer: alt katman
-   kimliği). `ChannelValue` metni de kapsar; metin değerleri karışmaz (`mix` öndekini döndürür).
-   Böylece silme, taşıma, kopyalama, zaman çizelgesi gibi anahtar işlemleri ek kod olmadan switch
-   anahtarlarında da çalışır. Otomatik anahtar kuralı aynıdır: kanalı yoksa 0. karede kayıtlı
-   `current` değişir.
-3. **Kare kare çizim ayrı bir katman türü değildir:** switch katmanına "o karede yeni çizim"
-   eklemektir (`addDrawingAtFrame`). Çizim bir vektör katmanıdır; o kareden itibaren gösterilir
-   ve isteğe bağlı olarak görünen çizimin kopyasıyla başlar. Ağız senkronu (2. bölüm) da aynı
-   switch anahtarlarını kullanacak.
-4. **Onion skin bir çizim seçeneğidir, doküman verisi değildir.** `onionSkin` (core, saf) komşu
-   karelerin yalnızca etkin katmanı (etkin katman bir switch'in içindeyse switch'in tamamı)
-   içeren sahnelerini verir; renderer bunları tek renkte ve soluk olarak asıl sahnenin altına
-   çizer (`SceneGhost`). Önceki kareler yeşil, sonrakiler gri. Oynatma sırasında çizilmez.
-   Ayar (açık/kapalı, ±kare) tarayıcı tercihidir.
+1. **A switch is a container layer** (`isContainer`); its child layers are moved, ordered, and
+   copied as in a group. Only one is visible on each frame. The invisible ones are also
+   resolved in the scene (marked invisible) so that tools can edit them.
+2. **Which child layer is shown is a channel** (`animation.switches`, value: child layer ID).
+   `ChannelValue` also covers strings; string values do not blend (`mix` returns the
+   earlier one). This way key operations such as delete, move, copy, and the timeline work on
+   switch keys without extra code. The auto-key rule is the same: if there is no channel, the
+   stored `current` changes at frame 0.
+3. **Frame-by-frame drawing is not a separate layer type:** it is adding "a new drawing at
+   that frame" to a switch layer (`addDrawingAtFrame`). The drawing is a vector layer; it is
+   shown from that frame onward and optionally starts as a copy of the visible drawing. Lip
+   sync (part 2) will use the same switch keys.
+4. **Onion skin is a drawing option, not document data.** `onionSkin` (core, pure) gives the
+   scenes of the neighboring frames containing only the active layer (the whole switch, if the
+   active layer is inside a switch); the renderer draws them in a single color and faded below
+   the main scene (`SceneGhost`). Previous frames are green, following ones gray. It is not
+   drawn during playback. The setting (on/off, ± frames) is a browser preference.
 
-## Sonuçlar
+## Consequences
 
-- Dosya formatı 3'e çıktı (geçiş: `animation.switches = {}`).
-- Onion skin her çizimde `2 × kare sayısı` kez `evaluate` çağırır; 500 şekilde ±3 kare yaklaşık
-  2 ms (`docs/performance.md`). Gerekirse komşu sahneler doküman ve kareye göre önbelleğe
-  alınabilir.
+- The file format went up to 3 (migration: `animation.switches = {}`).
+- Onion skin calls `evaluate` `2 × frame count` times on each draw; with 500 shapes and ±3
+  frames this is about 2 ms (`docs/performance.md`). If needed, the neighboring scenes can be
+  cached by document and frame.

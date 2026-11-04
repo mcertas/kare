@@ -1,50 +1,57 @@
-# ADR 0013 — Esnek bağlama (flexi-bind) ve ağırlıklar
+# ADR 0013 — Flexi-binding and weights
 
-- Durum: Kabul edildi
-- Tarih: 2026-11-03
+- Status: Accepted
+- Date: 2026-11-03
 
-## Bağlam
+## Context
 
-v0.8'deki katı bağlamada her nokta tek kemikle hareket eder; dirsek gibi eklemlerde şekil
-kırılır. v0.11 Moho'daki "flexi-binding"i getiriyor: noktalar yakınlarındaki kemiklerden
-ağırlıklı etkilenir, kemiklerin etki alanı (bone strength) ayarlanır ve ağırlıklar elle
-boyanabilir. Kabul ölçütü: dirsek bükülmesinde şekil bozulmadan makul görünmeli.
+With the rigid binding in v0.8 each point moves with a single bone; at joints such as the
+elbow the shape breaks. v0.11 brings Moho's "flexi-binding": points are influenced by nearby
+bones in a weighted way, the bones' area of influence (bone strength) is adjustable, and the
+weights can be painted by hand. Acceptance criterion: the shape must look reasonable at an
+elbow bend without being distorted.
 
-## Karar
+## Decision
 
-1. **Doğrusal karışım (linear blend skinning).** Noktanın dönüşümü kemik dönüşümlerinin
-   (`Dᵢ = kemik(kare) × kemik(dinlenme)⁻¹`) ağırlıklı toplamıdır; ağırlık toplamı 1'den
-   küçükse kalan pay birim dönüşüme gider (nokta o oranda yerinde kalır). Kolların
-   dönüşümü aynı matrisin doğrusal kısmıdır. 2B'de "candy-wrapper" sorunu yoktur; dış
-   kenardaki hafif esneme kabul edildi (test: komşu noktalar arası adım %30–%150).
-2. **Etki fonksiyonu `1 / (1 + (d/r)⁸)`.** `d` noktanın dinlenme duruşunda kemik parçasına
-   uzaklığı, `r` kemiğin `strength`'i. Kemiğin üstünde 1, sınırda 0,5, 2r'de %0,4: alanın
-   içi kemiğe tam bağlıdır, sınırda iki kemik yumuşakça karışır, uzak kemiklerin etkisi
-   önemsizdir. Hiçbir yerde sıçrama yoktur. Ağırlıklar normalize edilir (toplam 1); böylece
-   esnek bağlı her nokta en az bir kemikle hareket eder. `strength = 0` kemiği dışarıda tutar.
-3. **Ağırlıklar dinlenme duruşundan hesaplanır ve önbelleklenir.** Kayıtlı nokta konumları
-   ve 0. karedeki katman dönüşümleri kullanılır; böylece animasyonda ağırlık değişmez ve
-   hesap kemik/katman değişmedikçe yeniden yapılmaz (`WeakMap`, `evaluate` saf kalır).
-4. **Veri kemik katmanında:** `flexiBindings` (katman → kemik listesi veya `null` = hepsi)
-   ve `pointWeights` (nokta → kemik → ağırlık), katı bağlamalar gibi. Kemik silinince
-   listelerden ve ağırlıklardan çıkar; listesi boşalan katmanın esnek bağı kalkar (boş liste
-   "hepsi" anlamına gelmesin diye `null` ayrı tutulur).
-5. **Öncelik: katı nokta bağı > boyanmış ağırlık > katmanın esnek bağı.** Bir katman ya katı
-   ya esnek bağlıdır (biri diğerini kaldırır). Boyamak noktanın katı bağını, katı bağlamak
-   boyanmış ağırlığı siler; böylece bir noktanın tek bir geçerli kuralı olur.
-6. **Fırça normalize ağırlıklarla çalışır.** Artırmak `w ← (1−a)·w + a·[kemik]` (diğerleri
-   orantılı azalır); azaltmak kemiğin payını diğer kemiklere orantılı dağıtır, başka kemik
-   yoksa nokta yerinde kalmaya başlar. Darbe sıklığı fare olayına değil yol uzunluğuna
-   bağlıdır.
-7. **Görselleştirme editör katmanında.** `ResolvedVectorLayer.boneWeights` editöre her
-   noktanın geçerli ağırlıklarını verir; Bone Strength aracı etki alanlarını kapsül olarak,
-   Paint Weights aracı noktaları ısı haritası (mavi 0 → kırmızı 1) olarak çizer. Seçili kemik
-   etkin katmanın iskeletine ait olabilir (çizim katmanı etkinken de kemik seçilir).
+1. **Linear blend (linear blend skinning).** A point's transform is the weighted sum of the
+   bone transforms (`Dᵢ = bone(frame) × bone(rest)⁻¹`); if the weights sum to less than 1,
+   the remaining share goes to the identity transform (the point stays in place by that
+   proportion). The transform of the handles is the linear part of the same matrix. In 2D
+   there is no "candy-wrapper" problem; a slight stretching at the outer edge was accepted
+   (test: the step between neighboring points is 30%–150%).
+2. **Influence function `1 / (1 + (d/r)⁸)`.** `d` is the distance of the point to the bone
+   segment in the rest pose, `r` is the bone's `strength`. It is 1 on the bone, 0.5 at the
+   boundary, 0.4% at 2r: the inside of the area is fully bound to the bone, at the boundary
+   two bones blend smoothly, and the influence of distant bones is negligible. There is no
+   jump anywhere. The weights are normalized (sum 1); this way every flexi-bound point moves
+   with at least one bone. `strength = 0` excludes the bone.
+3. **Weights are computed from the rest pose and cached.** The stored point positions and the
+   layer transforms at frame 0 are used; this way the weights do not change in animation, and
+   the computation is not redone unless the bones/layer change (`WeakMap`, `evaluate` stays
+   pure).
+4. **The data is in the bone layer:** `flexiBindings` (layer → list of bones, or `null` =
+   all) and `pointWeights` (point → bone → weight), like the rigid bindings. When a bone is
+   deleted it is removed from the lists and weights; for a layer whose list becomes empty the
+   flexi-binding is removed (`null` is kept separate so that an empty list does not mean
+   "all").
+5. **Priority: rigid point binding > painted weight > the layer's flexi-binding.** A layer is
+   either rigid or flexi-bound (one removes the other). Painting deletes the point's rigid
+   binding, and rigid binding deletes the painted weight; this way a point has a single valid
+   rule.
+6. **The brush works with normalized weights.** Increasing is `w ← (1−a)·w + a·[bone]` (the
+   others decrease proportionally); decreasing distributes the bone's share to the other bones
+   proportionally, and if there is no other bone the point starts to stay in place. The pulse
+   frequency depends on the path length, not on mouse events.
+7. **Visualization is in the editor layer.** `ResolvedVectorLayer.boneWeights` gives the
+   editor each point's effective weights; the Bone Strength tool draws the areas of influence
+   as capsules, the Paint Weights tool draws the points as a heat map (blue 0 → red 1). The
+   selected bone can belong to the active layer's skeleton (a bone is also selected when a
+   drawing layer is active).
 
-## Sonuçlar
+## Consequences
 
-- Dosya formatı 5 (geçiş: kemiklere `strength = length / 2`).
-- Eski dosyaların görünümü değişmez; esnek bağlama katman başına açılır.
-- Esnek bağlama yalnızca vektör katmanlarında; resim ve grup katmanları katı bağlanır.
-- Ağırlıklar kemiklerin dinlenme duruşuna bağlı olduğundan 0. karede kemik oynatmak otomatik
-  ağırlıkları değiştirir (kurulum duruşu, Moho'daki gibi).
+- File format 5 (migration: `strength = length / 2` on the bones).
+- The appearance of old files does not change; flexi-binding is enabled per layer.
+- Flexi-binding is only on vector layers; image and group layers are rigidly bound.
+- Since the weights depend on the bones' rest pose, moving a bone at frame 0 changes the
+  automatic weights (setup pose, as in Moho).

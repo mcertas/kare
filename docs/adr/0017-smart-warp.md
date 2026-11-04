@@ -1,59 +1,65 @@
-# ADR 0017 — Smart Warp (warp katmanı)
+# ADR 0017 — Smart Warp (warp layer)
 
-- Durum: Kabul edildi
-- Tarih: 2026-11-04
+- Status: Accepted
+- Date: 2026-11-04
 
-## Bağlam
+## Context
 
-v0.14, kafa dönüşü gibi kemikle yapılması zor deformasyonlar için Moho'daki Smart Warp'ı
-getiriyor: alt katmanları büken bir ızgara, ızgaranın smart bone / kadranla sürülmesi. Kabul
-ölçütü: 3 pozlu (sol/orta/sağ) kafa dönüşü tek kadranla akıcı çalışmalı.
+v0.14 brings Moho's Smart Warp for deformations that are hard to do with bones, such as a head
+turn: a mesh that bends the child layers, and driving the mesh with a smart bone / dial.
+Acceptance criterion: a 3-pose (left/center/right) head turn must work smoothly with a single
+dial.
 
-## Karar
+## Decision
 
-1. **Warp katmanı ayrı bir kap katman türüdür** (`type: "warp"`): grup gibi alt katman taşır,
-   ek olarak bir ızgara (`mesh`). Büküm warp katmanının altındaki her şeye uygulanır; ayrı bir
-   "hangi katmanı etkiler" bağı yoktur (katmanı içine sürüklemek yeter).
-2. **Düzgün dinlenme ızgarası.** Dinlenme duruşu bir dikdörtgen ve `cols × rows` hücredir;
-   yalnızca köşelerin kayıtlı/canlandırılmış konumları saklanır. Noktanın hangi hücrede olduğu
-   doğrudan hesaplanır (arama yok). Serbest biçimli ızgara (Moho'da çizilen ağ) şimdilik yok.
-3. **Izgara noktaları nokta kanallarını kullanır.** Köşelerin kimlikleri şekil noktalarıyla
-   aynı kimlik uzayındadır ve `animation.points` kanallarıyla canlandırılır. Bu sayede anahtar,
-   geçiş, eğri editörü, kopyala/yapıştır ve özellikle **aksiyonlar** (ADR 0015) ek kod olmadan
-   ızgarada da çalışır: kadranla sürülen büküm, aksiyonda ızgarayı oynatmaktır.
-4. **Catmull-Rom bikübik ara değer.** Köşelerin dinlenmeden farkları (yer değiştirmeler)
-   bikübik Catmull-Rom ile ara değerlenir. Hücre sınırlarında büküm ve eğimi süreklidir (çift
-   doğrusal ara değer eğrileri sınırda kırardı); doğrusal bükümler (kaydırma, eğme, ölçek)
-   aynen korunur. Izgara dışındaki komşu köşeler kenardan doğrusal uzatılır; ızgaranın dışındaki
-   noktalar en yakın kenarın yer değiştirmesini alır, böylece çizim yırtılmaz. Catmull-Rom
-   iki taşınan köşe arasında hafifçe taşabilir; bu kabul edildi.
-5. **Büküm noktalara uygulanır ve yerel afin matris olarak saklanır.** Her nokta için kemik
-   dönüşümü ve bükümün o noktadaki yerel afin yaklaşımı (noktayı tam bükülmüş konuma taşıyan,
-   doğrusal kısmı türev olan matris) tek matriste birleşir ve `ResolvedVectorLayer.pointDeforms`
-   içine yazılır. Kollar türevle döner; nokta sürükleme gibi mevcut araçlar görünen konumu
-   kayda bu matrisin tersiyle çevirdiği için değişmeden çalışır. Sıra: canlandırma ve aksiyon
-   farkı, kemikler, sonra içteki warp'tan dıştakine bükümler.
-6. **Resimler üçgenlerle bükülür.** Üstünde warp olan resim katmanı için `evaluate`, resmin
-   alanını uzun kenarda 24 hücrelik düzgün bir ızgaraya böler ve köşeleri aynı bükümle taşır
-   (`ResolvedImageLayer.mesh`). Renderer her hücreyi iki üçgen olarak çizer: üçgende kaynağı
-   hedefe taşıyan afin dönüşüm, hedef üçgenle kırpma ve resmin yalnızca hücreyi içeren
-   parçası. Dikişler görünmesin diye kırpma üçgeni yarım pikselden biraz fazla büyütülür.
-   Renderer warp'ı bilmez; yalnızca çözülmüş ızgarayı görür.
-7. **Izgarayı yeniden kurmak anahtarları siler.** Hücre sayısını değiştirmek ya da ızgarayı
-   içeriğe oturtmak yeni noktalar (yeni kimlikler) üretir. Yeni noktaların kayıtlı konumları
-   eski ızgaranın kayıtlı bükümünden alınır (kurulum duruşu korunur); eski noktaların
-   kanalları ana animasyondan ve aksiyonlardan silinir. Anahtarları yeni ızgaraya
-   örneklemek yerine bu basit kural seçildi; arayüz önce sorar.
-8. **Yumuşak seçim araçtadır.** Etki yarıçapı aracın kendi durumudur (ekran pikseli,
-   `[` / `]`), dokümana yazılmaz.
+1. **The warp layer is a separate container layer type** (`type: "warp"`): it carries child
+   layers like a group, and additionally a mesh (`mesh`). The warp is applied to everything
+   under the warp layer; there is no separate "which layer it affects" binding (dragging the
+   layer inside is enough).
+2. **Regular rest mesh.** The rest pose is a rectangle with `cols × rows` cells; only the
+   stored/animated positions of the corners are kept. Which cell a point is in is computed
+   directly (no search). A free-form mesh (the net drawn in Moho) is not available for now.
+3. **The mesh points use point channels.** The corners' IDs are in the same ID space as shape
+   points and are animated with `animation.points` channels. This way key, interpolation,
+   curve editor, copy/paste, and especially **actions** (ADR 0015) work on the mesh without
+   extra code: a warp driven by a dial means playing the mesh in an action.
+4. **Catmull-Rom bicubic interpolation.** The corners' differences from rest (displacements)
+   are interpolated with bicubic Catmull-Rom. The warp and its slope are continuous at cell
+   boundaries (bilinear interpolation would break curves at the boundary); linear warps
+   (shifting, shearing, scaling) are preserved exactly. Neighboring corners outside the mesh
+   are extended linearly from the edge; points outside the mesh take the displacement of the
+   nearest edge, so the drawing does not tear. Catmull-Rom may slightly overshoot between two
+   moved corners; this was accepted.
+5. **The warp is applied to points and stored as a local affine matrix.** For each point, the
+   bone transform and the local affine approximation of the warp at that point (the matrix
+   that moves the point to the fully warped position and whose linear part is the derivative)
+   are combined into a single matrix and written into `ResolvedVectorLayer.pointDeforms`. The
+   handles rotate with the derivative; existing tools such as point dragging work unchanged
+   because they convert the visible position to the stored one with the inverse of this
+   matrix. Order: animation and action difference, bones, then warps from the innermost to the
+   outermost.
+6. **Images are warped with triangles.** For an image layer with a warp on top, `evaluate`
+   divides the image's area into a regular mesh of 24 cells along the long edge and moves the
+   corners with the same warp (`ResolvedImageLayer.mesh`). The renderer draws each cell as two
+   triangles: in each triangle, an affine transform that moves the source to the destination,
+   clipping with the destination triangle, and only the part of the image that contains the
+   cell. So that seams are not visible, the clipping triangle is enlarged slightly by more than
+   half a pixel. The renderer does not know about the warp; it sees only the resolved mesh.
+7. **Rebuilding the mesh deletes the keys.** Changing the cell count or fitting the mesh to
+   the content produces new points (new IDs). The stored positions of the new points are taken
+   from the stored warp of the old mesh (the setup pose is preserved); the channels of the old
+   points are deleted from the main animation and the actions. This simple rule was chosen
+   instead of resampling the keys onto the new mesh; the UI asks first.
+8. **Soft selection is in the tool.** The influence radius is the tool's own state (screen
+   pixels, `[` / `]`), and is not written to the document.
 
-## Sonuçlar
+## Consequences
 
-- Dosya formatı 8 (geçiş 7 → 8 yapıyı değiştirmez).
-- Oynatıcı ve dışa aktarma `evaluate` kullandığından bükümü ek kod olmadan gösterir.
-- Büküm yalnızca noktaları taşır: az noktalı şekiller ızgaranın iç noktalarından az etkilenir
-  (Moho'da da böyle). Ayrıntılı çizimler doğal olarak iyi bükülür.
-- Izgara köşelerinin ara değeri paylı (kenardan uzatılmış) bir dizide önceden hazırlanır;
-  500 şekil (4000 nokta) bir warp içinde `evaluate` medyanı ≈ 3,7 ms.
-- Katmanın noktalarını listeleyen her yer (silme, kopyalama, kimlik denetimi, zaman çizelgesi)
-  `layerPointIds` kullanır; ızgara noktaları böylece kendiliğinden dahil olur.
+- File format 8 (migration 7 → 8 does not change the structure).
+- Since the player and export use `evaluate`, they show the warp without extra code.
+- The warp moves only points: shapes with few points are less affected by the mesh's interior
+  points (the same in Moho). Detailed drawings naturally warp well.
+- The interpolation of the mesh corners is prepared in advance in a padded (edge-extended)
+  array; for 500 shapes (4000 points) inside a warp the `evaluate` median is ≈ 3.7 ms.
+- Everywhere that lists a layer's points (deleting, copying, ID checking, the timeline) uses
+  `layerPointIds`; the mesh points are thus included automatically.

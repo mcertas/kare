@@ -1,576 +1,636 @@
-# Değişiklik Günlüğü
+# Changelog
 
-Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
-[Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
+follows [Semantic Versioning](https://semver.org/).
 
-## [0.14.2] — 2026-11-04 · Sadeleşen arayüz
+## [1.0.0] — unreleased · Stable release
 
-### Değişti
+### Added
 
-- Araç çubuğunda araç grupları arasında boşluk ve soluk bir çizgi var: seçme ve taşıma;
-  nokta, eğri, kalem ve boya kovası; dikdörtgen ve elips; katman dönüştürme ve warp; kemik
-  araçları.
+- **Files from every release open:** real sample projects written by v0.6, v0.8, v0.9, v0.10,
+  v0.11, v0.12, v0.13 and v0.14 (one per file format version) are part of the tests. Each one
+  opens, migrates, renders and saves again unchanged, with its bones, switch layers, audio,
+  actions, brushes and warp intact.
+- **Error report:** if kare runs into an unexpected error, a dialog explains what happened
+  instead of leaving a blank page. **Copy error report** copies the kare version, your browser
+  and the error (never your drawing) to the clipboard; nothing is sent anywhere. **Continue**
+  keeps working when the interface is still fine, **Reload** restores your autosaved work.
+- Corrupt files (empty, truncated, invalid JSON, wrong field types) always give a readable
+  error; a fuzz test damages a sample file hundreds of times to check that kare never crashes
+  and that anything it opens also renders.
+- Large-project performance guarantee: 1000 shapes with bones, actions and a warp resolve in
+  ≤ 12 ms per frame (first measurement: median 9.7 ms).
 
-### Kaldırıldı
+### Changed
 
-- Renk bölümündeki hazır renk paleti (renkler Fill ve Stroke kutularından seçilir).
-- Actions bölümündeki açıklama yazısı (New action düğmesi yerinde).
-- Açılışta üst çubukta görünen "Restored your previous work" yazısı (çalışma yine geri
-  yüklenir).
+- **File format 8 is frozen** as the kare 1.0 format (ADR 0018): 1.x releases only add
+  optional fields; anything older versions cannot ignore waits for 2.0.
+- All documentation is now in English (developer docs, ADRs, changelog, README); kare uses
+  English as its universal language, translations come later.
 
-## [0.14.1] — 2026-11-04 · İki sütunlu araç çubuğu
+## [0.14.2] — 2026-11-04 · Simplified interface
 
-### Değişti
+### Changed
 
-- Soldaki araç çubuğu tek sütun yerine iki sütun. Birbiriyle ilişkili araçlar yan yana:
+- The toolbar now has spacing and a faint line between tool groups: select and move;
+  point, curve, pencil and paint bucket; rectangle and ellipse; layer transform and warp;
+  bone tools.
+
+### Removed
+
+- The ready-made color palette in the Color section (colors are picked from the Fill and
+  Stroke boxes).
+- The description text in the Actions section (the New action button stays in place).
+- The "Restored your previous work" text shown in the top bar on startup (the work is still
+  restored).
+
+## [0.14.1] — 2026-11-04 · Two-column toolbar
+
+### Changed
+
+- The toolbar on the left now has two columns instead of one. Related tools sit side by side:
   Select–Move, Add Point–Curve, Pencil–Paint Bucket, Rectangle–Ellipse, Transform Layer–Warp
   Mesh, Add Bone–Manipulate Bones, Bone Strength–Paint Weights.
 
 ## [0.14.0] — 2026-11-04 · Smart Warp
 
-### Eklendi
+### Added
 
-- **Warp katmanı** (Layers → + More ▸ **Warp**): etkin katmanı, sınırını biraz taşan 4×4
-  hücreli bükülebilir bir ızgarayla sarar. Izgara noktalarını oynatınca içindeki bütün
-  çizimler (iç içe gruplar ve kemik katmanları dahil) yumuşakça bükülür; büküm hücre
-  sınırlarında kırılmaz, ızgaranın dışı yırtılmadan kenarı izler.
-- **Warp Mesh aracı (G):** ızgara noktalarını seçer (tıkla, Shift+tıkla, kutu ile) ve
-  sürükler; ok tuşları kaydırır (Shift: 10 birim), Ctrl+A tümünü seçer. Noktalar şekil
-  noktaları gibi otomatik anahtar alır, zaman çizelgesinde ve eğri editöründe görünür.
-- **Kadranla büküm:** aksiyon düzenlerken ızgarayı oynatmak aksiyona yazar; böylece bir kemik
-  (smart bone) ızgarayı sürer. Ör. "Sağa dön" (0° → 45°) ve "Sola dön" (0° → −45°) aksiyonları
-  tek kadranla sol–orta–sağ kafa dönüşü yapar.
-- **Resimler de bükülür:** warp katmanının içindeki resim katmanları ızgarayla birlikte
-  bükülür (editörde, oynatıcıda ve dışa aktarmada aynı).
-- **Warp paneli** (warp katmanı seçiliyken): ızgaranın sütun ve satır sayısı (1–32),
-  **Fit to content** (ızgarayı içindeki çizimlere oturtur) ve **Reset mesh** / **Reset
-  selected** (noktaları bu karede dinlenme yerlerine döndürür). Izgarayı yeniden kurmak
-  kurulum bükümünü korur ama ızgaranın anahtarlarını (aksiyonlardakiler dahil) siler; önce
-  sorar.
-- **Yumuşak seçim:** Warp Mesh aracında `]` yumuşak seçimi açar ve büyütür, `[` küçültür
-  ya da kapatır. Açıkken seçili noktaların çevresindeki noktalar uzaklıkla azalarak gelir;
-  etki alanı tuvalde daire olarak görünür.
-- **Örnek proje:** Help → **Open Example: Head Turn**. Tek kadran ("Head Turn" kemiği) iki
-  aksiyonla (Turn Right, Turn Left) yüzü sola ve sağa döndürür; oynatınca bir kez sağa, bir
-  kez sola bakar.
-- Dosya formatı 8 (geçiş 7 → 8). `core`: `WarpLayer`, `createWarpMesh`, `wrapInWarpLayer`,
+- **Warp layer** (Layers → + More ▸ **Warp**): wraps the active layer in a bendable 4×4-cell
+  mesh that extends slightly beyond its bounds. Moving the mesh points smoothly bends all the
+  drawings inside (including nested groups and bone layers); the warp does not break at cell
+  boundaries, and outside the mesh it follows the edge without tearing.
+- **Warp Mesh tool (G):** selects mesh points (click, Shift+click, box) and drags them; arrow
+  keys nudge (Shift: 10 units), Ctrl+A selects all. Points get automatic keys like shape
+  points and appear in the timeline and the curve editor.
+- **Warping with a dial:** moving the mesh while editing an action writes to the action, so a
+  bone (smart bone) drives the mesh. E.g. "Turn Right" (0° → 45°) and "Turn Left"
+  (0° → −45°) actions turn the head left–center–right with a single dial.
+- **Images are warped too:** image layers inside a warp layer are bent together with the mesh
+  (the same in the editor, the player and export).
+- **Warp panel** (when a warp layer is selected): the mesh's column and row count (1–32),
+  **Fit to content** (fits the mesh to the drawings inside) and **Reset mesh** / **Reset
+  selected** (returns the points to their rest positions on this frame). Rebuilding the mesh
+  keeps the setup warp but deletes the mesh's keys (including those in actions); it asks
+  first.
+- **Soft selection:** in the Warp Mesh tool, `]` turns soft selection on and enlarges it, `[`
+  shrinks it or turns it off. While on, the points around the selected points follow with a
+  falloff by distance; the area of influence is shown on the canvas as a circle.
+- **Example project:** Help → **Open Example: Head Turn**. A single dial (the "Head Turn"
+  bone) turns the face left and right with two actions (Turn Right, Turn Left); on playback
+  it looks right once and left once.
+- File format 8 (migration 7 → 8). `core`: `WarpLayer`, `createWarpMesh`, `wrapInWarpLayer`,
   `setWarpPointPositions`, `resizeWarpMesh`, `fitWarpMesh`, `resetWarpPoints`,
   `warpField` / `warpAffine`, `layerPointIds`, `ResolvedImageLayer.mesh`; ADR 0017.
-- Performans bütçesi: 500 şekil bir warp içinde, `evaluate` kare başına 8 ms (ilk ölçüm
-  medyan ≈ 3,7 ms).
+- Performance budget: 500 shapes inside a warp, `evaluate` 8 ms per frame (first measurement
+  median ≈ 3.7 ms).
 
-### Bilinen sınırlamalar
+### Known limitations
 
-- Büküm şekillerin noktalarını taşır (Moho gibi): az noktalı bir şekil ızgaranın ortasındaki
-  noktalardan az etkilenir. Ayrıntılı çizimler ve resimler düzgün bükülür.
+- The warp moves the points of shapes (like Moho): a shape with few points is affected less
+  by the points in the middle of the mesh. Detailed drawings and images bend smoothly.
 
-## [0.13.1] — 2026-11-03 · Fırça ayarları penceresi
+## [0.13.1] — 2026-11-03 · Brush settings window
 
-### Değişti
+### Changed
 
-- Fırça yine sağ paneldeki **Brush** listesinden seçilir; Width dışındaki fırça ayarları
-  (aralık, titreme, incelme, yöne hizalama, renklendirme, her karede aynı) ve önizleme artık
-  yanındaki **Settings…** düğmesiyle açılan **Brush settings** penceresinde. Değişiklikler
-  önizlemede görünür, **Apply** ile tek geri alma adımında uygulanır, **Cancel** ya da Esc
-  vazgeçer; **Reset** fırçanın kendi ayarlarına döner. İçe aktarılan fırçanın adı ve silinmesi
-  de bu pencerede.
-- **Import brush image…** da bu pencerede. Settings… düz çizgideyken de açılır; o zaman
-  pencerede yalnızca görüntüden fırça yapma görünür. İçe aktarılan fırça hemen seçilir ve
-  ayarları pencerede açılır.
+- The brush is again chosen from the **Brush** list in the right panel; brush settings other
+  than Width (spacing, jitter, taper, align to direction, tint, same on every frame) and the
+  preview are now in the **Brush settings** window opened with the **Settings…** button next
+  to it. Changes show in the preview and are applied as a single undo step with **Apply**;
+  **Cancel** or Esc discards them; **Reset** returns to the brush's own settings. An imported
+  brush's name and deletion are in this window too.
+- **Import brush image…** is in this window as well. Settings… also opens on a plain stroke;
+  in that case the window shows only making a brush from an image. The imported brush is
+  selected immediately and its settings open in the window.
 
-## [0.13.0] — 2026-11-03 · Fırça motoru
+## [0.13.0] — 2026-11-03 · Brush engine
 
-### Eklendi
+### Added
 
-- **Görüntüden fırça** (Color → **Import brush image…**): PNG (saydamlıklı en iyisi), WebP,
-  GIF veya JPEG'den fırça yapılır; 256 pikselden büyükse oranı korunarak küçültülür. Fırça
-  proje dosyasına gömülür (`.kare` paketinde `assets/` altında), başka bilgisayarda da açılır.
-  Renklendirme açıkken görüntünün koyu ve opak kısmı çizgi renginde, açık ve saydam kısmı
-  görünmez (Moho gibi); kapalıyken görüntü kendi renkleriyle basılır.
-- **Fırça kütüphanesi:** Brush listesinde yerleşikler ve "In this project" altında içe
-  aktarılan fırçalar. İçe aktarılan fırça yeniden adlandırılır ya da silinir (onu kullanan
-  çizgiler düz çizgiye döner; geri alınabilir). Dokümanda olmayan fırçayı kullanan çizgi düz
-  çizilir ve panelde uyarı görünür.
-- **Önizleme şeridi:** seçili fırça ve ayarlar küçük bir eğri üzerinde gösterilir.
-- Kare olmayan fırça görüntülerinin oranı korunur.
+- **Brush from an image** (Color → **Import brush image…**): a brush is made from a PNG
+  (with transparency is best), WebP, GIF or JPEG; if larger than 256 pixels it is scaled down
+  keeping the aspect ratio. The brush is embedded in the project file (under `assets/` in the
+  `.kare` package) and opens on another computer too. With tinting on, the dark and opaque
+  parts of the image take the stroke color and the light and transparent parts are invisible
+  (like Moho); when off, the image is stamped in its own colors.
+- **Brush library:** the Brush list shows the built-ins and, under "In this project", the
+  imported brushes. An imported brush can be renamed or deleted (strokes that use it revert to
+  a plain stroke; undoable). A stroke that uses a brush not in the document is drawn plain and
+  a warning appears in the panel.
+- **Preview strip:** the selected brush and settings are shown on a small curve.
+- The aspect ratio of non-square brush images is preserved.
 - `core`: `createDocumentBrush`, `addBrush`, `updateBrush`, `deleteBrush`,
   `availableBrushes`, `findBrush`; `ResolvedScene.brushes`.
 
-### Değişti
+### Changed
 
-- Chalk fırçası daha belirgin: pürüzlü kenarlı, çizgi yönünde sürtme izleri.
+- The Chalk brush is more distinct: rough edges and scuff marks along the stroke direction.
 
-- **Fırçalı çizgiler:** Color bölümünde **Brush** listesinden bir fırça seçilince çizgi düz
-  değil, çizgi boyunca basılan fırça damgalarıyla çizilir. Seçili şekillere ve yeni çizilen
-  şekillere uygulanır; dolgu değişmez.
-- **Yerleşik fırçalar:** Soft Round (yumuşak kenarlı), Pencil (grenli kalem), Ink (uçları
-  sivrilen mürekkep), Chalk (pürüzlü tebeşir), Dots (noktalı).
-- **Fırça ayarları:** Spacing (aralık, kalınlığın yüzdesi), Jitter (açı, boyut, saydamlık,
-  dağılma), Taper (başta/sonda incelme), Follow stroke direction (yöne hizala), Tint with
-  stroke color (çizgi rengiyle boya) ve Same on every frame (kapatılınca çizgi her karede
-  değişir: kaynayan çizgi).
-- Aynı şekil her zaman aynı fırça çizgisini verir (tohumlu rastgelelik); oynatıcı ve video
-  dışa aktarma aynı görünür. Onion skin'de fırçalı çizgiler de renklendirilir.
+- **Brush strokes:** when a brush is chosen from the **Brush** list in the Color section, the
+  stroke is drawn not as a plain line but with brush stamps placed along the stroke. It is
+  applied to selected shapes and to newly drawn shapes; the fill does not change.
+- **Built-in brushes:** Soft Round (soft edges), Pencil (grainy pencil), Ink (ink with
+  tapering ends), Chalk (rough chalk), Dots (dotted).
+- **Brush settings:** Spacing (percentage of the width), Jitter (angle, size, opacity,
+  scatter), Taper (at start/end), Follow stroke direction (align to direction), Tint with
+  stroke color (paint with the stroke color) and Same on every frame (when turned off, the
+  stroke changes on every frame: a boiling line).
+- The same shape always gives the same brush stroke (seeded randomness); the player and video
+  export look the same. Brush strokes are tinted in onion skin too.
 - `core`: `brushStamps`, `registerBrush`, `listBrushes`, `strokeBrush`, `seededRandom`;
   `render`: `createBrushImages`, `shapeStamps`, `drawStamps`. ADR 0016.
 
-### Değişti
+### Changed
 
-- **Dosya formatı 7:** şekil stilinde isteğe bağlı `brush`, dokümanda `brushes`. Eski dosyalar
-  açılırken boş fırça listesi eklenir.
-- Yol haritası: v0.13 fırça motoru (ara sürüm); Smart Warp v0.14'e kaydı.
+- **File format 7:** optional `brush` in a shape's style, `brushes` in the document. When old
+  files are opened, an empty brush list is added.
+- Roadmap: v0.13 brush engine (an intermediate release); Smart Warp moved to v0.14.
 
-## [0.12.0] — 2026-11-03 · Smart bones ve aksiyonlar
+## [0.12.0] — 2026-11-03 · Smart bones and actions
 
-### Eklendi
+### Added
 
-- **Actions paneli:** aksiyonları listeler. **New action** seçili kemiği smart bone yapan yeni
-  bir aksiyon açar ve düzenlemeye girer; **Edit** / **Done** aksiyon düzenleme moduna girip
-  çıkar. Seçili aksiyonun smart bone'u, açı aralığı (**From° / To°**) ve uzunluğu (**Length**)
-  ayarlanır; ad çift tıklamayla değişir.
-- **Dials paneli:** aksiyonları süren her kemik için bir kaydırıcı; çevirince kemiğin açısı
-  geçerli kareye yazılır (otomatik anahtar) ve aksiyonlar oynar.
-- Aksiyon düzenlenirken tuvalin üstünde hangi aksiyonun düzenlendiği yazar; zaman çizelgesi,
-  anahtar işlemleri, eğriler ve süre alanı aksiyonun kendisiyle çalışır (süre alanı aksiyonun
-  uzunluğunu değiştirir). Ses ve işaretçiler aksiyonda gösterilmez.
-- `tools`: `createEditingStore` (panellerin aksiyonu ek kod olmadan düzenlemesi için).
-- **Aksiyonlar (smart bones) çekirdeği:** dokümanda kısa poz animasyonları (`actions`). Bir
-  kemiğin (sürücü, "kadran") açısı aksiyonun hangi karesinin uygulanacağını belirler; aksiyonun
-  o karedeki değerlerinin 0. kareye göre farkı ana animasyonun üstüne eklenir (toplamalı).
-  Aksiyonlar kemikleri, noktaları ve katman özelliklerini etkileyebilir; birden çok aksiyonun
-  farkları toplanır. Oynatıcı ve dışa aktarma aksiyonları gösterir.
-- **Aksiyon düzenleme modu** (editör): aksiyon düzenlenirken bütün araçlar aksiyonun
-  kanallarına yazar; aksiyon 1. karesinden açılır, 0. karesi (dinlenme duruşu) kilitlidir,
-  çıkınca ana animasyonun karesine dönülür.
-- Aksiyonun katkısı araçlarla düzenlerken ana anahtarlara yazılmaz (kemik, nokta, katman).
+- **Actions panel:** lists the actions. **New action** opens a new action that makes the
+  selected bone a smart bone and enters editing; **Edit** / **Done** enter and leave action
+  editing mode. For the selected action, the smart bone, the angle range (**From° / To°**)
+  and the length (**Length**) are set; the name changes by double-clicking.
+- **Dials panel:** a slider for every bone that drives actions; turning it writes the bone's
+  angle to the current frame (automatic key) and the actions play.
+- While an action is being edited, the top of the canvas says which action is being edited;
+  the timeline, key operations, curves and the duration field work with the action itself
+  (the duration field changes the action's length). Audio and markers are not shown in the
+  action.
+- `tools`: `createEditingStore` (so panels can edit the action without extra code).
+- **Actions (smart bones) core:** short pose animations in the document (`actions`). The angle
+  of a bone (the driver, the "dial") determines which frame of the action is applied; the
+  difference of the action's values on that frame from frame 0 is added on top of the main
+  animation (additive). Actions can affect bones, points and layer properties; the
+  differences of several actions are summed. The player and export show the actions.
+- **Action editing mode** (editor): while an action is being edited, all tools write to the
+  action's channels; the action opens at its frame 1, its frame 0 (the rest pose) is locked,
+  and on exit the main animation's frame is restored.
+- The action's contribution is not written to the main keys while editing with the tools
+  (bone, point, layer).
 - `core`: `addAction`, `updateAction`, `deleteAction`, `setActionDriver`, `actionView`,
   `commitActionView`, `activeActions`, `actionFrame`; `ResolvedVectorLayer.pointOffsets`.
   `tools`: `Editor.setEditingAction`, `document`, `execute`. ADR 0015.
 
-### Değişti
+### Changed
 
-- **Dosya formatı 6:** dokümanda `actions`. Eski dosyalar açılırken boş liste eklenir.
-- `ResolvedLayer.transform` ve `ownOpacity` katmanın kendi (aksiyonsuz) değerleridir;
-  aksiyonların katkısı `matrix` ve `opacity`'dedir.
-- Kemik silinince aksiyonlardaki kanalları kalkar; sürdüğü aksiyonlar sürücüsüz kalır.
+- **File format 6:** `actions` in the document. When old files are opened, an empty list is
+  added.
+- `ResolvedLayer.transform` and `ownOpacity` are the layer's own (action-free) values; the
+  contribution of actions is in `matrix` and `opacity`.
+- When a bone is deleted, its channels in actions are removed; the actions it drove are left
+  without a driver.
 
-## [0.11.0] — 2026-11-03 · Gelişmiş rigging: esnek bağlama ve IK
+## [0.11.0] — 2026-11-03 · Advanced rigging: flexi-binding and IK
 
-### Eklendi
+### Added
 
-- **IK hedefi** (Bones paneli → Constraints → **IK target**): kemiğin ucu her karede hedef
-  kemiğin başlangıcına uzanır; kemik ve üst kemikleri (**Bones**, varsayılan 2) bunun için
-  döner. Hedef yere konunca kalça hareket ettikçe ayak yerinde kalır, diz bükülür. Kemiğin
-  ucuyla hedef arasında kesik çizgi görünür. İki kemikli zincirler kesin, uzun zincirler CCD
-  ile çözülür; çözüm titremez, kemikler uzamaz. **Soften full stretch** tam uzanmaya yakın
-  dizin birden bükülmesini yumuşatır (zincir o zaman tam düzleşmez).
-- **Açı sınırı** (**Limit angle**, Min° / Max°): kemiğin ebeveynine göre açısı aralıkta kalır;
-  IK'da da uygulanır.
-- **Açı takibi** (**Follow**, Ratio): kemik, seçilen kemik döndükçe onunla (Ratio negatifse
-  ters yönde) döner.
-- **Elle IK:** Manipulate Bones'ta **Ctrl+sürükleme** kemiğin ucunu imlece uzatır, ebeveyni de
-  döner (tek undo adımı).
-- Kısıtlı kemiğin panelde kendi değeri gösterilir; kısıt başka bir açı verdiğinde bu ayrıca
-  yazılır. Kısıtın katkısı anahtarlara yazılmaz.
-- İç içe kemik katmanları: iç iskelet dış iskeletin kemiğine bağlanır, içindeki esnek çizimler
-  ikisini de izler (test edildi; ADR 0014).
+- **IK target** (Bones panel → Constraints → **IK target**): the tip of the bone reaches the
+  start of the target bone on every frame; the bone and its ancestors (**Bones**, default 2)
+  rotate for this. With the target placed on the ground, the foot stays in place as the hip
+  moves and the knee bends. A dashed line appears between the bone's tip and the target.
+  Two-bone chains are solved exactly, longer chains with CCD; the solution does not jitter and
+  the bones do not stretch. **Soften full stretch** smooths the sudden bending of a knee near
+  full extension (the chain then does not fully straighten).
+- **Angle limit** (**Limit angle**, Min° / Max°): the bone's angle relative to its parent
+  stays within the range; it is applied in IK too.
+- **Angle following** (**Follow**, Ratio): the bone rotates along with the selected bone as it
+  rotates (in the opposite direction if Ratio is negative).
+- **Manual IK:** in Manipulate Bones, **Ctrl+drag** extends the bone's tip to the cursor and
+  the parent rotates too (a single undo step).
+- A constrained bone's own value is shown in the panel; when the constraint gives another
+  angle, this is written separately. The constraint's contribution is not written to keys.
+- Nested bone layers: the inner skeleton is bound to a bone of the outer skeleton, and
+  flexible drawings inside follow both (tested; ADR 0014).
 - `core`: `poseBones`, `reachToward`, `boneChain`, `canTargetBone`, `clampBoneAngle`,
   `setBoneConstraints`; `ResolvedBone.ownValues`. ADR 0014.
 
-- **Esnek bağlama (flexi-bind):** iskeletin içindeki vektör katmanı Bones bölümünde
-  **Flexible (bends)** ile bağlanır; noktalar yakınlarındaki kemiklerden uzaklıklarına göre
-  ağırlıklı etkilenir, eklemde şekil kırılmadan bükülür. Katmanı hangi kemiklerin bükeceği
-  onay kutularıyla seçilir.
-- **Kemik etki alanı** (`strength`): Bones panelinde **Strength** alanı ve **Bone Strength (S)**
-  aracı. Araç kemiklerin etki alanlarını saydam kapsüller olarak gösterir; kemiğe tıklayıp
-  sürükleyince alan büyür veya küçülür (tek undo adımı).
-- **Ağırlık boyama** (**Paint Weights (W)**): seçili kemiğin noktalar üzerindeki etkisi
-  fırçayla artırılır (Alt: azaltılır). Noktalar ağırlığa göre renklenir (mavi: hiç, kırmızı:
-  tam). Kemik Ctrl+tıklamayla ya da paneldeki **Weights** listesinden seçilir; `[` / `]`
-  fırça boyutu. **Reset painted weights** boyanmış ağırlıkları siler.
-- Çizim katmanı etkinken de iskeletin kemiği seçilebilir; aynı iskeletteki katmanlar arasında
-  geçince kemik seçili kalır.
+- **Flexi-binding (flexi-bind):** a vector layer inside a skeleton is bound with **Flexible
+  (bends)** in the Bones section; points are affected by nearby bones, weighted by distance,
+  and the shape bends at the joint without breaking. Which bones bend the layer is chosen with
+  checkboxes.
+- **Bone area of influence** (`strength`): a **Strength** field in the Bones panel and the
+  **Bone Strength (S)** tool. The tool shows the bones' areas of influence as translucent
+  capsules; clicking and dragging a bone enlarges or shrinks the area (a single undo step).
+- **Weight painting** (**Paint Weights (W)**): the selected bone's influence on points is
+  increased with the brush (Alt: decreased). Points are colored by weight (blue: none, red:
+  full). A bone is chosen by Ctrl+click or from the **Weights** list in the panel; `[` / `]`
+  brush size. **Reset painted weights** deletes the painted weights.
+- A bone of the skeleton can be selected while a drawing layer is active; the bone stays
+  selected when switching between layers in the same skeleton.
 - `core`: `flexiBindLayer`, `setPointWeights`, `clearPointWeights`, `autoWeights`,
   `blendDeforms`, `paintWeight`; `ResolvedVectorLayer.boneWeights`. ADR 0013.
 
-### Değişti
+### Changed
 
-- **Dosya formatı 5:** kemiklerde `strength` ve isteğe bağlı `constraints`, kemik katmanında
-  isteğe bağlı `flexiBindings` ve `pointWeights`. Eski dosyalar açılırken kemiklere boylarının yarısı kadar alan eklenir.
-- Katmanı katı bağlamak esnek bağı kaldırır (ve tersi); noktaları katı bağlamak boyanmış
-  ağırlıklarını siler, boyamak katı bağlarını kaldırır.
+- **File format 5:** `strength` and optional `constraints` on bones, optional `flexiBindings`
+  and `pointWeights` on the bone layer. When old files are opened, bones get an area of half
+  their length.
+- Rigidly binding a layer removes its flexi-binding (and vice versa); rigidly binding points
+  deletes their painted weights, and painting removes their rigid bindings.
 
-## [0.10.0] — 2026-11-03 · Eğri editörü ve gelişmiş geçişler
+## [0.10.0] — 2026-11-03 · Curve editor and advanced interpolation
 
-### Eklendi
+### Added
 
-- **Eğri editörü** (zaman çizelgesinde **Curves**): etkin katmanın kanalları renkli hareket
-  eğrileri olarak çizilir; eğriler oynatmanın kullandığı aynı hesapla örneklenir (editörde
-  görülen = oynatmada görülen). Anahtarı dikey sürüklemek değerini, yatay sürüklemek karesini
-  değiştirir. Bezier geçişli seçili anahtarın iki kolu sürüklenerek eğri biçimlenir. Değer
-  ekseni görünen eğrilere göre ölçeklenir ve ızgarayla etiketlenir.
-- **Kanal filtresi:** Curves görünümünde soldaki kanal adlarına tıklayarak eğriler gösterilir
-  veya gizlenir (başka katmanların kanalları da ▸ ile açılıp eklenebilir). Noktaların konum
-  kanalları X ve Y olarak iki eğridir.
+- **Curve editor** (**Curves** in the timeline): the active layer's channels are drawn as
+  colored motion curves; the curves are sampled with the same computation playback uses (what
+  you see in the editor = what you see in playback). Dragging a key vertically changes its
+  value, horizontally its frame. The two handles of a selected key with Bezier interpolation
+  can be dragged to shape the curve. The value axis scales to the visible curves and is
+  labeled with a grid.
+- **Channel filter:** in the Curves view, clicking the channel names on the left shows or
+  hides curves (the channels of other layers can also be added by expanding with ▸). The
+  position channels of points are two curves, X and Y.
 
-- **Yeni geçiş türleri:** Bezier (CSS `cubic-bezier` gibi iki kollu eğri), Bounce (yere düşüp
-  sekme), Elastic (yay gibi salınma), Back (hedefi geçip geri gelme). Zaman çizelgesindeki
-  geçiş listesinde görünürler.
-- **Anahtar başına geçiş ayarları:** seçili anahtarlar aynı türdeyse türün ayarları (ör. Elastic
-  için Amplitude ve Period, Back için Overshoot, Bezier için kol koordinatları) zaman
-  çizelgesinde düzenlenir.
-- **Anahtar ölçekleme** ("Scale %"): seçili anahtarlar arasındaki süre, ilk seçili anahtara göre
-  yüzde olarak uzar veya kısalır (200: iki kat yavaş, 50: iki kat hızlı).
-- **Ripple** düğmesi: açıkken anahtar sürüklemek aynı kanaldaki sonraki anahtarları da kaydırır.
-- `core`: `ease`, `cubicBezierEasing`, `scaleKeys`, `setKeysParams`, `moveKeys` için `ripple`;
-  geçiş kaydı parametreli (`Interpolation.params`, `defaultParams`).
+- **New interpolation types:** Bezier (a two-handle curve like CSS `cubic-bezier`), Bounce
+  (falling to the ground and bouncing), Elastic (oscillating like a spring), Back (overshooting
+  the target and returning). They appear in the interpolation list in the timeline.
+- **Per-key interpolation settings:** if the selected keys are of the same type, the type's
+  settings (e.g. Amplitude and Period for Elastic, Overshoot for Back, handle coordinates for
+  Bezier) are edited in the timeline.
+- **Key scaling** ("Scale %"): the time between the selected keys is lengthened or shortened
+  as a percentage relative to the first selected key (200: twice as slow, 50: twice as fast).
+- **Ripple** button: while on, dragging a key also shifts the following keys in the same
+  channel.
+- `core`: `ease`, `cubicBezierEasing`, `scaleKeys`, `setKeysParams`, `ripple` for `moveKeys`;
+  the interpolation registry takes parameters (`Interpolation.params`, `defaultParams`).
 
-### Değişti
+### Changed
 
-- **Dosya formatı 4:** anahtarlarda isteğe bağlı `params`. Eski dosyalar açılırken otomatik
-  dönüştürülür.
-- Geçiş türü değişince anahtarın eski türe ait ayarları silinir.
+- **File format 4:** optional `params` on keys. Old files are converted automatically when
+  opened.
+- When the interpolation type changes, the key's settings belonging to the old type are
+  deleted.
 
-## [0.9.0] — 2026-11-03 · Kare kare animasyon, switch ve ses
+## [0.9.0] — 2026-11-03 · Frame-by-frame animation, switch and audio
 
-### Eklendi
+### Added
 
-- **Ses** (File → Import Audio…): MP3, WAV, OGG vb. içe aktarılır; zaman çizelgesinde dalga
-  formu olarak görünür, sürüklenerek başlangıç karesi değişir, sessize alınır veya kaldırılır.
-  Oynatmada görüntü sesin saatini izler (çıkış gecikmesi düşülür; bkz. ADR 0011). Ses
-  animasyondan uzunsa animasyonu uzatmak önerilir. Kare adımlarında o karenin sesi kısa çalar.
-- **İşaretçiler** (Animation → Add Marker at Frame, Shift+M): zaman çizelgesinin üstünde etiketli
-  bayraklar; tıkla: o kareye git, sürükle: taşı, çift tıkla: etiket, not ve kare düzenle.
-  Alt+. / Alt+, sonraki/önceki işaretçiye gider.
-- **El ile ağız senkronu:** switch panelindeki "Key from markers", etiketi bir ağız şeklinin
-  adıyla aynı olan her işaretçiye (örn. AI, O, MBP) o şeklin anahtarını koyar.
-- Ses ve işaretçiler `.kare` paketine kaydedilir (ses `assets/` altında ayrı dosya).
-- **Videoda ses:** MP4 (AAC; desteklenmezse Opus) ve WebM (Opus) dışa aktarmaya bütün sesler
-  karıştırılarak eklenir (başlangıç kareleri, ses düzeyleri, sessize almalar uygulanır).
-  Tarayıcı ses kodlayamıyorsa video sessiz çıkar ve bu bildirilir. GIF ve PNG'de ses yoktur.
-- **Oynatıcıda ses:** önizleme oynatıcısı sesi editördeki gibi senkron çalar. Tarayıcılar sesi
-  kullanıcı tıklamadan başlatmadığı için otomatik oynatma sessiz başlar; oynat düğmesine
-  basınca sesle sürer.
-- **Ses düzeyi:** zaman çizelgesinde ses izinin adına tıklayınca açılan pencerede ad, başlangıç
-  karesi, ses düzeyi (%0–100), sessize alma ve kaldırma.
-- **Sesten otomatik ağız senkronu** (switch panelinde "Lip-sync from audio"): ses yüksekliğine
-  göre her karede ağız şekli seçilir; sessiz kareler en alttaki (kapalı) şekil, ses yükseldikçe
-  üstteki (daha açık) şekiller. Kısa titremeler bastırılır (en az 2 kare). Sesin olduğu
-  karelerde switch'in anahtarları yenilenir, dışındakiler korunur. Hece tanımaz; fonem
-  doğruluğu için işaretçilerle el ile senkron ("Key from markers") kullanılır.
+- **Audio** (File → Import Audio…): MP3, WAV, OGG, etc. are imported; they appear in the
+  timeline as a waveform, can be dragged to change the start frame, muted or removed. During
+  playback the picture follows the audio's clock (output latency is subtracted; see ADR 0011).
+  If the audio is longer than the animation, extending the animation is suggested. On frame
+  steps, that frame's sound plays briefly.
+- **Markers** (Animation → Add Marker at Frame, Shift+M): labeled flags above the timeline;
+  click: go to that frame, drag: move, double-click: edit label, note and frame. Alt+. /
+  Alt+, goes to the next/previous marker.
+- **Manual lip sync:** "Key from markers" in the switch panel puts the key of a mouth shape on
+  every marker whose label equals that shape's name (e.g. AI, O, MBP).
+- Audio and markers are saved in the `.kare` package (audio as a separate file under
+  `assets/`).
+- **Audio in video:** MP4 (AAC; Opus if unsupported) and WebM (Opus) exports include all the
+  audio mixed together (start frames, volumes and mutes are applied). If the browser cannot
+  encode audio, the video comes out silent and this is reported. GIF and PNG have no audio.
+- **Audio in the player:** the preview player plays the audio in sync like the editor. Since
+  browsers do not start audio without a user click, autoplay starts silent; pressing the play
+  button continues with sound.
+- **Audio level:** in the window that opens when clicking the audio track's name in the
+  timeline: name, start frame, volume (0–100%), mute and remove.
+- **Automatic lip sync from audio** ("Lip-sync from audio" in the switch panel): a mouth
+  shape is chosen on every frame by the audio loudness; silent frames get the bottom (closed)
+  shape, and as the sound gets louder, the shapes above (more open). Short flickers are
+  suppressed (at least 2 frames). The switch's keys are refreshed on the frames where there is
+  sound, and those outside are kept. It does not recognize syllables; for phoneme accuracy,
+  use manual sync with markers ("Key from markers").
 
-- **Switch katmanı** (Layers → + More → Switch): alt katmanlarından her karede yalnızca biri
-  görünür (ağız şekilleri, el pozları). Sağ paneldeki Switch bölümünde bir alt katmana tıklamak
-  onu o kareden itibaren gösterir (anahtar kendiliğinden oluşur); çift tıklamak onu düzenlemeye
-  açar. Zaman çizelgesinde "Switch" satırı.
-- **Kare kare çizim:** Animation → New Drawing at Frame (Shift+N) switch'e o karede boş bir
-  çizim ekler; Duplicate Drawing at Frame (Alt+Shift+N) görünen çizimin kopyasıyla başlar.
-- **Onion skin** (Animation → Toggle Onion Skin, Shift+O; zaman çizelgesinde "Onion" ve ±kare):
-  etkin katmanın önceki kareleri yeşil, sonraki kareleri gri ve soluk görünür. Oynatırken
-  gizlenir.
-- **Animation menüsü:** oynatma, kare kare ve onion skin komutları.
+- **Switch layer** (Layers → + More → Switch): only one of its child layers is visible on each
+  frame (mouth shapes, hand poses). Clicking a child layer in the Switch section of the right
+  panel shows it from that frame on (the key is created automatically); double-clicking opens
+  it for editing. A "Switch" row in the timeline.
+- **Frame-by-frame drawing:** Animation → New Drawing at Frame (Shift+N) adds an empty drawing
+  to the switch on that frame; Duplicate Drawing at Frame (Alt+Shift+N) starts with a copy of
+  the visible drawing.
+- **Onion skin** (Animation → Toggle Onion Skin, Shift+O; "Onion" and ± frames in the
+  timeline): the active layer's earlier frames appear green and later frames gray and faded.
+  Hidden during playback.
+- **Animation menu:** playback, frame-by-frame and onion skin commands.
 
-### Değişti
+### Changed
 
-- **Zaman çizelgesi katman ağacı:** yalnızca etkin katman yerine bütün katmanlar katman
-  panelindeki sırayla ve ağaç çizgileriyle listelenir. ▸/▾ ile bir katmanın kanal satırları
-  (konum, açı, noktalar, kemikler, switch) ve grupların alt katmanları açılıp kapanır; kapalı
-  satır altındakilerin anahtarlarını özetler. Açık satırlar tarayıcıda saklanır; etkin katman
-  her zaman görünür ve vurgulanır. Satıra tıklamak katmanı seçer.
-- **Dosya formatı 3:** switch katmanı, `animation.switches`, ses izleri ve işaretçiler. Eski dosyalar açılırken
-  otomatik dönüştürülür.
-- Katman ekleme: "+ Vector" ve diğer türler için "+ More" menüsü (Group, Bone, Switch, Image).
-- Üst çubukta dosya adı ve kayıt durumu sağa, geri al/yinele düğmelerinin yanına taşındı.
+- **Timeline layer tree:** instead of only the active layer, all layers are listed in the
+  order of the layer panel with tree lines. ▸/▾ expands and collapses a layer's channel rows
+  (position, angle, points, bones, switch) and the child layers of groups; a collapsed row
+  summarizes the keys beneath it. Open rows are stored in the browser; the active layer is
+  always visible and highlighted. Clicking a row selects the layer.
+- **File format 3:** switch layer, `animation.switches`, audio tracks and markers. Old files
+  are converted automatically when opened.
+- Adding layers: "+ Vector" and a "+ More" menu for the other types (Group, Bone, Switch,
+  Image).
+- The file name and save status in the top bar moved to the right, next to the undo/redo
+  buttons.
 
 ## [0.8.1] — 2026-11-03
 
-### Eklendi
+### Added
 
-- 0. kare kemiklerin kurulum duruşudur (Moho'daki gibi): burada kemik oynatmak bağlı şekilleri
-     hareket ettirmez. Kemik katmanında veya altındaki bir katmandayken 0. karede tuvalin
-     üstünde ve kemik panelinde bunu hatırlatan bir uyarı görünür.
-- **Ağaç çizgileri:** katman ve kemik listelerinde alt öğeler üst öğelerine çizgilerle
-  bağlanır (├, └).
-- **Kemik listesinde sürükle-bırak:** kemik bir kemiğin üzerine (ortasına) bırakılınca onun
-  çocuğu olur, üstüne/altına bırakılınca onun kardeşi olur ve sırası değişir. Kemik dinlenme
-  duruşunda yerinde kalır; kendi alt kemiğine taşınamaz. `core`: `moveBone`, `canMoveBone`.
+- Frame 0 is the bones' setup pose (like in Moho): moving bones here does not move the bound
+  shapes. When on the bone layer or a layer beneath it, a warning reminding of this appears at
+  the top of the canvas and in the bone panel on frame 0.
+- **Tree lines:** in the layer and bone lists, children are connected to their parents with
+  lines (├, └).
+- **Drag and drop in the bone list:** dropping a bone onto (the middle of) a bone makes it that
+  bone's child; dropping above/below it makes it its sibling and changes the order. The bone
+  stays in place in the rest pose; it cannot be moved into its own child bone. `core`:
+  `moveBone`, `canMoveBone`.
 
-## [0.8.0] — 2026-11-03 · Kemik sistemi
+## [0.8.0] — 2026-11-03 · Bone system
 
-### Eklendi
+### Added
 
-- **Kemiğe bağlama (katı):** iskeletin içindeki katman seçiliyken sağ paneldeki
-  "Bones · <iskelet>" bölümünden katman bütün olarak bir kemiğe, seçili noktalar bir kemiğe
-  bağlanır; "Bind all points to nearest bones" her noktayı en yakın kemiğe bağlar. Bağlı
-  şekiller kemikle birlikte hareket eder. Kemik silinince bağları kalkar; iskelet
-  kopyalanınca bağlarıyla birlikte kopyalanır.
-- Bağlı noktalar dönmüş duruşta da sürüklenebilir; bırakıldıkları yerde kalırlar.
-- İskeletin altındaki bir katmanla çalışırken kemikler başvuru için soluk gösterilir.
-- **Kemik katmanı** (Layers → + Bone): iskeleti ve hareket ettireceği alt katmanları taşır;
-  alt katmanlar grup gibi sürüklenip bırakılır.
-- **Add Bone aracı (N):** sürükleyerek kemik çizilir. Seçili kemik varsa yeni kemik onun
-  çocuğu olur ve seçilir; art arda çizilen kemikler zincir oluşturur. Esc ile yeni zincir.
-- **Manipulate Bones aracı (M):** kemiğe tıkla: seç; sürükle: başlangıç noktası etrafında
-  döndür (Shift: 15°); Alt+sürükle: boy; yuvarlak uçtan sürükle: taşı. Çocuk kemikler
-  birlikte döner (ileri kinematik). Değerler geçerli kareye yazılır (otomatik anahtar).
-- **Kemik paneli:** kemik ağacı, gizle/göster, çift tıklayıp yeniden adlandır; seçili kemiğin
-  ebeveyni, rengi, konumu, açısı, boyu ve ölçeği. Ebeveyn değişince ve kemik silinince
-  kemikler (dinlenme duruşunda) yerinde kalır.
-- **Kemik animasyonu:** konum, açı, boy ve ölçek kanalları; zaman çizelgesinde her
-  canlandırılmış kemik bir satır. Add key seçili kemiğe (seçim yoksa hepsine) anahtar koyar.
-- **Rectangle (R) ve Ellipse (E) araçları:** sürükleyerek dikdörtgen ve elips; Shift: kare/daire,
-  Alt: merkezden. Şekil geçerli renklerle oluşur ve noktaları seçili gelir.
-- **Katlanabilir panel bölümleri:** Color, Layers, katman ayarları, Bones, Shape ve Points
-  başlıklarına tıklayınca kapanır/açılır; durum tarayıcıda saklanır.
-- `core`: `Bone`, `BoneLayer`, ileri kinematik (`solveBones`, `boneLocalMatrix`), kemik
-  komutları (`addBone`, `deleteBone`, `updateBone`, `reparentBone`, `setBoneValues`).
+- **Binding to bones (rigid):** when a layer inside a skeleton is selected, in the
+  "Bones · <skeleton>" section of the right panel the layer as a whole, or the selected
+  points, can be bound to a bone; "Bind all points to nearest bones" binds every point to its
+  nearest bone. Bound shapes move together with the bone. When a bone is deleted, its bindings
+  are removed; when a skeleton is copied, it is copied with its bindings.
+- Bound points can also be dragged in a rotated pose; they stay where they are dropped.
+- While working with a layer beneath a skeleton, bones are shown faded for reference.
+- **Bone layer** (Layers → + Bone): carries the skeleton and the child layers it will move;
+  child layers are dragged and dropped like a group.
+- **Add Bone tool (N):** bones are drawn by dragging. If a bone is selected, the new bone
+  becomes its child and is selected; bones drawn in succession form a chain. Esc starts a new
+  chain.
+- **Manipulate Bones tool (M):** click a bone: select; drag: rotate around its start point
+  (Shift: 15°); Alt+drag: length; drag from the round tip: move. Child bones rotate together
+  (forward kinematics). Values are written to the current frame (automatic key).
+- **Bone panel:** the bone tree, hide/show, rename by double-clicking; the selected bone's
+  parent, color, position, angle, length and scale. When the parent changes or a bone is
+  deleted, bones stay in place (in the rest pose).
+- **Bone animation:** position, angle, length and scale channels; every animated bone is a
+  row in the timeline. Add key puts a key on the selected bone (on all if none is selected).
+- **Rectangle (R) and Ellipse (E) tools:** rectangles and ellipses by dragging; Shift:
+  square/circle, Alt: from center. The shape is created with the current colors and its points
+  come selected.
+- **Collapsible panel sections:** clicking the Color, Layers, layer settings, Bones, Shape and
+  Points headings collapses/expands them; the state is stored in the browser.
+- `core`: `Bone`, `BoneLayer`, forward kinematics (`solveBones`, `boneLocalMatrix`), bone
+  commands (`addBone`, `deleteBone`, `updateBone`, `reparentBone`, `setBoneValues`).
 
-### Değişti
+### Changed
 
-- **Dosya formatı 2:** kemik katmanı ve `animation.bones`. Eski dosyalar ve tarayıcıdaki kayıt
-  açılırken otomatik dönüştürülür.
-- Tarayıcıdaki otomatik kayıt da dosya açar gibi doğrulanıp güncel formata geçirilir.
-- Katman düğmeleri tek satırda.
+- **File format 2:** bone layer and `animation.bones`. Old files and the saved work in the
+  browser are converted automatically when opened.
+- The automatic save in the browser is also validated and migrated to the current format like
+  opening a file.
+- Layer buttons on a single row.
 
 ## [0.7.1] — 2026-11-03
 
-### Değişti
+### Changed
 
-- Proje adı üst çubuğun ortasında; menülerden ayrı duruyor.
-- Sağ panel pencerenin en altına kadar uzanıyor; zaman çizelgesi panelin bittiği yerde
-  bitiyor.
+- The project name is in the middle of the top bar, separate from the menus.
+- The right panel extends to the very bottom of the window; the timeline ends where the panel
+  ends.
 
 ## [0.7.0] — 2026-11-03
 
-### Eklendi
+### Added
 
-- **Komut paleti (Ctrl+Space):** komutları adıyla arayıp çalıştırma; ↑/↓, Enter, Esc.
-- **Değiştirilebilir kısayollar** (Help → Keyboard Shortcuts…, Ctrl+/): tüm komutlar
-  kategorilere göre listelenir; yeni tuş kombinasyonu atanır, çakışma uyarılır, tek tek veya
-  topluca varsayılana dönülür. Tarayıcıda saklanır.
-- **Menüler:** Edit, View, Window, Help. Menüler, palet ve kısayollar tek eylem listesinden
-  üretilir (ADR 0008).
-- **Kopyala / kes / yapıştır / çoğalt** (Ctrl+C / X / V / D): seçili şekiller veya seçim yoksa
-  etkin katman (alt katmanları ve animasyonuyla). Şekiller etkin katmana kaydırılarak, katman
-  etkin katmanın üstüne yapıştırılır. Anahtarlar zaman çizelgesinde kopyalanmaya devam eder.
-- **Geçmiş paneli** (Window → Toggle History, Ctrl+H): yapılan ve yinelenebilecek işlemler;
-  tıklanan işlemin sonrasına dönülür.
-- **Panel yerleşimi:** yan panel ve zaman çizelgesi kenarlarından sürüklenerek (veya odaktayken
-  ok tuşlarıyla) boyutlandırılır, Window menüsünden gizlenir; yerleşim saklanır, Reset Layout
-  varsayılana döndürür.
-- **Açık tema:** varsayılan olarak işletim sisteminin tercihine uyar; View menüsünden
-  değiştirilir.
-- **İlk kullanım turu:** ilk açılışta arayüzü tanıtırken zıplayan top yaptırır; Help → Show
-  Tour ile yeniden açılır.
-- **Performans bütçesi:** 500 şekil için otomatik ölçüm testi, View → Show Performance Stats
-  göstergesi ve `docs/performance.md`.
+- **Command palette (Ctrl+Space):** search for commands by name and run them; ↑/↓, Enter,
+  Esc.
+- **Customizable shortcuts** (Help → Keyboard Shortcuts…, Ctrl+/): all commands are listed by
+  category; new key combinations are assigned, conflicts are warned about, and shortcuts are
+  reset to defaults one by one or all at once. Stored in the browser.
+- **Menus:** Edit, View, Window, Help. Menus, the palette and shortcuts are generated from a
+  single action list (ADR 0008).
+- **Copy / cut / paste / duplicate** (Ctrl+C / X / V / D): the selected shapes, or the active
+  layer (with its child layers and animation) if there is no selection. Shapes are pasted
+  offset into the active layer, layers above the active layer. Keys can still be copied in
+  the timeline.
+- **History panel** (Window → Toggle History, Ctrl+H): the operations done and those that can
+  be redone; clicking an operation returns to just after it.
+- **Panel layout:** the side panel and the timeline are resized by dragging their edges (or
+  with arrow keys when focused) and hidden from the Window menu; the layout is stored, Reset
+  Layout returns to the default.
+- **Light theme:** follows the operating system's preference by default; changed from the View
+  menu.
+- **First-run tour:** on first launch, it has you make a bouncing ball while introducing the
+  interface; reopened with Help → Show Tour.
+- **Performance budget:** an automatic measurement test for 500 shapes, the View → Show
+  Performance Stats indicator and `docs/performance.md`.
 - `core`: `copyShapes`, `copyLayer`, `pasteShapes`, `pasteLayer`, `deleteShapes`.
-- `tools`: `createEditor` seçeneği `shortcuts`; `selectAll`, `deleteSelection`,
+- `tools`: `createEditor` option `shortcuts`; `selectAll`, `deleteSelection`,
   `setSelection`, `clearSelection`.
 
-### Değişti
+### Changed
 
-- Kısayolları artık uygulama yönetiyor; editör yalnızca araca özgü tuşları (ok tuşları,
-  Kalem'de Esc) işliyor. Sığdır (Shift+1) bir eylem oldu.
-- Ctrl+Space basılıyken tuval kaydırma moduna geçmiyor.
+- Shortcuts are now managed by the app; the editor handles only tool-specific keys (arrow
+  keys, Esc in the Pencil). Fit (Shift+1) became an action.
+- Holding Ctrl+Space no longer switches to canvas pan mode.
 
 ## [0.6.1] — 2026-10-30
 
-### Eklendi
+### Added
 
-- **Kalem aracı (P):** serbest çizim. Fare yolu sadeleştirilir (Ramer–Douglas–Peucker, ekranda
-  2,5 piksel tolerans) ve otomatik yumuşak kollu eğriye dönüşür. Başlangıca dönen çizim
-  kapanır ve geçerli dolguyla boyanır. Her çizim tek undo adımı; Esc iptal eder.
-- **Menü çubuğu:** Dosya menüsü (Yeni, Aç, Kaydet, Farklı kaydet, Dışa aktar, Önizle) ve
-  kısayolları. Klavyeyle gezilebilir (↑/↓/←/→, Enter, Esc). Düzen, Pencere ve Yardım menüleri
-  için hazır.
-- **Renk seçici:** Dolgu ve Çizgi kutucuğuna tıklayınca açılır; doygunluk/parlaklık alanı, ton
-  çubuğu, en altta hex kodu ve "Yok". Sürüklerken renk canlı uygulanır, bir sürükleme tek
-  undo adımıdır.
-- **Doküman ayarları** (Dosya → Doküman ayarları…): ad, genişlik, yükseklik, kare hızı ve süre
-  düzenlenir; katman, şekil, nokta ve anahtar sayısı gösterilir. Tek undo adımıyla uygulanır.
+- **Pencil tool (P):** freehand drawing. The mouse path is simplified (Ramer–Douglas–Peucker,
+  2.5 pixels tolerance on screen) and automatically turned into a curve with smooth handles.
+  A drawing that returns to the start is closed and painted with the current fill. Every
+  drawing is a single undo step; Esc cancels.
+- **Menu bar:** the File menu (New, Open, Save, Save As, Export, Preview) and its shortcuts.
+  Navigable with the keyboard (↑/↓/←/→, Enter, Esc). Ready for the Edit, Window and Help
+  menus.
+- **Color picker:** opens when clicking the Fill and Stroke swatches; a saturation/brightness
+  area, a hue bar, the hex code at the bottom and "None". While dragging the color is applied
+  live, and one drag is a single undo step.
+- **Document settings** (File → Document Settings…): name, width, height, frame rate and
+  duration are edited; the number of layers, shapes, points and keys is shown. Applied as a
+  single undo step.
 - `geometry`: `simplifyPolyline`, `polylineLength`.
 
-### Değişti
+### Changed
 
-- **Arayüz İngilizce oldu:** menüler, paneller, araç adları ve ipuçları, undo geçmişindeki
-  işlem adları, geçiş türleri, dosya açma hata iletileri, oynatıcı. Yeni dokümanın adı
-  "Untitled project", ilk katman "Layer 1".
-- **Katman ayarları satırlara toplandı:** Opacity, Move (X, Y), Scale (X, Y), Pivot (X, Y),
-  Angle; başlık "<katman adı> settings".
-- Geri al / yinele düğmeleri simge oldu.
-- Sağ panel sırası: Renk en üstte, altında Katmanlar ve katman özellikleri. Dolgu ve Çizgi
-  aynı satırda, hex kodu yerine renk kutucuğu; hazır renkler tek satırda 8 renk. Doküman
-  bilgisi panelden kaldırıldı (Doküman ayarları penceresine taşındı).
-- Editörün stil işlemi isteğe bağlı `transaction` alır.
-- Sağ panel bölümleri arasında ayırıcı çizgi; katman listesi açık zeminde ve 10 satırdan sonra
-  kendi içinde kayar. Katman ayarları başlığı "<katman adı> ayarları" ve listenin hemen altında,
-  çizgisiz.
-- Araç açıklaması panelden kaldırıldı; araç çubuğundaki simgenin ipucunda gösteriliyor.
+- **The interface became English:** menus, panels, tool names and tooltips, operation names in
+  the undo history, interpolation types, file-opening error messages, the player. The new
+  document's name is "Untitled project", the first layer "Layer 1".
+- **Layer settings were gathered into rows:** Opacity, Move (X, Y), Scale (X, Y), Pivot
+  (X, Y), Angle; the title is "<layer name> settings".
+- The undo / redo buttons became icons.
+- Right panel order: Color at the top, below it Layers and layer properties. Fill and Stroke
+  on the same row, with a color swatch instead of a hex code; the ready-made colors in a
+  single row of 8 colors. The document info was removed from the panel (moved to the Document
+  Settings window).
+- The editor's style operation takes an optional `transaction`.
+- A divider line between right panel sections; the layer list is on a light background and
+  scrolls within itself after 10 rows. The layer settings title is "<layer name> settings" and
+  sits right below the list, without a line.
+- The tool description was removed from the panel; it is shown in the tooltip of the icon in
+  the toolbar.
 
 ## [0.6.0] — 2026-10-30 · Alpha 1
 
-### Eklendi
+### Added
 
-- **Kaydet / Aç:** `.kare` paketi (zip: `project.json` + `assets/` içinde resimler) ve düz
-  `.json`. Chrome/Edge'de aynı dosyanın üzerine kaydedilir (Ctrl+S), diğer tarayıcılarda
-  indirilir. Ctrl+O aç, Ctrl+Shift+S farklı kaydet. Üst barda dosya adı ve kaydedilmemiş
-  değişiklik işareti (•).
-- **Yeni `io` paketi (DOM'suz):** dosya formatı v1 şeması (zod) ile doğrulama, kimlik
-  tekilliği denetimi, sürüm geçişi (migrasyon) altyapısı, bilinmeyen alanların korunması.
-  Bozuk dosyada çökmeden, nerede bozuk olduğunu söyleyen Türkçe hata.
-- **Dışa aktar (Ctrl+E):** MP4 (H.264) ve WebM (VP9/VP8) — WebCodecs ile kare kare, zaman
-  damgaları kare numarasından; GIF; PNG dizisi (.zip, isteğe bağlı saydam zemin); proje JSON.
-  Boyut %100 / %50 / %25, ilerleme çubuğu ve iptal.
-- **Salt okunur oynatıcı** (`/player.html`): editör ve React olmadan çalışır; son çalışmayı,
-  `?src=` ile verilen dosyayı veya üzerine bırakılan dosyayı oynatır; iframe ile gömülebilir.
-  Editördeki "Önizle" düğmesi yeni sekmede açar.
-- **Yüklenebilir uygulama (PWA):** Chrome/Edge'de "Yükle" ile ayrı pencerede çalışır;
-  `.kare` dosyaları uygulamaya bağlanır (çift tıklayınca kare'de açılır, simgesi kare logosu).
-  Kararlı sürüm `pnpm app` ile (port 4173) çalışır ve service worker sayesinde sunucu
-  kapalıyken de açılır. Geliştirme sunucusunda service worker kapalıdır.
-- `render`: `mode: "output"` (yalnızca doküman alanı, kırpılmış) ve resimleri çizimden önce
-  yükleyen `prepare`.
-- `core`: `DocumentStore.reset` (dosya açınca geçmiş temizlenir), `updateMeta`.
+- **Save / Open:** a `.kare` package (zip: `project.json` + images in `assets/`) and plain
+  `.json`. In Chrome/Edge it saves over the same file (Ctrl+S); in other browsers it is
+  downloaded. Ctrl+O open, Ctrl+Shift+S save as. The top bar shows the file name and an
+  unsaved-changes marker (•).
+- **New `io` package (no DOM):** validation with the file format v1 schema (zod), ID
+  uniqueness check, version migration infrastructure, preservation of unknown fields. A
+  corrupted file does not crash; an error message says where it is corrupted.
+- **Export (Ctrl+E):** MP4 (H.264) and WebM (VP9/VP8) — frame by frame with WebCodecs,
+  timestamps from the frame number; GIF; PNG sequence (.zip, optional transparent
+  background); project JSON. Size 100% / 50% / 25%, a progress bar and cancel.
+- **Read-only player** (`/player.html`): works without the editor and React; plays the last
+  work, the file given with `?src=` or a file dropped onto it; can be embedded with an
+  iframe. The "Preview" button in the editor opens it in a new tab.
+- **Installable app (PWA):** in Chrome/Edge it runs in a separate window with "Install";
+  `.kare` files are associated with the app (double-clicking opens them in kare; the icon is
+  the kare logo). The stable build runs with `pnpm app` (port 4173) and opens even when the
+  server is off thanks to the service worker. The service worker is off on the development
+  server.
+- `render`: `mode: "output"` (only the document area, cropped) and `prepare`, which loads
+  images before drawing.
+- `core`: `DocumentStore.reset` (history is cleared when a file is opened), `updateMeta`.
 
-### Değişti
+### Changed
 
-- Dosya açılınca editör etkin katmanı ve geçerli kareyi yeni dokümana uydurur.
+- When a file is opened, the editor adjusts the active layer and the current frame to the new
+  document.
 
 ## [0.5.0] — 2026-10-30
 
-### Eklendi
+### Added
 
-- **Animasyon kanalları:** katmanın konumu, açısı, ölçeği ve saydamlığı ile şekil noktalarının
-  konumları anahtar karelerle canlandırılabilir.
-- **Otomatik anahtar:** 0 dışındaki bir karede bir şeyi değiştirmek o karede anahtar oluşturur
-  (0. kareye eski değer de anahtarlanır). Kanalı olan özellik her karede anahtara yazılır.
-- **Geçiş türleri:** doğrusal, yumuşak, yavaş başla, yavaş bitir, basamak. Geçişler bir kayıt
-  listesindedir (`registerInterpolation`); yenileri çekirdeğe dokunmadan eklenebilir.
-- **Zaman çizelgesi paneli:** kare cetveli ve oynatma başlığı (tıkla/sürükle), oynat/durdur,
-  döngü, kare ileri/geri, FPS ve süre ayarı. Etkin katmanın satırları: Tümü, canlandırılmış her
-  özellik, Noktalar. Anahtar seçme (Shift ile çoklu), sürükleyerek taşıma (tek undo adımı),
-  silme, kopyalama/yapıştırma (Ctrl+C / Ctrl+V), geçiş türü değiştirme, "Anahtar ekle".
-- **Kısayollar:** Enter oynat/durdur, `,` / `.` önceki/sonraki kare, Home / End.
-- **Katman özellikleri** geçerli karedeki değerleri gösterir ve o kareye yazar; canlandırılmış
-  alanlar ◆ (bu karede anahtar) veya ◇ işaretiyle gösterilir.
-- **Geçici otomatik kayıt:** çalışma tarayıcıya (IndexedDB) kaydedilir ve sayfa yenilenince
-  geri yüklenir; "Yeni" düğmesi baştan başlar. Dosyaya kaydetme v0.6'da gelecek.
+- **Animation channels:** a layer's position, angle, scale and opacity and the positions of
+  shape points can be animated with keyframes.
+- **Auto key:** changing something on a frame other than 0 creates a key on that frame (the
+  old value is also keyed on frame 0). A property that has a channel is written to a key on
+  every frame.
+- **Interpolation types:** linear, ease, ease in, ease out, step. Interpolations are in a
+  registry (`registerInterpolation`); new ones can be added without touching the core.
+- **Timeline panel:** a frame ruler and playhead (click/drag), play/pause, loop, frame
+  forward/back, FPS and duration settings. The active layer's rows: All, each animated
+  property, Points. Key selection (multiple with Shift), moving by dragging (a single undo
+  step), delete, copy/paste (Ctrl+C / Ctrl+V), changing the interpolation type, "Add key".
+- **Shortcuts:** Enter play/pause, `,` / `.` previous/next frame, Home / End.
+- **Layer properties** show the values on the current frame and write to that frame; animated
+  fields are shown with a ◆ (key on this frame) or ◇ mark.
+- **Temporary automatic save:** the work is saved to the browser (IndexedDB) and restored when
+  the page is refreshed; the "New" button starts over. Saving to a file will come in v0.6.
 
-### Değişti
+### Changed
 
-- `evaluate(doc, frame)` kareye göre değer üretir; çözülmüş katmanlar bu karedeki dönüşümü
-  (`transform`) ve kendi saydamlığını (`ownOpacity`) da taşır.
-- Araçlar konumları geçerli karedeki (canlandırılmış) değerlerden okur ve geçerli kareye yazar.
-  `updatePoints` artık yalnızca verilen alanları değiştirir (Eğri aracı konumu yazmaz).
-- Nokta ve katman silmek kanallarını da siler.
+- `evaluate(doc, frame)` produces values by frame; resolved layers also carry the transform
+  (`transform`) on this frame and their own opacity (`ownOpacity`).
+- Tools read positions from the current frame's (animated) values and write to the current
+  frame. `updatePoints` now changes only the given fields (the Curve tool does not write
+  position).
+- Deleting points and layers also deletes their channels.
 
-### Bilinen sınırlamalar
+### Known limitations
 
-- Kollar ve stiller canlandırılmaz; her karede aynıdır.
-- Canlandırılmış katmanın pivotu taşınamaz (önce pivotu ayarlayın, sonra canlandırın).
-- 0 dışındaki karede eklenen nokta canlandırılmamış (sabit) olarak eklenir.
+- Handles and styles are not animated; they are the same on every frame.
+- An animated layer's pivot cannot be moved (set the pivot first, then animate).
+- A point added on a frame other than 0 is added as non-animated (fixed).
 
 ## [0.4.0] — 2026-10-30
 
-### Eklendi
+### Added
 
-- **Katman türleri:** vektör, grup (iç içe olabilir) ve resim (PNG/JPG içe aktarma; dokümana
-  sığacak şekilde ortalanır).
-- **Katman paneli:** ekle, sil, çift tıklayarak yeniden adlandır, sürükle-bırak ile sırala ve
-  gruba taşı, grubu aç/kapat, görünürlük ve kilit düğmeleri. Yeni katman etkin katmanın üstüne
-  eklenir.
-- **Katman özellikleri:** saydamlık kaydırıcısı (sürükleme tek undo adımı), X, Y, açı, ölçek ve
-  pivot alanları, "Dönüşümü sıfırla".
-- **Katman dönüştür aracı (L):** sürükle: taşı; köşe: pivot etrafında ölçekle; üstteki tutamaç:
-  döndür (Shift: 15° adımlar); pivotu taşı (katmanın görüntüsü değişmez). Gruplarda alt
-  katmanları birlikte dönüştürür.
-- `core`: katman ağacı yardımcıları, katman dönüşüm matrisi ve dünya matrisi, katman komutları
-  (`addLayer`, `deleteLayer`, `updateLayer`, `moveLayer`), sınır kutusu hesabı.
-- `render`: katman dönüşümleri ve saydamlık, resim katmanları (`createImageBitmap` ile).
-- Uygulama logosu: sekme simgesi (favicon), Apple dokunmatik simgesi ve üst bardaki logo.
+- **Layer types:** vector, group (can be nested) and image (PNG/JPG import; centered to fit
+  the document).
+- **Layer panel:** add, delete, rename by double-clicking, reorder and move into a group by
+  drag and drop, expand/collapse a group, visibility and lock buttons. A new layer is added
+  above the active layer.
+- **Layer properties:** an opacity slider (a drag is a single undo step), X, Y, angle, scale
+  and pivot fields, "Reset transform".
+- **Transform Layer tool (L):** drag: move; corner: scale around the pivot; the top handle:
+  rotate (Shift: 15° steps); move the pivot (the layer's appearance does not change). In
+  groups it transforms the child layers together.
+- `core`: layer tree helpers, the layer transform matrix and world matrix, layer commands
+  (`addLayer`, `deleteLayer`, `updateLayer`, `moveLayer`), bounding box computation.
+- `render`: layer transforms and opacity, image layers (via `createImageBitmap`).
+- App logo: the tab icon (favicon), the Apple touch icon and the logo in the top bar.
 
-### Değişti
+### Changed
 
-- Araçlar etkin katmanın kendi koordinatında çalışır; editör olayları dünya koordinatından
-  çevirir ve editör katmanını (noktalar, kollar, seçim kutusu) dünyaya geri çevirir. Tıklama
-  toleransı ekranda sabit kalır.
-- Gizli veya kilitli bir grubun içindeki katmanlar düzenlenemez.
-- `ResolvedScene.layers` artık katman ağacını düzleştirilmiş olarak, her katmanın dünya matrisi
-  ve birleşik saydamlığıyla verir. `Overlay.selectionRect` → `selectionPolygon`.
-- Yeni dokümanın ve yeni katmanların pivotu doküman merkezindedir.
+- Tools work in the active layer's own coordinates; the editor converts events from world
+  coordinates and converts the editor layer (points, handles, selection box) back to the
+  world. The click tolerance stays constant on screen.
+- Layers inside a hidden or locked group cannot be edited.
+- `ResolvedScene.layers` now gives the layer tree flattened, with each layer's world matrix
+  and combined opacity. `Overlay.selectionRect` → `selectionPolygon`.
+- The pivot of the new document and of new layers is at the document center.
 
-### Bilinen sınırlamalar
+### Known limitations
 
-- Grup saydamlığı alt katmanlara çarpılarak uygulanır; üst üste binen alt katmanlarda gerçek
-  grup saydamlığından biraz farklı görünür.
-- Resimler dokümanda data URL olarak saklanır; v0.6'da proje paketine taşınacak.
+- Group opacity is applied by multiplying into the child layers; with overlapping child
+  layers it looks slightly different from true group opacity.
+- Images are stored in the document as data URLs; they will move into the project package in
+  v0.6.
 
 ## [0.3.0] — 2026-10-30
 
-### Eklendi
+### Added
 
-- **Bezier eğriler:** her noktanın iki kolu ve modu var — köşe (bağımsız), yumuşak (aynı
-  doğrultu), simetrik, otomatik (komşulardan hesaplanır).
-- **Eğri aracı (C):** seçili noktaların kollarını göster ve sürükle; Alt ile kolları ayır, Alt ile
-  noktadan sürükleyerek kolsuz noktadan kol çek.
-- **Boya kovası (B):** içe tıkla dolgu, çizgiye tıkla (veya Shift) çizgi rengi; Alt+tıkla renk al.
-- **Stil:** şekil başına dolgu, çizgi rengi, çizgi kalınlığı ve dolgu kuralı. Kapatılan şekil
-  geçerli dolgu rengiyle boyanır.
-- **Delikli şekiller:** bir şekil birden çok konturdan oluşabilir; "Birleştir" iç içe şekilleri
-  tek şekil yapar ve dolgu kuralına göre delik açar.
-- **Panel:** renk seçiciler, "yok" seçeneği, kalınlık, 16 renklik palet (tıkla: dolgu,
-  Shift+tıkla: çizgi), sıralama (en öne / öne / arkaya / en arkaya), dolgu kuralı, Yumuşat ve
-  Keskinleştir.
-- `geometry`: kübik bezier (değer, bölme, uzunluk, en yakın nokta, düzleştirme), sarım sayısı
-  ve dolgu kuralına göre içinde-mi testi.
-- `core`: `splitSegment` (çizgiye nokta eklemek eğrinin şeklini korur), `updatePoints`,
-  `setShapeStyle`, `reorderShapes`, `combineShapes`, otomatik kolların `evaluate` içinde
-  çözülmesi, dolgu hit-testi.
+- **Bezier curves:** every point has two handles and a mode — corner (independent), smooth
+  (same direction), symmetric, auto (computed from the neighbors).
+- **Curve tool (C):** show and drag the handles of the selected points; Alt splits the
+  handles, and Alt-dragging from a point pulls a handle out of a handleless point.
+- **Paint Bucket (B):** click inside for fill, click a line (or Shift) for stroke color;
+  Alt+click picks a color.
+- **Style:** per-shape fill, stroke color, stroke width and fill rule. A closed shape is
+  painted with the current fill color.
+- **Shapes with holes:** a shape can consist of multiple contours; "Combine" turns nested
+  shapes into one shape and punches holes according to the fill rule.
+- **Panel:** color pickers, a "none" option, width, a 16-color palette (click: fill,
+  Shift+click: stroke), ordering (bring to front / forward / backward / send to back), fill
+  rule, Smooth and Sharpen.
+- `geometry`: cubic bezier (value, split, length, nearest point, flattening), winding number
+  and an inside test according to the fill rule.
+- `core`: `splitSegment` (adding a point to a line keeps the curve's shape), `updatePoints`,
+  `setShapeStyle`, `reorderShapes`, `combineShapes`, automatic handles resolved in
+  `evaluate`, fill hit-testing.
 
-### Değişti
+### Changed
 
-- Şekil modeli: `Shape.points/closed` yerine `Shape.contours[]` ve `Shape.style`; noktalarda
-  `mode`, `handleIn`, `handleOut`. `setShapeClosed` → `setContourClosed`.
-- Seç aracı: çoklu seçimdeki bir noktaya kımıldatmadan tıklamak seçimi o noktaya indirir.
-- Hit-test eğrileri ve dolguyu hesaba katar; `HitResult` artık `contourId` içerir ve `fill`
-  türü eklendi.
+- Shape model: `Shape.contours[]` and `Shape.style` instead of `Shape.points/closed`; `mode`,
+  `handleIn`, `handleOut` on points. `setShapeClosed` → `setContourClosed`.
+- Select tool: clicking without moving on a point in a multiple selection reduces the
+  selection to that point.
+- Hit-testing takes curves and fill into account; `HitResult` now includes `contourId` and a
+  `fill` kind was added.
 
 ## [0.2.0] — 2026-10-30
 
-### Eklendi
+### Added
 
-- Vektör çizim temelleri: şekiller (sıralı noktalar, açık/kapalı), yeni dokümanda varsayılan
-  "Katman 1".
-- Yeni `tools` paketi: araç kaydı (registry), tarayıcıdan bağımsız editör (seçim, etkin araç,
-  vurgu), araçlar:
-  - **Seç (V):** tıklama, Shift ile ekle/çıkar, kutu seçim, seçimi veya çizgiyi sürükleyerek
-    taşıma.
-  - **Nokta ekle (A):** art arda tıklayarak çizme, önizleme çizgisi, çizgiye tıklayarak araya
-    ekleme, ilk noktaya tıklayarak şekli kapatma, ekle+sürükle tek undo adımı.
-  - **Taşı (T):** her yerden sürükleyerek seçimi taşıma.
-- Kısayollar: Delete/Backspace (sil), Esc (seçimi kaldır / çizimi bitir), Ctrl+A (tümünü seç),
-  ok tuşları (1 birim, Shift ile 10).
-- `core`: vektör komutları (`addShape`, `insertPoint`, `setPointPositions`, `deletePoints`,
-  `setShapeClosed`), hit-test (nokta ve çizgi, ekranda sabit tolerans), `Overlay` tipi.
-- `geometry`: `Rect`, `Segment`, doğru parçasına izdüşüm.
-- `render`: şekil çizimi ve editör katmanı (tutamaçlar, vurgu, önizleme, seçim kutusu).
+- Vector drawing foundations: shapes (ordered points, open/closed), a default "Layer 1" in a
+  new document.
+- New `tools` package: a tool registry, a browser-independent editor (selection, active tool,
+  highlight), and the tools:
+  - **Select (V):** click, add/remove with Shift, box selection, moving by dragging the
+    selection or a line.
+  - **Add Point (A):** drawing by successive clicks, a preview line, inserting by clicking on
+    a line, closing the shape by clicking the first point, add+drag as a single undo step.
+  - **Move (T):** moving the selection by dragging from anywhere.
+- Shortcuts: Delete/Backspace (delete), Esc (clear selection / finish drawing), Ctrl+A (select
+  all), arrow keys (1 unit, 10 with Shift).
+- `core`: vector commands (`addShape`, `insertPoint`, `setPointPositions`, `deletePoints`,
+  `setShapeClosed`), hit-testing (points and lines, constant on-screen tolerance), the
+  `Overlay` type.
+- `geometry`: `Rect`, `Segment`, projection onto a line segment.
+- `render`: shape drawing and the editor layer (handles, highlight, preview, selection box).
 
-### Değişti
+### Changed
 
-- `Renderer.render` isteğe bağlı `overlay` alır; `hitTest` tolerans parametresi alır.
-  `HitResult` ve `Rect` sırasıyla `core` ve `geometry` paketlerine taşındı.
+- `Renderer.render` takes an optional `overlay`; `hitTest` takes a tolerance parameter.
+  `HitResult` and `Rect` moved to the `core` and `geometry` packages respectively.
 
 ## [0.1.0] — 2026-10-30
 
-### Eklendi
+### Added
 
-- pnpm monorepo: `core`, `geometry`, `render`, `app` paketleri; TypeScript strict, ESLint,
+- pnpm monorepo: `core`, `geometry`, `render`, `app` packages; TypeScript strict, ESLint,
   Prettier, Vitest, GitHub Actions CI.
-- `core`: ID'li doküman modeli, `Command` arayüzü, transaction destekli undo/redo geçmişi,
-  `createDocumentStore`, örnek `renameDocument` komutu, `evaluate`.
-- `geometry`: `Vec2` ve `Mat2D` (çarpma, ters alma, nokta dönüşümü).
-- `render`: `Renderer` arayüzü, Canvas2D renderer, viewport (pan, imleç etrafında zoom,
-  sığdırma, yeniden boyutlandırma).
-- `app`: üst bar (doküman adı, geri al/yinele), araç çubuğu ve sağ panel yer tutucuları, tuval
-  (orta tuş veya Space+sürükle ile kaydırma, tekerlekle zoom, Shift+1 ile sığdırma).
+- `core`: a document model with IDs, the `Command` interface, undo/redo history with
+  transaction support, `createDocumentStore`, a sample `renameDocument` command, `evaluate`.
+- `geometry`: `Vec2` and `Mat2D` (multiplication, inversion, point transformation).
+- `render`: the `Renderer` interface, the Canvas2D renderer, the viewport (pan, zoom around the
+  cursor, fit, resizing).
+- `app`: the top bar (document name, undo/redo), toolbar and right panel placeholders, the
+  canvas (pan with middle button or Space+drag, zoom with the wheel, fit with Shift+1).

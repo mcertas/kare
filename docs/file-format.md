@@ -1,61 +1,82 @@
-# Dosya formatı
+# File format
 
-Dosya formatı sürümü (`formatVersion`) uygulama sürümünden bağımsız bir tam sayıdır.
-Her artışta bu belge güncellenir, bir migrasyon fonksiyonu ve testi eklenir.
+The file format version (`formatVersion`) is an integer independent of the application
+version. Every time it is bumped, this document is updated and a migration function and its
+test are added.
 
-## Sürüm geçmişi
+## Version history
 
-| formatVersion | Uygulama | Değişiklik                                                                             |
-| ------------- | -------- | -------------------------------------------------------------------------------------- |
-| 1             | v0.6     | İlk kararlı biçim.                                                                     |
-| 2             | v0.8     | Kemik katmanı (`type: "bone"`), kemik kanalları ve kemiğe bağlama.                     |
-| 3             | v0.9     | Switch katmanı, `animation.switches`, ses izleri (`audio`) ve işaretçiler (`markers`). |
-| 4             | v0.10    | Anahtarlara isteğe bağlı geçiş ayarları (`params`); yeni geçiş türleri.                |
-| 5             | v0.11    | Kemik etki alanı (`strength`), esnek bağlama, ağırlıklar ve kemik kısıtları.           |
-| 6             | v0.12    | Aksiyonlar (`actions`): kemik açısıyla sürülen poz animasyonları.                      |
-| 7             | v0.13    | Fırçalı çizgiler (`style.brush`) ve içe aktarılmış fırçalar (`brushes`).               |
-| 8             | v0.14    | Warp katmanı (`type: "warp"`): alt katmanları büken ızgara (Smart Warp).               |
+| formatVersion | App   | Change                                                                            |
+| ------------- | ----- | --------------------------------------------------------------------------------- |
+| 1             | v0.6  | First stable format.                                                              |
+| 2             | v0.8  | Bone layer (`type: "bone"`), bone channels and binding to bones.                  |
+| 3             | v0.9  | Switch layer, `animation.switches`, audio tracks (`audio`), markers (`markers`).  |
+| 4             | v0.10 | Optional interpolation settings on keys (`params`); new interpolation types.      |
+| 5             | v0.11 | Bone area of influence (`strength`), flexi-binding, weights and bone constraints. |
+| 6             | v0.12 | Actions (`actions`): pose animations driven by a bone's angle.                    |
+| 7             | v0.13 | Brush strokes (`style.brush`) and imported brushes (`brushes`).                   |
+| 8             | v0.14 | Warp layer (`type: "warp"`): a mesh that bends its child layers (Smart Warp).     |
 
-Geçiş 1 → 2: `animation` nesnesine boş `bones: {}` eklenir; başka bir şey değişmez.
-Geçiş 2 → 3: `animation` nesnesine boş `switches: {}`, dokümana boş `audio: []` ve
-`markers: []` eklenir; başka bir şey değişmez.
-Geçiş 3 → 4: yapı değişmez (yeni alan isteğe bağlıdır); yalnızca sürüm artar.
-Geçiş 4 → 5: her kemiğe `strength: length × 0,5` eklenir (alanı olan kemiğe dokunulmaz).
-Eski dosyalarda esnek bağ olmadığından görünüm değişmez.
-Geçiş 5 → 6: dokümana boş `actions: []` eklenir.
-Geçiş 6 → 7: dokümana boş `brushes: []` eklenir; mevcut çizgiler düz kalır.
-Geçiş 7 → 8: yapı değişmez (yeni katman türü eski dosyalarda yoktur); yalnızca sürüm artar.
+Migration 1 → 2: an empty `bones: {}` is added to the `animation` object; nothing else changes.
+Migration 2 → 3: an empty `switches: {}` is added to the `animation` object, and empty
+`audio: []` and `markers: []` to the document; nothing else changes.
+Migration 3 → 4: the structure does not change (the new field is optional); only the version
+is bumped.
+Migration 4 → 5: every bone gets `strength: length × 0.5` (bones that already have the field
+are left alone). Old files have no flexi-bindings, so the appearance does not change.
+Migration 5 → 6: an empty `actions: []` is added to the document.
+Migration 6 → 7: an empty `brushes: []` is added to the document; existing strokes stay plain.
+Migration 7 → 8: the structure does not change (the new layer type does not exist in old
+files); only the version is bumped.
+
+## Stability (kare 1.0)
+
+Format 8 is the kare 1.0 file format and stays the same for the whole 1.x series
+([ADR 0018](adr/0018-format-freeze.md)):
+
+- 1.x releases may only add **optional** fields whose default keeps the old behavior. Older
+  1.x versions ignore and keep such fields, so a file saved by a newer 1.x still opens and
+  round-trips in an older one.
+- Anything an older version cannot ignore (a new layer type, a new required field, a changed
+  meaning) bumps `formatVersion` and ships only in 2.0. Older versions refuse such a file
+  with "This file was saved with a newer version of kare".
+- The migration chain from format 1 is never shortened. `packages/io/test/fixtures/` holds a
+  real sample file from each format version (written by that release); the tests open, render
+  and re-save all of them.
 
 ## formatVersion 8
 
-v0.6 ile kesinleşen biçime v0.8'de kemikler, v0.9'da switch katmanı ve ses, v0.10'da anahtar
-geçiş ayarları, v0.11'de esnek bağlama ve kemik kısıtları, v0.12'de aksiyonlar, v0.13'te fırçalar, v0.14'te warp katmanı eklendi. Tip tanımı `packages/core/src/document.ts` (`KareDocument`), doğrulama
-şeması `packages/io/src/schema.ts`. Bundan sonraki her değişiklik `formatVersion`'ı artırır ve
-`packages/io/src/migrate.ts` içine bir geçiş ekler.
+Bones were added to the format finalized in v0.6 in v0.8, the switch layer and audio in v0.9,
+key interpolation settings in v0.10, flexi-binding and bone constraints in v0.11, actions in
+v0.12, brushes in v0.13, and the warp layer in v0.14. The type definition is in
+`packages/core/src/document.ts` (`KareDocument`), the validation schema in
+`packages/io/src/schema.ts`. Changes follow the stability rules above; a breaking change bumps `formatVersion` and adds a
+migration to `packages/io/src/migrate.ts`.
 
-### Dosya türleri
+### File types
 
-- **`.kare`** — zip arşivi: `project.json` (aşağıdaki JSON) ve `assets/` klasörü. Resim
-  katmanlarının `src` alanı pakette `assets/<katmanId>.png` gibi bir yoldur; açılırken dosya
-  içeriğine çevrilir.
-- **`.json`** — aynı JSON tek dosyada; resimler `src` içinde data URL olarak.
+- **`.kare`** — a zip archive: `project.json` (the JSON below) and an `assets/` folder. The
+  `src` field of image layers is a path such as `assets/<layerId>.png` in the package; it is
+  converted to the file's contents when opened.
+- **`.json`** — the same JSON in a single file; images are data URLs in `src`.
 
-### Doğrulama kuralları
+### Validation rules
 
-- Şemadaki tüm alanlar zorunlu ve belirtilen türde olmalı; bilinmeyen alanlar korunur.
-- Katman, şekil, kontur, nokta (warp ızgara noktaları dahil) ve kemik kimlikleri doküman
-  genelinde tekildir.
-- Warp ızgarasında `(cols + 1) × (rows + 1)` nokta bulunur.
-- Kemiğin `parentId`'si aynı kemik katmanındaki bir kemik (veya `null`) olmalı; kemik ağacında
-  döngü olamaz.
-- Kanal anahtarları kare numarasına göre artan sırada ve tekildir.
-- `formatVersion` bu sürümün desteklediğinden büyükse dosya açılmaz.
+- All fields in the schema are required and must have the stated type; unknown fields are
+  preserved.
+- Layer, shape, contour, point (including warp mesh points) and bone IDs are unique across the
+  document.
+- A warp mesh has `(cols + 1) × (rows + 1)` points.
+- A bone's `parentId` must be a bone in the same bone layer (or `null`); the bone tree cannot
+  contain a cycle.
+- The keys of a channel are in ascending frame order and unique.
+- If `formatVersion` is greater than the one this version supports, the file is not opened.
 
 ```json
 {
   "formatVersion": 8,
   "id": "doc_x8k2m1q9z0ab",
-  "meta": { "name": "Adsız", "fps": 24, "width": 1920, "height": 1080, "duration": 240 },
+  "meta": { "name": "Untitled", "fps": 24, "width": 1920, "height": 1080, "duration": 240 },
   "animation": {
     "layers": {
       "lyr_3fj9a0c1b2de": {
@@ -75,7 +96,7 @@ geçiş ayarları, v0.11'de esnek bağlama ve kemik kısıtları, v0.12'de aksiy
     {
       "id": "lyr_3fj9a0c1b2de",
       "type": "vector",
-      "name": "Katman 1",
+      "name": "Layer 1",
       "visible": true,
       "locked": false,
       "opacity": 1,
@@ -136,108 +157,121 @@ geçiş ayarları, v0.11'de esnek bağlama ve kemik kısıtları, v0.12'de aksiy
 }
 ```
 
-- `animation` (dokümanın en üst düzeyinde):
-  `{ "layers": { "<katmanId>": { "x": Kanal, "rotation": Kanal, ... } }, "points": { "<noktaId>": Kanal }, "bones": { ... } }`.
-  Kanal: `{ "keys": [{ "frame": 0, "value": 0, "interpolation": "linear" }, ...] }` — anahtarlar
-  kareye göre sıralı ve tekil. Katman özellikleri: `x`, `y`, `rotation`, `scaleX`, `scaleY`,
-  `opacity` (sayı). Nokta kanalının değeri `{ "x": .., "y": .. }`. Geçiş türleri: `linear`,
-  `ease`, `ease-in`, `ease-out`, `step`, `bezier`, `bounce`, `elastic`, `back`; bilinmeyen tür
-  doğrusal sayılır. Anahtarda isteğe bağlı `params` (sayı dizisi) o anahtardan sonrakine
-  geçişin ayarlarıdır; yoksa türün varsayılanları kullanılır: `bezier` için CSS
-  `cubic-bezier` gibi `[x1, y1, x2, y2]` (varsayılan `[0.42, 0, 0.58, 1]`), `elastic` için
-  `[genlik, periyot]` (`[1, 0.3]`), `back` için `[taşma]` (`[1.70158]`). Kanalı olan özellik
-  değerini kanaldan alır, katmandaki/noktadaki değer yok sayılır.
-- `layers`: alttan üste çizim sırası. `shapes`: aynı katmanda alttan üste.
-- Her katmanda `opacity` (0–1) ve `transform` bulunur:
+- `animation` (at the top level of the document):
+  `{ "layers": { "<layerId>": { "x": Channel, "rotation": Channel, ... } }, "points": { "<pointId>": Channel }, "bones": { ... } }`.
+  Channel: `{ "keys": [{ "frame": 0, "value": 0, "interpolation": "linear" }, ...] }` — keys
+  are sorted by frame and unique. Layer properties: `x`, `y`, `rotation`, `scaleX`, `scaleY`,
+  `opacity` (numbers). A point channel's value is `{ "x": .., "y": .. }`. Interpolation types:
+  `linear`, `ease`, `ease-in`, `ease-out`, `step`, `bezier`, `bounce`, `elastic`, `back`; an
+  unknown type is treated as linear. The optional `params` on a key (an array of numbers) are
+  the settings for the transition from that key to the next; if absent, the type's defaults
+  are used: for `bezier`, like CSS `cubic-bezier`, `[x1, y1, x2, y2]` (default
+  `[0.42, 0, 0.58, 1]`); for `elastic`, `[amplitude, period]` (`[1, 0.3]`); for `back`,
+  `[overshoot]` (`[1.70158]`). A property that has a channel takes its value from the channel;
+  the value stored on the layer/point is ignored.
+- `layers`: drawing order, bottom to top. `shapes`: bottom to top within the same layer.
+- Every layer has an `opacity` (0–1) and a `transform`:
   `{ "x": 0, "y": 0, "rotation": 0, "scaleX": 1, "scaleY": 1, "pivotX": 960, "pivotY": 540 }`.
-  `rotation` derecedir; pivot katmanın kendi koordinatındadır. Dönüşüm sırası: pivot etrafında
-  ölçek, pivot etrafında döndürme, sonra (x, y) kadar taşıma.
-- Katman türleri: `vector` (`shapes`), `group` (`children`: alt katmanlar, alttan üste),
-  `image` (`src`: data URL, `width`, `height`; resim katman koordinatında (0,0)–(width,height)
-  alanını kaplar), `bone` (`bones`: iskelet, `children`: alt katmanlar, grup gibi), `switch` ve `warp`
-  (aşağıda).
-- Warp katmanı: `{ "type": "warp", "children": [...], "mesh": { "x", "y", "width",
-"height", "cols", "rows", "points": [{ "id", "x", "y" }, ...] } }`. Alt katmanlar grup gibi
-  taşınır ve ızgarayla bükülür. Dinlenme ızgarası `x, y, width, height` dikdörtgenini (warp
-  katmanının koordinatında) `cols × rows` (1–32) eşit hücreye böler; `points` köşelerin
-  kayıtlı konumlarıdır, satır satır (soldan sağa, yukarıdan aşağı). Izgara noktaları şekil
-  noktaları gibi `animation.points` kanallarıyla ve aksiyonlarla canlandırılır. Her alt
-  vektör katmandaki nokta, kemik dönüşümünden sonra, köşelerin dinlenmeden farkının
-  Catmull-Rom bikübik ara değeri kadar taşınır (ızgara dışındaki köşeler kenardan doğrusal
-  uzatılır; ızgara dışındaki nokta en yakın kenarın farkını alır). Kollar bükümün o noktadaki
-  türeviyle döner. İç içe warp katmanlarında önce içteki uygulanır. Resim katmanları da
-  bükülür: resmin alanı uzun kenarda 24 hücrelik bir ızgaraya bölünür, köşeleri aynı bükümle
-  taşınır ve her hücre iki üçgen olarak çizilir.
-- `audio`: ses izleri, `{ "id", "name", "src", "startFrame", "volume", "muted" }`. `src` JSON'da
-  data URL, `.kare` paketinde `assets/<sesId>.<uzantı>` (mp3, wav, ogg, m4a, aac, weba, flac).
-  `startFrame` sesin başladığı kare (≥ 0), `volume` 0–1. Ses çizilmez; oynatmayla çalınır.
-- `markers`: zaman çizelgesi işaretçileri, `{ "id", "frame", "label", "note" }`. Sıra önemsizdir.
-- Switch katmanı: `{ "type": "switch", "children": [...], "current": "<katmanId>" | null }`. Her
-  karede alt katmanlarından yalnızca biri görünür: `animation.switches[<switchId>]` kanalı
-  varsa o karedeki değer (alt katman kimliği), yoksa `current`, o da yoksa veya alt katman artık
-  yoksa dizideki son (en üstteki) alt katman. Switch kanalı değerleri karışmaz: bir anahtar bir
-  sonrakine kadar geçerlidir (anahtarlara `"step"` yazılır).
-- Kemik: `{ "id", "name", "parentId", "x", "y", "angle", "length", "scale", "color", "hidden",
+  `rotation` is in degrees; the pivot is in the layer's own coordinates. Order of
+  transformation: scale around the pivot, rotation around the pivot, then translation by
+  (x, y).
+- Layer types: `vector` (`shapes`), `group` (`children`: child layers, bottom to top),
+  `image` (`src`: data URL, `width`, `height`; the image covers the area (0,0)–(width,height)
+  in layer coordinates), `bone` (`bones`: the skeleton, `children`: child layers, like a
+  group), `switch` and `warp` (below).
+- Warp layer: `{ "type": "warp", "children": [...], "mesh": { "x", "y", "width",
+"height", "cols", "rows", "points": [{ "id", "x", "y" }, ...] } }`. Child layers are moved
+  like a group and bent by the mesh. The rest mesh divides the rectangle `x, y, width, height`
+  (in the warp layer's coordinates) into `cols × rows` (1–32) equal cells; `points` are the
+  stored positions of the corners, row by row (left to right, top to bottom). Mesh points are
+  animated like shape points, with `animation.points` channels and with actions. Every point
+  in a child vector layer, after the bone transform, is moved by the Catmull-Rom bicubic
+  interpolation of the corners' displacement from rest (corners outside the mesh are extended
+  linearly from the edge; a point outside the mesh takes the displacement of the nearest
+  edge). Handles rotate with the derivative of the warp at that point. With nested warp
+  layers, the inner one is applied first. Image layers are warped too: the image's area is
+  divided into a mesh of 24 cells along the long edge, its corners are moved by the same warp,
+  and each cell is drawn as two triangles.
+- `audio`: audio tracks, `{ "id", "name", "src", "startFrame", "volume", "muted" }`. `src` is
+  a data URL in JSON and `assets/<audioId>.<extension>` in a `.kare` package (mp3, wav, ogg,
+  m4a, aac, weba, flac). `startFrame` is the frame where the audio starts (≥ 0), `volume` is
+  0–1. Audio is not drawn; it is played during playback.
+- `markers`: timeline markers, `{ "id", "frame", "label", "note" }`. Order is irrelevant.
+- Switch layer: `{ "type": "switch", "children": [...], "current": "<layerId>" | null }`. On
+  each frame only one of its child layers is visible: the value (a child layer ID) of the
+  `animation.switches[<switchId>]` channel on that frame if there is one, otherwise `current`,
+  and if that is missing too or the child no longer exists, the last (topmost) child in the
+  array. Switch channel values are not interpolated: a key stays in effect until the next one
+  (the keys are written as `"step"`).
+- Bone: `{ "id", "name", "parentId", "x", "y", "angle", "length", "scale", "color", "hidden",
 "strength" }`.
-  Kök kemiğin `x`, `y`'si katman koordinatında, `angle`'ı katmana göredir; çocuk kemikte ise
-  ebeveyn kemiğin koordinatındadır (x ekseni ebeveyn boyunca, ebeveynin başlangıcından).
-  `angle` derece; kemik başlangıcından `length` boyunca uzanır; `scale` kemiği ve çocuklarını
-  orantılı ölçekler. Kemiğin katmandaki matrisi: ebeveyninin matrisi × taşı(x, y) ×
-  döndür(angle) × ölçekle(scale). `color` `#rrggbb`; `hidden` kemik editörde gizlenir.
-  `strength` (≥ 0, canlandırılmaz) esnek bağlamadaki etki alanının yarıçapıdır, kemik
-  biriminde (boy gibi ölçekten önce); 0 olan kemik esnek bağlı noktaları etkilemez.
-  İsteğe bağlı `constraints` (canlandırılmaz): `minAngle` / `maxAngle` (derece, ebeveyne göre
-  açı sınırı), `follow: { "boneId", "ratio" }` (açıya, izlenen kemiğin kendi açısının dinlenme
-  açısından farkı × `ratio` eklenir), `target: { "boneId", "chain", "softness"? }` (IK: kemik
-  ve `chain − 1` üst kemiği, kemiğin ucu hedef kemiğin başlangıcına uzanacak şekilde döner;
-  `softness` 0–0,5, zincir boyunun bu oranlık son bölümünde uç hedefe yumuşakça yaklaşır).
-  Sıra: takip, sınır, IK (dizideki sırayla). Hedef zincirdeki bir kemik ya da zincirin üst
-  ucunun alt kemiği olamaz; geçersiz veya var olmayan kemiğe başvuran kısıt yok sayılır.
-  Kanallar kemiğin kendi değerlerini verir; kısıtlar dinlenme duruşunu değiştirmez.
-- `animation.bones`: `{ "<kemikId>": { "x": Kanal, "y", "angle", "length", "scale" } }`.
-  Kayıtlı değerler dinlenme duruşudur.
-- Kemik katmanında isteğe bağlı `layerBindings` (`{ "<katmanId>": "<kemikId>" }`) ve
-  `pointBindings` (`{ "<noktaId>": "<kemikId>" }`): katı bağlama. Bağlı katman veya nokta,
-  kemiğin dinlenme duruşundan o kareye dönüşümüyle (`kemik(kare) × kemik(dinlenme)⁻¹`, kemik
-  katmanı koordinatında) taşınır. Kemik veya hedef artık yoksa bağ yok sayılır. Bir katman
-  en yakın üst kemik katmanına bağlanır.
-- Kemik katmanında isteğe bağlı `flexiBindings` (`{ "<vektörKatmanId>": ["<kemikId>", ...] |
-null }`, liste boş olamaz, `null` tüm kemikler) esnek bağlamadır, ve `pointWeights`
-  (`{ "<noktaId>": { "<kemikId>": 0–1 } }`) boyanmış ağırlıklardır. Noktanın dönüşümü
-  ağırlıklı toplamdır: `Σ wᵢ·Dᵢ + (1 − Σ wᵢ)·I` (toplam 1'i aşarsa ağırlıklar 1'e
-  bölünür; eksik pay noktayı yerinde tutar). Öncelik: `pointBindings` > `pointWeights` >
-  `flexiBindings`. Esnek bağlı katmanda boyanmamış noktanın ağırlıkları dinlenme duruşunda
-  (0. karedeki katman dönüşümleri ve kayıtlı nokta konumlarıyla) hesaplanır: kemik parçasına
-  uzaklık `d`, yarıçap `r = strength × kemiğin dinlenme ölçeği` için `1 / (1 + (d/r)⁸)`;
-  sonra toplamı 1 olacak şekilde bölünür ve %0,1'den küçükler atılır.
-- `actions`: aksiyonlar, `{ "id", "name", "duration", "animation", "driver" }`. `animation`
-  ana animasyonla aynı yapıdadır (`switches` kullanılmaz); kareler 0..`duration`. `driver`
-  `{ "boneId", "from", "to" }` ya da `null` (etkisiz): kemiğin kendi açısı (ana kanallardan,
-  aksiyon ve kısıtlar uygulanmadan) `from`'dan `to`'ya giderken aksiyon 0'dan `duration`
-  karesine doğrusal ilerler, aralık dışında uçta kalır. Aksiyonun etkisi kanallarının o
-  karedeki değerinin 0. kareye göre farkıdır; kemik değerlerine (kısıtlardan önce), nokta
-  konumlarına (kemik dönüşümünden önce) ve katman özelliklerine eklenir, aksiyonların
-  farkları toplanır. Kemik kendi sürdüğü aksiyondan etkilenmez. Aksiyon kimlikleri de
-  doküman genelinde tekildir.
-- Şekil stilinde isteğe bağlı `brush: { "id", "settings" }`: çizgi düz değil fırçayla
-  basılır. `id` kayıttaki fırçanın kimliği (yerleşikler `builtin:soft-round`,
-  `builtin:pencil`, `builtin:ink`, `builtin:chalk`, `builtin:dots`); bilinmeyen fırça düz
-  çizgi olarak çizilir. `settings`: `spacing` (damgalar arası, çizgi kalınlığının yüzdesi),
-  `align` (yöne hizala), `angleJitter` (derece), `sizeJitter`, `opacityJitter` (0–1),
-  `scatter` (kalınlığın katı), `taperStart`, `taperEnd` (0–0,5, açık çizgi uzunluğunun oranı),
-  `tint` (çizgi rengiyle renklendir), `stable` (`true`: her kare aynı; `false`: rastgelelik
-  her karede değişir). Damgaların rastgele değerleri şeklin kimliğinden türeyen tohumla
-  üretilir.
-- `brushes`: içe aktarılmış fırçalar, `{ "id", "name", "src", "width", "height",
-"defaults" }`. `src` JSON'da data URL, `.kare` paketinde `assets/<fırçaId>.png`; `width` ve
-  `height` piksel; `defaults` fırça seçilince şekle kopyalanan ayarlar (`settings` ile aynı
-  alanlar). Renklendirmede pikselin opaklığı, saydamlığı × (1 − parlaklık) olur: siyah opak,
-  beyaz görünmez. Fırça kimlikleri de doküman genelinde tekildir.
-- Noktalar katmanın kendi koordinatındadır.
-- Kollar (`handleIn`, `handleOut`) noktaya göre bağıldır; sıfır vektör kol yok demektir. İki
-  komşu kol da sıfırsa parça düz çizgidir, değilse kübik bezierdir.
-- `mode`: `corner` (kollar bağımsız), `smooth` (aynı doğrultu), `symmetric` (ayna), `auto`
-  (kollar komşulardan hesaplanır; kayıtlı kollar yok sayılır).
-- Kapalı konturda son nokta ilk noktaya bağlanır. Yalnızca kapalı konturlar doldurulur; bir
-  şeklin tüm kapalı konturları birlikte, `fillRule`'a göre doldurulur (iç kontur delik olabilir).
-- Renkler `#rrggbb`; `fill` veya `stroke` için `null` "yok" demektir.
+  A root bone's `x`, `y` are in layer coordinates and its `angle` is relative to the layer;
+  for a child bone they are in the parent bone's coordinates (the x axis runs along the
+  parent, from the parent's origin). `angle` is in degrees; the bone extends `length` from its
+  origin; `scale` scales the bone and its children proportionally. The bone's matrix in the
+  layer: parent's matrix × translate(x, y) × rotate(angle) × scale(scale). `color` is
+  `#rrggbb`; a `hidden` bone is hidden in the editor. `strength` (≥ 0, not animated) is the
+  radius of the area of influence in flexi-binding, in bone units (before scaling, like
+  length); a bone with 0 does not affect flexi-bound points.
+  Optional `constraints` (not animated): `minAngle` / `maxAngle` (degrees, angle limit
+  relative to the parent), `follow: { "boneId", "ratio" }` (the followed bone's own angle's
+  difference from its rest angle × `ratio` is added to the angle), `target: { "boneId",
+"chain", "softness"? }` (IK: the bone and its `chain − 1` ancestors rotate so that the bone's
+  tip reaches the target bone's origin; `softness` is 0–0.5, and the tip approaches the target
+  softly within this fraction of the chain length at its end). Order: follow, limit, IK (in
+  array order). The target cannot be a bone in the chain or a child of the top of the chain; a
+  constraint that refers to an invalid or nonexistent bone is ignored. Channels give the
+  bone's own values; constraints do not change the rest pose.
+- `animation.bones`: `{ "<boneId>": { "x": Channel, "y", "angle", "length", "scale" } }`.
+  The stored values are the rest pose.
+- Optional `layerBindings` (`{ "<layerId>": "<boneId>" }`) and `pointBindings`
+  (`{ "<pointId>": "<boneId>" }`) on a bone layer: rigid binding. A bound layer or point is
+  moved by the bone's transformation from its rest pose to that frame
+  (`bone(frame) × bone(rest)⁻¹`, in bone layer coordinates). If the bone or the target no
+  longer exists, the binding is ignored. A layer is bound to the nearest bone layer above it.
+- Optional `flexiBindings` on a bone layer (`{ "<vectorLayerId>": ["<boneId>", ...] |
+null }`, the list cannot be empty, `null` means all bones) is flexi-binding, and `pointWeights`
+  (`{ "<pointId>": { "<boneId>": 0–1 } }`) are painted weights. A point's transformation is
+  the weighted sum: `Σ wᵢ·Dᵢ + (1 − Σ wᵢ)·I` (if the sum exceeds 1, the weights are divided
+  to sum to 1; the missing share keeps the point in place). Priority: `pointBindings` >
+  `pointWeights` > `flexiBindings`. For an unpainted point in a flexi-bound layer, the weights
+  are computed in the rest pose (with the layer transformations and stored point positions on
+  frame 0): for distance `d` to the bone segment and radius
+  `r = strength × the bone's rest scale`, `1 / (1 + (d/r)⁸)`; then they are divided so the sum
+  is 1, and those smaller than 0.1% are dropped.
+- `actions`: actions, `{ "id", "name", "duration", "animation", "driver" }`. `animation` has
+  the same structure as the main animation (`switches` is not used); frames are 0..`duration`.
+  `driver` is `{ "boneId", "from", "to" }` or `null` (no effect): while the bone's own angle
+  (from the main channels, without actions and constraints applied) goes from `from` to `to`,
+  the action advances linearly from frame 0 to frame `duration`, and stays at the end outside
+  the range. An action's effect is the difference between its channels' value on that frame
+  and on frame 0; it is added to bone values (before constraints), point positions (before
+  the bone transform) and layer properties, and the differences of actions are summed. A bone
+  is not affected by an action it drives itself. Action IDs are unique across the document
+  too.
+- Optional `brush: { "id", "settings" }` in a shape's style: the stroke is stamped with a
+  brush instead of being plain. `id` is the ID of the brush in the registry (the built-ins are
+  `builtin:soft-round`, `builtin:pencil`, `builtin:ink`, `builtin:chalk`, `builtin:dots`); an
+  unknown brush is drawn as a plain stroke. `settings`: `spacing` (between stamps, as a
+  percentage of the stroke width), `align` (align to direction), `angleJitter` (degrees),
+  `sizeJitter`, `opacityJitter` (0–1), `scatter` (multiple of the width), `taperStart`,
+  `taperEnd` (0–0.5, fraction of the open stroke's length), `tint` (tint with the stroke
+  color), `stable` (`true`: the same on every frame; `false`: the randomness changes on every
+  frame). The random values of the stamps are generated from a seed derived from the shape's
+  ID.
+- `brushes`: imported brushes, `{ "id", "name", "src", "width", "height",
+"defaults" }`. `src` is a data URL in JSON and `assets/<brushId>.png` in a `.kare` package;
+  `width` and `height` are in pixels; `defaults` are the settings copied to the shape when the
+  brush is chosen (the same fields as `settings`). When tinting, a pixel's opacity is its
+  transparency × (1 − brightness): black is opaque, white is invisible. Brush IDs are unique
+  across the document too.
+- Points are in the layer's own coordinates.
+- Handles (`handleIn`, `handleOut`) are relative to the point; a zero vector means no handle.
+  If both neighboring handles are zero, the segment is a straight line, otherwise it is a
+  cubic bezier.
+- `mode`: `corner` (handles independent), `smooth` (same direction), `symmetric` (mirror),
+  `auto` (handles are computed from the neighbors; stored handles are ignored).
+- In a closed contour the last point is connected to the first. Only closed contours are
+  filled; all closed contours of a shape are filled together, according to `fillRule` (an
+  inner contour can be a hole).
+- Colors are `#rrggbb`; `null` for `fill` or `stroke` means "none".

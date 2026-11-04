@@ -1,0 +1,269 @@
+{
+  "formatVersion": 1,
+  "id": "doc_07dmazh2sx6d",
+  "meta": {
+    "name": "Sample v0.6.0",
+    "fps": 24,
+    "width": 1920,
+    "height": 1080,
+    "duration": 48
+  },
+  "layers": [
+    {
+      "id": "lyr_g5r1jayxk43d",
+      "name": "Katman 1",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 960,
+        "pivotY": 540
+      },
+      "type": "vector",
+      "shapes": [
+        {
+          "id": "shp_4o1zuraj3xi8",
+          "contours": [
+            {
+              "id": "ctr_kxf4mo3egb2i",
+              "points": [
+                {
+                  "id": "pt_g5qagorv383j",
+                  "x": 100,
+                  "y": 100,
+                  "mode": "corner",
+                  "handleIn": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "handleOut": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "pt_02ssg8j3b5ev",
+                  "x": 300,
+                  "y": 100,
+                  "mode": "corner",
+                  "handleIn": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "handleOut": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "pt_ur3d18e3s6t7",
+                  "x": 300,
+                  "y": 300,
+                  "mode": "corner",
+                  "handleIn": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "handleOut": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "pt_sgp0n9gp9fh4",
+                  "x": 100,
+                  "y": 300,
+                  "mode": "corner",
+                  "handleIn": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "handleOut": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ],
+              "closed": true
+            }
+          ],
+          "style": {
+            "fill": "#ffc83d",
+            "stroke": "#16171b",
+            "strokeWidth": 4,
+            "fillRule": "evenodd"
+          }
+        },
+        {
+          "id": "shp_eyux79of4i7x",
+          "contours": [
+            {
+              "id": "ctr_txhthzcnqmui",
+              "points": [
+                {
+                  "id": "pt_mcuye4ky7iyf",
+                  "x": 400,
+                  "y": 200,
+                  "mode": "auto",
+                  "handleIn": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "handleOut": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "pt_pg06l1gq5zpe",
+                  "x": 500,
+                  "y": 120,
+                  "mode": "auto",
+                  "handleIn": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "handleOut": {
+                    "x": 0,
+                    "y": 0
+                  }
+                },
+                {
+                  "id": "pt_zh5w9yjh494e",
+                  "x": 600,
+                  "y": 220,
+                  "mode": "auto",
+                  "handleIn": {
+                    "x": 0,
+                    "y": 0
+                  },
+                  "handleOut": {
+                    "x": 0,
+                    "y": 0
+                  }
+                }
+              ],
+              "closed": false
+            }
+          ],
+          "style": {
+            "fill": null,
+            "stroke": "#3d74ff",
+            "strokeWidth": 6,
+            "fillRule": "evenodd"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lyr_rv0lipt88omz",
+      "name": "Group",
+      "visible": true,
+      "locked": false,
+      "opacity": 1,
+      "transform": {
+        "x": 0,
+        "y": 0,
+        "rotation": 0,
+        "scaleX": 1,
+        "scaleY": 1,
+        "pivotX": 0,
+        "pivotY": 0
+      },
+      "type": "group",
+      "children": [
+        {
+          "id": "lyr_7lspcfj9fhkh",
+          "name": "Picture",
+          "visible": true,
+          "locked": false,
+          "opacity": 1,
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "rotation": 0,
+            "scaleX": 1,
+            "scaleY": 1,
+            "pivotX": 0,
+            "pivotY": 0
+          },
+          "type": "image",
+          "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFElEQVR4nGP4z8DAAMIM/////w8AH+4F+7C4l8kAAAAASUVORK5CYII=",
+          "width": 2,
+          "height": 2
+        }
+      ]
+    }
+  ],
+  "animation": {
+    "layers": {
+      "lyr_g5r1jayxk43d": {
+        "x": {
+          "keys": [
+            {
+              "frame": 0,
+              "value": 0,
+              "interpolation": "ease"
+            },
+            {
+              "frame": 24,
+              "value": 200,
+              "interpolation": "ease"
+            }
+          ]
+        },
+        "rotation": {
+          "keys": [
+            {
+              "frame": 0,
+              "value": 0,
+              "interpolation": "ease"
+            },
+            {
+              "frame": 24,
+              "value": 15,
+              "interpolation": "ease"
+            }
+          ]
+        }
+      }
+    },
+    "points": {
+      "pt_g5qagorv383j": {
+        "keys": [
+          {
+            "frame": 0,
+            "value": {
+              "id": "pt_g5qagorv383j",
+              "x": 100,
+              "y": 100,
+              "mode": "corner",
+              "handleIn": {
+                "x": 0,
+                "y": 0
+              },
+              "handleOut": {
+                "x": 0,
+                "y": 0
+              }
+            },
+            "interpolation": "linear"
+          },
+          {
+            "frame": 12,
+            "value": {
+              "x": 80,
+              "y": 60
+            },
+            "interpolation": "linear"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,52 +1,76 @@
-# Performans bütçesi
+# Performance budget
 
-Hedef (yol haritası v0.7): **500 şekillik bir sahne 60 FPS'te oynamalı.** 60 FPS'te bir kareye
-16,7 ms düşer; tarayıcının kendi işlerine (stil, birleştirme) pay bırakmak için bütçe:
+Goal (roadmap v0.7): **a scene of 500 shapes must play at 60 FPS.** At 60 FPS each frame gets
+16.7 ms; to leave headroom for the browser's own work (styling, compositing), the budget is:
 
-| Aşama                                    | Bütçe (kare başına) | Ölçüm                            |
-| ---------------------------------------- | ------------------- | -------------------------------- |
-| `evaluate(doc, frame)` — animasyon çözme | ≤ 4 ms              | Otomatik: birim testi            |
-| Canvas2D çizimi (`renderer.render`)      | ≤ 8 ms              | Uygulamada performans göstergesi |
-| Toplam                                   | ≤ 12 ms             |                                  |
+| Stage                                    | Budget (per frame) | Measurement                  |
+| ---------------------------------------- | ------------------ | ---------------------------- |
+| `evaluate(doc, frame)` — resolving anim. | ≤ 4 ms             | Automatic: unit test         |
+| Canvas2D drawing (`renderer.render`)     | ≤ 8 ms             | Performance stats in the app |
+| Total                                    | ≤ 12 ms            |                              |
 
-## Otomatik ölçüm
+## Automatic measurement
 
-`packages/core/test/performance.test.ts` her `pnpm test` çalışmasında 10 katmana dağılmış
-500 kapalı şekil (her biri 8 nokta; noktaların yarısı ve tüm katmanların konum/açısı
-canlandırılmış) üretir, 120 kareyi çözer ve medyan ile p95'i yazdırır. Test makineleri
-yavaş ve değişken olduğundan test **bütçenin iki katında** (8 ms) başarısız olur.
+On every `pnpm test` run, `packages/core/test/performance.test.ts` generates 500 closed shapes
+spread over 10 layers (8 points each; half of the points and the position/angle of every layer
+are animated), resolves 120 frames, and prints the median and p95. Because test machines are
+slow and variable, the test fails at **twice the budget** (8 ms).
 
-İlk ölçüm (2026-11-03, geliştirme makinesi, Node 24): medyan 0,41 ms, p95 1,13 ms.
+First measurement (2026-11-03, development machine, Node 24): median 0.41 ms, p95 1.13 ms.
 
 ### Onion skin
 
-Aynı test dokümanında ±3 kare onion skin (6 komşu kare) hazırlanır; bütçe kare başına
-6 × 4 ms, test iki katında başarısız olur. İlk ölçüm: medyan 1,84 ms.
+The same test document is prepared with ±3 frames of onion skin (6 neighboring frames); the
+budget is 6 × 4 ms per frame and the test fails at twice that. First measurement: median
+1.84 ms.
 
-## Fırçalı çizgiler
+## Brush strokes
 
-Canlanan fırçalı şeklin damgaları her karede yeniden hesaplanır (canlanmayanlar
-önbellekten gelir). Bütçe: 100 fırçalı şeklin (≈ 34 bin damga, kalem fırçası) damgaları kare
-başına 4 ms (`core/test/performance.test.ts`, test iki katında başarısız olur). İlk ölçüm:
-medyan 3,6 ms. Şekil başına en fazla 20 000 damga basılır; aşılırsa aralık büyütülür.
+The stamps of an animated brush shape are recomputed on every frame (non-animated ones come
+from the cache). Budget: the stamps of 100 brush shapes (≈ 34 thousand stamps, pencil brush)
+take 4 ms per frame (`core/test/performance.test.ts`, the test fails at twice that). First
+measurement: median 3.6 ms. At most 20,000 stamps are placed per shape; if that is exceeded,
+the spacing is increased.
 
 ## Warp (Smart Warp)
 
-Warp katmanının içindeki her nokta her karede ızgarayla bükülür. Bütçe: 500 şekil (4000 nokta)
-8×8 hücreli, canlanan bir ızgaranın içinde `evaluate` kare başına 8 ms
-(`core/test/performance.test.ts`, test iki katında başarısız olur). İlk ölçüm: medyan 3,7 ms.
-Bükülen resim uzun kenarda 24 hücreye (≈ 1150 üçgen) bölünür.
+Every point inside a warp layer is warped by the mesh on every frame. Budget: with 500 shapes
+(4000 points) inside an animated 8×8-cell mesh, `evaluate` takes 8 ms per frame
+(`core/test/performance.test.ts`, the test fails at twice that). First measurement: median
+3.7 ms. A warped image is divided into 24 cells along its long edge (≈ 1150 triangles).
 
-## Uygulamada ölçüm
+## Large project (kare 1.0 guarantee)
 
-View → **Show Performance Stats** tuvalin sol altında son bir saniyedeki çizim sayısını (FPS),
-ortalama ve en yavaş çizim süresini gösterir. Çizim yalnızca bir şey değişince yapılır;
-oynatma sırasında FPS animasyonun kare hızını, çizim süresi tuval maliyetini gösterir.
+kare 1.0 guarantees that a large project still resolves within one frame. The test project has
+1000 shapes (8000 points): half of them inside a 13-bone skeleton (7 layers flexi-bound, 3
+rigidly bound, every bone animated, 3 actions driven by an animated dial), the other half
+inside an animated 6×6 warp mesh. Budget: `evaluate` ≤ 12 ms per frame
+(`core/test/performance.test.ts`, the test fails at twice that). First measurement
+(2026-11-04, development machine, Node 24): median 9.7 ms, p95 11.2 ms.
 
-## Bütçe aşılırsa
+Measured cost per point: the warp math itself is ≈ 0.07 µs (`warpAffine`), most of the rest
+is building the moved points; deforming every point costs roughly the same with bones and
+with warp.
 
-Bilinen iyileştirme yolları (ihtiyaç olunca, ölçümle birlikte):
+| Scene (all animated)                      | Budget  | First median |
+| ----------------------------------------- | ------- | ------------ |
+| 500 shapes                                | ≤ 4 ms  | 0.45 ms      |
+| 500 shapes, onion skin ±3                 | ≤ 24 ms | 2.0 ms       |
+| 100 brush strokes (stamps only)           | ≤ 4 ms  | 3.7 ms       |
+| 500 shapes in a warp                      | ≤ 8 ms  | 3.7 ms       |
+| 1000 shapes: bones, actions, warp (large) | ≤ 12 ms | 9.7 ms       |
 
-- Değişmeyen katmanları ekran dışı tuvallerde önbelleğe almak.
-- Canlandırılmamış şekillerin `Path2D`'lerini kareler arasında yeniden kullanmak.
-- `evaluate` sonucunu değişmeyen alt ağaçlar için paylaşmak (yapısal paylaşım).
+## Measuring in the app
+
+View → **Show Performance Stats** shows, at the bottom left of the canvas, the number of draws
+in the last second (FPS) and the average and slowest draw times. Drawing happens only when
+something changes; during playback the FPS shows the animation's frame rate and the draw time
+shows the canvas cost.
+
+## If the budget is exceeded
+
+Known ways to improve (when needed, together with measurements):
+
+- Cache unchanged layers in offscreen canvases.
+- Reuse the `Path2D`s of non-animated shapes across frames.
+- Share the `evaluate` result for unchanged subtrees (structural sharing).

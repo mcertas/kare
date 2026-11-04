@@ -1,34 +1,39 @@
-# ADR 0003 — Konturlu şekiller ve bezier kolları
+# ADR 0003 — Shapes with contours and bezier handles
 
-- Durum: Kabul edildi
-- Tarih: 2026-10-30
+- Status: Accepted
+- Date: 2026-10-30
 
-## Bağlam
+## Context
 
-v0.3 bezier eğriler, dolgu ve delikli şekiller getiriyor. v0.2'de şekil, tek bir nokta dizisiydi.
-Delik için bir şeklin birden çok kapalı yolu birlikte doldurabilmesi gerekiyor.
+v0.3 brings bezier curves, fills, and shapes with holes. In v0.2 a shape was a single array
+of points. For holes, a shape must be able to fill several closed paths together.
 
-## Karar
+## Decision
 
-1. **Şekil = stil + konturlar.** `Shape { contours[], style }`, `Contour { points[], closed }`.
-   Bir şeklin kapalı konturları tek yol olarak ve `fillRule` ile doldurulur (SVG/Canvas ile
-   aynı anlam). Delik açmak, iç içe şekilleri `combineShapes` ile birleştirmektir. Varsayılan
-   kural `evenodd`: kontur yönünden bağımsız olarak iç kontur delik olur.
-2. **Kollar noktaya bağıl saklanır.** Noktayı taşımak kolları da taşır; taşıma komutu kollara
-   dokunmaz.
-3. **Nokta modu kolların ilişkisini belirler** (`corner`, `smooth`, `symmetric`, `auto`). Kol
-   düzenleme kuralı tek bir saf fonksiyondadır (`withHandle`).
-4. **`auto` kollar `evaluate` içinde çözülür.** Dokümanda saklanmaz; komşu nokta hareket edince
-   (ileride animasyonda da) kendiliğinden güncellenir. Renderer, hit-test ve araçlar hep çözülmüş
-   sahneyi kullanır, böylece çizilen ile tıklanan eğri aynıdır.
-5. **Çizgiye nokta eklemek de Casteljau ile böler** (`splitSegment`); şeklin görüntüsü değişmez.
-6. **Dolgu hit-testi eğrileri düzleştirir** (parça başına 16 alt parça) ve sarım sayısıyla
-   dolgu kuralını uygular.
+1. **Shape = style + contours.** `Shape { contours[], style }`, `Contour { points[], closed }`.
+   The closed contours of a shape are filled as a single path using `fillRule` (same meaning
+   as in SVG/Canvas). Punching a hole means combining nested shapes with `combineShapes`. The
+   default rule is `evenodd`: an inner contour becomes a hole regardless of contour direction.
+2. **Handles are stored relative to the point.** Moving the point moves the handles too; the
+   move command does not touch the handles.
+3. **The point mode determines the relationship of the handles** (`corner`, `smooth`,
+   `symmetric`, `auto`). The handle editing rule lives in a single pure function
+   (`withHandle`).
+4. **`auto` handles are resolved inside `evaluate`.** They are not stored in the document;
+   they update on their own when a neighboring point moves (and later in animation too). The
+   renderer, hit-testing, and tools always use the resolved scene, so the curve that is drawn
+   and the curve that is clicked are the same.
+5. **Adding a point on a line also splits it with Casteljau** (`splitSegment`); the shape's
+   appearance does not change.
+6. **Fill hit-testing flattens the curves** (16 sub-segments per piece) and applies the fill
+   rule using the winding number.
 
-## Sonuçlar
+## Consequences
 
-- Delikler ve çoklu yollar ileride (ör. metin, boolean işlemler) aynı modelle temsil edilir.
-- Kontur yönüne bağlı `nonzero` kuralı da desteklenir ama kullanıcıya varsayılan olarak
-  sunulmaz.
-- Dolgu hit-testi yaklaşık bir çokgen kullanır; kenara çok yakın tıklamalarda çizimle bir
-  pikselden az fark olabilir. Çizgi hit-testi ise eğrinin kendisini kullanır.
+- Holes and multiple paths are represented with the same model later (e.g. text, boolean
+  operations).
+- The `nonzero` rule, which depends on contour direction, is also supported but is not
+  offered to the user by default.
+- Fill hit-testing uses an approximate polygon; clicks very close to an edge may differ from
+  the drawing by less than a pixel. Stroke hit-testing, on the other hand, uses the curve
+  itself.
