@@ -3,6 +3,14 @@
 Biçim [Keep a Changelog](https://keepachangelog.com/tr-TR/1.1.0/), sürümleme
 [Semantic Versioning](https://semver.org/lang/tr/) kurallarına uyar.
 
+## [0.14.1] — 2026-11-04 · İki sütunlu araç çubuğu
+
+### Değişti
+
+- Soldaki araç çubuğu tek sütun yerine iki sütun. Birbiriyle ilişkili araçlar yan yana:
+  Select–Move, Add Point–Curve, Pencil–Paint Bucket, Rectangle–Ellipse, Transform Layer–Warp
+  Mesh, Add Bone–Manipulate Bones, Bone Strength–Paint Weights.
+
 ## [0.14.0] — 2026-11-04 · Smart Warp
 
 ### Eklendi

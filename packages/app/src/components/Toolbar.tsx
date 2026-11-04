@@ -21,6 +21,39 @@ const ICONS: Record<string, string> = {
 };
 const FALLBACK_ICON = "M5 5h14v14H5z";
 
+/**
+ * Araç çubuğu iki sütundur; her satırda birbiriyle ilişkili iki araç yan yana durur. Burada
+ * olmayan (yeni kaydedilmiş) araçlar sona, kayıt sırasıyla eklenir.
+ */
+const TOOL_ROWS: readonly (readonly [string, string])[] = [
+  ["select", "move"],
+  ["add-point", "curve"],
+  ["pencil", "paint-bucket"],
+  ["rectangle", "ellipse"],
+  ["transform-layer", "warp-mesh"],
+  ["add-bone", "manipulate-bones"],
+  ["bone-strength", "paint-weights"],
+];
+
+/** Araçları satır satır dizer; eşi kayıtlı olmayan aracın yanı boş kalır. */
+export function arrangeTools(tools: readonly Tool[]): (Tool | null)[] {
+  const byId = new Map(tools.map((t) => [t.id, t]));
+  const placed = new Set<string>();
+  const out: (Tool | null)[] = [];
+  for (const row of TOOL_ROWS) {
+    const cells = row.map((id) => byId.get(id) ?? null);
+    if (cells.every((t) => t === null)) continue;
+    for (const tool of cells) {
+      out.push(tool);
+      if (tool) placed.add(tool.id);
+    }
+  }
+  const rest = tools.filter((t) => !placed.has(t.id));
+  out.push(...rest);
+  if (rest.length % 2 === 1) out.push(null);
+  return out;
+}
+
 interface ToolbarProps {
   tools: readonly Tool[];
   activeId: string;
@@ -32,28 +65,32 @@ interface ToolbarProps {
 export function Toolbar({ tools, activeId, onSelect, shortcutFor }: ToolbarProps) {
   return (
     <nav className="toolbar" aria-label="Tools">
-      {tools.map((tool) => (
-        <button
-          key={tool.id}
-          type="button"
-          className="tool-button"
-          aria-pressed={tool.id === activeId}
-          title={`${tool.label} (${shortcutFor?.(tool.id) ?? tool.shortcut.toUpperCase()})\n${tool.hint}`}
-          aria-label={tool.label}
-          onClick={() => onSelect(tool.id)}
-        >
-          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-            <path
-              d={ICONS[tool.id] ?? FALLBACK_ICON}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-      ))}
+      {arrangeTools(tools).map((tool, index) =>
+        tool === null ? (
+          <span key={`empty-${index}`} className="tool-spacer" aria-hidden="true" />
+        ) : (
+          <button
+            key={tool.id}
+            type="button"
+            className="tool-button"
+            aria-pressed={tool.id === activeId}
+            title={`${tool.label} (${shortcutFor?.(tool.id) ?? tool.shortcut.toUpperCase()})\n${tool.hint}`}
+            aria-label={tool.label}
+            onClick={() => onSelect(tool.id)}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path
+                d={ICONS[tool.id] ?? FALLBACK_ICON}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        ),
+      )}
     </nav>
   );
 }
