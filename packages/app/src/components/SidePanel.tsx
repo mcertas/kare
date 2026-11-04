@@ -1,4 +1,6 @@
 import {
+  addTexture,
+  defaultGradient,
   findLayer,
   parentSwitch,
   rigOf,
@@ -14,6 +16,9 @@ import { BindingPanel } from "./BindingPanel";
 import { BrushFields } from "./BrushFields";
 import { BonePanel } from "./BonePanel";
 import { ColorSwatch } from "./ColorPicker";
+import type { FillOptions } from "./FillEditor";
+import { readTextureFile } from "../brushImport";
+import { useRef } from "react";
 import { DialsPanel } from "./DialsPanel";
 import { LayerPanel } from "./LayerPanel";
 import { LayerProperties } from "./LayerProperties";
@@ -68,6 +73,40 @@ export function SidePanel({
   const setStyle = (patch: Partial<ShapeStyle>, transaction?: string) =>
     editor.perform({ type: "style", patch, transaction });
 
+  // Gradyan ve doku: seçili şekiller için (yeni şekillerin rengi yalnızca düz renk).
+  const textureInput = useRef<HTMLInputElement>(null);
+  const first = shapes[0];
+  const shapeStyle = animated ?? first?.style;
+  /** Gradyan/doku verilen şeklin dolgusu yoksa ilk durağın rengi yedek dolgu olur. */
+  const withFallback = (color: string | undefined) =>
+    style.fill === null && color ? { fill: color } : {};
+  const fillOptions: FillOptions = {
+    gradient: shapeStyle?.fillGradient,
+    texture: shapeStyle?.fillTexture,
+    textures: mainDoc.textures ?? [],
+    enabled: shapes.length > 0,
+    makeGradient: (type) =>
+      first
+        ? defaultGradient(first, type, style.fill ?? editorState.style.fill ?? "#000000")
+        : { type, from: { x: 0, y: 0 }, to: { x: 100, y: 0 }, stops: [] },
+    onGradient: (fillGradient, tx) =>
+      setStyle({ fillGradient, ...withFallback(fillGradient?.stops[0]?.color) }, tx),
+    onTexture: (fillTexture, tx) => setStyle({ fillTexture, ...withFallback("#ffffff") }, tx),
+    onImportTexture: () => textureInput.current?.click(),
+  };
+  const importTexture = async (file: File) => {
+    try {
+      const texture = await readTextureFile(file);
+      mainStore.execute(addTexture(mainStore.getState().doc, texture));
+      setStyle({
+        fillTexture: { textureId: texture.id, scale: 1, angle: 0 },
+        ...withFallback("#ffffff"),
+      });
+    } catch {
+      window.alert("Couldn't open the image. Choose a PNG, JPEG, WebP or GIF file.");
+    }
+  };
+
   return (
     <aside className="side-panel">
       {layer?.type !== "bone" &&
@@ -121,6 +160,18 @@ export function SidePanel({
             label="Fill"
             value={style.fill}
             onChange={(fill, tx) => setStyle({ fill }, tx)}
+            fill={fillOptions}
+          />
+          <input
+            ref={textureInput}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void importTexture(file);
+            }}
           />
           <ColorSwatch
             label="Stroke"

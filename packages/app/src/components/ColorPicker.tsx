@@ -1,6 +1,7 @@
 import { createId } from "@kare/core";
 import { useEffect, useRef, useState } from "react";
 import { hexToHsv, hsvToHex, normalizeHex, type Hsv } from "../color";
+import { FillEditor, fillPreview, type FillOptions } from "./FillEditor";
 
 interface ColorSwatchProps {
   label: string;
@@ -11,13 +12,23 @@ interface ColorSwatchProps {
    * olmalıdır.
    */
   onChange: (value: string | null, transaction?: string) => void;
+  /** Verilirse (dolgu kutusu) seçicinin üstünde Solid / Linear / Radial / Texture sekmeleri. */
+  fill?: FillOptions;
+}
+
+export interface ColorPickerProps {
+  label: string;
+  value: string | null;
+  onChange: (value: string | null, transaction?: string) => void;
+  /** "None" düğmesi (gradyan durağında yok). */
+  allowNone?: boolean;
 }
 
 /**
  * Renk kutucuğu; tıklayınca renk seçici açılır. Seçici: doygunluk/parlaklık alanı, ton
  * çubuğu ve en altta hex kodu ile "Yok" düğmesi. Sürüklerken renk canlı uygulanır.
  */
-export function ColorSwatch({ label, value, onChange }: ColorSwatchProps) {
+export function ColorSwatch({ label, value, onChange, fill }: ColorSwatchProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -43,18 +54,26 @@ export function ColorSwatch({ label, value, onChange }: ColorSwatchProps) {
       <button
         type="button"
         className={`color-swatch ${value === null ? "none" : ""}`}
-        style={value === null ? undefined : { background: value }}
+        style={value === null ? undefined : { background: fill ? fillPreview(fill, value) : value }}
         aria-label={`${label}: ${value ?? "none"}`}
         aria-expanded={open}
         title={value ?? `No ${label.toLowerCase()}`}
         onClick={() => setOpen(!open)}
       />
-      {open && <ColorPicker label={label} value={value} onChange={onChange} />}
+      {open &&
+        (fill ? (
+          <FillEditor label={label} value={value} onChange={onChange} fill={fill} />
+        ) : (
+          <div className="color-picker" role="dialog" aria-label={`${label} color`}>
+            <ColorPicker label={label} value={value} onChange={onChange} />
+          </div>
+        ))}
     </div>
   );
 }
 
-function ColorPicker({ label, value, onChange }: ColorSwatchProps) {
+/** Renk seçicinin içi: doygunluk/parlaklık alanı, ton çubuğu, hex kodu ve "None". */
+export function ColorPicker({ label, value, onChange, allowNone = true }: ColorPickerProps) {
   // Gri tonlarda ton bilgisi kaybolmasın diye HSV ayrıca tutulur.
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(value ?? "#ffffff"));
   const [draft, setDraft] = useState<string | null>(null);
@@ -95,7 +114,7 @@ function ColorPicker({ label, value, onChange }: ColorSwatchProps) {
   };
 
   return (
-    <div className="color-picker" role="dialog" aria-label={`${label} color`}>
+    <>
       <div
         ref={areaRef}
         className="sv-area"
@@ -143,15 +162,17 @@ function ColorPicker({ label, value, onChange }: ColorSwatchProps) {
             e.stopPropagation();
           }}
         />
-        <button
-          type="button"
-          aria-pressed={value === null}
-          title={value === null ? `Add ${label.toLowerCase()}` : `No ${label.toLowerCase()}`}
-          onClick={() => onChange(value === null ? hex : null)}
-        >
-          None
-        </button>
+        {allowNone && (
+          <button
+            type="button"
+            aria-pressed={value === null}
+            title={value === null ? `Add ${label.toLowerCase()}` : `No ${label.toLowerCase()}`}
+            onClick={() => onChange(value === null ? hex : null)}
+          >
+            None
+          </button>
+        )}
       </div>
-    </div>
+    </>
   );
 }

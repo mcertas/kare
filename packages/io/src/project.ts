@@ -61,7 +61,9 @@ export function writeKare(doc: KareDocument): Uint8Array {
   const layers = mapImageSources(doc.layers, (layer) => toAsset(layer.id, layer.src));
   const audio = doc.audio.map((track) => ({ ...track, src: toAsset(track.id, track.src) }));
   const brushes = doc.brushes.map((brush) => ({ ...brush, src: toAsset(brush.id, brush.src) }));
-  files[PROJECT_ENTRY] = [strToU8(serializeJson({ ...doc, layers, audio, brushes })), { level: 6 }];
+  const textures = doc.textures?.map((t) => ({ ...t, src: toAsset(t.id, t.src) }));
+  const packed = { ...doc, layers, audio, brushes, ...(textures ? { textures } : {}) };
+  files[PROJECT_ENTRY] = [strToU8(serializeJson(packed)), { level: 6 }];
   return zipSync(files);
 }
 
@@ -92,7 +94,7 @@ export function parseDocument(
       };
     }
     // Ses izleri ve fırçalar: `src` alanı olan nesneler.
-    for (const key of ["audio", "brushes"] as const) {
+    for (const key of ["audio", "brushes", "textures"] as const) {
       const items = doc[key];
       if (!Array.isArray(items)) continue;
       doc = {

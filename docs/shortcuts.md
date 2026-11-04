@@ -19,6 +19,7 @@ on macOS, <kbd>Ctrl</kbd> means <kbd>Cmd</kbd>. Every command is also in the com
 | Ellipse | <kbd>E</kbd> | Drag to draw an ellipse. Shift: circle. Alt: draw from the center. |
 | Move | <kbd>T</kbd> | Drag anywhere: move the selected points. With no selection, the clicked point or shape is moved. Arrow keys: 1 unit, 10 with Shift. |
 | Paint Bucket | <kbd>B</kbd> | Click inside a shape: apply the fill color. Click a line or hold Shift: apply the stroke color. Alt+click: pick up the shape's colors. |
+| Gradient | <kbd>U</kbd> | Drag across a shape to set its gradient from start to end; a shape without one gets a gradient from its fill color to white. Drag the round ends to adjust them. Shift: 15° steps. Pick Linear or Radial and edit the colors in the Fill box. |
 | Blob | <kbd>O</kbd> | Drag to paint a filled shape with the fill color. Strokes that touch a shape of the same color without a line merge into it. [ and ] change the brush size. |
 | Erase | <kbd>X</kbd> | Drag over shapes to erase: filled areas are cut away and lines split where you erase. [ and ] change the eraser size. |
 | Line Width | <kbd>I</kbd> | Drag a point right to thicken the line there, left to thin it. Selected points change together. ] turns on soft selection (nearby points change less) and grows it, [ shrinks or turns it off. A pen's pressure sets the width while drawing with Pencil. |

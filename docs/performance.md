@@ -12,7 +12,8 @@ Goal (roadmap v0.7): **a scene of 500 shapes must play at 60 FPS.** At 60 FPS ea
 ## Automatic measurement
 
 `pnpm test` runs the packages one after another (`--workspace-concurrency=1`) so that the
-timing tests are not slowed down by other packages' tests running at the same time.
+timing tests are not slowed down by other packages' tests running at the same time; in
+`core`, `performance.test.ts` also runs on its own after the other test files.
 
 On every `pnpm test` run, `packages/core/test/performance.test.ts` generates 500 closed shapes
 spread over 10 layers (8 points each; half of the points and the position/angle of every layer

@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [1.3.0] — unreleased · Color and style
+## [1.3.0] — 2026-11-04 · Color and style
 
 ### Added
 
@@ -15,12 +15,20 @@ follows [Semantic Versioning](https://semver.org/).
   Bucket's Alt+click show the colors of the current frame.
 - **Wobble** (Shape section): points jitter a little every few frames, like a boiling
   hand-drawn line. Amount and Every (frames) set it; the result is the same on every play.
-- File format: optional `animation.shapes` style channels and `style.wobble` (format 8 stays;
-  older versions show the stored colors and no wobble). ADR 0021.
+- **Gradient and texture fills:** the Fill box has **Solid · Linear · Radial · Texture** tabs
+  for selected shapes. Edit gradient stops on a strip (click to add, drag to move, drag away to
+  remove); import images as textures (saved in the project) and set their scale and angle.
+- **Gradient (U)** tool: drag across a shape to set its gradient's direction; drag the round
+  ends to adjust; Shift for 15° steps.
+- File format: optional `animation.shapes` style channels, `style.wobble`,
+  `style.fillGradient`, `style.fillTexture` and document `textures` (format 8 stays; older
+  versions show the stored solid colors and no wobble). ADR 0021, ADR 0022.
 
 ### Fixed
 
 - Pasting a layer no longer drops channel groups it didn't know about (such as style channels).
+- The timing tests run on their own after the other tests, so a busy machine no longer makes
+  them fail.
 
 ## [1.2.0] — 2026-11-04 · Points and snapping
 

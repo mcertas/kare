@@ -191,6 +191,8 @@ export interface ResolvedScene {
   readonly layers: readonly ResolvedLayer[];
   /** İçe aktarılmış fırçaların görüntüleri: fırça kimliği → `src` (data URL). */
   readonly brushes: ReadonlyMap<Id, string>;
+  /** Doku resimleri: doku kimliği → `src` (data URL). */
+  readonly textures: ReadonlyMap<Id, string>;
 }
 
 /** Noktanın bu karedeki konumu: kanal varsa kanaldan, yoksa kayıttan; aksiyon farkıyla. */
@@ -736,5 +738,6 @@ export function evaluate(doc: KareDocument, frame: number): ResolvedScene {
   // Aksiyonların karesi bir kez, ana kanallardaki sürücü açılarından hesaplanır.
   resolveLayers(doc.layers, root, doc.animation, frame, activeActions(doc, frame), layers);
   const brushes = new Map(doc.brushes.map((b) => [b.id, b.src]));
-  return { frame, width: doc.meta.width, height: doc.meta.height, layers, brushes };
+  const textures = new Map((doc.textures ?? []).map((t) => [t.id, t.src]));
+  return { frame, width: doc.meta.width, height: doc.meta.height, layers, brushes, textures };
 }

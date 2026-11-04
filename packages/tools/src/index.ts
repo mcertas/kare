@@ -4,6 +4,7 @@ import { createAddPointTool } from "./tools/add-point";
 import { createBoneStrengthTool } from "./tools/bone-strength";
 import { createCurveTool } from "./tools/curve";
 import { createDeleteEdgeTool, createHideEdgeTool } from "./tools/edges";
+import { createGradientTool } from "./tools/gradient";
 import { createLineWidthTool } from "./tools/line-width";
 import { createMagnetTool, createSimplifyTool, createWeldTool } from "./tools/point-tools";
 import { createBlobTool, createEraseTool } from "./tools/region-brush";
@@ -31,6 +32,7 @@ export {
   createCurveTool,
   createDeleteEdgeTool,
   createEraseTool,
+  createGradientTool,
   createHideEdgeTool,
   createLineWidthTool,
   createMagnetTool,
@@ -59,6 +61,7 @@ export function createDefaultTools(): ToolRegistry {
     createShapeTool("ellipse"),
     createMoveTool(),
     createPaintBucketTool(),
+    createGradientTool(),
     createBlobTool(),
     createEraseTool(),
     createLineWidthTool(),

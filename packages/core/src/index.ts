@@ -33,3 +33,4 @@ export * from "./stroke";
 export * from "./boolean";
 export * from "./commands/paint";
 export * from "./commands/points";
+export * from "./commands/fills";

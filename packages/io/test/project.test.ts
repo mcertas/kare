@@ -10,12 +10,14 @@ import {
   addLayer,
   addMarker,
   addShape,
+  addTexture,
   bindLayer,
   createAudioTrack,
   createBone,
   createBoneLayer,
   createDocument,
   createDocumentBrush,
+  createDocumentTexture,
   createImageLayer,
   createMarker,
   createPoint,
@@ -332,6 +334,37 @@ describe("format 7: içe aktarılmış fırçalar", () => {
     void _unused;
     const opened = readJson(JSON.stringify({ ...v6, formatVersion: 6 }));
     expect(opened.ok && opened.doc.brushes).toEqual([]);
+  });
+});
+
+describe("v1.3: gradyan ve doku", () => {
+  it("gradyanlı ve dokulu şekil kaydedilip aynen açılır; doku resmi assets/ altında", () => {
+    let doc = createDocument();
+    const layerId = doc.layers[0]?.id ?? "";
+    const texture = createDocumentTexture("Paper", PNG, 1, 1);
+    doc = addTexture(doc, texture).apply(doc);
+    const shape = createShape(
+      [createPoint(0, 0), createPoint(50, 0), createPoint(50, 50)],
+      {
+        fill: "#ff0000",
+        fillGradient: {
+          type: "radial",
+          from: { x: 25, y: 25 },
+          to: { x: 50, y: 25 },
+          stops: [
+            { offset: 0, color: "#ff0000" },
+            { offset: 1, color: "#0000ff" },
+          ],
+        },
+        fillTexture: { textureId: texture.id, scale: 0.5, angle: 45 },
+      },
+      true,
+    );
+    doc = addShape(doc, layerId, shape).apply(doc);
+    const packed = writeKare(doc);
+    const files = unzipSync(packed);
+    expect(Object.keys(files).some((name) => name.startsWith(`assets/${texture.id}`))).toBe(true);
+    expect(readKare(packed)).toEqual({ ok: true, doc });
   });
 });
 

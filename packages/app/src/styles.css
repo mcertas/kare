@@ -1921,3 +1921,88 @@ kbd {
     scroll-behavior: auto !important;
   }
 }
+
+/* --- Dolgu seçicisi: sekmeler, gradyan şeridi, dokular (v1.3) --- */
+
+.fill-editor {
+  width: 252px;
+}
+
+.fill-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px;
+  padding: 2px;
+  background: var(--bg);
+  border-radius: var(--radius);
+}
+
+.fill-tabs button {
+  padding: 3px 0;
+  font-size: 12px;
+  background: transparent;
+  border-color: transparent;
+}
+
+.fill-tabs button[aria-selected="true"] {
+  background: var(--bg-raised);
+  border-color: var(--border);
+}
+
+.gradient-editor {
+  display: grid;
+  gap: 10px;
+}
+
+.gradient-strip {
+  position: relative;
+  height: 22px;
+  margin: 0 7px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: copy;
+  touch-action: none;
+}
+
+.gradient-stop {
+  position: absolute;
+  top: 100%;
+  width: 14px;
+  height: 14px;
+  margin: 2px 0 0 -7px;
+  border: 2px solid var(--bg-raised);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--border);
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.gradient-stop.selected {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.gradient-stop.removing {
+  opacity: 0.35;
+}
+
+.texture-editor {
+  display: grid;
+  gap: 8px;
+}
+
+.texture-list {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.texture-thumb {
+  aspect-ratio: 1;
+  padding: 0;
+  background-size: cover;
+  background-position: center;
+}
+
+.texture-thumb[aria-selected="true"] {
+  box-shadow: 0 0 0 2px var(--accent);
+}

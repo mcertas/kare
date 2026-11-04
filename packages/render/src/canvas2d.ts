@@ -14,6 +14,7 @@ import {
   type OverlayWeightPoint,
   type OverlayPoint,
   type ResolvedScene,
+  type ShapeStyle,
 } from "@kare/core";
 import type { Cubic, Segment, Vec2 } from "@kare/geometry";
 import { drawImageMesh } from "./image-mesh";
@@ -149,7 +150,7 @@ function drawScene(
       if (fill !== null && closed.length > 0) {
         ctx.beginPath();
         for (const contour of closed) traceContour(ctx, contour);
-        ctx.fillStyle = tint?.color ?? fill;
+        ctx.fillStyle = tint?.color ?? fillPaint(ctx, shape.style, fill, scene, images);
         ctx.fill(fillRule);
       }
 
@@ -321,6 +322,49 @@ function drawWeightPoint(
   ctx.strokeStyle = theme.handleStroke;
   ctx.lineWidth = 1;
   ctx.stroke();
+}
+
+/**
+ * Dolgunun boyası: doku (resmi yüklendiyse), gradyan ya da düz renk. Koordinatlar katmanın
+ * kendi koordinatındadır (bağlamın dönüşümü katmanın matrisi).
+ */
+function fillPaint(
+  ctx: Context2D,
+  style: ShapeStyle,
+  fill: string,
+  scene: ResolvedScene,
+  images: ImageSource,
+): string | CanvasGradient | CanvasPattern {
+  const texture = style.fillTexture;
+  const src = texture && scene.textures.get(texture.textureId);
+  const image = src ? images(src) : null;
+  if (texture && image) {
+    const pattern = ctx.createPattern(image, "repeat");
+    if (pattern) {
+      pattern.setTransform(new DOMMatrix().rotateSelf(texture.angle).scaleSelf(texture.scale));
+      return pattern;
+    }
+  }
+  const gradient = style.fillGradient;
+  if (gradient && gradient.stops.length >= 2) {
+    const { from, to } = gradient;
+    const paint =
+      gradient.type === "radial"
+        ? ctx.createRadialGradient(
+            from.x,
+            from.y,
+            0,
+            from.x,
+            from.y,
+            Math.hypot(to.x - from.x, to.y - from.y),
+          )
+        : ctx.createLinearGradient(from.x, from.y, to.x, to.y);
+    for (const stop of gradient.stops) {
+      paint.addColorStop(Math.min(1, Math.max(0, stop.offset)), stop.color);
+    }
+    return paint;
+  }
+  return fill;
 }
 
 /** Izgara çizgileri arasında en az bu kadar ekran pikseli; sıksa her n. çizgi çizilir. */
@@ -620,6 +664,7 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
       const sources = [
         ...scene.layers.flatMap((layer) => (layer.kind === "image" ? [layer.src] : [])),
         ...scene.brushes.values(),
+        ...scene.textures.values(),
       ];
       for (const src of sources) {
         const cached = cache.get(src);

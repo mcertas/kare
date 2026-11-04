@@ -102,6 +102,47 @@ export interface ShapeStyle {
    * kadar rastgele oynar. Aynı kare her zaman aynı görünür.
    */
   readonly wobble?: Wobble;
+  /**
+   * Gradyan dolgu (v1.3). `fill` `null` değilken dolgu düz renk yerine gradyanla yapılır;
+   * `fill` eski sürümler için yedek renktir (genellikle ilk durağın rengi).
+   */
+  readonly fillGradient?: GradientFill;
+  /** Doku dolgu (v1.3); gradyandan önce gelir. `fill` yine yedek renktir. */
+  readonly fillTexture?: TextureFill;
+}
+
+/** Gradyanın bir durağı: `offset` 0 (başlangıç) ile 1 (bitiş) arası, renk `#rrggbb`. */
+export interface GradientStop {
+  readonly offset: number;
+  readonly color: string;
+}
+
+/**
+ * Gradyan: doğrusalda `from`'dan `to`'ya; dairesel gradyanda `from` merkez, `to` dış
+ * çemberin bir noktası. Koordinatlar katmanın kendi koordinatında (şekille birlikte taşınır).
+ * Duraklar `offset`'e göre sıralı, en az iki tane.
+ */
+export interface GradientFill {
+  readonly type: "linear" | "radial";
+  readonly from: Vec2;
+  readonly to: Vec2;
+  readonly stops: readonly GradientStop[];
+}
+
+/** Doku: dokümandaki bir resmin tekrarıyla dolgu; ölçek (1 = resmin kendi boyu) ve açı (°). */
+export interface TextureFill {
+  readonly textureId: Id;
+  readonly scale: number;
+  readonly angle: number;
+}
+
+/** Dokümana gömülü doku resmi (`.kare` paketinde `assets/` altında). */
+export interface DocumentTexture {
+  readonly id: Id;
+  readonly name: string;
+  readonly src: string;
+  readonly width: number;
+  readonly height: number;
 }
 
 export interface Wobble {
@@ -487,6 +528,8 @@ export interface KareDocument {
   readonly actions: readonly Action[];
   /** İçe aktarılmış fırçalar (yerleşikler kayıttadır, burada değil). */
   readonly brushes: readonly DocumentBrush[];
+  /** Doku dolgularının resimleri (v1.3, isteğe bağlı). */
+  readonly textures?: readonly DocumentTexture[];
 }
 
 export const DEFAULT_META: DocumentMeta = {

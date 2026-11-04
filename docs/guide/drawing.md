@@ -108,6 +108,24 @@ is selected (its heading says which).
 
 **Width** sets the stroke width.
 
+### Gradients and textures
+
+With a shape selected, the **Fill** box has four tabs at the top:
+
+- **Solid:** one color (the usual picker).
+- **Linear** and **Radial:** a gradient. The strip shows its colors: click a stop below the
+  strip to edit its color, drag it to move it, click on the strip to add a stop, and drag a
+  stop away from the strip to remove it (at least two stay).
+- **Texture:** fill with a repeating image. **Import image…** adds a picture (PNG, JPEG, WebP
+  or GIF; large images are scaled down to 1024 pixels); it is saved inside the project. Pick
+  it in the list and set **Scale %** and **Angle °**.
+
+To set a gradient's direction, use the **Gradient (U)** tool: drag across the shape from where
+the first color should start to where the last should end (for Radial, from the center out).
+Drag the round ends of the line to adjust it later; hold **Shift** for 15° steps. A shape
+without a gradient gets one from its fill color to white. Gradients and textures move with the
+layer; they are not animated (the solid fill color can be).
+
 ### Thick and thin lines
 
 A line can be thicker in some places and thinner in others, like an ink drawing.

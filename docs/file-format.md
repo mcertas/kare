@@ -227,6 +227,17 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   `"none"` (no fill / no line); two colors blend in RGB with the key's interpolation, `"none"`
   holds until the next key. `strokeWidth` is a number ≥ 0. A channel replaces the stored style
   value, like other channels. kare 1.0–1.2 ignore the field (colors stay as stored).
+- Optional `style.fillGradient` (kare 1.3): `{ "type": "linear" | "radial", "from", "to", "stops":
+[{ "offset", "color" }, ...] }`. Points are in the layer's coordinates; for `radial`, `from` is
+  the center and the radius is the distance to `to`. At least two stops, offsets 0–1, colors
+  `#rrggbb`. Used instead of the solid color while `fill` is not `null`; `fill` stays as the
+  fallback color for older versions.
+- Optional `style.fillTexture` (kare 1.3): `{ "textureId", "scale", "angle" }`: the fill repeats the
+  document texture `textureId`, scaled (1 = the image's own size in layer units) and rotated
+  (degrees). Takes precedence over a gradient; `fill` is the fallback.
+- Optional `textures` (kare 1.3): `[{ "id", "name", "src", "width", "height" }]`. `src` is a data URL
+  in JSON and `assets/<textureId>.png` in a `.kare` package. Texture IDs are unique across the
+  document.
 - Optional `style.wobble` (kare 1.3): `{ "amount", "every" }`. Every point moves by up to
   `amount` (layer units) in a direction and distance taken from a seeded random generator
   (seed: point ID and `floor(frame / every)`), after bones and warps and before auto handles

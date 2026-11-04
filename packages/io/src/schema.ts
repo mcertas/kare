@@ -43,12 +43,26 @@ const brushSettings = z.looseObject({
   stable: z.boolean(),
 });
 
+const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Expected #rrggbb");
+
 const style = z.looseObject({
   fill: z.string().nullable(),
   stroke: z.string().nullable(),
   strokeWidth: z.number().min(0),
   fillRule: z.enum(["nonzero", "evenodd"]),
   brush: z.looseObject({ id: z.string(), settings: brushSettings }).optional(),
+  // Gradyan ve doku dolgu (v1.3, isteğe bağlı).
+  fillGradient: z
+    .looseObject({
+      type: z.enum(["linear", "radial"]),
+      from: vec2,
+      to: vec2,
+      stops: z.array(z.looseObject({ offset: z.number().min(0).max(1), color: hexColor })).min(2),
+    })
+    .optional(),
+  fillTexture: z
+    .looseObject({ textureId: id, scale: z.number().positive(), angle: z.number() })
+    .optional(),
   // Vektör titremesi (v1.3, isteğe bağlı).
   wobble: z.looseObject({ amount: z.number().min(0), every: z.number().int().min(1) }).optional(),
 });
@@ -268,6 +282,18 @@ export const documentSchema = z.looseObject({
       defaults: brushSettings,
     }),
   ),
+  // Doku resimleri (v1.3, isteğe bağlı).
+  textures: z
+    .array(
+      z.looseObject({
+        id,
+        name: z.string(),
+        src: z.string(),
+        width: z.number().positive(),
+        height: z.number().positive(),
+      }),
+    )
+    .optional(),
   // Aksiyonlar (v0.12): ana animasyonla aynı kanal yapısında kısa poz animasyonları.
   actions: z.array(
     z.looseObject({
@@ -375,7 +401,9 @@ function findDuplicateId(doc: KareDocument): string | null {
   };
   return (
     walk(doc.layers) ??
-    [...doc.actions, ...doc.brushes].map((a) => check(a.id)).find((d) => d !== null) ??
+    [...doc.actions, ...doc.brushes, ...(doc.textures ?? [])]
+      .map((a) => check(a.id))
+      .find((d) => d !== null) ??
     null
   );
 }
