@@ -22,6 +22,7 @@ import type {
   WarpMesh,
   StyleChannels,
   Wobble,
+  MaskSettings,
 } from "./document";
 import type { Id } from "./ids";
 import { layerMatrix, layerPointIds } from "./layers";
@@ -82,6 +83,8 @@ export interface ResolvedVectorLayer extends ResolvedLayerBase {
    * önce). Araçlar sürüklenen noktayı kaydederken bunu düşer.
    */
   readonly pointOffsets: ReadonlyMap<Id, Vec2>;
+  /** Patch katmanı: şekilleri bir yama alanıdır, kendileri çizilmez. */
+  readonly patch: boolean;
 }
 
 /**
@@ -110,6 +113,8 @@ export const IMAGE_WARP_CELLS = 24;
 /** Grubun kendisi çizilmez; dönüşümü için (ör. dönüştürme aracı) sahnede yer alır. */
 export interface ResolvedGroupLayer extends ResolvedLayerBase {
   readonly kind: "group";
+  /** Grup en alttaki katmanıyla maskeleniyorsa ayarları; yoksa `null`. */
+  readonly mask: MaskSettings | null;
 }
 
 /** Bir karede çözülmüş kemik. */
@@ -660,6 +665,7 @@ function resolveLayers(
           pointDeforms: deforms,
           boneWeights: weights,
           pointOffsets,
+          patch: layer.patch === true,
         });
         break;
       }
@@ -670,7 +676,7 @@ function resolveLayers(
         break;
       }
       case "group":
-        out.push({ ...base, kind: "group" });
+        out.push({ ...base, kind: "group", mask: layer.mask ?? null });
         resolveLayers(layer.children, state, animation, frame, actives, out);
         break;
       case "switch": {

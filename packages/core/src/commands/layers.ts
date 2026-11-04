@@ -1,5 +1,5 @@
 import type { Command } from "../command";
-import type { KareDocument, Layer, LayerBase } from "../document";
+import type { KareDocument, Layer, LayerBase, MaskSettings } from "../document";
 import type { Id } from "../ids";
 import { omitKeys, withoutShapeChannels } from "../animation";
 import { patchDocument } from "./animation";
@@ -67,6 +67,34 @@ export function deleteLayer(doc: KareDocument, id: Id): Command {
       shapeIds,
     ),
   });
+}
+
+/** Grubun maskesini açar (`mask`) ya da kapatır (`null`). */
+export function setGroupMask(doc: KareDocument, id: Id, mask: MaskSettings | null): Command {
+  if (findLayer(doc, id)?.type !== "group") throw new Error(`Group not found: ${id}`);
+  return editLayers(doc, mask ? "Mask group" : "Remove mask", (layers) =>
+    mapLayer(layers, id, (l) => {
+      if (l.type !== "group") return l;
+      if (mask) return { ...l, mask };
+      const { mask: _removed, ...rest } = l;
+      void _removed;
+      return rest;
+    }),
+  );
+}
+
+/** Vektör katmanını patch katmanı yapar ya da normale döndürür. */
+export function setPatchLayer(doc: KareDocument, id: Id, patch: boolean): Command {
+  if (findLayer(doc, id)?.type !== "vector") throw new Error(`Vector layer not found: ${id}`);
+  return editLayers(doc, patch ? "Make patch layer" : "Make normal layer", (layers) =>
+    mapLayer(layers, id, (l) => {
+      if (l.type !== "vector") return l;
+      if (patch) return { ...l, patch: true };
+      const { patch: _removed, ...rest } = l;
+      void _removed;
+      return rest;
+    }),
+  );
 }
 
 export type LayerPatch = Partial<

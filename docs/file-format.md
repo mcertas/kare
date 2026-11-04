@@ -227,6 +227,14 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   `"none"` (no fill / no line); two colors blend in RGB with the key's interpolation, `"none"`
   holds until the next key. `strokeWidth` is a number ≥ 0. A channel replaces the stored style
   value, like other channels. kare 1.0–1.2 ignore the field (colors stay as stored).
+- Optional `mask` on a group layer (kare 1.4): `{ "show": boolean }`. The group's bottom child
+  layer is the mask: the other children are clipped to its filled area (closed contours of
+  shapes with a fill, nonzero rule; a container uses all its descendants, an image its
+  rectangle). The mask layer is drawn only if `show` is true; a hidden mask layer turns the
+  mask off. kare 1.0–1.3 ignore the field.
+- Optional `patch` on a vector layer (kare 1.4): `true` makes it a patch layer. It is not drawn;
+  inside its filled area, the layers below it in the same parent are drawn again with fills
+  only (no strokes or brushes). kare 1.0–1.3 draw it as a normal layer.
 - Optional `style.fillGradient` (kare 1.3): `{ "type": "linear" | "radial", "from", "to", "stops":
 [{ "offset", "color" }, ...] }`. Points are in the layer's coordinates; for `radial`, `from` is
   the center and the radius is the distance to `to`. At least two stops, offsets 0–1, colors

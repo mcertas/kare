@@ -13,6 +13,7 @@ import {
   type OverlayBoneRegion,
   type OverlayWeightPoint,
   type OverlayPoint,
+  type ResolvedLayer,
   type ResolvedScene,
   type ShapeStyle,
 } from "@kare/core";
@@ -119,16 +120,23 @@ function drawScene(
   const view = ctx.getTransform();
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
+
+  // Katman ağacı: düz listede ebeveyn çocuklarından önce gelir ve kardeşler çizim sırasındadır.
+  const children = new Map<string | null, ResolvedLayer[]>();
   for (const layer of scene.layers) {
-    if (!layer.visible || layer.opacity <= 0) continue;
-    // Kap katmanlarının kendisi çizilmez (kemikler ve warp ızgarası editör katmanında çizilir).
-    if (
-      layer.kind === "group" ||
-      layer.kind === "bone" ||
-      layer.kind === "switch" ||
-      layer.kind === "warp"
-    )
-      continue;
+    const list = children.get(layer.parentId);
+    if (list) list.push(layer);
+    else children.set(layer.parentId, [layer]);
+  }
+  const isContainer = (layer: ResolvedLayer) =>
+    layer.kind === "group" ||
+    layer.kind === "bone" ||
+    layer.kind === "switch" ||
+    layer.kind === "warp";
+
+  /** Vektör ya da resim katmanını çizer; `fillsOnly`: çizgiler atlanır (patch için). */
+  const drawLeaf = (layer: ResolvedLayer, fillsOnly: boolean) => {
+    if (isContainer(layer)) return;
     ctx.setTransform(view);
     ctx.transform(...layer.matrix);
     // Not: grup saydamlığı alt katmanlara çarpılarak uygulanır; üst üste binen alt katmanlarda
@@ -139,7 +147,7 @@ function drawScene(
       const image = images(layer.src);
       if (image && layer.mesh) drawImageMesh(ctx, image, layer.width, layer.height, layer.mesh);
       else if (image) ctx.drawImage(image, 0, 0, layer.width, layer.height);
-      continue;
+      return;
     }
 
     for (const shape of layer.shapes) {
@@ -153,6 +161,9 @@ function drawScene(
         ctx.fillStyle = tint?.color ?? fillPaint(ctx, shape.style, fill, scene, images);
         ctx.fill(fillRule);
       }
+
+      // Patch katmanının altında yalnızca dolgular yeniden çizilir.
+      if (fillsOnly) continue;
 
       // Fırçalı çizgi damgalarla basılır; fırça görüntüsü yoksa (bilinmeyen fırça, görüntü
       // henüz yüklenmedi) düz çizgiye düşülür.
@@ -191,7 +202,67 @@ function drawScene(
         }
       }
     }
-  }
+  };
+
+  /** Katmanın (ve kapsa altındakilerin) dolu alanını geçerli yola ekler (maske ve patch). */
+  const addArea = (layer: ResolvedLayer) => {
+    if (!layer.visible) return;
+    if (isContainer(layer)) {
+      for (const child of children.get(layer.id) ?? []) addArea(child);
+      return;
+    }
+    ctx.setTransform(view);
+    ctx.transform(...layer.matrix);
+    if (layer.kind === "image") {
+      ctx.rect(0, 0, layer.width, layer.height);
+      return;
+    }
+    if (layer.kind !== "vector") return;
+    for (const shape of layer.shapes) {
+      if (shape.style.fill === null) continue;
+      for (const contour of shape.contours) {
+        if (contour.closed && contour.points.length > 1) traceContour(ctx, contour);
+      }
+    }
+  };
+
+  /** Bir kabın alt katmanlarını sırayla çizer: maskeler, patch katmanları, iç içe kaplar. */
+  const drawList = (list: readonly ResolvedLayer[], fillsOnly: boolean) => {
+    list.forEach((layer, index) => {
+      if (!layer.visible || layer.opacity <= 0) return;
+      if (layer.kind === "vector" && layer.patch) {
+        if (fillsOnly) return;
+        // Yama alanında alttaki kardeşlerin dolguları çizgisiz yeniden çizilir.
+        ctx.save();
+        ctx.beginPath();
+        addArea({ ...layer, patch: false });
+        ctx.clip("nonzero");
+        drawList(list.slice(0, index), true);
+        ctx.restore();
+        return;
+      }
+      if (!isContainer(layer)) {
+        drawLeaf(layer, fillsOnly);
+        return;
+      }
+      const kids = children.get(layer.id) ?? [];
+      const [maskLayer, ...rest] = kids;
+      if (layer.kind !== "group" || !layer.mask || !maskLayer || !maskLayer.visible) {
+        drawList(kids, fillsOnly);
+        return;
+      }
+      // Grup maskesi: en alttaki katmanın dolu alanı diğerlerini kırpar.
+      if (layer.mask.show) drawList([maskLayer], fillsOnly);
+      ctx.save();
+      ctx.beginPath();
+      addArea(maskLayer);
+      ctx.clip("nonzero");
+      drawList(rest, fillsOnly);
+      ctx.restore();
+    });
+  };
+
+  drawList(children.get(null) ?? [], false);
   ctx.globalAlpha = 1;
   ctx.restore();
 }

@@ -1,7 +1,9 @@
 import {
   createId,
   getChannel,
+  setGroupMask,
   setLayerValues,
+  setPatchLayer,
   updateLayer,
   type AnimatableLayerProperty,
   type DocumentStore,
@@ -102,6 +104,61 @@ export function LayerProperties({
   return (
     // Katman listesinin hemen altında, ayırıcı çizgisiz: hangi katmanın ayarları olduğu belli olsun.
     <PanelSection id="layerSettings" title={`${layer.name} settings`} className="attached">
+      {layer.type === "group" && (
+        <>
+          <label
+            className="check-row"
+            title="The bottom layer of this group decides where the other layers show: only the parts inside its filled shapes are visible (e.g. a pupil inside the eye)."
+          >
+            <input
+              type="checkbox"
+              checked={layer.mask !== undefined}
+              onChange={(e) =>
+                store.execute(
+                  setGroupMask(
+                    store.getState().doc,
+                    layer.id,
+                    e.target.checked ? { show: false } : null,
+                  ),
+                )
+              }
+            />
+            Mask with bottom layer
+          </label>
+          {layer.mask && (
+            <label
+              className="check-row"
+              title="Also draw the mask layer itself (normally it is hidden)."
+            >
+              <input
+                type="checkbox"
+                checked={layer.mask.show}
+                onChange={(e) =>
+                  store.execute(
+                    setGroupMask(store.getState().doc, layer.id, { show: e.target.checked }),
+                  )
+                }
+              />
+              Show mask
+            </label>
+          )}
+        </>
+      )}
+      {layer.type === "vector" && (
+        <label
+          className="check-row"
+          title="A patch layer is not drawn itself. Inside its shapes, the fills of the layers below it in the same group are drawn again without their lines, hiding the seam where two parts meet (like Moho's patch layer)."
+        >
+          <input
+            type="checkbox"
+            checked={layer.patch === true}
+            onChange={(e) =>
+              store.execute(setPatchLayer(store.getState().doc, layer.id, e.target.checked))
+            }
+          />
+          Patch layer
+        </label>
+      )}
       <div className="prop-row">
         <span className="prop-label">
           Opacity<span className="key-mark">{keyMark("opacity")}</span>

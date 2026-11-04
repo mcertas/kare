@@ -18,6 +18,7 @@ import {
   createDocument,
   createDocumentBrush,
   createDocumentTexture,
+  createGroupLayer,
   createImageLayer,
   createMarker,
   createPoint,
@@ -334,6 +335,21 @@ describe("format 7: içe aktarılmış fırçalar", () => {
     void _unused;
     const opened = readJson(JSON.stringify({ ...v6, formatVersion: 6 }));
     expect(opened.ok && opened.doc.brushes).toEqual([]);
+  });
+});
+
+describe("v1.4: maske ve patch", () => {
+  it("maskeli grup ve patch katmanı kaydedilip aynen açılır", () => {
+    const patch = { ...createVectorLayer("Patch"), patch: true };
+    const group = {
+      ...createGroupLayer("Arm", [createVectorLayer("Mask"), patch]),
+      mask: { show: true },
+    };
+    const doc = { ...createDocument(), layers: [group] };
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    expect(
+      readJson(JSON.stringify({ ...doc, layers: [{ ...group, mask: { show: "yes" } }] })).ok,
+    ).toBe(false);
   });
 });
 

@@ -224,12 +224,25 @@ export interface VectorLayer extends LayerBase {
   readonly type: "vector";
   /** Dizideki sıra çizim sırasıdır: sonraki şekil üstte görünür. */
   readonly shapes: readonly Shape[];
+  /**
+   * Patch katmanı (v1.4, Moho'daki gibi): şekilleri çizilmez; şekillerin alanında aynı kaptaki
+   * alttaki katmanların dolguları çizgisiz yeniden çizilir (eklemlerdeki çizgi dikişini kapatır).
+   */
+  readonly patch?: boolean;
+}
+
+/** Grup maskesi (v1.4): en alttaki alt katmanın dolu alanı diğerlerinin görünür kısmıdır. */
+export interface MaskSettings {
+  /** Maske katmanının kendisi de çizilsin mi? */
+  readonly show: boolean;
 }
 
 /** Alt katmanlarını birlikte dönüştüren kap. `children` alttan üste çizim sırasıyla. */
 export interface GroupLayer extends LayerBase {
   readonly type: "group";
   readonly children: readonly Layer[];
+  /** Varsa grup, en alttaki katmanıyla maskelenir. */
+  readonly mask?: MaskSettings;
 }
 
 /**

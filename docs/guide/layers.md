@@ -65,6 +65,34 @@ position, angle and scale back to the default on this frame and keeps the pivot.
 
 Tip: set the pivot before you animate a layer. The pivot itself is not animated.
 
+## Masks
+
+A group can show its layers only inside the shape of its bottom layer, like a pupil that never
+leaves the eye or a pattern that stays inside a shirt.
+
+1. Put the mask shape (for example the white of the eye) at the bottom of a group and the
+   layers to cut (the pupil) above it.
+2. Select the group and turn on **Mask with bottom layer** in its settings.
+3. The mask layer itself is hidden; turn on **Show mask** to draw it too (here: the white of
+   the eye).
+
+Only the filled shapes of the mask layer count (a group as the mask uses all its filled
+shapes; an image uses its rectangle). Masks follow bones, warps and animation, and groups can
+be masked inside masked groups. Hiding the mask layer (eye icon) turns the mask off. Moho offers
+more masking modes per layer; kare 1.4 has the most common one, "the bottom layer is the mask".
+
+## Patch layers
+
+Where an arm meets a body, both shapes have an outline, so a line shows across the joint. A
+**patch layer** hides it:
+
+1. Inside the group with the parts, add a vector layer above them and draw a shape that covers
+   the joint (any fill color).
+2. Turn on **Patch layer** in its settings.
+
+The patch shape is not drawn. Inside it, the fills of the layers below it in the same group are
+drawn again without their lines, so the seam disappears while the outer outline stays.
+
 ## Known limitations
 
 - A group's opacity is applied to each child layer separately. Where the children overlap,

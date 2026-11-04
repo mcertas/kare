@@ -149,8 +149,20 @@ const warpMesh = z
 // Gruplar iç içe olabildiği için şema kendine başvurur.
 const layer: z.ZodType<unknown> = z.lazy(() =>
   z.discriminatedUnion("type", [
-    z.looseObject({ ...layerBase, type: z.literal("vector"), shapes: z.array(shape) }),
-    z.looseObject({ ...layerBase, type: z.literal("group"), children: z.array(layer) }),
+    z.looseObject({
+      ...layerBase,
+      type: z.literal("vector"),
+      shapes: z.array(shape),
+      // Patch katmanı (v1.4, isteğe bağlı).
+      patch: z.boolean().optional(),
+    }),
+    z.looseObject({
+      ...layerBase,
+      type: z.literal("group"),
+      children: z.array(layer),
+      // Grup maskesi (v1.4, isteğe bağlı).
+      mask: z.looseObject({ show: z.boolean() }).optional(),
+    }),
     z.looseObject({
       ...layerBase,
       type: z.literal("switch"),

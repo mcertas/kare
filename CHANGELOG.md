@@ -3,6 +3,24 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] — unreleased · Look
+
+### Added
+
+- **Masks:** a group's settings have **Mask with bottom layer**: the bottom layer's filled
+  shapes decide where the other layers of the group show (a pupil inside the eye). The mask
+  layer is hidden unless **Show mask** is on. Masks follow bones, warps and animation, and can
+  be nested.
+- **Patch layers:** turn on **Patch layer** for a vector layer to hide the seam where two parts
+  meet. The patch shape isn't drawn; inside it, the fills of the layers below in the same group
+  are drawn again without their lines.
+- File format: optional `mask` on groups and `patch` on vector layers (format 8 stays; older
+  versions show everything unmasked and the patch as a normal shape). ADR 0023.
+
+### Changed
+
+- The renderer now draws along the layer tree (needed for masks and patch layers).
+
 ## [1.3.0] — 2026-11-04 · Color and style
 
 ### Added
