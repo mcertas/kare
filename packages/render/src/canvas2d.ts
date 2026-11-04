@@ -341,7 +341,13 @@ function fillPaint(
   if (texture && image) {
     const pattern = ctx.createPattern(image, "repeat");
     if (pattern) {
-      pattern.setTransform(new DOMMatrix().rotateSelf(texture.angle).scaleSelf(texture.scale));
+      // Sıra: kaydır, döndür, ölçekle (kaydırma katman biriminde, desenin dönüşünden bağımsız).
+      pattern.setTransform(
+        new DOMMatrix()
+          .translateSelf(texture.x ?? 0, texture.y ?? 0)
+          .rotateSelf(texture.angle)
+          .scaleSelf(texture.scale),
+      );
       return pattern;
     }
   }

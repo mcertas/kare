@@ -61,7 +61,13 @@ const style = z.looseObject({
     })
     .optional(),
   fillTexture: z
-    .looseObject({ textureId: id, scale: z.number().positive(), angle: z.number() })
+    .looseObject({
+      textureId: id,
+      scale: z.number().positive(),
+      angle: z.number(),
+      x: z.number().optional(),
+      y: z.number().optional(),
+    })
     .optional(),
   // Vektör titremesi (v1.3, isteğe bağlı).
   wobble: z.looseObject({ amount: z.number().min(0), every: z.number().int().min(1) }).optional(),

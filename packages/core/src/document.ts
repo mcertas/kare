@@ -129,11 +129,16 @@ export interface GradientFill {
   readonly stops: readonly GradientStop[];
 }
 
-/** Doku: dokümandaki bir resmin tekrarıyla dolgu; ölçek (1 = resmin kendi boyu) ve açı (°). */
+/**
+ * Doku: dokümandaki bir resmin tekrarıyla dolgu; ölçek (1 = resmin kendi boyu), açı (°) ve
+ * kaydırma (`x`, `y`, katman biriminde; yoksa 0).
+ */
 export interface TextureFill {
   readonly textureId: Id;
   readonly scale: number;
   readonly angle: number;
+  readonly x?: number;
+  readonly y?: number;
 }
 
 /** Dokümana gömülü doku resmi (`.kare` paketinde `assets/` altında). */

@@ -49,12 +49,18 @@ describe("gradyan ve doku", () => {
     let next = command.apply(doc);
     next = setShapeStyle(next, layerId, new Set([rect.id]), {
       fillGradient: defaultGradient(rect, "linear", "#ff0000"),
-      fillTexture: { textureId: texture.id, scale: 2, angle: 30 },
+      fillTexture: { textureId: texture.id, scale: 2, angle: 30, x: 4, y: -6 },
     }).apply(next);
     const scene = evaluate(next, 0);
     expect(scene.textures.get(texture.id)).toBe(texture.src);
     const shape = (scene.layers[0] as ResolvedVectorLayer).shapes[0];
-    expect(shape?.style.fillTexture).toEqual({ textureId: texture.id, scale: 2, angle: 30 });
+    expect(shape?.style.fillTexture).toEqual({
+      textureId: texture.id,
+      scale: 2,
+      angle: 30,
+      x: 4,
+      y: -6,
+    });
     expect(command.revert(command.apply(doc)).textures).toBeUndefined();
     expect(createDocument().textures).toBeUndefined();
   });

@@ -118,7 +118,8 @@ With a shape selected, the **Fill** box has four tabs at the top:
   stop away from the strip to remove it (at least two stay).
 - **Texture:** fill with a repeating image. **Import image…** adds a picture (PNG, JPEG, WebP
   or GIF; large images are scaled down to 1024 pixels); it is saved inside the project. Pick
-  it in the list and set **Scale %** and **Angle °**.
+  it in the list and set **Scale %**, **Angle °** and **Move X** / **Y** (slides the picture
+  left/right and up/down inside the shape).
 
 To set a gradient's direction, use the **Gradient (U)** tool: drag across the shape from where
 the first color should start to where the last should end (for Radial, from the center out).

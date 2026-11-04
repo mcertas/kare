@@ -17,7 +17,8 @@ follows [Semantic Versioning](https://semver.org/).
   hand-drawn line. Amount and Every (frames) set it; the result is the same on every play.
 - **Gradient and texture fills:** the Fill box has **Solid · Linear · Radial · Texture** tabs
   for selected shapes. Edit gradient stops on a strip (click to add, drag to move, drag away to
-  remove); import images as textures (saved in the project) and set their scale and angle.
+  remove); import images as textures (saved in the project) and set their scale, angle and
+  position (Move X / Y).
 - **Gradient (U)** tool: drag across a shape to set its gradient's direction; drag the round
   ends to adjust; Shift for 15° steps.
 - File format: optional `animation.shapes` style channels, `style.wobble`,

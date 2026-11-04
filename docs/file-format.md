@@ -232,9 +232,10 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   the center and the radius is the distance to `to`. At least two stops, offsets 0–1, colors
   `#rrggbb`. Used instead of the solid color while `fill` is not `null`; `fill` stays as the
   fallback color for older versions.
-- Optional `style.fillTexture` (kare 1.3): `{ "textureId", "scale", "angle" }`: the fill repeats the
-  document texture `textureId`, scaled (1 = the image's own size in layer units) and rotated
-  (degrees). Takes precedence over a gradient; `fill` is the fallback.
+- Optional `style.fillTexture` (kare 1.3): `{ "textureId", "scale", "angle", "x"?, "y"? }`: the
+  fill repeats the document texture `textureId`, scaled (1 = the image's own size in layer
+  units), rotated (degrees) and moved by `x`, `y` (layer units, default 0; applied before the
+  rotation and scale). Takes precedence over a gradient; `fill` is the fallback.
 - Optional `textures` (kare 1.3): `[{ "id", "name", "src", "width", "height" }]`. `src` is a data URL
   in JSON and `assets/<textureId>.png` in a `.kare` package. Texture IDs are unique across the
   document.

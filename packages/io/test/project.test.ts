@@ -356,7 +356,7 @@ describe("v1.3: gradyan ve doku", () => {
             { offset: 1, color: "#0000ff" },
           ],
         },
-        fillTexture: { textureId: texture.id, scale: 0.5, angle: 45 },
+        fillTexture: { textureId: texture.id, scale: 0.5, angle: 45, x: 12, y: -3 },
       },
       true,
     );

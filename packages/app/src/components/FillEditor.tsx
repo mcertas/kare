@@ -269,6 +269,22 @@ export function FillEditor({
                 max={360}
                 onCommit={(angle) => fill.texture && fill.onTexture({ ...fill.texture, angle })}
               />
+              <NumberField
+                className="axis-field"
+                label="Move X"
+                value={Math.round((fill.texture.x ?? 0) * 100) / 100}
+                min={-100000}
+                max={100000}
+                onCommit={(x) => fill.texture && fill.onTexture({ ...fill.texture, x })}
+              />
+              <NumberField
+                className="axis-field"
+                label="Y"
+                value={Math.round((fill.texture.y ?? 0) * 100) / 100}
+                min={-100000}
+                max={100000}
+                onCommit={(y) => fill.texture && fill.onTexture({ ...fill.texture, y })}
+              />
             </div>
           )}
         </div>
