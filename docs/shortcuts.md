@@ -19,6 +19,7 @@ on macOS, <kbd>Ctrl</kbd> means <kbd>Cmd</kbd>. Every command is also in the com
 | Ellipse | <kbd>E</kbd> | Drag to draw an ellipse. Shift: circle. Alt: draw from the center. |
 | Move | <kbd>T</kbd> | Drag anywhere: move the selected points. With no selection, the clicked point or shape is moved. Arrow keys: 1 unit, 10 with Shift. |
 | Paint Bucket | <kbd>B</kbd> | Click inside a shape: apply the fill color. Click a line or hold Shift: apply the stroke color. Alt+click: pick up the shape's colors. |
+| Line Width | <kbd>I</kbd> | Drag a point right to thicken the line there, left to thin it. Selected points change together. ] turns on soft selection (nearby points change less) and grows it, [ shrinks or turns it off. A pen's pressure sets the width while drawing with Pencil. |
 | Transform Layer | <kbd>L</kbd> | Drag the active layer: move. Corner: scale. Top handle: rotate (Shift: 15°). Plus: move the pivot. |
 | Add Bone | <kbd>N</kbd> | On a bone layer, drag to draw a bone. A new bone is attached to the selected bone; press Esc first to start a new chain. |
 | Manipulate Bones | <kbd>M</kbd> | Click a bone to select it. Drag it to rotate (Shift: 15° steps), Ctrl+drag to pull its tip with the parent bone following (IK), Alt+drag to change its length, drag its round end to move it. Child bones follow. |

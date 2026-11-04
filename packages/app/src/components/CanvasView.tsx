@@ -248,6 +248,8 @@ export function CanvasView({
       shiftKey: e.shiftKey,
       altKey: e.altKey,
       modKey: e.ctrlKey || e.metaKey,
+      // Yalnızca kalemde: farenin basıncı sabittir (basılıyken 0.5) ve anlam taşımaz.
+      ...(e.pointerType === "pen" ? { pressure: e.pressure } : {}),
     };
   };
 

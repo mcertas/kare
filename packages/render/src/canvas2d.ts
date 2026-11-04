@@ -1,6 +1,8 @@
 import {
   EMPTY_OVERLAY,
+  hasVariableWidth,
   hitTestScene,
+  strokeOutline,
   isStraight,
   segmentCount,
   segmentEnds,
@@ -164,16 +166,49 @@ function drawScene(
       }
 
       if (stroke !== null && strokeWidth > 0) {
-        ctx.beginPath();
-        for (const contour of shape.contours) traceContour(ctx, contour);
-        ctx.strokeStyle = tint?.color ?? stroke;
-        ctx.lineWidth = strokeWidth;
-        ctx.stroke();
+        // Değişken kalınlıklı konturlar dış hatlarıyla doldurulur, diğerleri düz çizilir.
+        const plain = shape.contours.filter((c) => !hasVariableWidth(c));
+        const color = tint?.color ?? stroke;
+        if (plain.length > 0) {
+          ctx.beginPath();
+          for (const contour of plain) traceContour(ctx, contour);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = strokeWidth;
+          ctx.stroke();
+        }
+        if (plain.length < shape.contours.length) {
+          ctx.beginPath();
+          for (const contour of shape.contours) {
+            if (plain.includes(contour)) continue;
+            for (const polygon of outlineOf(contour, strokeWidth)) tracePolygon(ctx, polygon);
+          }
+          ctx.fillStyle = color;
+          ctx.fill("nonzero");
+        }
       }
     }
   }
   ctx.globalAlpha = 1;
   ctx.restore();
+}
+
+/**
+ * Değişken kalınlıklı konturun dış hatları; kontur nesnesi değişmedikçe (canlanmayan şekiller)
+ * yeniden hesaplanmaz.
+ */
+const outlineCache = new WeakMap<Contour, { width: number; polygons: Vec2[][] }>();
+
+function outlineOf(contour: Contour, width: number): Vec2[][] {
+  const cached = outlineCache.get(contour);
+  if (cached && cached.width === width) return cached.polygons;
+  const polygons = strokeOutline(contour, width);
+  outlineCache.set(contour, { width, polygons });
+  return polygons;
+}
+
+function tracePolygon(ctx: Context2D, polygon: readonly Vec2[]) {
+  polygon.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+  ctx.closePath();
 }
 
 /** Kemiğin ekrandaki en geniş yeri: boyunun %16'sı, en fazla bu kadar piksel. */

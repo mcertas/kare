@@ -67,6 +67,11 @@ export interface PathPoint {
   readonly handleIn: Vec2;
   /** Sonraki noktaya doğru giden kol; noktaya göre bağıl. */
   readonly handleOut: Vec2;
+  /**
+   * Çizginin bu noktadaki kalınlığı, şeklin `strokeWidth` değerinin katı olarak (v1.1). Yoksa
+   * 1. İki nokta arasında yumuşakça değişir; 0 çizgiyi o noktada sıfıra indirir.
+   */
+  readonly width?: number;
 }
 
 /** Noktaları sırayla kübik bezier parçalarıyla bağlanan yol. */

@@ -3,6 +3,19 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — unreleased · Lines
+
+### Added
+
+- **Variable line width:** a line can be thicker in some places and thinner in others. The new
+  **Line Width (I)** tool thickens a point's line when you drag it right and thins it when you
+  drag it left; selected points change together, and **]** / **[** turn on and size soft
+  selection. Widths multiply the shape's Width and also scale brush stamps.
+- **Pen pressure:** drawing with Pencil (P) using a pen or tablet sets the line width from the
+  pressure. Mouse drawing is unchanged.
+- File format: optional `width` on points (format 8 stays; kare 1.0 opens such files and shows
+  the lines with one width). ADR 0019.
+
 ## [1.0.0] — 2026-11-04 · Stable release
 
 ### Added

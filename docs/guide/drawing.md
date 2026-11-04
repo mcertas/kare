@@ -9,7 +9,8 @@ vector layer; if another layer type is active, the side panel tells you so.
 - **Add Point (A):** click to add points one after another. Click the first point to close
   and fill the shape. Click a line to insert a point. Esc finishes the shape.
 - **Pencil (P):** drag to draw freehand. When you let go, the line becomes a smooth curve. End
-  where you started to close and fill the shape. Esc cancels.
+  where you started to close and fill the shape. Esc cancels. With a pen or tablet, pressing
+  harder draws a thicker line (with a mouse the line keeps one width).
 - **Rectangle (R)** and **Ellipse (E):** drag to draw. Shift: square or circle. Alt: draw from
   the center.
 - **Curve (C):** shape the curves of the selected points (see below).
@@ -69,6 +70,21 @@ is selected (its heading says which).
 3. The change shows live while you drag; one drag is one undo step.
 
 **Width** sets the stroke width.
+
+### Thick and thin lines
+
+A line can be thicker in some places and thinner in others, like an ink drawing.
+
+1. Pick **Line Width (I)** in the toolbar.
+2. Drag a point to the right to thicken the line there, or to the left to thin it. The width
+   changes smoothly between points; dragging all the way left makes the line disappear at that
+   point.
+3. Select several points first (Shift+click) to change them together. Press **]** to turn on
+   soft selection: nearby points follow, less the farther away they are. The circle on the
+   canvas shows its reach; **]** grows it, **[** shrinks it and turns it off.
+
+The point widths multiply the shape's **Width**, so changing **Width** later keeps the thick
+and thin parts. Brushed lines follow the point widths too.
 
 ### Stacking, holes and combining
 

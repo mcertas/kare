@@ -159,6 +159,32 @@ export function updatePoints(
   );
 }
 
+/**
+ * Noktaların çizgi kalınlığını (çizgi kalınlığının katı) ayarlar. 1 olan kalınlık kayıttan
+ * silinir: düz çizgili şekil dosyada da eskisi gibi kalır.
+ */
+export function setPointWidths(
+  doc: KareDocument,
+  layerId: Id,
+  widths: ReadonlyMap<Id, number>,
+  label = "Line width",
+): Command {
+  return editShapes(doc, layerId, label, (shapes) =>
+    mapPoints(shapes, (p) => {
+      const value = widths.get(p.id);
+      if (value === undefined) return undefined;
+      const width = Math.max(0, Math.round(value * 1000) / 1000);
+      if (width === 1) {
+        if (p.width === undefined) return undefined;
+        const { width: _removed, ...rest } = p;
+        void _removed;
+        return rest;
+      }
+      return p.width === width ? undefined : { ...p, width };
+    }),
+  );
+}
+
 function vectorShapes(doc: KareDocument, layerId: Id): ShapeList {
   const layer = findLayer(doc, layerId);
   if (layer?.type !== "vector") throw new Error(`Vector layer not found: ${layerId}`);

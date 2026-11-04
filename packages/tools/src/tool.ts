@@ -29,6 +29,8 @@ export interface EditorPointerEvent {
   readonly altKey: boolean;
   /** Windows/Linux'ta Ctrl, macOS'ta Cmd. */
   readonly modKey: boolean;
+  /** Kalem/tablet basıncı (0–1); fare ve dokunmatikte yok. */
+  readonly pressure?: number;
 }
 
 /**

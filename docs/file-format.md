@@ -266,6 +266,11 @@ null }`, the list cannot be empty, `null` means all bones) is flexi-binding, and
   transparency × (1 − brightness): black is opaque, white is invisible. Brush IDs are unique
   across the document too.
 - Points are in the layer's own coordinates.
+- Optional `width` on a point (kare 1.1, ≥ 0): the stroke width at that point as a multiple of
+  the shape's `strokeWidth`; missing means 1. Between two points it changes with a smoothstep
+  curve. A stroke whose points all have width 1 is drawn as a plain line; otherwise its outline
+  (both sides offset by half the width, round ends) is filled with the stroke color. Brush
+  stamps are scaled by the width too. kare 1.0 ignores the field (the line keeps one width).
 - Handles (`handleIn`, `handleOut`) are relative to the point; a zero vector means no handle.
   If both neighboring handles are zero, the segment is a straight line, otherwise it is a
   cubic bezier.

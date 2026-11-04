@@ -14,6 +14,7 @@ const ICONS: Record<string, string> = {
   "add-bone": "M5 19l3-7 11-7-7 11zM8 12l4 4M17 15v6M14 18h6",
   "manipulate-bones": "M6 18l3-7 9-6-6 9zM9 11l4 4M4 8a8 8 0 0 1 6-5M3 3v5h5",
   "bone-strength": "M8 16l2-5 6-4-4 6zM12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0",
+  "line-width": "M4 18c3-1 5-4 8-8s5-5 8-6M5 19.5l1.5-1.5M18 6.5L19.5 5M3 14h3M3 10h1.5",
   "paint-weights": "M14 4l6 6-8 8H6v-6zM12 6l6 6M4 21h7",
   "warp-mesh":
     "M4 5c5 2 11-2 16 0M4 12c5 3 11-3 16 0M4 19c5 2 11-2 16 0M5 5c-1 5 1 9 0 14M12 4c2 5-2 11 0 16M19 5c1 5-1 9 0 14",
@@ -31,6 +32,8 @@ const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
   [
     ["add-point", "curve"],
     ["pencil", "paint-bucket"],
+    // Çizginin görünüşü: kalınlık ve (v1.1 2. bölüm) kenar gizleme.
+    ["line-width", "hide-edge"],
   ],
   [["rectangle", "ellipse"]],
   [["transform-layer", "warp-mesh"]],

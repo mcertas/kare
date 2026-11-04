@@ -17,6 +17,8 @@ const point = z.looseObject({
   mode: z.enum(["corner", "smooth", "symmetric", "auto"]),
   handleIn: vec2,
   handleOut: vec2,
+  // Değişken çizgi kalınlığı (v1.1, isteğe bağlı): çizgi kalınlığının katı.
+  width: z.number().min(0).max(100).optional(),
 });
 
 const contour = z.looseObject({ id, closed: z.boolean(), points: z.array(point) });

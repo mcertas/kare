@@ -1,6 +1,7 @@
 import { cubicAt, cubicLength, type Vec2 } from "@kare/geometry";
 import type { BrushSettings, Contour, StrokeBrush } from "./document";
 import { contourCubics } from "./path";
+import { hasVariableWidth, pointWidth, widthAt } from "./stroke";
 
 // Fırça motoru (çekirdek kısmı). Fırçalı çizgi, çizgi boyunca aralıklarla basılan damgalardan
 // oluşur. Damgaların yeri, boyutu, açısı ve saydamlığı burada saf olarak hesaplanır; renderer
@@ -120,13 +121,18 @@ interface Sampled {
   readonly points: readonly Vec2[];
   /** `lengths[i]`: başlangıçtan `points[i]`'ye uzunluk. */
   readonly lengths: readonly number[];
+  /** `widths[i]`: `points[i]`'deki kalınlık çarpanı (noktaların `width` alanından). */
+  readonly widths: readonly number[];
 }
 
 function sampleContour(contour: Contour, step: number): Sampled {
   const points: Vec2[] = [];
   const lengths: number[] = [];
+  const widths: number[] = [];
   let total = 0;
-  for (const cubic of contourCubics(contour)) {
+  // Düz kalınlıklı konturda kalınlık her yerde 1; nokta başına hesaplamaya gerek yok.
+  const variable = hasVariableWidth(contour);
+  contourCubics(contour).forEach((cubic, index) => {
     const length = cubicLength(cubic);
     // Damga aralığından sık örnekle ki eğri üzerinde düzgün dağılsın.
     const n = Math.max(1, Math.min(512, Math.ceil(length / Math.max(step / 2, 0.5))));
@@ -136,17 +142,23 @@ function sampleContour(contour: Contour, step: number): Sampled {
       if (last) total += Math.hypot(p.x - last.x, p.y - last.y);
       points.push(p);
       lengths.push(total);
+      widths.push(variable ? widthAt(contour, index, i / n) : 1);
     }
-  }
+  });
   if (points.length === 0 && contour.points[0]) {
     points.push(contour.points[0]);
     lengths.push(0);
+    widths.push(pointWidth(contour.points[0]));
   }
-  return { points, lengths };
+  return { points, lengths, widths };
 }
 
 /** Örneklenmiş yolda `d` uzunluğundaki nokta ve teğet açısı (radyan). */
-function pointAt(s: Sampled, d: number, from: number): { p: Vec2; angle: number; index: number } {
+function pointAt(
+  s: Sampled,
+  d: number,
+  from: number,
+): { p: Vec2; angle: number; index: number; width: number } {
   let i = from;
   while (i < s.lengths.length - 2 && (s.lengths[i + 1] ?? 0) < d) i++;
   const a = s.points[i] ?? { x: 0, y: 0 };
@@ -154,10 +166,13 @@ function pointAt(s: Sampled, d: number, from: number): { p: Vec2; angle: number;
   const la = s.lengths[i] ?? 0;
   const lb = s.lengths[i + 1] ?? la;
   const t = lb > la ? (d - la) / (lb - la) : 0;
+  const wa = s.widths[i] ?? 1;
+  const wb = s.widths[i + 1] ?? wa;
   return {
     p: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t },
     angle: Math.atan2(b.y - a.y, b.x - a.x),
     index: i,
+    width: wa + (wb - wa) * t,
   };
 }
 
@@ -207,9 +222,9 @@ export function brushStamps(
       const rOpacity = random();
       const rScatter = random();
       const k = open ? taper(d, length, settings.taperStart, settings.taperEnd) : 1;
-      const size = width * (1 - settings.sizeJitter * rSize) * k;
+      const size = width * at.width * (1 - settings.sizeJitter * rSize) * k;
       if (size <= 0) continue;
-      const offset = (rScatter - 0.5) * 2 * settings.scatter * width;
+      const offset = (rScatter - 0.5) * 2 * settings.scatter * width * at.width;
       const normal = at.angle + Math.PI / 2;
       out.push({
         x: at.p.x + Math.cos(normal) * offset,

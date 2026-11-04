@@ -10,14 +10,42 @@ const SIMPLIFY_TOLERANCE_PX = 2.5;
 const MIN_LENGTH_PX = 4;
 /** Bitiş başlangıca bu kadar yakınsa şekil kapatılır ve boyanır. */
 const CLOSE_DISTANCE_PX = 12;
+/** Basınç → kalınlık çarpanı: orta basınç (0,5) normal kalınlık, en hafif 0,25, en güçlü 1,75. */
+const pressureWidth = (pressure: number) => 0.25 + 1.5 * Math.min(1, Math.max(0, pressure));
+/** Basınç titremesini yumuşatmak için kayan ortalamanın yarı genişliği (örnek). */
+const PRESSURE_SMOOTHING = 3;
+
+interface Sample extends Vec2 {
+  readonly pressure?: number;
+}
+
+/** Basınçları komşu örneklerin ortalamasıyla yumuşatır. */
+function smoothPressure(path: readonly Sample[]): Sample[] {
+  return path.map((s, i) => {
+    if (s.pressure === undefined) return s;
+    let sum = 0;
+    let count = 0;
+    for (let k = i - PRESSURE_SMOOTHING; k <= i + PRESSURE_SMOOTHING; k++) {
+      const p = path[k]?.pressure;
+      if (p === undefined) continue;
+      sum += p;
+      count++;
+    }
+    return { ...s, pressure: sum / count };
+  });
+}
 
 /**
  * Serbest çizim. Sürüklerken fare yolu kaydedilir; bırakınca gereksiz noktalar ayıklanır
  * ve kalan noktalar otomatik yumuşak kollu bir eğri olur. Bitiş başlangıca yakınsa şekil
- * kapanır ve geçerli dolgu rengiyle boyanır. Her çizim tek undo adımıdır.
+ * kapanır ve geçerli dolgu rengiyle boyanır. Her çizim tek undo adımıdır. Kalem (tablet)
+ * basıncı noktalara çizgi kalınlığı olarak yazılır.
  */
+const sample = (e: { point: Vec2; pressure?: number }): Sample =>
+  e.pressure === undefined ? e.point : { ...e.point, pressure: e.pressure };
+
 export function createPencilTool(): Tool {
-  let path: Vec2[] | null = null;
+  let path: Sample[] | null = null;
   let pixelSize = 1;
 
   return {
@@ -29,7 +57,7 @@ export function createPencilTool(): Tool {
 
     pointerDown(e, ctx) {
       if (!ctx.activeLayer()) return;
-      path = [e.point];
+      path = [sample(e)];
       pixelSize = e.pixelSize;
       ctx.setSelection([]);
     },
@@ -38,7 +66,7 @@ export function createPencilTool(): Tool {
       if (!path) return;
       const last = path.at(-1);
       if (last && distance(last, e.point) < SAMPLE_SPACING_PX * e.pixelSize) return;
-      path.push(e.point);
+      path.push(sample(e));
       ctx.invalidate();
     },
 
@@ -48,10 +76,10 @@ export function createPencilTool(): Tool {
       ctx.invalidate();
       const layer = ctx.activeLayer();
       if (!drawn || !layer) return;
-      drawn.push(e.point);
+      drawn.push(sample(e));
       if (polylineLength(drawn) < MIN_LENGTH_PX * pixelSize) return;
 
-      let points = simplifyPolyline(drawn, SIMPLIFY_TOLERANCE_PX * pixelSize);
+      let points = simplifyPolyline(smoothPressure(drawn), SIMPLIFY_TOLERANCE_PX * pixelSize);
       const first = points[0];
       const last = points.at(-1);
       const closed =
@@ -66,6 +94,7 @@ export function createPencilTool(): Tool {
       const pathPoints: PathPoint[] = points.map((p) => ({
         ...createPoint(p.x, p.y),
         mode: "auto",
+        ...(p.pressure === undefined ? {} : { width: pressureWidth(p.pressure) }),
       }));
       const { fill, stroke, strokeWidth, brush } = ctx.currentStyle();
       const shape = createShape(

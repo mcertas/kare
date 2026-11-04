@@ -334,6 +334,22 @@ describe("format 7: içe aktarılmış fırçalar", () => {
   });
 });
 
+describe("v1.1: değişken çizgi kalınlığı", () => {
+  it("nokta kalınlığı kaydedilip aynen açılır; negatif kalınlık reddedilir", () => {
+    let doc = createDocument();
+    const layerId = doc.layers[0]?.id ?? "";
+    const shape = createShape([{ ...createPoint(0, 0), width: 2.5 }, createPoint(50, 50)]);
+    doc = addShape(doc, layerId, shape).apply(doc);
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const broken = JSON.parse(serializeJson(doc)) as {
+      layers: { shapes: { contours: { points: { width?: number }[] }[] }[] }[];
+    };
+    const point = broken.layers[0]?.shapes[0]?.contours[0]?.points[0];
+    if (point) point.width = -1;
+    expect(readJson(JSON.stringify(broken)).ok).toBe(false);
+  });
+});
+
 describe("format 8: warp katmanı", () => {
   it("warp katmanı, ızgarası ve ızgara anahtarları kaydedilip aynen açılır; v7 dosyası açılır", () => {
     const base = createDocument();
