@@ -80,6 +80,11 @@ export interface Contour {
   readonly points: readonly PathPoint[];
   /** Kapalıysa son nokta ilk noktaya bağlanır. */
   readonly closed: boolean;
+  /**
+   * Çizgisi çizilmeyen parçalar (v1.1), parçanın başladığı noktanın kimliğiyle. Dolgu etkilenmez.
+   * Nokta silinince kalan kimlik yok sayılır.
+   */
+  readonly hiddenEdges?: readonly Id[];
 }
 
 /** Renkler `#rrggbb` biçiminde; `null` = dolgu/çizgi yok. */

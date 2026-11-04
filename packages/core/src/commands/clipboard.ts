@@ -85,15 +85,21 @@ function cloneShapes(shapes: readonly Shape[], offset: Vec2, pointMap: Map<Id, I
   return shapes.map((shape) => ({
     ...shape,
     id: createId("shp"),
-    contours: shape.contours.map((contour) => ({
-      ...contour,
-      id: createId("ctr"),
-      points: contour.points.map((p) => {
+    contours: shape.contours.map((contour) => {
+      const points = contour.points.map((p) => {
         const id = createId("pt");
         pointMap.set(p.id, id);
         return { ...p, id, ...offsetVec(p, offset) };
-      }),
-    })),
+      });
+      // Gizli kenarlar nokta kimlikleriyle tutulur; yeni kimliklere taşı.
+      const hiddenEdges = contour.hiddenEdges?.flatMap((id) => pointMap.get(id) ?? []);
+      return {
+        ...contour,
+        id: createId("ctr"),
+        points,
+        ...(hiddenEdges ? { hiddenEdges } : {}),
+      };
+    }),
   }));
 }
 

@@ -99,3 +99,52 @@ export function strokeOutline(contour: Contour, strokeWidth: number): Vec2[][] {
   if (!first || !last) return [];
   return [[...left, ...cap(last, 1), ...right.reverse(), ...cap(first, -1)]];
 }
+
+const runCache = new WeakMap<Contour, readonly Contour[]>();
+
+/**
+ * Çizgisi çizilecek parçalar: gizli kenarı yoksa konturun kendisi, varsa ardışık görünür
+ * parçalardan oluşan açık konturlar. Dolgu her zaman konturun tamamıyla yapılır.
+ */
+export function strokeRuns(contour: Contour): readonly Contour[] {
+  const hidden = contour.hiddenEdges;
+  if (!hidden || hidden.length === 0) return [contour];
+  const cached = runCache.get(contour);
+  if (cached) return cached;
+  const isHidden = new Set(hidden);
+  const n = segmentCount(contour);
+  const { points } = contour;
+  // Kapalı konturda gizli bir parçadan sonra başla ki görünür bir dizi ikiye bölünmesin.
+  let start = 0;
+  if (contour.closed) {
+    const firstHidden = points.findIndex((p, i) => i < n && isHidden.has(p.id));
+    if (firstHidden === -1) {
+      runCache.set(contour, [contour]);
+      return [contour];
+    }
+    start = (firstHidden + 1) % points.length;
+  }
+  const runs: Contour[] = [];
+  let current: (typeof points)[number][] = [];
+  const flush = () => {
+    if (current.length >= 2) {
+      runs.push({ id: `${contour.id}~${runs.length}`, points: current, closed: false });
+    }
+    current = [];
+  };
+  for (let k = 0; k < n; k++) {
+    const i = (start + k) % points.length;
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    if (!a || !b) continue;
+    if (isHidden.has(a.id)) {
+      flush();
+      continue;
+    }
+    if (current.length === 0) current.push(a);
+    current.push(b);
+  }
+  flush();
+  runCache.set(contour, runs);
+  return runs;
+}

@@ -3,7 +3,9 @@ import { createAddBoneTool } from "./tools/add-bone";
 import { createAddPointTool } from "./tools/add-point";
 import { createBoneStrengthTool } from "./tools/bone-strength";
 import { createCurveTool } from "./tools/curve";
+import { createDeleteEdgeTool, createHideEdgeTool } from "./tools/edges";
 import { createLineWidthTool } from "./tools/line-width";
+import { createBlobTool, createEraseTool } from "./tools/region-brush";
 import { createManipulateBonesTool } from "./tools/manipulate-bones";
 import { createMoveTool } from "./tools/move";
 import { createPaintBucketTool } from "./tools/paint-bucket";
@@ -24,7 +26,11 @@ export {
   createAddBoneTool,
   createAddPointTool,
   createBoneStrengthTool,
+  createBlobTool,
   createCurveTool,
+  createDeleteEdgeTool,
+  createEraseTool,
+  createHideEdgeTool,
   createLineWidthTool,
   createManipulateBonesTool,
   createMoveTool,
@@ -49,7 +55,11 @@ export function createDefaultTools(): ToolRegistry {
     createShapeTool("ellipse"),
     createMoveTool(),
     createPaintBucketTool(),
+    createBlobTool(),
+    createEraseTool(),
     createLineWidthTool(),
+    createHideEdgeTool(),
+    createDeleteEdgeTool(),
     createTransformLayerTool(),
     createAddBoneTool(),
     createManipulateBonesTool(),

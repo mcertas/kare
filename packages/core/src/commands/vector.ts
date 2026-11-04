@@ -9,10 +9,10 @@ import {
   type ShapeStyle,
 } from "../document";
 import { withChannel } from "../animation";
-import type { Id } from "../ids";
+import { createId, type Id } from "../ids";
 import { findLayer, mapLayer } from "../layers";
 import { keyPointPositions, patchDocument } from "./animation";
-import { isStraight, resolveAutoHandles, segmentCubic, segmentEnds } from "../path";
+import { isStraight, resolveAutoHandles, segmentCount, segmentCubic, segmentEnds } from "../path";
 
 type ShapeList = readonly Shape[];
 
@@ -181,6 +181,67 @@ export function setPointWidths(
         return rest;
       }
       return p.width === width ? undefined : { ...p, width };
+    }),
+  );
+}
+
+/** Konturun `index` parçasının çizgisini gizler; gizliyse yeniden gösterir. Dolgu değişmez. */
+export function toggleHiddenEdge(
+  doc: KareDocument,
+  layerId: Id,
+  contourId: Id,
+  index: number,
+): Command {
+  const contour = findContour(vectorShapes(doc, layerId), contourId);
+  const start = contour?.points[index];
+  if (!contour || !start || index >= segmentCount(contour)) {
+    throw new Error(`Edge not found: ${contourId}#${index}`);
+  }
+  const hidden = contour.hiddenEdges ?? [];
+  const showing = hidden.includes(start.id);
+  return editShapes(doc, layerId, showing ? "Show edge" : "Hide edge", (shapes) =>
+    mapContour(shapes, contourId, (c) => {
+      const next = showing ? hidden.filter((id) => id !== start.id) : [...hidden, start.id];
+      if (next.length > 0) return { ...c, hiddenEdges: next };
+      const { hiddenEdges: _removed, ...rest } = c;
+      void _removed;
+      return rest;
+    }),
+  );
+}
+
+/**
+ * Konturun `index` parçasını siler. Kapalı kontur o parçadan açılır (noktalar parçanın
+ * sonundan başlayacak şekilde döner); açık kontur ikiye bölünür, iki noktadan kısa kalan
+ * parça atılır. Konturu kalmayan şekil silinir.
+ */
+export function deleteEdge(doc: KareDocument, layerId: Id, contourId: Id, index: number): Command {
+  const shapes = vectorShapes(doc, layerId);
+  const contour = findContour(shapes, contourId);
+  if (!contour || index < 0 || index >= segmentCount(contour)) {
+    throw new Error(`Edge not found: ${contourId}#${index}`);
+  }
+  const { points } = contour;
+  const pieces: (typeof points)[number][][] = contour.closed
+    ? [[...points.slice(index + 1), ...points.slice(0, index + 1)]]
+    : [points.slice(0, index + 1), points.slice(index + 1)];
+  const kept = new Set(pieces.flat().map((p) => p.id));
+  const hidden = (contour.hiddenEdges ?? []).filter((id) => kept.has(id));
+  const replacement = pieces
+    .filter((piece) => piece.length >= 2)
+    .map((piece, i) => ({
+      id: i === 0 ? contour.id : createId("ctr"),
+      points: piece,
+      closed: false,
+      ...(hidden.length > 0
+        ? { hiddenEdges: hidden.filter((id) => piece.some((p) => p.id === id)) }
+        : {}),
+    }));
+  return editShapes(doc, layerId, "Delete edge", (list) =>
+    list.flatMap((s) => {
+      if (!s.contours.some((c) => c.id === contourId)) return [s];
+      const contours = s.contours.flatMap((c) => (c.id === contourId ? replacement : [c]));
+      return contours.length > 0 ? [{ ...s, contours }] : [];
     }),
   );
 }

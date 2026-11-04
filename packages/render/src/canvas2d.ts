@@ -3,6 +3,7 @@ import {
   hasVariableWidth,
   hitTestScene,
   strokeOutline,
+  strokeRuns,
   isStraight,
   segmentCount,
   segmentEnds,
@@ -166,8 +167,10 @@ function drawScene(
       }
 
       if (stroke !== null && strokeWidth > 0) {
-        // Değişken kalınlıklı konturlar dış hatlarıyla doldurulur, diğerleri düz çizilir.
-        const plain = shape.contours.filter((c) => !hasVariableWidth(c));
+        // Gizli kenarlar çizilmez (görünür parçalar ayrı açık konturlardır). Değişken
+        // kalınlıklı parçalar dış hatlarıyla doldurulur, diğerleri düz çizilir.
+        const runs = shape.contours.flatMap(strokeRuns);
+        const plain = runs.filter((c) => !hasVariableWidth(c));
         const color = tint?.color ?? stroke;
         if (plain.length > 0) {
           ctx.beginPath();
@@ -176,9 +179,9 @@ function drawScene(
           ctx.lineWidth = strokeWidth;
           ctx.stroke();
         }
-        if (plain.length < shape.contours.length) {
+        if (plain.length < runs.length) {
           ctx.beginPath();
-          for (const contour of shape.contours) {
+          for (const contour of runs) {
             if (plain.includes(contour)) continue;
             for (const polygon of outlineOf(contour, strokeWidth)) tracePolygon(ctx, polygon);
           }

@@ -266,6 +266,9 @@ null }`, the list cannot be empty, `null` means all bones) is flexi-binding, and
   transparency × (1 − brightness): black is opaque, white is invisible. Brush IDs are unique
   across the document too.
 - Points are in the layer's own coordinates.
+- Optional `hiddenEdges` on a contour (kare 1.1): IDs of the points whose following segment
+  is not stroked; the fill is unchanged. IDs that no longer exist are ignored. kare 1.0 ignores
+  the field and strokes every segment.
 - Optional `width` on a point (kare 1.1, ≥ 0): the stroke width at that point as a multiple of
   the shape's `strokeWidth`; missing means 1. Between two points it changes with a smoothstep
   curve. A stroke whose points all have width 1 is drawn as a plain line; otherwise its outline

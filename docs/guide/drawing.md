@@ -11,6 +11,12 @@ vector layer; if another layer type is active, the side panel tells you so.
 - **Pencil (P):** drag to draw freehand. When you let go, the line becomes a smooth curve. End
   where you started to close and fill the shape. Esc cancels. With a pen or tablet, pressing
   harder draws a thicker line (with a mouse the line keeps one width).
+- **Blob (O):** paint with a round brush; the stroke becomes a filled shape in the fill color,
+  with no line. Painting over a shape of the same color that has no line merges into it, so you
+  can build up a shape like with a marker. **[** and **]** change the brush size.
+- **Erase (X):** drag over shapes to erase. Filled areas are cut away (a shape can split in
+  two), and lines are split where you erase. The new edges along the cut get the shape's line;
+  hide them with Hide Edge if you don't want them. **[** and **]** change the eraser size.
 - **Rectangle (R)** and **Ellipse (E):** drag to draw. Shift: square or circle. Alt: draw from
   the center.
 - **Curve (C):** shape the curves of the selected points (see below).
@@ -85,6 +91,16 @@ A line can be thicker in some places and thinner in others, like an ink drawing.
 
 The point widths multiply the shape's **Width**, so changing **Width** later keeps the thick
 and thin parts. Brushed lines follow the point widths too.
+
+### Hiding and deleting edges
+
+- **Hide Edge (H):** click the line between two points to hide it. The fill stays, so you can
+  draw shapes whose outline is open on one side (a cheek, a fold in cloth). Click the hidden
+  edge again to show it.
+- **Delete Edge (D):** click the line between two points to remove it. A closed shape opens
+  there and loses its fill; an open line splits in two.
+
+The edge under the pointer is highlighted before you click.
 
 ### Stacking, holes and combining
 

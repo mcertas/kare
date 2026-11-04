@@ -21,7 +21,13 @@ const point = z.looseObject({
   width: z.number().min(0).max(100).optional(),
 });
 
-const contour = z.looseObject({ id, closed: z.boolean(), points: z.array(point) });
+const contour = z.looseObject({
+  id,
+  closed: z.boolean(),
+  points: z.array(point),
+  // Çizgisi gizli parçalar (v1.1, isteğe bağlı): parçanın başladığı nokta kimlikleri.
+  hiddenEdges: z.array(id).optional(),
+});
 
 // Fırça (v0.13): kimlik ve ayarlar. Bilinmeyen fırça kimliği düz çizgi olarak çizilir.
 const brushSettings = z.looseObject({

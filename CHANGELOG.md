@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [1.1.0] — unreleased · Lines
+## [1.1.0] — 2026-11-04 · Lines
 
 ### Added
 
@@ -13,8 +13,16 @@ follows [Semantic Versioning](https://semver.org/).
   selection. Widths multiply the shape's Width and also scale brush stamps.
 - **Pen pressure:** drawing with Pencil (P) using a pen or tablet sets the line width from the
   pressure. Mouse drawing is unchanged.
-- File format: optional `width` on points (format 8 stays; kare 1.0 opens such files and shows
-  the lines with one width). ADR 0019.
+- **Blob (O):** paint filled shapes with a round brush; strokes that touch a shape of the same
+  color without a line merge into it. **[** / **]** change the brush size.
+- **Erase (X):** erase parts of shapes: filled areas are cut away and lines split where you
+  erase.
+- **Hide Edge (H)** and **Delete Edge (D):** click the line between two points to hide it
+  (the fill stays) or delete it (a closed shape opens there).
+- The toolbar has a new group for the look of lines: Line Width, Hide Edge and Delete Edge.
+- File format: optional `width` on points and `hiddenEdges` on contours (format 8 stays; kare
+  1.0 opens such files, showing the lines with one width and every edge). ADR 0019, ADR 0020.
+- New dependency: polygon-clipping (MIT) for joining and cutting shapes.
 
 ## [1.0.0] — 2026-11-04 · Stable release
 

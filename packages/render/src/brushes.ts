@@ -1,4 +1,10 @@
-import { brushStamps, seededRandom, type BrushStamp, type ResolvedShape } from "@kare/core";
+import {
+  brushStamps,
+  seededRandom,
+  strokeRuns,
+  type BrushStamp,
+  type ResolvedShape,
+} from "@kare/core";
 import { createScratchCanvas, scratchContext, type ScratchCanvas } from "./scratch-canvas";
 
 // Fırça görüntüleri ve damga çizimi. Yerleşik fırçaların görüntüleri burada, tohumlu rastgele
@@ -178,7 +184,7 @@ export function shapeStamps(shape: ResolvedShape, frame: number): readonly Brush
   ) {
     return cached.stamps;
   }
-  const stamps = brushStamps(shape.contours, width, settings, shape.id, frame);
+  const stamps = brushStamps(shape.contours.flatMap(strokeRuns), width, settings, shape.id, frame);
   stampCache.set(shape.contours, { width, settings, frame: frameKey, stamps });
   return stamps;
 }

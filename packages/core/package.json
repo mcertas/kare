@@ -1,6 +1,6 @@
 {
   "name": "@kare/core",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@kare/geometry": "workspace:*",
-    "nanoid": "^5.1.5"
+    "nanoid": "^5.1.5",
+    "polygon-clipping": "^0.15.7"
   }
 }
