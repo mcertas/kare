@@ -3,6 +3,15 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.9.0] — unreleased · Scene layout
+
+### Added
+
+- **Layer comps:** the **Layer Comps** section saves which layers are visible under a name.
+  Clicking a comp shows its layers again (one undo step); ↻ updates it, × deletes it. In
+  **File → Export…**, **Layers** exports only a comp's layers, without changing the visibility
+  in the project. File format: optional `comps` on the document (format 8 stays). ADR 0033.
+
 ## [1.8.1] — 2026-11-05
 
 ### Fixed

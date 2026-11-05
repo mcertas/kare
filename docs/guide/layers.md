@@ -50,6 +50,24 @@ Each row has two buttons:
 
 Layers inside a hidden or locked group cannot be edited either.
 
+## Layer comps
+
+A layer comp remembers which layers are visible, under a name: for example "Background" (only
+the scenery) and "Characters" (only the characters), to export them separately or to switch
+quickly between versions of a scene. The **Layer Comps** section is below the layer settings.
+
+1. Show the layers you want in the comp and hide the others (◉ / ○).
+2. Click **Save visible layers as comp** and type a name (double-click a comp to rename it).
+3. Click a comp in the list to show it again: the layers' visibility changes to the comp's (one
+   undo step). The comp that matches the current visibility is marked ◉.
+
+- ↻ (**Update**) saves the layers visible now into the comp.
+- × deletes the comp; the layers are not changed.
+- A layer added after the comp was saved is hidden when you show that comp. Update the comp to
+  include it.
+- In **File → Export…**, **Layers** chooses a comp: only its layers are rendered and its name is
+  added to the file name. Your layers' visibility is not changed.
+
 ## Moving, scaling and rotating a layer
 
 Pick **Transform Layer** (L) to change the whole active layer:

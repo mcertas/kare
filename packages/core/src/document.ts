@@ -736,6 +736,19 @@ export interface KareDocument {
   readonly textures?: readonly DocumentTexture[];
   /** Ana zaman çizelgesine yerleştirilmiş aksiyon klipleri (v1.6, isteğe bağlı). */
   readonly clips?: readonly ActionClip[];
+  /** Katman düzenleri (v1.9, isteğe bağlı), eklenme sırasıyla. */
+  readonly comps?: readonly LayerComp[];
+}
+
+/**
+ * Katman düzeni (layer comp): adlandırılmış görünürlük anlık görüntüsü. `layers` düzen
+ * kaydedildiğinde görünür olan katmanların kimlikleri; listede olmayan katmanlar (sonradan
+ * eklenenler de) düzende gizlidir. Silinmiş katmanların kimlikleri yok sayılır.
+ */
+export interface LayerComp {
+  readonly id: Id;
+  readonly name: string;
+  readonly layers: readonly Id[];
 }
 
 /**

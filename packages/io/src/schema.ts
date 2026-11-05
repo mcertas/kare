@@ -416,6 +416,8 @@ export const documentSchema = z.looseObject({
       }),
     )
     .optional(),
+  // Katman düzenleri (v1.9, isteğe bağlı): görünür katmanların kimlikleri.
+  comps: z.array(z.looseObject({ id, name: z.string(), layers: z.array(id) })).optional(),
   markers: z
     .array(
       z.looseObject({

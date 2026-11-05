@@ -1,4 +1,4 @@
-import type { KareDocument } from "@kare/core";
+import type { Id, KareDocument } from "@kare/core";
 import { useEffect, useRef, useState } from "react";
 import { EXPORT_FORMATS, exportDocument, type ExportFormat } from "../export/exporter";
 import { downloadBlob } from "../files";
@@ -25,6 +25,9 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
   const [format, setFormat] = useState<ExportFormat>(firstSupported);
   const [scale, setScale] = useState(format === "gif" ? 0.5 : 1);
   const [transparent, setTransparent] = useState(false);
+  /** Katman düzeni (v1.9); `null` = katmanların şu anki görünürlüğü. */
+  const [comp, setComp] = useState<Id | null>(null);
+  const comps = doc.comps ?? [];
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const abort = useRef<AbortController | null>(null);
   const running = status.kind === "running";
@@ -42,6 +45,7 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
         format,
         scale,
         transparent,
+        comp,
         signal: controller.signal,
         onProgress: (done, total) => setStatus({ kind: "running", done, total }),
       });
@@ -114,6 +118,26 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                 ))}
               </select>
             </label>
+            {comps.length > 0 && (
+              <label
+                className="inline-field"
+                title="Export only the layers of a layer comp (Layer Comps section)"
+              >
+                Layers
+                <select
+                  value={comp ?? ""}
+                  disabled={running}
+                  onChange={(e) => setComp(e.target.value === "" ? null : e.target.value)}
+                >
+                  <option value="">Visible layers</option>
+                  {comps.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {format === "png" && (
               <label className="inline-field">
                 <input

@@ -266,6 +266,11 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
 "repeat": integer ≥ 1, "speed": number > 0 }]`. The action plays from `start`, `repeat` times
   at `speed`; like a smart bone action, its difference to its frame 0 is added to the
   animation. kare 1.0–1.5 ignore it.
+- Optional `comps` on the document (kare 1.9): `[{ "id", "name", "layers": [layer ids] }]`,
+  layer comps in the order they were made. `layers` lists the layers that are visible in the
+  comp; every other layer (also one added later) is hidden in it, and IDs of deleted layers are
+  ignored. Showing a comp sets each layer's `visible`; exporting a comp renders the document
+  with that visibility. kare 1.0–1.8 ignore it.
 - Optional `text` on a vector layer (kare 1.8) makes it a text layer: `{ "content", "x", "y",
 "font", "size" (> 0), "color" (#rrggbb), "bold", "italic", "align": "left" | "center" |
 "right", "lineHeight" (> 0), "reveal"?: 0–1 }`. `x` / `y` (layer coordinates) is the top of

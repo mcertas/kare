@@ -31,7 +31,15 @@ import { findLayer, mapLayer } from "../layers";
 export type DocumentPatch = Partial<
   Pick<
     KareDocument,
-    "layers" | "animation" | "audio" | "markers" | "actions" | "brushes" | "textures" | "clips"
+    | "layers"
+    | "animation"
+    | "audio"
+    | "markers"
+    | "actions"
+    | "brushes"
+    | "textures"
+    | "clips"
+    | "comps"
   >
 >;
 

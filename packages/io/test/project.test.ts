@@ -695,3 +695,16 @@ describe("format 4: geçiş ayarları", () => {
     expect(opened.ok && opened.doc.formatVersion).toBe(FORMAT_VERSION);
   });
 });
+
+describe("v1.9: katman düzenleri", () => {
+  it("düzenler kaydedilip aynen açılır; adsız düzen reddedilir", () => {
+    const base = createDocument();
+    const layerId = base.layers[0]?.id ?? "";
+    const comp = { id: "comp-1", name: "Background", layers: [layerId] };
+    const doc = { ...base, comps: [comp] };
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    const bad = readJson(JSON.stringify({ ...doc, comps: [{ ...comp, name: 3 }] }));
+    expect(bad.ok).toBe(false);
+  });
+});

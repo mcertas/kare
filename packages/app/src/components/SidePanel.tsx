@@ -29,6 +29,7 @@ import type { FillOptions } from "./FillEditor";
 import { readTextureFile } from "../brushImport";
 import { useRef } from "react";
 import { DialsPanel } from "./DialsPanel";
+import { CompsPanel } from "./CompsPanel";
 import { LayerPanel } from "./LayerPanel";
 import { LayerProperties } from "./LayerProperties";
 import { PanelSection } from "./PanelSection";
@@ -265,6 +266,8 @@ export function SidePanel({
           interpolation={editorState.interpolation}
         />
       )}
+      {/* Katman düzenleri ana dokümana aittir; aksiyon düzenlerken gizli. */}
+      {editorState.actionId === null && <CompsPanel doc={mainDoc} store={mainStore} />}
       {editorState.actionId === null && (
         <DialsPanel
           doc={mainDoc}

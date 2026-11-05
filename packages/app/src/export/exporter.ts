@@ -1,4 +1,4 @@
-import { evaluate, type KareDocument } from "@kare/core";
+import { evaluate, withComp, type Id, type KareDocument } from "@kare/core";
 import { serializeJson } from "@kare/io";
 import { createCanvas2DRenderer, createScratchCanvas, scratchContext } from "@kare/render";
 import { zipSync, type Zippable } from "fflate";
@@ -34,6 +34,11 @@ export interface ExportOptions {
   readonly scale: number;
   /** Yalnızca PNG: saydam zemin. */
   readonly transparent: boolean;
+  /**
+   * Katman düzeni (v1.9): verilirse yalnızca düzendeki katmanlar çizilir ve düzenin adı dosya
+   * adına eklenir. Proje (.json) dışa aktarmasını etkilemez.
+   */
+  readonly comp?: Id | null;
   readonly onProgress: (done: number, total: number) => void;
   readonly signal: AbortSignal;
 }
@@ -325,31 +330,40 @@ async function encodeVideo(
   return { blob: new Blob([muxer.target.buffer], { type }), frames: encoded, audio: audioStatus };
 }
 
-function fileBaseName(doc: KareDocument): string {
-  return (doc.meta.name.trim() || "Untitled").replace(/[\\/:*?"<>|]/g, "_");
+const safeName = (name: string) => name.replace(/[\\/:*?"<>|]/g, "_");
+
+/** Dosya adı: doküman adı, düzen varsa ardından düzenin adı. */
+export function fileBaseName(doc: KareDocument, compName?: string): string {
+  const base = safeName(doc.meta.name.trim() || "Untitled");
+  return compName === undefined ? base : `${base}-${safeName(compName.trim() || "Comp")}`;
 }
 
 export async function exportDocument(
-  doc: KareDocument,
+  source: KareDocument,
   options: ExportOptions,
 ): Promise<ExportResult> {
   const info = EXPORT_FORMATS.find((f) => f.id === options.format);
   if (!info) throw new Error(`Unknown format: ${options.format}`);
-  const name = `${fileBaseName(doc)}.${info.extension}`;
+  if (options.format === "json") {
+    return {
+      blob: new Blob([serializeJson(source)], { type: "application/json" }),
+      name: `${fileBaseName(source)}.${info.extension}`,
+      frames: 0,
+      audio: "none",
+    };
+  }
+  const comp = options.comp ? source.comps?.find((c) => c.id === options.comp) : undefined;
+  if (options.comp && !comp) throw new Error("The layer comp was deleted");
+  const doc = comp ? withComp(source, comp.id) : source;
+  const base = fileBaseName(doc, comp?.name);
+  const name = `${base}.${info.extension}`;
   const frames = doc.meta.duration;
 
   switch (options.format) {
-    case "json":
-      return {
-        blob: new Blob([serializeJson(doc)], { type: "application/json" }),
-        name,
-        frames: 0,
-        audio: "none",
-      };
     case "png":
       return {
         blob: await exportPng(doc, options),
-        name: `${fileBaseName(doc)}-png.zip`,
+        name: `${base}-png.zip`,
         frames,
         audio: "none",
       };
