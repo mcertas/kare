@@ -228,3 +228,39 @@ describe("Text aracı", () => {
     expect(h.store.getState().doc.layers).toHaveLength(before);
   });
 });
+
+describe("metni seçme ve taşıma", () => {
+  function withText() {
+    const h = createHarness();
+    const first = h.editor.getState().activeLayerId ?? "";
+    h.editor.setTool("text");
+    h.click(300, 400);
+    const text = h.editor.getState().activeLayerId ?? "";
+    h.editor.setActiveLayer(first);
+    return { h, first, text };
+  }
+  const transform = (h: ReturnType<typeof createHarness>, id: string) =>
+    findLayer(h.store.getState().doc, id)?.transform;
+
+  it("Select: metne tıklamak metin katmanını seçer, sürüklemek taşır; tek undo adımı", () => {
+    const { h, text } = withText();
+    h.editor.setTool("select");
+    const before = h.undoSteps();
+    h.drag([320, 420], [370, 450]);
+    expect(h.editor.getState().activeLayerId).toBe(text);
+    expect(transform(h, text)).toMatchObject({ x: 50, y: 30 });
+    expect(h.undoSteps()).toBe(before + 1);
+    expect(h.editor.getOverlay().selectionPolygon).toHaveLength(4);
+    // Metnin dışına tıklamak metni seçmez.
+    h.click(5, 5);
+    expect(transform(h, text)).toMatchObject({ x: 50, y: 30 });
+  });
+
+  it("Move: metin katmanında her yerden sürükleme metni taşır", () => {
+    const { h, text } = withText();
+    h.editor.setActiveLayer(text);
+    h.editor.setTool("move");
+    h.drag([900, 900], [910, 920]);
+    expect(transform(h, text)).toMatchObject({ x: 10, y: 20 });
+  });
+});

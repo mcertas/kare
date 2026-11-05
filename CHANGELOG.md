@@ -3,6 +3,14 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.8.1] — 2026-11-05
+
+### Fixed
+
+- Text could not be selected or moved with the Select and Move tools. Now clicking a text with
+  **Select** makes its layer active and shows a frame around it, and dragging it (or dragging
+  anywhere with **Move** on a text layer) moves it, one undo step.
+
 ## [1.8.0] — 2026-11-05 · Speech and text
 
 ### Added

@@ -2,6 +2,7 @@ import type { Id } from "@kare/core";
 import { rectContainsPoint, rectFromPoints, type Vec2 } from "@kare/geometry";
 import { beginPointDrag, hitPointIds, type PointDrag } from "../points";
 import type { Tool } from "../tool";
+import { activeTextRect, beginTextDrag, hitText, type TextDrag } from "../text-drag";
 
 type Mode =
   | {
@@ -11,6 +12,7 @@ type Mode =
       /** Fare kımıldamadan bırakılırsa seçim yalnızca bunlara iner. */
       readonly clickIds: readonly Id[];
     }
+  | { readonly kind: "text"; readonly drag: TextDrag | null }
   | {
       readonly kind: "box";
       readonly start: Vec2;
@@ -31,12 +33,23 @@ export function createSelectTool(): Tool {
     label: "Select",
     shortcut: "v",
     cursor: "default",
-    hint: "Click: select a point. Click a fill: select the whole shape. Shift: add to/remove from selection. Drag on empty space: box select. Drag the selection: move it.",
+    hint: "Click: select a point. Click a fill: select the whole shape. Click a text: select it, drag to move it. Shift: add to/remove from selection. Drag on empty space: box select. Drag the selection: move it.",
 
     pointerDown(e, ctx) {
       const layer = ctx.activeLayer();
+      const hit = layer ? ctx.hitTest(e) : null;
+      // Nokta yoksa metne bakılır: metne tıklamak o metin katmanını seçer, sürüklemek taşır.
+      if (!hit) {
+        const textId = hitText(ctx, e);
+        if (textId) {
+          if (textId !== ctx.activeNode()?.id) ctx.setActiveLayer(textId);
+          ctx.setSelection([]);
+          mode = { kind: "text", drag: beginTextDrag(ctx, textId, e) };
+          ctx.invalidate();
+          return;
+        }
+      }
       if (!layer) return;
-      const hit = ctx.hitTest(e);
       const selection = ctx.selection();
 
       if (hit) {
@@ -66,6 +79,8 @@ export function createSelectTool(): Tool {
     pointerMove(e, ctx) {
       if (mode?.kind === "drag") {
         mode.drag?.update(e.point, e);
+      } else if (mode?.kind === "text") {
+        mode.drag?.update(e);
       } else if (mode?.kind === "box") {
         mode = { ...mode, current: e.point };
         // Geçerli karedeki (canlandırılmış) konumlara göre seç.
@@ -92,10 +107,11 @@ export function createSelectTool(): Tool {
       }
     },
 
-    overlay() {
-      return mode?.kind === "box"
-        ? { selectionRect: rectFromPoints(mode.start, mode.current) }
-        : {};
+    overlay(ctx) {
+      if (mode?.kind === "box") return { selectionRect: rectFromPoints(mode.start, mode.current) };
+      // Seçili metnin çerçevesi.
+      const text = activeTextRect(ctx);
+      return text ? { selectionRect: text } : {};
     },
 
     deactivate() {
