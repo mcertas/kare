@@ -70,6 +70,35 @@ it with Manipulate Bones): the drawing bound to it stretches along the bone by t
 keeps its area (a bouncing ball, a rubber arm), 0% only stretches. The setup pose (frame 0)
 is the normal size. Without the option, a bone's length only moves its child bones, as before.
 
+## Changing a bone's parent over time
+
+A bone can change its parent during the animation: a hand picks up a ball, carries it and
+puts it down. Select the ball's bone, go to the frame where the hand grabs it and choose the
+hand's bone in **Parent**. From this frame on, the ball follows the hand; it does not jump,
+because its position, angle and scale are keyed relative to the new parent (and held on the
+frame before). Choose **None (root)** on a later frame to let it go. On frame 0, **Parent**
+sets the setup parent as before. The changes are keys in the bone's timeline row (◆ next to
+**Parent**).
+
+## Bone sets (Vitruvian bones)
+
+One bone layer can hold several skeletons, for example a front and a side view of a
+character. Give the bones of each view the same name in **Set** (Front, Side); bones with an
+empty Set always work. The bone layer then shows **Active set**: only that set's bones are
+shown and move the drawing; the others stay in their setup pose. Change it on a frame after 0
+to key it (row **Bone set** in the timeline).
+
+Put the drawings of each view in a switch layer inside the bone layer and name its layers
+like the sets: the switch follows the active set by itself.
+
+## Follow-through (delay)
+
+**Delay** in a bone's settings makes it follow its parents' motion a few frames late, like
+hair, a tail, ears or a scarf: when the parent turns or moves, the bone trails behind and then
+catches up. **fr** is how many frames behind it follows, **%** how strong the lag is. Delays
+add up along a chain (give each bone of a tail a delay). It is computed from the earlier
+frames, so it looks the same every time you play.
+
 ## Pose library
 
 A bone layer's **Poses** section keeps poses you use again and again: a sitting pose, a hand

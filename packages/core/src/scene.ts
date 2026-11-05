@@ -156,6 +156,8 @@ export interface ResolvedBone {
   readonly matrix: Mat2D;
   /** Aynısı, kayıtlı değerlerle (dinlenme duruşu). */
   readonly restMatrix: Mat2D;
+  /** Etkin olmayan kemik setinde (v1.7): gizli ve etkisiz. */
+  readonly inactive?: boolean;
 }
 
 /** Kemikler çıktıda çizilmez; editör ve (ileride) bağlı şekiller için sahnede yer alır. */
@@ -370,27 +372,129 @@ function resolveShapes(
   });
 }
 
-function resolveBones(
+/** Kemik katmanının bu karedeki etkin seti (kanal, kayıt ya da ilk set); set yoksa `null`. */
+export function activeBoneSet(
+  layer: Layer & { type: "bone" },
+  animation: Animation,
+  frame: number,
+): string | null {
+  const sets = [...new Set(layer.bones.flatMap((b) => (b.set ? [b.set] : [])))];
+  if (sets.length === 0) return null;
+  const channel = animation.switches[layer.id];
+  const keyed = channel ? channelValue(channel, frame) : undefined;
+  if (keyed !== undefined && sets.includes(keyed)) return keyed;
+  if (layer.activeSet !== undefined && sets.includes(layer.activeSet)) return layer.activeSet;
+  return sets[0] ?? null;
+}
+
+/** Kemiklerin bu karedeki ebeveynleri (canlandırılmış ebeveyn kanalıyla). */
+export function bonesAtFrame(bones: readonly Bone[], animation: Animation, frame: number): Bone[] {
+  const parents = animation.boneParents;
+  if (!parents) return [...bones];
+  const ids = new Set(bones.map((b) => b.id));
+  return bones.map((bone) => {
+    const channel = parents[bone.id];
+    const value = channel && channelValue(channel, frame);
+    if (value === undefined) return bone;
+    const parentId = value === "" || !ids.has(value) || value === bone.id ? null : value;
+    return parentId === bone.parentId ? bone : { ...bone, parentId };
+  });
+}
+
+/** Kemiklerin aksiyonlu kendi değerleri (kısıtlardan önce). */
+function ownWithActions(
   bones: readonly Bone[],
   animation: Animation,
   frame: number,
   actives: readonly ActiveAction[],
-): readonly ResolvedBone[] {
+): { own: Map<Id, BoneValues>; withActions: Map<Id, BoneValues> } {
   const own = new Map(bones.map((b) => [b.id, evaluateBoneValues(animation, b, frame)]));
-  // Aksiyon farkları kemiğin kendi değerlerine eklenir; kısıtlar bunların üstüne uygulanır.
   const withActions =
     actives.length === 0
       ? own
       : new Map([...own].map(([id, v]) => [id, applyBoneActions(actives, id, v)]));
-  const { values, matrices } = poseBones(bones, withActions);
+  return { own, withActions };
+}
+
+/**
+ * Gecikmeli takip: kemik, üst kemiklerinin önceki karelerdeki hareketini izler. Kemiğin ucu
+ * (gecikmesiz duruştaki) son `frames` karedeki ortalama yerine doğru `amount` oranında
+ * döndürülür; böylece hem dönme hem taşıma arkada iz bırakır. Önceki kareler aksiyonsuz ve
+ * gecikmesiz hesaplanır (döngü olmaz).
+ */
+function applyDelays(
+  source: readonly Bone[],
+  animation: Animation,
+  frame: number,
+  values: Map<Id, BoneValues>,
+  matrices: ReadonlyMap<Id, Mat2D>,
+): Map<Id, BoneValues> | null {
+  const delayed = source.filter((b) => b.delay && b.delay.frames > 0 && b.delay.amount > 0);
+  if (delayed.length === 0) return null;
+  const past = new Map<number, ReadonlyMap<Id, Mat2D>>();
+  const poseAt = (f: number) => {
+    let known = past.get(f);
+    if (!known) {
+      const bones = bonesAtFrame(source, animation, f);
+      known = poseBones(bones, ownWithActions(bones, animation, f, []).own).matrices;
+      past.set(f, known);
+    }
+    return known;
+  };
+  const next = new Map(values);
+  for (const bone of delayed) {
+    const delay = bone.delay;
+    const matrix = matrices.get(bone.id);
+    const v = next.get(bone.id);
+    if (!delay || !matrix || !v) continue;
+    const n = Math.round(delay.frames);
+    let x = 0;
+    let y = 0;
+    let count = 0;
+    for (let k = 1; k <= n; k++) {
+      const m = poseAt(Math.max(0, frame - k)).get(bone.id);
+      if (!m) continue;
+      const tip = transformPoint(m, { x: v.length, y: 0 });
+      x += tip.x;
+      y += tip.y;
+      count++;
+    }
+    if (count === 0) continue;
+    const origin = transformPoint(matrix, { x: 0, y: 0 });
+    const now = Math.atan2(matrix[1], matrix[0]);
+    const wanted = Math.atan2(y / count - origin.y, x / count - origin.x);
+    let diff = wanted - now;
+    diff -= 2 * Math.PI * Math.round(diff / (2 * Math.PI));
+    const amount = Math.min(1, Math.max(0, delay.amount));
+    next.set(bone.id, { ...v, angle: v.angle + ((diff * 180) / Math.PI) * amount });
+  }
+  return next;
+}
+
+function resolveBones(
+  source: readonly Bone[],
+  animation: Animation,
+  frame: number,
+  actives: readonly ActiveAction[],
+  activeSet: string | null = null,
+): readonly ResolvedBone[] {
+  // Canlandırılmış ebeveynler bu kareye uygulanır; dinlenme duruşu kayıtlı ebeveynlerle.
+  const bones = bonesAtFrame(source, animation, frame);
+  const { own, withActions } = ownWithActions(bones, animation, frame, actives);
+  // Aksiyon farkları kemiğin kendi değerlerine eklenir; kısıtlar bunların üstüne uygulanır.
+  let { values, matrices } = poseBones(bones, withActions);
+  const delayed = applyDelays(bones, animation, frame, new Map(withActions), matrices);
+  if (delayed) ({ values, matrices } = poseBones(bones, delayed));
   // Dinlenme duruşu kayıtlı değerlerdir; kısıtlar kurulum duruşunu değiştirmez.
-  const rest = restBoneMatrices(bones);
+  const rest = restBoneMatrices(source);
   return bones.map((bone) => ({
     id: bone.id,
     name: bone.name,
     parentId: bone.parentId,
     color: bone.color,
-    hidden: bone.hidden,
+    // Etkin olmayan setin kemikleri gizlidir ve çizimleri oynatmaz.
+    hidden: bone.hidden || (activeSet !== null && !!bone.set && bone.set !== activeSet),
+    inactive: activeSet !== null && !!bone.set && bone.set !== activeSet,
     values: values.get(bone.id) ?? evaluateBoneValues(animation, bone, frame),
     ownValues: own.get(bone.id) ?? evaluateBoneValues(animation, bone, frame),
     matrix: matrices.get(bone.id) ?? IDENTITY,
@@ -431,6 +535,8 @@ interface ParentState {
   paths: ReadonlyMap<Id, ResolvedVectorLayer> | null;
   /** Kemikle sürülen switch katmanlarının bu karedeki alt katmanı. */
   drivenSwitches: ReadonlyMap<Id, Id | null>;
+  /** En yakın üst kemik katmanının etkin kemik seti (v1.7); yoksa `null`. */
+  boneSet: string | null;
 }
 
 /** Bir üst warp katmanının bu karedeki bükümü. */
@@ -551,7 +657,8 @@ function createRig(
   const stored = new Map(layer.bones.map((b) => [b.id, b]));
   for (const bone of bones) {
     const restInverse = invert(bone.restMatrix);
-    if (!restInverse) continue;
+    // Etkin olmayan setin kemiği çizimleri oynatmaz (dinlenme duruşunda kalırlar).
+    if (!restInverse || bone.inactive) continue;
     deforms.set(
       bone.id,
       multiply(multiply(bone.matrix, squashOf(stored.get(bone.id), bone)), restInverse),
@@ -837,6 +944,7 @@ function resolveLayers(
       warps: parent.warps,
       paths: parent.paths,
       drivenSwitches: parent.drivenSwitches,
+      boneSet: parent.boneSet,
     };
     switch (layer.type) {
       case "vector": {
@@ -874,9 +982,14 @@ function resolveLayers(
         resolveLayers(layer.children, state, animation, frame, actives, out);
         break;
       case "switch": {
+        // Kemik setiyle aynı adlı alt katman, set değişince kendiliğinden seçilir (Vitruvian).
+        const setChild =
+          parent.boneSet === null
+            ? undefined
+            : layer.children.find((c) => c.name === parent.boneSet)?.id;
         const activeChildId = parent.drivenSwitches.has(layer.id)
           ? (parent.drivenSwitches.get(layer.id) ?? null)
-          : activeSwitchChild(layer, animation, frame);
+          : (setChild ?? activeSwitchChild(layer, animation, frame));
         out.push({ ...base, kind: "switch", activeChildId });
         // Seçili olmayan alt katmanlar da çözülür (düzenlenebilsinler) ama görünmez.
         for (const child of layer.children) {
@@ -903,13 +1016,14 @@ function resolveLayers(
         break;
       }
       case "bone": {
-        const bones = resolveBones(layer.bones, animation, frame, actives);
+        const activeSet = activeBoneSet(layer, animation, frame);
+        const bones = resolveBones(layer.bones, animation, frame, actives, activeSet);
         out.push({ ...base, kind: "bone", bones });
         // İç içe kemik katmanında alt katmanlar en yakın iskelete bağlanır.
         const rig = createRig(layer, matrix, bones);
         resolveLayers(
           layer.children,
-          { ...state, rig, rigRest: IDENTITY },
+          { ...state, rig, rigRest: IDENTITY, boneSet: activeSet },
           animation,
           frame,
           actives,
@@ -952,6 +1066,7 @@ function evaluateFrame(doc: KareDocument, frame: number): ResolvedScene {
     warps: [],
     paths: null,
     drivenSwitches: drivenSwitches(doc, frame),
+    boneSet: null,
   };
   // Aksiyonların karesi bir kez, ana kanallardaki sürücü açılarından hesaplanır.
   const actives = activeActions(doc, frame);

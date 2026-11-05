@@ -367,6 +367,16 @@ export interface Bone {
    * aynı oranda uzar; `volume` (0–1) kadar da yanlardan incelir/şişer (1: alan korunur).
    */
   readonly squash?: { readonly volume: number };
+  /**
+   * Kemik seti (v1.7, Vitruvian): adı olan kemik yalnızca kemik katmanının etkin seti bu
+   * olduğunda görünür ve çizimleri oynatır. Adsız kemik her zaman etkindir.
+   */
+  readonly set?: string;
+  /**
+   * Gecikmeli takip (v1.7): kemik, üst kemiklerinin hareketini `frames` kare geriden izler;
+   * `amount` (0–1) gecikmenin gücü. Saç, kuyruk, kulak gibi ikincil hareket için.
+   */
+  readonly delay?: { readonly frames: number; readonly amount: number };
 }
 
 /**
@@ -427,6 +437,11 @@ export interface BoneLayer extends LayerBase {
   readonly children: readonly Layer[];
   /** Poz kütüphanesi (v1.6): kaydedilmiş kemik duruşları, eklenme sırasıyla. */
   readonly poses?: readonly SavedPose[];
+  /**
+   * Etkin kemik seti (v1.7); kanal varsa (`animation.switches` bu katmanın kimliğiyle) kanaldaki.
+   * Yoksa ve kemiklerde set varsa ilk set etkindir.
+   */
+  readonly activeSet?: string;
   /**
    * Katı bağlama: alt katman (kimliği) → kemik. Katman bütün olarak kemikle hareket eder.
    * Alanı olmayan eski kayıtlar boş sayılır.
@@ -563,6 +578,11 @@ export interface Animation {
   >;
   /** Şekil stili kanalları (v1.3, isteğe bağlı): şekil kimliği → dolgu, çizgi, kalınlık. */
   readonly shapes?: Readonly<Record<Id, StyleChannels>>;
+  /**
+   * Canlandırılmış kemik ebeveyni (v1.7, isteğe bağlı): kemik kimliği → ebeveyn kemik kimliği
+   * (`""` = kök). Değerler karışmaz; anahtar bir sonrakine kadar geçerlidir.
+   */
+  readonly boneParents?: Readonly<Record<Id, Channel<string>>>;
 }
 
 /**

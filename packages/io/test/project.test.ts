@@ -397,6 +397,34 @@ describe("v1.7: kadranla switch, pin ve esneme", () => {
   });
 });
 
+describe("v1.7: değişen ebeveyn, kemik setleri, gecikme", () => {
+  it("yeni alanlar ve ebeveyn kanalı kaydedilip aynen açılır; geçersiz gecikme reddedilir", () => {
+    const arm = { ...createBone({}, "Arm"), set: "Front" };
+    const hair = { ...createBone({}, "Hair"), delay: { frames: 4, amount: 0.7 } };
+    const rig = { ...createBoneLayer("Hero"), bones: [arm, hair], activeSet: "Front" };
+    const base = createDocument();
+    const doc = {
+      ...base,
+      layers: [rig],
+      animation: {
+        ...base.animation,
+        switches: { [rig.id]: { keys: [{ frame: 0, value: "Front", interpolation: "step" }] } },
+        boneParents: {
+          [hair.id]: {
+            keys: [
+              { frame: 0, value: "", interpolation: "step" },
+              { frame: 12, value: arm.id, interpolation: "step" },
+            ],
+          },
+        },
+      },
+    };
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const bad = { ...rig, bones: [arm, { ...hair, delay: { frames: 2.5, amount: 0.5 } }] };
+    expect(readJson(JSON.stringify({ ...doc, layers: [bad] })).ok).toBe(false);
+  });
+});
+
 describe("v1.6: poz kütüphanesi", () => {
   it("kemik katmanındaki pozlar kaydedilip aynen açılır; eksik değer reddedilir", () => {
     const bone = createBone({}, "Arm");

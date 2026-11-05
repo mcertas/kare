@@ -13,8 +13,14 @@ follows [Semantic Versioning](https://semver.org/).
   move points on their own; **Pin bone** in the bone settings converts a bone.
 - **Squash & stretch:** with the option on, changing a bone's length stretches its bound drawing
   along the bone; **Volume** keeps its area (thinner when stretched, fatter when squashed).
-- File format: optional `driver` on switch layers, `pin` and `squash` on bones (format 8 stays).
-  ADR 0029.
+- **Animated bone parent:** choosing a **Parent** on a frame after 0 changes the parent from that
+  frame on without the bone jumping (a hand picks up a ball).
+- **Bone sets (Vitruvian bones):** bones get a **Set** name; the bone layer's **Active set** is
+  keyed over time, only its bones work, and a switch layer with matching names follows.
+- **Follow-through:** **Delay** (frames, %) makes a bone trail behind its parents' motion (hair,
+  tails).
+- File format: optional `driver` on switch layers, `pin`, `squash`, `set` and `delay` on bones,
+  `activeSet` on bone layers and `animation.boneParents` (format 8 stays). ADR 0029, ADR 0030.
 
 ## [1.6.0] — 2026-11-05 · Library
 

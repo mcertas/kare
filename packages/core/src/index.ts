@@ -18,6 +18,7 @@ export * from "./commands/document";
 export * from "./commands/vector";
 export * from "./commands/layers";
 export * from "./commands/poses";
+export * from "./commands/bone-time";
 export * from "./commands/library";
 export * from "./commands/animation";
 export * from "./commands/clipboard";

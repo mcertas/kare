@@ -58,7 +58,11 @@ export function rowsFor(doc: KareDocument, layer: Layer): Row[] {
     if (ref) rows.push({ id: property, label: PROPERTY_LABELS[property], channels: [ref] });
   }
   const switchRef = refs.find((r) => r.kind === "switch");
-  if (switchRef) rows.push({ id: "switch", label: "Switch", channels: [switchRef] });
+  // Kemik katmanında switch kanalı etkin kemik setidir.
+  if (switchRef) {
+    const label = layer.type === "bone" ? "Bone set" : "Switch";
+    rows.push({ id: "switch", label, channels: [switchRef] });
+  }
   // Stil kanalları özelliğe göre birleşir (katmandaki bütün şekiller tek satırda).
   for (const [property, label] of STYLE_ROWS) {
     const channels = refs.filter((r) => r.kind === "style" && r.property === property);
@@ -69,7 +73,9 @@ export function rowsFor(doc: KareDocument, layer: Layer): Row[] {
   // Kemik katmanında her canlandırılmış kemik bir satır.
   if (layer.type === "bone") {
     for (const bone of layer.bones) {
-      const channels = refs.filter((r) => r.kind === "bone" && r.boneId === bone.id);
+      const channels = refs.filter(
+        (r) => (r.kind === "bone" || r.kind === "parent") && r.boneId === bone.id,
+      );
       if (channels.length > 0) rows.push({ id: `bone:${bone.id}`, label: bone.name, channels });
     }
   }

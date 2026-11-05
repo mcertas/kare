@@ -135,6 +135,11 @@ const bone = z.looseObject({
   // Pin kemik ve esneme (v1.7, isteğe bağlı).
   pin: z.boolean().optional(),
   squash: z.looseObject({ volume: z.number().min(0).max(1) }).optional(),
+  // Kemik seti ve gecikmeli takip (v1.7, isteğe bağlı).
+  set: z.string().min(1).optional(),
+  delay: z
+    .looseObject({ frames: z.number().int().min(0).max(60), amount: z.number().min(0).max(1) })
+    .optional(),
   // Kısıtlar (v0.11): açı sınırı, açı takibi, IK hedefi. Hepsi isteğe bağlı.
   constraints: z
     .looseObject({
@@ -212,6 +217,8 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
       flexiBindings: z.record(z.string(), z.array(id).min(1).nullable()).optional(),
       // Boyanmış ağırlıklar: nokta → (kemik → 0–1).
       pointWeights: z.record(z.string(), z.record(z.string(), z.number().min(0).max(1))).optional(),
+      // Etkin kemik seti (v1.7, isteğe bağlı).
+      activeSet: z.string().optional(),
       // Poz kütüphanesi (v1.6): kemik kimliği → değerleri.
       poses: z
         .array(
@@ -291,7 +298,10 @@ const animation = z.looseObject({
     }),
   ),
   points: z.record(z.string(), channel(vec2)),
-  switches: z.record(z.string(), channel(id)),
+  // Switch kanalı: alt katman kimliği; kemik katmanında etkin kemik setinin adı (v1.7).
+  switches: z.record(z.string(), channel(z.string())),
+  // Canlandırılmış kemik ebeveyni (v1.7): kemik kimliği ya da "" (kök).
+  boneParents: z.record(z.string(), channel(z.string())).optional(),
   bones: z.record(
     z.string(),
     z.looseObject({

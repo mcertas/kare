@@ -21,6 +21,8 @@ export type ChannelRef =
   | { readonly kind: "point"; readonly pointId: Id }
   | { readonly kind: "bone"; readonly boneId: Id; readonly property: AnimatableBoneProperty }
   | { readonly kind: "switch"; readonly layerId: Id }
+  /** Kemiğin canlandırılmış ebeveyni (v1.7). */
+  | { readonly kind: "parent"; readonly boneId: Id }
   | { readonly kind: "style"; readonly shapeId: Id; readonly property: AnimatableStyleProperty };
 
 /** Kanal değeri: sayı, konum veya (switch kanalında) alt katman kimliği. */
@@ -36,6 +38,8 @@ export function channelKey(ref: ChannelRef): string {
       return `bone:${ref.boneId}:${ref.property}`;
     case "switch":
       return `switch:${ref.layerId}`;
+    case "parent":
+      return `parent:${ref.boneId}`;
     case "style":
       return `style:${ref.shapeId}:${ref.property}`;
   }
@@ -123,6 +127,8 @@ export function getChannel(
       return animation.bones[ref.boneId]?.[ref.property];
     case "switch":
       return animation.switches[ref.layerId];
+    case "parent":
+      return animation.boneParents?.[ref.boneId];
     case "style":
       return animation.shapes?.[ref.shapeId]?.[ref.property];
   }
@@ -164,6 +170,16 @@ export function withChannel(
       ? { ...animation.switches, [ref.layerId]: channel as Channel<string> }
       : omitKeys(animation.switches, [ref.layerId]);
     return { ...animation, switches };
+  }
+  if (ref.kind === "parent") {
+    const all = animation.boneParents ?? {};
+    const boneParents = keep
+      ? { ...all, [ref.boneId]: channel as Channel<string> }
+      : omitKeys(all, [ref.boneId]);
+    if (Object.keys(boneParents).length > 0) return { ...animation, boneParents };
+    const { boneParents: _removed, ...rest } = animation;
+    void _removed;
+    return rest;
   }
   if (ref.kind === "style") {
     const all = animation.shapes ?? {};
@@ -292,8 +308,14 @@ export function layerChannelRefs(doc: KareDocument, layer: Layer): ChannelRef[] 
       }
     }
   }
-  if (layer.type === "switch" && doc.animation.switches[layer.id]) {
+  // Switch katmanında görünen alt katman, kemik katmanında etkin kemik seti.
+  if ((layer.type === "switch" || layer.type === "bone") && doc.animation.switches[layer.id]) {
     refs.push({ kind: "switch", layerId: layer.id });
+  }
+  if (layer.type === "bone") {
+    for (const bone of layer.bones) {
+      if (doc.animation.boneParents?.[bone.id]) refs.push({ kind: "parent", boneId: bone.id });
+    }
   }
   if (layer.type === "bone") {
     for (const bone of layer.bones) {

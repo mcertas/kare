@@ -36,6 +36,8 @@ export interface LayerClip {
   readonly boneChannels: Readonly<Record<Id, BoneChannels>>;
   readonly switchChannels: Readonly<Record<Id, Channel<Id>>>;
   readonly styleChannels?: Readonly<Record<Id, StyleChannels>>;
+  /** Canlandırılmış kemik ebeveynleri (v1.7). */
+  readonly parentChannels?: Readonly<Record<Id, Channel<string>>>;
 }
 
 export type Clip = ShapesClip | LayerClip;
@@ -83,6 +85,7 @@ export function copyLayer(doc: KareDocument, layerId: Id): LayerClip | null {
       subtree.flatMap((l) => (l.type === "vector" ? l.shapes.map((s) => s.id) : [])),
     ),
     boneChannels: pickChannels(doc.animation.bones, boneIds),
+    parentChannels: pickChannels(doc.animation.boneParents ?? {}, boneIds),
     switchChannels: pickChannels(
       doc.animation.switches,
       subtree.map((l) => l.id),
@@ -376,7 +379,23 @@ export function pasteLayer(
     },
     bones: { ...doc.animation.bones, ...boneChannels },
   };
-  const animation = withStyleChannels(merged, remapStyleChannels(clip.styleChannels, shapeMap));
+  // Ebeveyn kanallarının değerleri de kemik kimlikleridir; yenilerine taşınır.
+  const parents = Object.fromEntries(
+    Object.entries(clip.parentChannels ?? {}).flatMap(([oldId, channel]) => {
+      const newId = boneMap.get(oldId);
+      if (!newId) return [];
+      const keys = channel.keys.map((k) => ({ ...k, value: boneMap.get(k.value) ?? k.value }));
+      return [[newId, { keys }]];
+    }),
+  );
+  const withParents: Animation =
+    Object.keys(parents).length > 0
+      ? { ...merged, boneParents: { ...merged.boneParents, ...parents } }
+      : merged;
+  const animation = withStyleChannels(
+    withParents,
+    remapStyleChannels(clip.styleChannels, shapeMap),
+  );
   return {
     command: patchDocument(doc, "Paste layer", {
       layers: insertLayer(doc.layers, parentId, index, layer),

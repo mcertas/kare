@@ -8,9 +8,12 @@ import {
   deleteBone,
   getChannel,
   moveBone,
-  reparentBone,
   setBoneValues,
   setBonePin,
+  setBoneParentAt,
+  setActiveBoneSet,
+  bonesAtFrame,
+  activeBoneSet,
   updateBone,
   type AnimatableBoneProperty,
   type Bone,
@@ -117,6 +120,20 @@ export function BonePanel({
     return channel.keys.some((k) => k.frame === frame) ? "◆" : "◇";
   };
 
+  // Bu karedeki ebeveyn (canlandırılmış olabilir).
+  const parentNow = bone
+    ? (bonesAtFrame(layer.bones, doc.animation, frame).find((b) => b.id === bone.id)?.parentId ??
+      null)
+    : null;
+  const parentChannel = bone && getChannel(doc.animation, { kind: "parent", boneId: bone.id });
+  const parentMark = parentChannel
+    ? parentChannel.keys.some((k) => k.frame === frame)
+      ? "◆"
+      : "◇"
+    : "";
+  const sets = [...new Set(layer.bones.flatMap((b) => (b.set ? [b.set] : [])))];
+  const activeSet = activeBoneSet(layer, doc.animation, frame);
+
   const rename = (target: Bone, name: string) => {
     setRenaming(null);
     const trimmed = name.trim();
@@ -214,6 +231,28 @@ export function BonePanel({
         </ul>
       )}
 
+      {sets.length > 0 && (
+        <label
+          className="prop-row"
+          title="Bone sets (like Moho's Vitruvian bones): only the bones of the active set show and move the drawing. Changing it on a frame after 0 makes a key. Switch layers inside this bone layer with children named like the sets follow along."
+        >
+          <span className="prop-label">Active set</span>
+          <select
+            className="prop-wide"
+            aria-label="Active bone set"
+            value={activeSet ?? ""}
+            onChange={(e) =>
+              store.execute(setActiveBoneSet(store.getState().doc, layer.id, e.target.value, frame))
+            }
+          >
+            {sets.map((set) => (
+              <option key={set} value={set}>
+                {set}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {frame === 0 && layer.bones.length > 0 && (
         <p className="hint warn">
           Frame 0 is the setup pose: bones moved here change where shapes are bound, so bound shapes
@@ -223,13 +262,25 @@ export function BonePanel({
       {bone && values && (
         <>
           <div className="prop-row">
-            <span className="prop-label">Parent</span>
+            <span className="prop-label">
+              Parent<span className="key-mark">{parentMark}</span>
+            </span>
             <select
               className="prop-wide"
-              value={bone.parentId ?? ""}
+              value={parentNow ?? ""}
               aria-label="Parent bone"
+              title="On frame 0 this sets the setup parent. On later frames the parent changes from this frame on (the bone stays where it is), e.g. a hand picking up a ball."
               onChange={(e) =>
-                store.execute(reparentBone(doc, layer.id, bone.id, e.target.value || null))
+                store.execute(
+                  setBoneParentAt(
+                    store.getState().doc,
+                    layer.id,
+                    bone.id,
+                    e.target.value || null,
+                    frame,
+                    interpolation,
+                  ),
+                )
               }
             >
               <option value="">None (root)</option>
@@ -318,6 +369,81 @@ export function BonePanel({
               max={100000}
               onCommit={(strength, tx) =>
                 store.execute(updateBone(doc, layer.id, bone.id, { strength }, "Bone strength"), tx)
+              }
+            />
+          </div>
+          <label
+            className="prop-row"
+            title="Bone set (Vitruvian bones): give bones of one view (e.g. Front, Side) the same set name; only the active set works. Empty: the bone always works."
+          >
+            <span className="prop-label">Set</span>
+            <input
+              className="prop-wide text-field"
+              aria-label="Bone set"
+              defaultValue={bone.set ?? ""}
+              key={`set-${bone.id}-${bone.set ?? ""}`}
+              placeholder="All sets"
+              onBlur={(e) => {
+                const set = e.target.value.trim() || undefined;
+                if (set !== bone.set) {
+                  store.execute(
+                    updateBone(store.getState().doc, layer.id, bone.id, { set }, "Bone set"),
+                  );
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+                e.stopPropagation();
+              }}
+            />
+          </label>
+          <div
+            className="prop-row"
+            title="Follow-through: the bone follows its parents' motion this many frames late, like hair, a tail or ears. Amount is how strong the lag is."
+          >
+            <span className="prop-label">Delay</span>
+            <NumberField
+              className="axis-field"
+              label="fr"
+              value={bone.delay?.frames ?? 0}
+              min={0}
+              max={60}
+              onCommit={(frames, tx) =>
+                store.execute(
+                  updateBone(
+                    store.getState().doc,
+                    layer.id,
+                    bone.id,
+                    {
+                      delay:
+                        frames > 0
+                          ? { frames: Math.round(frames), amount: bone.delay?.amount ?? 0.7 }
+                          : undefined,
+                    },
+                    "Bone delay",
+                  ),
+                  tx,
+                )
+              }
+            />
+            <NumberField
+              className="axis-field"
+              label="%"
+              value={Math.round((bone.delay?.amount ?? 0.7) * 100)}
+              min={0}
+              max={100}
+              onCommit={(value, tx) =>
+                bone.delay &&
+                store.execute(
+                  updateBone(
+                    store.getState().doc,
+                    layer.id,
+                    bone.id,
+                    { delay: { frames: bone.delay.frames, amount: value / 100 } },
+                    "Bone delay",
+                  ),
+                  tx,
+                )
               }
             />
           </div>

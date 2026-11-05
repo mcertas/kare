@@ -54,7 +54,10 @@ export function addBone(doc: KareDocument, layerId: Id, bone: Bone): Command {
 }
 
 export type BonePatch = Partial<
-  Pick<Bone, "name" | "color" | "hidden" | "strength" | "pin" | "squash" | "length">
+  Pick<
+    Bone,
+    "name" | "color" | "hidden" | "strength" | "pin" | "squash" | "length" | "set" | "delay"
+  >
 >;
 
 /** Ad, renk, görünürlük, etki alanı gibi canlandırılmayan özellikleri değiştirir. */

@@ -2188,3 +2188,14 @@ kbd {
   display: flex;
   gap: 2px;
 }
+
+/* Panelde kısa metin alanı (ör. kemik seti adı). */
+.text-field {
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 3px 6px;
+}

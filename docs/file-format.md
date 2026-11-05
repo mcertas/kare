@@ -245,6 +245,14 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
 - Optional `pin` (boolean) and `squash` (`{ "volume": 0–1 }`) on a bone (kare 1.7). A pin bone has
   length 0. With `squash`, a bone whose length differs from its stored length deforms its bound
   points by `(length / stored, (length / stored)^-volume)` in bone coordinates.
+- Optional `animation.boneParents` (kare 1.7): `{ "<boneId>": channel }` with values a bone id or
+  `""` (root), step keys; it overrides the bone's `parentId` from that key on. The setup pose
+  (rest) always uses `parentId`.
+- Optional `set` (string) and `delay` (`{ "frames": integer 0–60, "amount": 0–1 }`) on a bone, and
+  `activeSet` on a bone layer (kare 1.7). The active set is the bone layer's switch channel
+  (`animation.switches[<boneLayerId>]`, values set names), else `activeSet`, else the first set;
+  bones of other sets are hidden and don't deform. A switch layer inside the bone layer whose
+  child is named like the active set shows that child. kare 1.0–1.6 ignore these fields.
 - Optional `driver` on a switch layer (kare 1.7): `{ "boneId", "from", "to" }`. The bone's angle
   (main channels) between `from` and `to` picks the child, from the last in the array (top of the
   list) to the first; the switch channel and `current` are then ignored. kare 1.0–1.6 ignore
