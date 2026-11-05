@@ -7,6 +7,9 @@ import {
   createBone,
   createBoneLayer,
   createDocument,
+  createGroupLayer,
+  findLayer,
+  setLayerParallax,
   createPoint,
   createShape,
   createVectorLayer,
@@ -125,5 +128,81 @@ describe("kamera", () => {
     doc = resetCamera(doc).apply(doc);
     expect(doc.animation.camera).toBeUndefined();
     expect(evaluateCamera(doc, 12)).toEqual(DEFAULT_CAMERA);
+  });
+});
+
+describe("derinlik (parallax)", () => {
+  /** Kök: "back" (iç içe "child") ve "front"; hepsinde (100, 100) noktası. */
+  function layered(): KareDocument {
+    const dot = () => [createShape([createPoint(100, 100), createPoint(110, 100)])];
+    const child = { ...createVectorLayer("child"), id: "child", shapes: dot() };
+    const back = { ...createVectorLayer("back"), id: "back", shapes: dot(), parallax: 0.5 };
+    const group = { ...createGroupLayer("g", [child]), id: "g", parallax: 0 };
+    const front = { ...createVectorLayer("front"), id: "front", shapes: dot() };
+    return { ...createDocument(), layers: [back, group, front] };
+  }
+  const first = (scene: ResolvedScene, id: string) => pagePoints(scene)[id]?.[0];
+
+  it("kayma oranla: 0.5 yarı, 0 ekrana sabit (alt katman da), 1 tam", () => {
+    let doc = layered();
+    doc = { ...doc, camera: { x: 100, y: 40, zoom: 1, rotation: 0 } };
+    const scene = evaluate(doc, 0);
+    expect(first(scene, "front")).toEqual({ x: 0, y: 60 });
+    expect(first(scene, "back")?.x).toBeCloseTo(50);
+    expect(first(scene, "back")?.y).toBeCloseTo(80);
+    expect(first(scene, "child")?.x).toBeCloseTo(100);
+    expect(first(scene, "child")?.y).toBeCloseTo(100);
+  });
+
+  it("yakınlık ve dönme de oranlanır (zoom ^ oran)", () => {
+    let doc = layered();
+    const camera = { x: 0, y: 0, zoom: 4, rotation: 40 };
+    doc = { ...doc, camera };
+    const half = cameraMatrix(doc.meta, { x: 0, y: 0, zoom: 2, rotation: 20 });
+    const expected = transformPoint(half, { x: 100, y: 100 });
+    const back = first(evaluate(doc, 0), "back");
+    expect(back?.x).toBeCloseTo(expected.x);
+    expect(back?.y).toBeCloseTo(expected.y);
+  });
+
+  it("alt katmanın kendi değeri geçerli (üstününkiyle çarpılmaz)", () => {
+    let doc = layered();
+    const group = doc.layers[1];
+    if (group?.type !== "group") throw new Error("no group");
+    const child = { ...group.children[0], parallax: 1 } as (typeof group.children)[number];
+    doc = {
+      ...doc,
+      layers: [doc.layers[0], { ...group, children: [child] }, doc.layers[2]] as typeof doc.layers,
+      camera: { x: 100, y: 0, zoom: 1, rotation: 0 },
+    };
+    expect(first(evaluate(doc, 0), "child")?.x).toBeCloseTo(0);
+  });
+
+  it("derinlikli iskelet: bağlı noktalar kemikle birlikte, düzeltmeyle tutarlı", () => {
+    const doc = rigScene();
+    const rig = doc.layers[0];
+    if (rig?.type !== "bone") throw new Error("no rig");
+    const deep = { ...doc, layers: [{ ...rig, parallax: 0.3 }, ...doc.layers.slice(1)] };
+    const camera = { x: 60, y: 20, zoom: 1.5, rotation: 10 };
+    const plain = pagePoints(evaluate(doc, 10));
+    const seen = pagePoints(evaluate({ ...deep, camera }, 10));
+    const m = cameraMatrix(doc.meta, { x: 18, y: 6, zoom: 1.5 ** 0.3, rotation: 3 });
+    for (const id of ["solid", "points", "flexi"]) {
+      plain[id]?.forEach((p, i) => {
+        const expected = transformPoint(m, p);
+        expect(seen[id]?.[i]?.x).toBeCloseTo(expected.x, 6);
+        expect(seen[id]?.[i]?.y).toBeCloseTo(expected.y, 6);
+      });
+    }
+  });
+
+  it("setLayerParallax: 1 alanı kaldırır; geri alınır", () => {
+    let doc = layered();
+    const command = setLayerParallax(doc, "front", 0.25);
+    const next = command.apply(doc);
+    expect(findLayer(next, "front")?.parallax).toBe(0.25);
+    expect(command.revert(next)).toEqual(doc);
+    doc = setLayerParallax(next, "front", 1).apply(next);
+    expect(findLayer(doc, "front")).not.toHaveProperty("parallax");
   });
 });

@@ -441,8 +441,14 @@ export function createEditor(
         const own = invert(layerMatrix(node.transform));
         if (own) return multiply(node.matrix, own);
       }
-      const parentId = node?.parentId;
-      return (parentId && resolvedNode(parentId)?.matrix) || scene().cameraMatrix;
+      // Derinlikli (parallax) katmanın üstü, katmanın kendi kamera düzeltmesiyle görülür:
+      // düzeltme × üstün düzeltmesinin tersi × üstün matrisi (kökte: × kamera).
+      const parent = node?.parentId ? resolvedNode(node.parentId) : null;
+      const fix = node?.cameraFix;
+      if (!parent) return fix ? multiply(fix, scene().cameraMatrix) : scene().cameraMatrix;
+      if (fix === parent.cameraFix) return parent.matrix;
+      const undo = parent.cameraFix ? invert(parent.cameraFix) : IDENTITY;
+      return multiply(fix ?? IDENTITY, multiply(undo ?? IDENTITY, parent.matrix));
     },
     rootMatrix: () => scene().cameraMatrix,
     cameraFrame: () => (state.actionId === null ? Math.round(state.frame) : null),

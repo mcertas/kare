@@ -60,6 +60,13 @@ export interface LayerBase {
   readonly customPivot?: boolean;
   /** Yol izleme (v1.5): katmanın pivotu başka bir katmandaki şeklin yolunda ilerler. */
   readonly followPath?: FollowPath;
+  /**
+   * Derinlik (v1.10): kamera hareketinin bu katmana (ve alt katmanlarına) ne kadar etkidiği.
+   * 1 (yoksa) = kamerayla tam, 0.5 = yarı (uzak arka plan), 0 = ekrana sabit (altyazı),
+   * 1'den büyük = daha çok (yakın ön plan). Kayma, dönme ve yakınlığın üssü bu oranla çarpılır.
+   * Alt katmanın kendi değeri varsa o geçerlidir (oran üstünkine eklenmez).
+   */
+  readonly parallax?: number;
 }
 
 /**

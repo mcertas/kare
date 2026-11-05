@@ -119,7 +119,7 @@ test("draw, animate, save, reopen and export", async ({ page, browser }) => {
 
 test("example projects open from the Help menu", async ({ page }) => {
   await openApp(page);
-  for (const title of ["Bouncing Ball", "Waving Arm", "Head Turn"]) {
+  for (const title of ["Bouncing Ball", "Waving Arm", "Head Turn", "Camera Pan"]) {
     await page.getByRole("menuitem", { name: "Help" }).click();
     await page.getByRole("menuitem", { name: `Open Example: ${title}` }).click();
     await expect(page.getByText(`Opened the ${title} example.`)).toBeVisible();

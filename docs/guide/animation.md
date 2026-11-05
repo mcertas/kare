@@ -158,6 +158,20 @@ moving the layers; the player and every export show the same view.
 - The camera belongs to the main timeline: it can't be moved while you edit an action.
 - Drawing and editing tools keep working while the camera is moved, zoomed or turned.
 
+### Depth (parallax)
+
+Far things seem to move slower than near things when the camera moves. Each layer's settings
+have a **Depth** section with **Parallax**:
+
+- **100%** (the default): the layer moves with the camera.
+- **50%**: half as much, for a far background; **30%** for very far hills.
+- **0%**: the layer stays fixed on the screen, for titles, subtitles or a frame.
+- **More than 100%**: the layer moves more, for close foreground things.
+
+Parallax scales the camera's moving, turning and zooming for that layer and its children (a
+child's own Parallax replaces its group's). It changes nothing while the camera is still. Open
+**Help → Open Example: Camera Pan** to see it.
+
 ## Tips
 
 - Want something to hold still for a while? Copy its key and paste it a few frames later, or

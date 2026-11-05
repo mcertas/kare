@@ -84,6 +84,11 @@ interface ResolvedLayerBase {
   readonly transform: LayerTransform;
   /** Katman koordinatından dünya koordinatına. */
   readonly matrix: Mat2D;
+  /**
+   * Derinlik düzeltmesi (v1.10): katmanın (ya da üstünün) parallax değeri varsa `matrix`'in başına
+   * eklenen dönüşüm (oranlanmış kamera × kameranın tersi). Yoksa alan yok.
+   */
+  readonly cameraFix?: Mat2D;
   /** Karışım modu ve efektler (v1.4); efekti yoksa `null`. */
   readonly blend: BlendMode;
   readonly effects: LayerEffects | null;
@@ -859,6 +864,54 @@ function drivenSwitches(doc: KareDocument, frame: number): Map<Id, Id | null> {
   return out;
 }
 
+/** Katmanların geçerli derinliği: kendi değeri, yoksa en yakın üstününki (yoksa 1). */
+function parallaxOf(layers: readonly Layer[], out = new Map<Id, number>(), inherited = 1) {
+  for (const layer of layers) {
+    const p = layer.parallax ?? inherited;
+    out.set(layer.id, p);
+    if ("children" in layer) parallaxOf(layer.children, out, p);
+  }
+  return out;
+}
+
+/**
+ * Derinliği olan katmanların matrislerine düzeltme ekler: kamera bu katman için oranlanmış
+ * gibi görünür (kayma, dönme × oran; yakınlık ^ oran). Düzeltme dünyada katı bir dönüşüm
+ * olduğu için kemik, bağ ve warp deformasyonları (katman koordinatında) bozulmaz.
+ */
+function applyParallax(
+  doc: KareDocument,
+  camera: CameraSettings,
+  view: Mat2D,
+  layers: ResolvedLayer[],
+) {
+  const depth = parallaxOf(doc.layers);
+  const inverse = invert(view);
+  if (!inverse) return;
+  const fixes = new Map<number, Mat2D>();
+  const fixFor = (p: number) => {
+    let fix = fixes.get(p);
+    if (!fix) {
+      const scaled = {
+        x: camera.x * p,
+        y: camera.y * p,
+        zoom: camera.zoom ** p,
+        rotation: camera.rotation * p,
+      };
+      fix = multiply(cameraMatrix(doc.meta, scaled), inverse);
+      fixes.set(p, fix);
+    }
+    return fix;
+  };
+  for (let i = 0; i < layers.length; i++) {
+    const layer = layers[i];
+    const p = layer ? (depth.get(layer.id) ?? 1) : 1;
+    if (!layer || p === 1) continue;
+    const cameraFix = fixFor(p);
+    layers[i] = { ...layer, matrix: multiply(cameraFix, layer.matrix), cameraFix };
+  }
+}
+
 /** Kimliği verilen katmanın yol izleme ayarı (ağaçta arar). */
 function findFollow(layers: readonly Layer[], id: Id): FollowPath | undefined {
   for (const layer of layers) {
@@ -1119,6 +1172,7 @@ function evaluateFrame(doc: KareDocument, frame: number): ResolvedScene {
   }
   const brushes = new Map(doc.brushes.map((b) => [b.id, b.src]));
   const textures = new Map((doc.textures ?? []).map((t) => [t.id, t.src]));
+  if (view !== IDENTITY) applyParallax(doc, camera, view, layers);
   return {
     frame,
     width: doc.meta.width,

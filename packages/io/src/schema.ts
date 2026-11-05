@@ -120,6 +120,8 @@ const layerBase = {
     .optional(),
   // Katman zamanı (v1.5, isteğe bağlı): kaydırma (kare) ve hız.
   timing: z.looseObject({ offset: z.number(), speed: z.number().positive().max(100) }).optional(),
+  // Derinlik (v1.10): kamera hareketinin katmana etkisi (1 = tam, 0 = ekrana sabit).
+  parallax: z.number().min(-10).max(10).optional(),
 };
 
 const bone = z.looseObject({

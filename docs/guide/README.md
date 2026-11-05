@@ -36,6 +36,8 @@ The **Help** menu opens ready-made projects you can play and take apart:
   flexi-bound to the bones, so it bends smoothly at the elbow.
 - **Open Example: Head Turn** — one dial turns a face left and right using two actions and a
   warp mesh.
+- **Open Example: Camera Pan** — the camera moves and zooms over a landscape; far hills move
+  less than the trees and the grass (parallax), and the title stays fixed on the screen.
 
 Opening an example replaces the current project (kare asks first if you have unsaved
 changes).

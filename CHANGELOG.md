@@ -13,6 +13,10 @@ follows [Semantic Versioning](https://semver.org/).
   after 0 the camera gets keys like layers; the timeline shows its rows at the top and the curve
   editor its curves. File format: optional `camera` on the document and `animation.camera`
   channels (format 8 stays). ADR 0035.
+- **Depth (parallax):** a layer's **Depth** section sets how much the camera moves it: 100%
+  with the camera, less for far backgrounds, 0% fixed on the screen (titles), more than 100% for
+  close foregrounds. File format: optional `parallax` on layers. ADR 0036.
+- **Help → Open Example: Camera Pan** shows the camera and parallax.
 
 ## [1.9.1] — 2026-11-05 · Fixes
 

@@ -1,5 +1,6 @@
 import type { KareDocument } from "@kare/core";
 import { bouncingBallExample } from "./bouncingBall";
+import { cameraPanExample } from "./cameraPan";
 import { headTurnExample } from "./headTurn";
 import { wavingArmExample } from "./wavingArm";
 
@@ -31,5 +32,11 @@ export const EXAMPLES: readonly Example[] = [
     title: "Head Turn",
     hint: "Opened the Head Turn example. Press Play, or turn the blue Head Turn bone with Manipulate Bones (M).",
     create: headTurnExample,
+  },
+  {
+    id: "cameraPan",
+    title: "Camera Pan",
+    hint: "Opened the Camera Pan example. Press Play: the camera moves and zooms, and far layers move less than near ones. Each layer's Parallax is under Depth in its settings; the camera's keys are at the top of the timeline.",
+    create: cameraPanExample,
   },
 ];

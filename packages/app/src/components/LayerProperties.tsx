@@ -21,6 +21,7 @@ import { PanelSection } from "./PanelSection";
 import { NumberField } from "./NumberField";
 import { LayerEffectsFields } from "./LayerEffectsFields";
 import { LayerTimeFields } from "./LayerTimeFields";
+import { LayerDepthFields } from "./LayerDepthFields";
 import { LayerPathFields } from "./LayerPathFields";
 
 interface LayerPropertiesProps {
@@ -245,6 +246,7 @@ export function LayerProperties({
         onProgress={(path, tx) => setValues({ path }, tx, store.getState().doc)}
       />
       <LayerTimeFields key={`time-${layer.id}`} store={store} layer={layer} />
+      <LayerDepthFields key={`depth-${layer.id}`} store={store} layer={layer} />
       <LayerEffectsFields key={layer.id} store={store} layer={layer} />
     </PanelSection>
   );

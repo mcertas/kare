@@ -1,4 +1,10 @@
-import { evaluateCamera, findLayer, getChannel, setCameraValues } from "@kare/core";
+import {
+  evaluateCamera,
+  findLayer,
+  getChannel,
+  setCameraValues,
+  setLayerParallax,
+} from "@kare/core";
 import { transformPoint } from "@kare/geometry";
 import { describe, expect, it } from "vitest";
 import { createHarness, type Harness } from "./helpers";
@@ -71,5 +77,30 @@ describe("Camera aracı", () => {
     const shown = transformPoint(layer.matrix, { x: text.text.x, y: text.text.y });
     expect(shown.x).toBeCloseTo(300);
     expect(shown.y).toBeCloseTo(200);
+  });
+});
+
+describe("derinlikli katmanda araçlar", () => {
+  it("Transform Layer ve nokta sürükleme imleci izler (parallax 0.5, kamera kaymış)", () => {
+    const h = createHarness();
+    const doc = h.store.getState().doc;
+    const id = h.editor.getState().activeLayerId ?? "";
+    h.store.execute(setLayerParallax(doc, id, 0.5));
+    h.store.execute(setCameraValues(h.store.getState().doc, { x: 200, zoom: 1.5 }, 0));
+    h.editor.setTool("rectangle");
+    h.drag([300, 300], [400, 400]);
+    const world = () => {
+      const layer = h.editor.getScene().layers.find((l) => l.id === id);
+      const p = layer?.kind === "vector" ? layer.shapes[0]?.contours[0]?.points[0] : undefined;
+      if (!layer || !p) throw new Error("no point");
+      return transformPoint(layer.matrix, p);
+    };
+    // Dikdörtgen çizildiği yerde görünür.
+    expect(world().x).toBeCloseTo(300);
+    expect(world().y).toBeCloseTo(300);
+    h.editor.setTool("transform-layer");
+    h.drag([320, 320], [350, 310]);
+    expect(world().x).toBeCloseTo(330);
+    expect(world().y).toBeCloseTo(290);
   });
 });

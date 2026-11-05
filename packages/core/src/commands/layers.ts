@@ -321,6 +321,20 @@ export function setLayerTiming(doc: KareDocument, id: Id, timing: LayerTiming | 
   );
 }
 
+/** Katmanın derinliğini (parallax) ayarlar; `null` ya da 1 kaldırır (kamerayla tam). */
+export function setLayerParallax(doc: KareDocument, id: Id, parallax: number | null): Command {
+  if (!findLayer(doc, id)) throw new Error(`Layer not found: ${id}`);
+  if (parallax !== null && !Number.isFinite(parallax)) throw new Error("Invalid parallax");
+  const keep = parallax !== null && parallax !== 1;
+  return editLayers(doc, "Layer depth", (layers) =>
+    mapLayer(layers, id, (l) => {
+      const { parallax: _removed, ...rest } = l;
+      void _removed;
+      return (keep ? { ...rest, parallax } : rest) as typeof l;
+    }),
+  );
+}
+
 /** Vektör katmanını patch katmanı yapar ya da normale döndürür. */
 export function setPatchLayer(doc: KareDocument, id: Id, patch: boolean): Command {
   if (findLayer(doc, id)?.type !== "vector") throw new Error(`Vector layer not found: ${id}`);

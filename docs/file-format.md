@@ -273,6 +273,10 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   `rotation` (degrees, clockwise) turns the camera, so the scene appears turned the other way.
   Every layer is drawn as the camera sees it (page = scale and turn around the camera center).
   kare 1.0–1.9 ignore both and show the whole page.
+- Optional `parallax` on any layer (kare 1.10): number (−10–10, default 1). How much the camera
+  affects the layer and its children: the layer is drawn as if the camera's `x`, `y` and
+  `rotation` were multiplied by it and its `zoom` raised to its power (0 = fixed on the
+  screen). A child's own value replaces its parent's. kare 1.0–1.9 ignore it.
 - Optional `comps` on the document (kare 1.9): `[{ "id", "name", "layers": [layer ids] }]`,
   layer comps in the order they were made. `layers` lists the layers that are visible in the
   comp; every other layer (also one added later) is hidden in it, and IDs of deleted layers are

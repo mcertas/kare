@@ -3,6 +3,7 @@ import { serializeJson, readJson } from "@kare/io";
 import { describe, expect, it } from "vitest";
 import { EXAMPLES } from "../src/examples";
 import { bouncingBallExample } from "../src/examples/bouncingBall";
+import { cameraPanExample } from "../src/examples/cameraPan";
 import { headTurnExample } from "../src/examples/headTurn";
 import { wavingArmExample } from "../src/examples/wavingArm";
 
@@ -80,6 +81,26 @@ describe("Waving Arm örneği", () => {
 
 describe("örnek listesi", () => {
   it("her örneğin Help menüsünde bir eylemi var", () => {
-    expect(EXAMPLES.map((e) => e.title)).toEqual(["Bouncing Ball", "Waving Arm", "Head Turn"]);
+    expect(EXAMPLES.map((e) => e.title)).toEqual([
+      "Bouncing Ball",
+      "Waving Arm",
+      "Head Turn",
+      "Camera Pan",
+    ]);
+  });
+});
+
+describe("Camera Pan örneği", () => {
+  it("geçerli bir doküman; uzak katman yakın olandan az kayar, başlık sabit", () => {
+    const doc = cameraPanExample();
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    const x = (id: string, frame: number) =>
+      evaluate(doc, frame).layers.find((l) => l.id === id)?.matrix[4] ?? NaN;
+    const id = (name: string) => doc.layers.find((l) => l.name === name)?.id ?? "";
+    const moved = (name: string) => x(id(name), 0) - x(id(name), 95);
+    expect(moved("Far hills")).toBeGreaterThan(0);
+    expect(moved("Trees")).toBeGreaterThan(moved("Far hills"));
+    expect(moved("Grass")).toBeGreaterThan(moved("Trees"));
+    expect(moved("Title")).toBeCloseTo(0);
   });
 });

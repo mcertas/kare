@@ -732,3 +732,14 @@ describe("v1.10: kamera", () => {
     expect(readJson(JSON.stringify(bad)).ok).toBe(false);
   });
 });
+
+describe("v1.10: derinlik", () => {
+  it("parallax kaydedilip aynen açılır; aralık dışı reddedilir", () => {
+    const base = createDocument();
+    const layer = { ...createVectorLayer("Back"), parallax: 0.4 };
+    const doc = { ...base, layers: [layer] };
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const bad = { ...doc, layers: [{ ...layer, parallax: 50 }] };
+    expect(readJson(JSON.stringify(bad)).ok).toBe(false);
+  });
+});
