@@ -2,7 +2,10 @@ import {
   allBonesWithLayer,
   setSwitchDriver,
   switchChildAt,
+  keySwitchFromCues,
   keySwitchFromLevels,
+  parseLipSyncFile,
+  timeTextMouths,
   keySwitchFromMarkers,
   setSwitchChild,
   type DocumentStore,
@@ -10,7 +13,7 @@ import {
   type SwitchLayer,
 } from "@kare/core";
 import type { Editor } from "@kare/tools";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { audioEngine } from "../audio/engine";
 import { PanelSection } from "./PanelSection";
 import { NumberField } from "./NumberField";
@@ -42,6 +45,58 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
 
   const [audioId, setAudioId] = useState<string>("");
   const track = doc.audio.find((t) => t.id === audioId) ?? doc.audio[0];
+
+  const [speech, setSpeech] = useState<string | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const report = (count: number, missing: readonly string[], source: string) =>
+    setLipSync(
+      count === 0
+        ? "No mouth layer matches. Name the layers AI, E, O, U, etc, FV, L, MBP, WQ and rest."
+        : `Keyed ${count} mouth changes from ${source}.` +
+            (missing.length > 0
+              ? ` No layer for ${missing.join(", ")}: similar mouths were used.`
+              : ""),
+    );
+
+  /** Metinden fonem lip sync: ses varsa konuşulan karelere, yoksa geçerli kareden. */
+  const keyFromText = async () => {
+    if (!speech?.trim()) return;
+    const levels = track ? await audioEngine.levels(track.src, doc.meta.fps) : null;
+    const start = track && levels ? track.startFrame : frame;
+    const words = speech.trim().split(/\s+/).length;
+    const cues = timeTextMouths(speech, levels, levels ? levels.length : words * 10);
+    const current = store.getState().doc;
+    const { command, count, missing } = keySwitchFromCues(
+      current,
+      layer.id,
+      cues,
+      start,
+      "Lip-sync from text",
+    );
+    if (count > 0) store.execute(command);
+    report(count, missing, track && levels ? `the text and ${track.name}` : "the text");
+    if (count > 0) setSpeech(null);
+  };
+
+  /** Papagayo / Moho (.dat) ya da Rhubarb (.tsv, .json) dosyası; sesin başından itibaren. */
+  const importFile = async (file: File) => {
+    const parsed = parseLipSyncFile(await file.text(), doc.meta.fps);
+    if (!parsed) {
+      setLipSync(`Couldn't read ${file.name}: not a Moho, Papagayo or Rhubarb lip-sync file.`);
+      return;
+    }
+    const current = store.getState().doc;
+    const { command, count, missing } = keySwitchFromCues(
+      current,
+      layer.id,
+      parsed.cues,
+      track?.startFrame ?? 0,
+      "Import lip-sync",
+    );
+    if (count > 0) store.execute(command);
+    report(count, missing, file.name);
+  };
 
   /** Otomatik: sesin yüksekliğine göre ağız şekli (alttaki kapalı, üsttekiler daha açık). */
   const keyFromAudio = async () => {
@@ -208,6 +263,57 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
             onClick={() => void keyFromAudio()}
           >
             Lip-sync from audio
+          </button>
+        </div>
+      )}
+      <div className="button-grid">
+        <button
+          type="button"
+          disabled={layer.children.length < 2}
+          title="Phoneme lip-sync: type what is said (English); the words are spread over the spoken part of the audio and turned into mouth shapes"
+          onClick={() => setSpeech(speech === null ? "" : null)}
+        >
+          From text…
+        </button>
+        <button
+          type="button"
+          disabled={layer.children.length < 2}
+          title="Import timed mouth shapes made with Papagayo or Moho (.dat) or Rhubarb Lip Sync (.tsv, .json); they start where the audio starts"
+          onClick={() => fileInput.current?.click()}
+        >
+          Import file…
+        </button>
+      </div>
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".dat,.txt,.tsv,.json"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void importFile(file);
+        }}
+      />
+      {speech !== null && (
+        <div className="lip-sync-text">
+          <textarea
+            className="text-content"
+            aria-label="Spoken text"
+            rows={3}
+            placeholder="Type the words that are said, e.g. Hello, how are you?"
+            value={speech}
+            autoFocus
+            onKeyDown={(e) => e.stopPropagation()}
+            onChange={(e) => setSpeech(e.target.value)}
+          />
+          <button
+            type="button"
+            className="wide"
+            disabled={!speech.trim()}
+            onClick={() => void keyFromText()}
+          >
+            {track ? `Lip-sync with ${track.name}` : "Lip-sync from this frame"}
           </button>
         </div>
       )}

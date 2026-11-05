@@ -2,6 +2,7 @@ export * from "./ids";
 export * from "./document";
 export * from "./layers";
 export * from "./follow";
+export * from "./phonemes";
 export * from "./interpolation";
 export * from "./animation";
 export * from "./command";

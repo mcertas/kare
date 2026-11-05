@@ -2216,3 +2216,11 @@ kbd {
 .layer-type.type-text {
   color: #0090ff;
 }
+
+/* Metinden lip sync: konuşulan metin kutusu ve uygula düğmesi. */
+.lip-sync-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}

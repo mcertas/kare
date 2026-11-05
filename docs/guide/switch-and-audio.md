@@ -61,8 +61,11 @@ mixed together; GIF and PNG have no sound.
 
 ## Lip sync
 
-First, put the mouth shapes into a switch layer, one drawing per shape. Then choose one of the
-two ways below.
+First, put the mouth shapes into a switch layer, one drawing per shape. For the ways that use
+sounds (phonemes), name the layers after the **Preston Blair** mouth set, as in Moho and
+Papagayo: **AI**, **E**, **O**, **U**, **etc**, **FV**, **L**, **MBP**, **WQ** and **rest**
+(upper or lower case does not matter; "closed" and "silence" also work). A missing shape is
+replaced by a similar one, and kare tells you which ones were missing.
 
 ### From markers (accurate)
 
@@ -72,6 +75,25 @@ two ways below.
 3. Double-click each marker and set its **Label** to the name of the mouth shape.
 4. Select the switch layer and click **Key from markers** in the Switch section. Every marker
    whose label matches a layer name in the switch shows that layer from its frame.
+
+### From text (phonemes)
+
+1. Select the switch layer and click **From text…** in the Switch section.
+2. Type what is said, in English, and click **Lip-sync with** _the audio track_.
+3. kare finds the spoken parts of the audio, spreads the words over them and turns each word
+   into mouth shapes (by spelling rules, so it is close but not perfect); silences get
+   **rest**. Without audio, the shapes start at the current frame, evenly spaced.
+
+Fix single mouths afterwards by moving or changing their keys in the timeline.
+
+### From a lip-sync file (most accurate)
+
+Programs like **Papagayo** (export for Moho, `.dat`) and **Rhubarb Lip Sync** (`.tsv` or
+`.json`) time the mouth shapes from the audio for you. Click **Import file…** in the Switch
+section and choose the file: the shapes are keyed from where the audio starts (frame 0
+without audio). Rhubarb's letters A–H and X are turned into the Preston Blair set.
+
+The text and file ways replace the switch's keys only between their first and last mouth.
 
 ### From the audio's loudness (quick)
 

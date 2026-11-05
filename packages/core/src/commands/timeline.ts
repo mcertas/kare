@@ -4,6 +4,7 @@ import type { AudioTrack, Channel, KareDocument, Marker } from "../document";
 import { createId, type Id } from "../ids";
 import { findLayer } from "../layers";
 import { activeSwitchChild } from "../scene";
+import { mouthLayers, type Mouth, type MouthCue } from "../phonemes";
 import { patchDocument } from "./animation";
 
 // Ses izleri ve zaman çizelgesi işaretçileri.
@@ -197,4 +198,73 @@ export function keySwitchFromLevels(
       ? doc.animation
       : withChannel(doc.animation, { kind: "switch", layerId: switchId }, channel);
   return { command: patchDocument(doc, "Lip-sync from audio", { animation }), count };
+}
+
+/** Bulunmayan ağız şeklinin yerine denenecekler (en yakın görünüşler). */
+const MOUTH_FALLBACK: Readonly<Partial<Record<Mouth, readonly Mouth[]>>> = {
+  rest: ["MBP", "etc"],
+  MBP: ["rest", "etc"],
+  WQ: ["U", "O"],
+  U: ["WQ", "O"],
+  O: ["U", "AI"],
+  E: ["etc", "AI"],
+  AI: ["E", "O"],
+  L: ["etc", "E"],
+  FV: ["etc", "MBP"],
+  etc: ["E", "AI"],
+};
+
+/**
+ * Zamanlanmış ağız şekillerini switch'e anahtarlar (fonem lip sync). Ağızlar alt katman
+ * adlarıyla eşleşir (Preston Blair adları ya da eş anlamlıları); olmayan şekil yakın bir
+ * şekille değişir, o da yoksa atlanır. `startFrame`'den itibaren işaretlerin kapladığı
+ * aralıktaki eski anahtarlar silinir.
+ */
+export function keySwitchFromCues(
+  doc: KareDocument,
+  switchId: Id,
+  cues: readonly MouthCue[],
+  startFrame: number,
+  label = "Lip-sync",
+): { command: Command; count: number; missing: Mouth[] } {
+  const layer = findLayer(doc, switchId);
+  if (layer?.type !== "switch") throw new Error(`Switch layer not found: ${switchId}`);
+  const mouths = mouthLayers(layer.children);
+  const missing = new Set<Mouth>();
+  const childFor = (mouth: Mouth): Id | undefined => {
+    const direct = mouths.get(mouth);
+    if (direct) return direct;
+    missing.add(mouth);
+    for (const other of MOUTH_FALLBACK[mouth] ?? []) {
+      const id = mouths.get(other);
+      if (id) return id;
+    }
+    return undefined;
+  };
+  const keyed = cues.flatMap((cue) => {
+    const value = childFor(cue.mouth);
+    return value ? [{ frame: startFrame + cue.frame, value }] : [];
+  });
+  if (keyed.length === 0) {
+    return { command: patchDocument(doc, label, {}), count: 0, missing: [...missing] };
+  }
+  const first = keyed[0]?.frame ?? startFrame;
+  const last = keyed.at(-1)?.frame ?? startFrame;
+  const existing = doc.animation.switches[switchId];
+  const base = activeSwitchChild(layer, { ...doc.animation, switches: {} }, 0);
+  let channel: Channel<Id> | undefined = existing
+    ? { keys: existing.keys.filter((k) => k.frame < first || k.frame > last) }
+    : first > 0 && base !== null
+      ? { keys: [{ frame: 0, value: base, interpolation: "step" }] }
+      : undefined;
+  let count = 0;
+  let previous: Id | null = null;
+  for (const { frame, value } of keyed) {
+    if (value === previous) continue;
+    previous = value;
+    channel = upsertKey(channel, { frame, value, interpolation: "step" });
+    count++;
+  }
+  const animation = withChannel(doc.animation, { kind: "switch", layerId: switchId }, channel);
+  return { command: patchDocument(doc, label, { animation }), count, missing: [...missing] };
 }

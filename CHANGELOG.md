@@ -12,6 +12,11 @@ follows [Semantic Versioning](https://semver.org/).
   **Reveal** (letters appear one by one; animated, for a typewriter effect). Text layers work
   like other layers (transform, bones, masks, effects) and look the same in the player and
   exports. File format: optional `text` on vector layers (format 8 stays). ADR 0031.
+- **Phoneme lip sync** in the Switch section, with the Preston Blair mouth set (AI, E, O, U, etc,
+  FV, L, MBP, WQ, rest; similar names also match): **From text…** spreads typed English words
+  over the spoken parts of the audio and keys the mouths; **Import file…** reads Papagayo /
+  Moho `.dat` and Rhubarb `.tsv` / `.json` files. Missing mouths are replaced by similar ones.
+  ADR 0032.
 
 ## [1.7.3] — 2026-11-05
 
