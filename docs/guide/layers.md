@@ -101,6 +101,25 @@ Where an arm meets a body, both shapes have an outline, so a line shows across t
 The patch shape is not drawn. Inside it, the fills of the layers below it in the same group are
 drawn again without their lines, so the seam disappears while the outer outline stays.
 
+## Following a path
+
+A layer can travel along a line drawn on another layer: a car on a road, a bee's flight, a
+ball thrown in an arc.
+
+1. On a separate vector layer, draw the path (any open or closed shape; hide the layer if the
+   path should not show).
+2. Select the layer that should move. In its settings, open **Path** and choose the shape in
+   **Follow**.
+3. Animate **Progress**: 0% is the first point of the path, 100% the end. At frame 0 set it to
+   0%, at a later frame to 100% (any interpolation works; a closed path loops, 150% is one and
+   a half laps). Keys go to the **Path** row of the timeline.
+4. Turn on **Orient along path** to make the layer face where it is going.
+
+The layer's pivot (the **+** of Transform Layer) rides on the path, so put the pivot where the
+layer should touch the path: the wheels of the car, the center of the ball. **Move X / Y** shift
+the layer off the path, and the angle and scale still work on top. Choose **None** to stop
+following.
+
 ## Layer time
 
 The collapsed **Time** section in a layer's settings changes when and how fast the layer's

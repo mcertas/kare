@@ -197,7 +197,8 @@ function drawScene(
       if (stroke !== null && strokeWidth > 0) {
         // Gizli kenarlar çizilmez (görünür parçalar ayrı açık konturlardır). Değişken
         // kalınlıklı parçalar dış hatlarıyla doldurulur, diğerleri düz çizilir.
-        const runs = shape.contours.flatMap(strokeRuns);
+        // Çizgi açılması varsa yalnızca açılmış kısım çizilir (dolgu yukarıda tam çizildi).
+        const runs = (shape.strokeContours ?? shape.contours).flatMap(strokeRuns);
         const plain = runs.filter((c) => !hasVariableWidth(c));
         const color = tint?.color ?? stroke;
         if (plain.length > 0) {

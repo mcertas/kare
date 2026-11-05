@@ -32,7 +32,14 @@ export function NumberField({
   onCommit,
   live = true,
 }: NumberFieldProps) {
-  const [draft, setDraft] = useState<string | null>(null);
+  const [draft, setDraftState] = useState<string | null>(null);
+  // Taslak bir ref'te de tutulur: değer dışarıdan değişip taslak bırakıldığında (ör. kare
+  // değişti), odak kaybı eski taslağı yeni yere uygulamasın.
+  const draftRef = useRef<string | null>(null);
+  const setDraft = (next: string | null) => {
+    draftRef.current = next;
+    setDraftState(next);
+  };
   const transaction = useRef<string | null>(null);
   /** Bu oturumda en son uygulanan değer (aynı değeri tekrar uygulama). */
   const applied = useRef<number | null>(null);
@@ -54,9 +61,10 @@ export function NumberField({
   };
 
   const commit = () => {
-    if (draft !== null) {
-      const parsed = Number(draft);
-      if (draft.trim() !== "" && Number.isFinite(parsed))
+    const current = draftRef.current;
+    if (current !== null) {
+      const parsed = Number(current);
+      if (current.trim() !== "" && Number.isFinite(parsed))
         apply(Math.min(max, Math.max(min, parsed)));
     }
     setDraft(null);

@@ -230,7 +230,9 @@ export function autoKey<T extends ChannelValue>(
 const TRANSFORM_PROPERTIES = ["x", "y", "rotation", "scaleX", "scaleY"] as const;
 
 export function baseLayerValue(layer: Layer, property: AnimatableLayerProperty): number {
-  return property === "opacity" ? layer.opacity : layer.transform[property];
+  if (property === "opacity") return layer.opacity;
+  if (property === "path") return layer.followPath?.progress ?? 0;
+  return layer.transform[property];
 }
 
 /** Katmanın `frame` karesindeki dönüşümü ve saydamlığı. */
@@ -238,9 +240,10 @@ export function evaluateLayerProperties(
   animation: Animation,
   layer: Layer,
   frame: number,
-): { transform: LayerTransform; opacity: number } {
+): { transform: LayerTransform; opacity: number; path: number } {
   const channels = animation.layers[layer.id];
-  if (!channels) return { transform: layer.transform, opacity: layer.opacity };
+  const path = layer.followPath?.progress ?? 0;
+  if (!channels) return { transform: layer.transform, opacity: layer.opacity, path };
   const value = (property: AnimatableLayerProperty) => {
     const channel = channels[property];
     return (
@@ -250,7 +253,7 @@ export function evaluateLayerProperties(
   };
   const transform = { ...layer.transform };
   for (const property of TRANSFORM_PROPERTIES) transform[property] = value(property);
-  return { transform, opacity: value("opacity") };
+  return { transform, opacity: value("opacity"), path: layer.followPath ? value("path") : path };
 }
 
 /** Katmanın veya noktalarının herhangi bir kanalı var mı? */

@@ -83,6 +83,8 @@ export function SidePanel({
   const style = animated ?? only?.style ?? editorState.style;
   const fillRule = shapes[0]?.style.fillRule;
   const wobble = shapes[0]?.style.wobble;
+  // Çizgi açılması bu karedeki (canlanmış) haliyle.
+  const exposure: Partial<ShapeStyle> = animated ?? shapes[0]?.style ?? {};
 
   const setStyle = (patch: Partial<ShapeStyle>, transaction?: string) =>
     editor.perform({ type: "style", patch, transaction });
@@ -390,6 +392,28 @@ export function SidePanel({
               onCommit={(every, tx) =>
                 setStyle({ wobble: { amount: wobble?.amount ?? 3, every: Math.round(every) } }, tx)
               }
+            />
+          </div>
+          <div
+            className="prop-row"
+            title="Line exposure draws only part of the line, from Start to End along its length: animate End from 0% to 100% to draw the line on. The fill is not affected."
+          >
+            <span className="prop-label">Exposure</span>
+            <NumberField
+              className="axis-field"
+              label="Start %"
+              value={Math.round((exposure.strokeStart ?? 0) * 1000) / 10}
+              min={0}
+              max={100}
+              onCommit={(value, tx) => setStyle({ strokeStart: value / 100 }, tx)}
+            />
+            <NumberField
+              className="axis-field"
+              label="End %"
+              value={Math.round((exposure.strokeEnd ?? 1) * 1000) / 10}
+              min={0}
+              max={100}
+              onCommit={(value, tx) => setStyle({ strokeEnd: value / 100 }, tx)}
             />
           </div>
         </PanelSection>

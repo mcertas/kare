@@ -71,6 +71,9 @@ const style = z.looseObject({
     .optional(),
   // Vektör titremesi (v1.3, isteğe bağlı).
   wobble: z.looseObject({ amount: z.number().min(0), every: z.number().int().min(1) }).optional(),
+  // Çizgi açılması (v1.5, isteğe bağlı).
+  strokeStart: z.number().min(0).max(1).optional(),
+  strokeEnd: z.number().min(0).max(1).optional(),
 });
 
 const shape = z.looseObject({ id, contours: z.array(contour), style });
@@ -108,6 +111,10 @@ const layerBase = {
       blur: z.number().min(0).optional(),
       motionBlur: z.number().int().min(0).max(30).optional(),
     })
+    .optional(),
+  // Yol izleme (v1.5, isteğe bağlı).
+  followPath: z
+    .looseObject({ layerId: id, shapeId: id, progress: z.number(), orient: z.boolean() })
     .optional(),
   // Katman zamanı (v1.5, isteğe bağlı): kaydırma (kare) ve hız.
   timing: z.looseObject({ offset: z.number(), speed: z.number().positive().max(100) }).optional(),
@@ -256,6 +263,7 @@ const animation = z.looseObject({
       scaleX: numberChannel.optional(),
       scaleY: numberChannel.optional(),
       opacity: numberChannel.optional(),
+      path: numberChannel.optional(),
     }),
   ),
   points: z.record(z.string(), channel(vec2)),
@@ -278,6 +286,8 @@ const animation = z.looseObject({
         fill: channel(colorValue).optional(),
         stroke: channel(colorValue).optional(),
         strokeWidth: numberChannel.optional(),
+        strokeStart: numberChannel.optional(),
+        strokeEnd: numberChannel.optional(),
       }),
     )
     .optional(),

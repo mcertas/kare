@@ -335,7 +335,19 @@ export function setContourClosed(
   );
 }
 
-const STYLE_PROPERTIES: readonly AnimatableStyleProperty[] = ["fill", "stroke", "strokeWidth"];
+const STYLE_PROPERTIES: readonly AnimatableStyleProperty[] = [
+  "fill",
+  "stroke",
+  "strokeWidth",
+  "strokeStart",
+  "strokeEnd",
+];
+
+/** Kayıtta olmayan stil özelliklerinin değeri (çizgi açılması: baştan sona). */
+const STYLE_DEFAULTS: Partial<Record<AnimatableStyleProperty, number>> = {
+  strokeStart: 0,
+  strokeEnd: 1,
+};
 
 /**
  * Şekillerin stilini değiştirir. Dolgu, çizgi rengi ve kalınlık otomatik anahtar kuralına
@@ -360,7 +372,13 @@ export function setShapeStyle(
       const toValue = (v: string | number | null) => (v === null ? NO_COLOR : v);
       const value = toValue(patch[property] as string | number | null);
       const channel = animation.shapes?.[s.id]?.[property] as Channel<string | number> | undefined;
-      const keyed = autoKey(channel, toValue(s.style[property]), frame, value, interpolation);
+      const keyed = autoKey(
+        channel,
+        toValue(s.style[property] ?? STYLE_DEFAULTS[property] ?? null),
+        frame,
+        value,
+        interpolation,
+      );
       if (keyed) {
         animation = withChannel(animation, ref, keyed);
         keyedProperties.add(property);

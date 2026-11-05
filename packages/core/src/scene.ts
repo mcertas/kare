@@ -11,6 +11,8 @@ import { evaluateBoneValues, restBoneMatrices, type BoneValues } from "./bones";
 import { poseBones } from "./constraints";
 import { NO_COLOR } from "./document";
 import type {
+  FollowPath,
+  Channel,
   Animation,
   Bone,
   Contour,
@@ -29,6 +31,7 @@ import type {
 import type { Id } from "./ids";
 import { layerMatrix, layerPointIds } from "./layers";
 import { resolveAutoHandles } from "./path";
+import { pathPose, trimContour } from "./follow";
 import { hashSeed, seededRandom } from "./brush";
 import {
   autoWeights,
@@ -44,6 +47,11 @@ export interface ResolvedShape {
   /** Katman koordinatında; `auto` noktaların kolları hesaplanmış olarak. */
   readonly contours: readonly Contour[];
   readonly style: ShapeStyle;
+  /**
+   * Çizgi açılmasıyla kırpılmış çizgi konturları (v1.5); yoksa çizgi `contours` ile çizilir.
+   * Dolgu her zaman `contours`'tan.
+   */
+  readonly strokeContours?: readonly Contour[];
 }
 
 interface ResolvedLayerBase {
@@ -282,11 +290,19 @@ function animatedStyle(style: ShapeStyle, channels: StyleChannels | undefined, f
     return value === undefined ? base : value === NO_COLOR ? null : value;
   };
   const width = channels.strokeWidth && channelValue(channels.strokeWidth, frame);
+  const fraction = (channel: Channel<number> | undefined, base: number | undefined) => {
+    const value = channel && channelValue(channel, frame);
+    return value === undefined ? base : Math.min(1, Math.max(0, value));
+  };
+  const strokeStart = fraction(channels.strokeStart, style.strokeStart);
+  const strokeEnd = fraction(channels.strokeEnd, style.strokeEnd);
   return {
     ...style,
     fill: color(channels.fill, style.fill),
     stroke: color(channels.stroke, style.stroke),
     strokeWidth: width === undefined ? style.strokeWidth : Math.max(0, width),
+    ...(strokeStart !== undefined ? { strokeStart } : {}),
+    ...(strokeEnd !== undefined ? { strokeEnd } : {}),
   };
 }
 
@@ -324,9 +340,25 @@ function resolveShapes(
       return resolveAutoHandles(wobble ? wobbleContour(moved, wobble, frame) : moved);
     });
     const style = animatedStyle(shape.style, animation.shapes?.[shape.id], frame);
+    const start = style.strokeStart ?? 0;
+    const end = style.strokeEnd ?? 1;
+    // Çizgi açılması: çizgi konturları uzunluk oranıyla kırpılır, dolgu tam kalır.
+    const strokeContours =
+      start > 0 || end < 1
+        ? contours.flatMap((c) => {
+            const trimmed = trimContour(c, start, end);
+            return trimmed ? [trimmed] : [];
+          })
+        : undefined;
     // Değişen kontur ya da stil yoksa aynı nesneyi kullan (gereksiz kopya yapma).
-    if (style === shape.style && contours.every((c, i) => c === shape.contours[i])) return shape;
-    return { ...shape, contours, style };
+    if (
+      !strokeContours &&
+      style === shape.style &&
+      contours.every((c, i) => c === shape.contours[i])
+    ) {
+      return shape;
+    }
+    return { ...shape, contours, style, ...(strokeContours ? { strokeContours } : {}) };
   });
 }
 
@@ -387,6 +419,8 @@ interface ParentState {
   rigRest: Mat2D;
   /** Üst warp katmanlarının bükümleri, dıştan içe. */
   warps: readonly ActiveWarp[];
+  /** Yol izleme için ilk geçişte çözülmüş vektör katmanları; yoksa yol izlenmez. */
+  paths: ReadonlyMap<Id, ResolvedVectorLayer> | null;
 }
 
 /** Bir üst warp katmanının bu karedeki bükümü. */
@@ -613,6 +647,48 @@ function pointDeformsFor(
   return { deforms, weights };
 }
 
+/** Kimliği verilen katmanın yol izleme ayarı (ağaçta arar). */
+function findFollow(layers: readonly Layer[], id: Id): FollowPath | undefined {
+  for (const layer of layers) {
+    if (layer.id === id) return layer.followPath;
+    if ("children" in layer) {
+      const found = findFollow(layer.children, id);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Yol izleyen katmanın dönüşümü: pivot yol noktasına gelir (kayıtlı X/Y kayma olarak eklenir);
+ * `orient` açıksa yolun yönü açıya eklenir. Yol bulunamazsa dönüşüm aynen kalır.
+ */
+function onPath(
+  shown: LayerTransform,
+  follow: FollowPath,
+  progress: number,
+  parent: ParentState,
+): LayerTransform {
+  const pathLayer = parent.paths?.get(follow.layerId);
+  const contour = pathLayer?.shapes.find((s) => s.id === follow.shapeId)?.contours[0];
+  if (!pathLayer || !contour) return shown;
+  const pose = pathPose(contour, pathLayer.matrix, progress);
+  const inverse = invert(parent.matrix);
+  if (!pose || !inverse) return shown;
+  const local = transformPoint(inverse, pose.point);
+  // Üst katmanın dönüşünü çıkar: yön üstün koordinatında ölçülür.
+  const [a, b] = parent.matrix;
+  const parentAngle = Math.atan2(b, a);
+  return {
+    ...shown,
+    x: local.x - shown.pivotX + shown.x,
+    y: local.y - shown.pivotY + shown.y,
+    rotation: follow.orient
+      ? shown.rotation + ((pose.angle - parentAngle) * 180) / Math.PI
+      : shown.rotation,
+  };
+}
+
 /** Katmanın gördüğü kare: üstün karesi, katmanın zaman kaydırması ve hızıyla. */
 export function timedFrame(layer: Layer, parentFrame: number): number {
   const t = layer.timing;
@@ -630,9 +706,13 @@ function resolveLayers(
   for (const layer of layers) {
     // Katman zamanı: katman ve altındakiler kendi karelerini görür.
     const frame = timedFrame(layer, parentFrame);
-    const { transform, opacity: ownOpacity } = evaluateLayerProperties(animation, layer, frame);
+    const {
+      transform,
+      opacity: ownOpacity,
+      path: progress,
+    } = evaluateLayerProperties(animation, layer, frame);
     const deltas = actives.length === 0 ? {} : layerActionDeltas(actives, layer.id);
-    const shown: LayerTransform = {
+    let shown: LayerTransform = {
       ...transform,
       x: transform.x + (deltas.x ?? 0),
       y: transform.y + (deltas.y ?? 0),
@@ -640,6 +720,9 @@ function resolveLayers(
       scaleX: transform.scaleX + (deltas.scaleX ?? 0),
       scaleY: transform.scaleY + (deltas.scaleY ?? 0),
     };
+    if (layer.followPath && parent.paths) {
+      shown = onPath(shown, layer.followPath, progress + (deltas.path ?? 0), parent);
+    }
     const opacity = Math.min(1, Math.max(0, ownOpacity + (deltas.opacity ?? 0)));
     let matrix = multiply(parent.matrix, layerMatrix(shown));
     const rigRest = parent.rig
@@ -663,7 +746,13 @@ function resolveLayers(
       blend: layer.blend ?? "normal",
       effects: layer.effects ?? null,
     };
-    const state: ParentState = { ...base, rig: parent.rig, rigRest, warps: parent.warps };
+    const state: ParentState = {
+      ...base,
+      rig: parent.rig,
+      rigRest,
+      warps: parent.warps,
+      paths: parent.paths,
+    };
     switch (layer.type) {
       case "vector": {
         const bound = pointDeformsFor(layer, matrix, rigRest, parent.rig);
@@ -774,9 +863,18 @@ function evaluateFrame(doc: KareDocument, frame: number): ResolvedScene {
     rig: null,
     rigRest: IDENTITY,
     warps: [],
+    paths: null,
   };
   // Aksiyonların karesi bir kez, ana kanallardaki sürücü açılarından hesaplanır.
-  resolveLayers(doc.layers, root, doc.animation, frame, activeActions(doc, frame), layers);
+  const actives = activeActions(doc, frame);
+  resolveLayers(doc.layers, root, doc.animation, frame, actives, layers);
+  // Yol izleyen katman varsa ikinci geçiş: yollar ilk geçişteki hallerinden okunur.
+  if (layers.some((l) => findFollow(doc.layers, l.id))) {
+    const paths = new Map<Id, ResolvedVectorLayer>();
+    for (const l of layers) if (l.kind === "vector") paths.set(l.id, l);
+    layers.length = 0;
+    resolveLayers(doc.layers, { ...root, paths }, doc.animation, frame, actives, layers);
+  }
   const brushes = new Map(doc.brushes.map((b) => [b.id, b.src]));
   const textures = new Map((doc.textures ?? []).map((t) => [t.id, t.src]));
   return { frame, width: doc.meta.width, height: doc.meta.height, layers, brushes, textures };

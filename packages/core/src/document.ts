@@ -53,6 +53,20 @@ export interface LayerBase {
   readonly effects?: LayerEffects;
   /** Katmanın kendi zamanı (v1.5): kaydırma ve hız; alt katmanlara da uygulanır. */
   readonly timing?: LayerTiming;
+  /** Yol izleme (v1.5): katmanın pivotu başka bir katmandaki şeklin yolunda ilerler. */
+  readonly followPath?: FollowPath;
+}
+
+/**
+ * Yol izleme: `layerId` vektör katmanındaki `shapeId` şeklinin ilk konturu yoldur. İlerleme
+ * (0–1) `path` katman kanalıyla canlandırılır; kanal yoksa `progress`. Katmanın kayıtlı X/Y
+ * değeri yol noktasına eklenen kaymadır. `orient`: katman yolun yönüne döner.
+ */
+export interface FollowPath {
+  readonly layerId: Id;
+  readonly shapeId: Id;
+  readonly progress: number;
+  readonly orient: boolean;
 }
 
 /**
@@ -157,6 +171,12 @@ export interface ShapeStyle {
   readonly fillGradient?: GradientFill;
   /** Doku dolgu (v1.3); gradyandan önce gelir. `fill` yine yedek renktir. */
   readonly fillTexture?: TextureFill;
+  /**
+   * Çizgi açılması (v1.5): çizgi uzunluğunun yalnızca `strokeStart`–`strokeEnd` (0–1) arası
+   * çizilir. Yoksa 0 ve 1. Dolguyu etkilemez; stil kanallarıyla canlandırılır.
+   */
+  readonly strokeStart?: number;
+  readonly strokeEnd?: number;
 }
 
 /** Gradyanın bir durağı: `offset` 0 (başlangıç) ile 1 (bitiş) arası, renk `#rrggbb`. */
@@ -467,7 +487,15 @@ export interface Channel<T> {
 }
 
 /** Katmanın canlandırılabilen özellikleri. Pivot canlandırılmaz. */
-export type AnimatableLayerProperty = "x" | "y" | "rotation" | "scaleX" | "scaleY" | "opacity";
+export type AnimatableLayerProperty =
+  | "x"
+  | "y"
+  | "rotation"
+  | "scaleX"
+  | "scaleY"
+  | "opacity"
+  /** Yol izlemenin ilerlemesi, 0–1 (v1.5). */
+  | "path";
 
 export const ANIMATABLE_LAYER_PROPERTIES: readonly AnimatableLayerProperty[] = [
   "x",
@@ -476,6 +504,7 @@ export const ANIMATABLE_LAYER_PROPERTIES: readonly AnimatableLayerProperty[] = [
   "scaleX",
   "scaleY",
   "opacity",
+  "path",
 ];
 
 /**
@@ -509,6 +538,9 @@ export interface StyleChannels {
   readonly fill?: Channel<string>;
   readonly stroke?: Channel<string>;
   readonly strokeWidth?: Channel<number>;
+  /** Çizgi açılması (v1.5). */
+  readonly strokeStart?: Channel<number>;
+  readonly strokeEnd?: Channel<number>;
 }
 
 export type AnimatableStyleProperty = keyof StyleChannels;

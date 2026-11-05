@@ -381,6 +381,39 @@ describe("v1.5: katman zamanı, cycle ve noise", () => {
   });
 });
 
+describe("v1.5: yol izleme ve çizgi açılması", () => {
+  it("yol izleme ve açılma kaydedilip aynen açılır; geçersiz değer reddedilir", () => {
+    const road = createShape([createPoint(0, 0), createPoint(100, 0)], {
+      strokeStart: 0.1,
+      strokeEnd: 0.6,
+    });
+    const path = { ...createVectorLayer("Road"), shapes: [road] };
+    const car = {
+      ...createVectorLayer("Car"),
+      followPath: { layerId: path.id, shapeId: road.id, progress: 0.5, orient: true },
+    };
+    const doc = {
+      ...createDocument(),
+      layers: [path, car],
+      animation: {
+        ...createDocument().animation,
+        layers: { [car.id]: { path: { keys: [{ frame: 0, value: 0, interpolation: "ease" }] } } },
+        shapes: {
+          [road.id]: { strokeEnd: { keys: [{ frame: 0, value: 0, interpolation: "linear" }] } },
+        },
+      },
+    };
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const withCar = (patch: object) =>
+      readJson(JSON.stringify({ ...doc, layers: [path, { ...car, ...patch }] })).ok;
+    expect(withCar({ followPath: { layerId: path.id, shapeId: road.id, orient: true } })).toBe(
+      false,
+    );
+    const badRoad = { ...path, shapes: [{ ...road, style: { ...road.style, strokeEnd: 2 } }] };
+    expect(readJson(JSON.stringify({ ...doc, layers: [badRoad, car] })).ok).toBe(false);
+  });
+});
+
 describe("v1.4: karışım modu ve efektler", () => {
   it("karışım modu ve efektler kaydedilip aynen açılır; geçersiz değer reddedilir", () => {
     const layer = {

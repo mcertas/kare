@@ -4,12 +4,13 @@ import type {
   KareDocument,
   Layer,
   LayerBase,
+  FollowPath,
   LayerEffects,
   LayerTiming,
   MaskSettings,
 } from "../document";
 import type { Id } from "../ids";
-import { omitKeys, withoutShapeChannels } from "../animation";
+import { omitKeys, withChannel, withoutShapeChannels } from "../animation";
 import { patchDocument } from "./animation";
 import {
   containsLayer,
@@ -120,6 +121,42 @@ export function setGroupMask(doc: KareDocument, id: Id, mask: MaskSettings | nul
       return rest;
     }),
   );
+}
+
+/**
+ * Yol izlemeyi açar, değiştirir ya da (`null`) kapatır. Yol, başka bir vektör katmanındaki
+ * şekil olmalıdır. Kapatınca ilerleme kanalı (`path`) da silinir.
+ */
+export function setFollowPath(doc: KareDocument, id: Id, follow: FollowPath | null): Command {
+  if (!findLayer(doc, id)) throw new Error(`Layer not found: ${id}`);
+  if (follow) {
+    const path = findLayer(doc, follow.layerId);
+    if (follow.layerId === id || path?.type !== "vector") {
+      throw new Error(`Path layer not found: ${follow.layerId}`);
+    }
+    if (!path.shapes.some((s) => s.id === follow.shapeId)) {
+      throw new Error(`Path shape not found: ${follow.shapeId}`);
+    }
+  }
+  const layersCommand = editLayers(doc, follow ? "Follow path" : "Stop following path", (layers) =>
+    mapLayer(layers, id, (l) => {
+      const { followPath: _removed, ...rest } = l;
+      void _removed;
+      return (follow ? { ...rest, followPath: follow } : rest) as typeof l;
+    }),
+  );
+  if (follow || !doc.animation.layers[id]?.path) return layersCommand;
+  // Kapatılırken ilerleme kanalı da gider (tek undo adımı).
+  const withoutPath = layersCommand.apply(doc);
+  const animation = withChannel(
+    withoutPath.animation,
+    { kind: "layer", layerId: id, property: "path" },
+    undefined,
+  );
+  return patchDocument(doc, "Stop following path", {
+    layers: withoutPath.layers,
+    animation,
+  });
 }
 
 /** Katman zamanını ayarlar; `null` (ya da kaydırmasız normal hız) kaldırır. */

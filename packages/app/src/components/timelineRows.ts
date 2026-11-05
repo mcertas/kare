@@ -21,12 +21,15 @@ const PROPERTY_LABELS: Record<AnimatableLayerProperty, string> = {
   scaleX: "Scale X",
   scaleY: "Scale Y",
   opacity: "Opacity",
+  path: "Path",
 };
 
 const STYLE_ROWS: readonly (readonly [AnimatableStyleProperty, string])[] = [
   ["fill", "Fill color"],
   ["stroke", "Line color"],
   ["strokeWidth", "Line width"],
+  ["strokeStart", "Line start"],
+  ["strokeEnd", "Line end"],
 ];
 
 export interface Row {

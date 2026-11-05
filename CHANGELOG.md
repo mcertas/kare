@@ -14,7 +14,19 @@ follows [Semantic Versioning](https://semver.org/).
 - **Layer time:** a collapsed **Time** section in layer settings with **Offset** (frames) and
   **Speed** (%). It applies to the layer and everything inside it; keys are written in the
   layer's own time and shown where they play.
-- File format: optional `timing` on layers (format 8 stays). ADR 0025.
+- **Follow path:** a collapsed **Path** section in layer settings: the layer's pivot travels
+  along a shape drawn on another layer. **Progress** (%) is animated with keys (timeline row
+  **Path**); **Orient along path** turns the layer to face the way it goes.
+- **Line exposure:** **Exposure Start % / End %** in the Shape section draw only part of a line;
+  animate End from 0% to 100% to draw a line on. Works with brushes and varying widths; the fill
+  is not affected.
+- File format: optional `timing`, `followPath` on layers, `strokeStart` / `strokeEnd` in styles
+  and the channels `path`, `strokeStart`, `strokeEnd` (format 8 stays). ADR 0025, ADR 0026.
+
+### Fixed
+
+- Typing a value in a number field and then clicking another frame no longer applies the value
+  again at the new frame (an extra key was created there).
 
 ## [1.4.1] — 2026-11-04
 

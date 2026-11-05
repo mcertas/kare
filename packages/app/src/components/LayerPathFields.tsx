@@ -1,0 +1,134 @@
+import {
+  evaluateLayerProperties,
+  findLayer,
+  flattenLayers,
+  setFollowPath,
+  type DocumentStore,
+  type KareDocument,
+  type Layer,
+} from "@kare/core";
+import { NumberField } from "./NumberField";
+
+interface LayerPathFieldsProps {
+  doc: KareDocument;
+  store: DocumentStore;
+  layer: Layer;
+  /** Anahtarların yazıldığı kare (katmanın kendi zamanında). */
+  frame: number;
+  /** İlerlemeyi geçerli kareye yazar (otomatik anahtar). */
+  onProgress: (progress: number, transaction?: string) => void;
+  /** ◆ / ◇ işareti. */
+  keyMark: string;
+}
+
+/** Başka vektör katmanlarındaki şekiller: yol olarak seçilebilir. */
+function pathChoices(doc: KareDocument, layerId: string) {
+  return flattenLayers(doc.layers).flatMap(({ layer }) =>
+    layer.type === "vector" && layer.id !== layerId
+      ? layer.shapes.map((shape, i) => ({
+          value: `${layer.id}/${shape.id}`,
+          label: `${layer.name} · shape ${i + 1}`,
+          layerId: layer.id,
+          shapeId: shape.id,
+        }))
+      : [],
+  );
+}
+
+/**
+ * Katman ayarlarında katlanır "Path" bölümü: katman başka bir katmandaki şeklin yolunu izler.
+ * İlerleme canlandırılır; Orient katmanı yolun yönüne döndürür.
+ */
+export function LayerPathFields({
+  doc,
+  store,
+  layer,
+  frame,
+  onProgress,
+  keyMark,
+}: LayerPathFieldsProps) {
+  const follow = layer.followPath;
+  const choices = pathChoices(doc, layer.id);
+  const progress = evaluateLayerProperties(doc.animation, layer, frame).path;
+
+  const choose = (value: string) => {
+    const current = store.getState().doc;
+    const choice = choices.find((c) => c.value === value);
+    const now = findLayer(current, layer.id)?.followPath;
+    store.execute(
+      setFollowPath(
+        current,
+        layer.id,
+        choice
+          ? {
+              layerId: choice.layerId,
+              shapeId: choice.shapeId,
+              progress: now?.progress ?? 0,
+              orient: now?.orient ?? false,
+            }
+          : null,
+      ),
+    );
+  };
+
+  return (
+    <details className="effects-section" open={follow !== undefined}>
+      <summary>Path</summary>
+      <div
+        className="prop-row"
+        title="The layer's pivot (the + of Transform Layer) travels along this shape's line. Move X / Y shift the layer off the path."
+      >
+        <span className="prop-label">Follow</span>
+        <select
+          className="prop-wide"
+          aria-label="Follow path"
+          value={follow ? `${follow.layerId}/${follow.shapeId}` : ""}
+          onChange={(e) => choose(e.target.value)}
+        >
+          <option value="">None</option>
+          {choices.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      {choices.length === 0 && !follow && (
+        <p className="hint">Draw the path as a shape on another vector layer first.</p>
+      )}
+      {follow && (
+        <>
+          <div
+            className="prop-row"
+            title="How far along the path: 0% is the first point, 100% the end. Animate it with keys; on a closed path, 150% is one and a half laps."
+          >
+            <span className="prop-label">
+              Progress<span className="key-mark">{keyMark}</span>
+            </span>
+            <NumberField
+              className="axis-field"
+              label="%"
+              value={Math.round(progress * 1000) / 10}
+              min={-100000}
+              max={100000}
+              onCommit={(value, tx) => onProgress(value / 100, tx)}
+            />
+          </div>
+          <label className="check-row" title="Turn the layer to face the direction of the path">
+            <input
+              type="checkbox"
+              checked={follow.orient}
+              onChange={(e) => {
+                const current = store.getState().doc;
+                store.execute(
+                  setFollowPath(current, layer.id, { ...follow, orient: e.target.checked }),
+                );
+              }}
+            />
+            Orient along path
+          </label>
+        </>
+      )}
+    </details>
+  );
+}

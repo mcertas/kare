@@ -242,6 +242,14 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   in document units; `motionBlur` is a number of earlier frames. A layer with a blend mode,
   shadow or blur (and a container with opacity below 1) is drawn on its own and then composited.
   kare 1.0–1.3 ignore both fields.
+- Optional `followPath` on any layer (kare 1.5): `{ "layerId", "shapeId", "progress": number,
+"orient": boolean }`. The first contour of that shape (in a vector layer) is the path; the
+  layer's pivot is placed on it at `progress` (0–1, by length; closed paths wrap) and the stored
+  x / y are added as an offset; `orient` adds the path direction to the angle. `progress` is
+  animated by the layer channel `path`. kare 1.0–1.4 ignore both.
+- Optional `style.strokeStart` / `style.strokeEnd` (kare 1.5): 0–1, defaults 0 and 1; only that
+  part of the line (by length) is drawn, the fill is not affected. Animated by the style channels
+  `strokeStart` / `strokeEnd`. kare 1.0–1.4 draw the whole line.
 - Optional `timing` on any layer (kare 1.5): `{ "offset": number, "speed": number > 0 }`. The
   layer and its children see the frame `(parent frame − offset) × speed`; their keys are stored
   in that time. kare 1.0–1.4 ignore it and play the layer on the main timeline.

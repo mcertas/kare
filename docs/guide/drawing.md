@@ -162,6 +162,14 @@ hand-drawn line that "boils". **Amount** is how far the points move (0 turns it 
 sets how many frames each wobble lasts (2 is typical for animation drawn "on twos"). The same
 frame always looks the same, in the editor, the player and exports.
 
+### Line exposure
+
+**Exposure** in the Shape section draws only part of a line, measured along its length:
+**Start %** and **End %**. Set End to 0% at one frame and 100% at a later one, and the line
+draws itself on, like handwriting or a signature; animate Start too and a short piece travels
+along the line. Both are keyed like colors (rows **Line start** and **Line end** in the
+timeline). The fill is not affected, and brushes and lines of varying width work too.
+
 ### Stacking, holes and combining
 
 When shapes are selected, the **Shape** section offers:

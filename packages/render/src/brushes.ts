@@ -184,7 +184,9 @@ export function shapeStamps(shape: ResolvedShape, frame: number): readonly Brush
   ) {
     return cached.stamps;
   }
-  const stamps = brushStamps(shape.contours.flatMap(strokeRuns), width, settings, shape.id, frame);
+  // Çizgi açılması varsa yalnızca açılmış kısım basılır.
+  const contours = shape.strokeContours ?? shape.contours;
+  const stamps = brushStamps(contours.flatMap(strokeRuns), width, settings, shape.id, frame);
   stampCache.set(shape.contours, { width, settings, frame: frameKey, stamps });
   return stamps;
 }
