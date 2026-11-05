@@ -28,6 +28,12 @@ import {
   ZERO_HANDLES,
   type DocumentStore,
   type HistoryState,
+  type MotionPathSample,
+  type MotionPathTarget,
+  type OverlayMotionPath,
+  motionPath,
+  motionPathFrames,
+  motionPathKeyFrames,
   type HitResult,
   type Id,
   type KareDocument,
@@ -117,6 +123,8 @@ export interface EditorState {
   readonly grid: GridSettings;
   /** Polygon aracının köşe sayısı (3–32). */
   readonly polygonSides: number;
+  /** Hareket yolu gösterilsin mi (View → Motion Path; arayüz tercihi). */
+  readonly showMotionPath: boolean;
 }
 
 export const MIN_POLYGON_SIDES = 3;
@@ -161,6 +169,13 @@ export interface Editor {
   setGrid(grid: GridSettings): void;
   /** Polygon aracının köşe sayısı; 3–32 arasına yuvarlanır. */
   setPolygonSides(sides: number): void;
+  /** Hareket yolunu gösterir/gizler. */
+  setShowMotionPath(show: boolean): void;
+  /**
+   * Hareket yolunun hedefi: etkin kemik katmanında seçili kemiğin ucu, yoksa etkin katmanın
+   * pivotu. Etkin katman yoksa `null`.
+   */
+  motionPathTarget(): MotionPathTarget | null;
   /** Geçerli karede çözülmüş sahne (önbellekli). */
   getScene(): ResolvedScene;
   pointerDown(e: EditorPointerEvent): void;
@@ -243,9 +258,12 @@ export function createEditor(
     actionId: null,
     grid: DEFAULT_GRID,
     polygonSides: 5,
+    showMotionPath: false,
   };
   /** Aksiyon düzenlemeye girmeden önceki ana animasyon karesi. */
   let mainFrame = 0;
+  /** Hareket yolu önbelleği: doküman, hedef ve kare aralığı değişmedikçe yeniden çözülmez. */
+  let cachedPath: { doc: KareDocument; key: string; samples: MotionPathSample[] } | null = null;
   let cachedView: { doc: KareDocument; actionId: Id; view: KareDocument } | null = null;
 
   /** Düzenlenen doküman (aksiyon görünümü önbellekli: aynı doküman aynı görünümü verir). */
@@ -504,6 +522,41 @@ export function createEditor(
     if (hitKey(next) === hitKey(hover)) return;
     hover = next;
     invalidate();
+  };
+
+  const motionPathTarget = (): MotionPathTarget | null => {
+    const node = activeNode();
+    if (!node) return null;
+    if (node.type === "bone" && state.selectedBoneId !== null) {
+      if (node.bones.some((b) => b.id === state.selectedBoneId)) {
+        return { kind: "bone", layerId: node.id, boneId: state.selectedBoneId };
+      }
+    }
+    return { kind: "layer", layerId: node.id };
+  };
+
+  /** Hareket yolunun overlay'i (sayfa koordinatında). */
+  const motionPathOverlay = (): OverlayMotionPath | null => {
+    const target = motionPathTarget();
+    if (!target) return null;
+    const doc = viewDoc();
+    const frames = motionPathFrames(doc.meta.duration, state.frame);
+    const key = `${JSON.stringify(target)}:${frames[0]}:${frames.length}`;
+    if (cachedPath?.doc !== doc || cachedPath.key !== key) {
+      cachedPath = { doc, key, samples: motionPath(doc, target, frames) };
+    }
+    const { samples } = cachedPath;
+    if (samples.length < 2) return null;
+    const index = new Map(samples.map((s, i) => [s.frame, i]));
+    const keys = motionPathKeyFrames(doc, target).flatMap((f) => {
+      const i = index.get(f);
+      return i === undefined ? [] : [i];
+    });
+    return {
+      points: samples.map((s) => s.point),
+      keys,
+      current: index.get(Math.round(state.frame)) ?? null,
+    };
   };
 
   /** Seçili noktaları ekranda (dx, dy) kadar kaydırır; katman dönük/ölçekli olsa da. */
@@ -836,6 +889,12 @@ export function createEditor(
       }
     },
 
+    setShowMotionPath(show) {
+      if (show !== state.showMotionPath) setState({ ...state, showMotionPath: show });
+    },
+
+    motionPathTarget,
+
     setPolygonSides(sides) {
       const n = Math.min(MAX_POLYGON_SIDES, Math.max(MIN_POLYGON_SIDES, Math.round(sides)));
       if (Number.isFinite(n) && n !== state.polygonSides) setState({ ...state, polygonSides: n });
@@ -893,7 +952,9 @@ export function createEditor(
 
     getOverlay() {
       const overlay = toolOverlayWithPoints();
-      return state.grid.show ? { ...overlay, grid: state.grid.size } : overlay;
+      const withGrid = state.grid.show ? { ...overlay, grid: state.grid.size } : overlay;
+      const path = state.showMotionPath ? motionPathOverlay() : null;
+      return path ? { ...withGrid, motionPath: path } : withGrid;
     },
 
     dispose() {

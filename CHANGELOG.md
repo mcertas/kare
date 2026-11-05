@@ -3,6 +3,15 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.11.0] — unreleased · Motion path
+
+### Added
+
+- **Motion path:** **View → Toggle Motion Path** (Shift+P) draws the path of the active
+  layer's pivot, or of the selected bone's tip, frame by frame on the canvas: a dot per frame
+  (close dots = slow), squares on keys, a ring on the current frame. It includes groups, bones,
+  actions, layer time and the camera; long animations show 120 frames around the current one.
+
 ## [1.10.0] — 2026-11-05 · Camera and depth
 
 ### Added

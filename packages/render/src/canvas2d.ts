@@ -10,6 +10,7 @@ import {
   type Contour,
   type Overlay,
   type OverlayBone,
+  type OverlayMotionPath,
   type OverlayBoneRegion,
   type OverlayWeightPoint,
   type OverlayPoint,
@@ -749,6 +750,51 @@ function drawGrid(
 }
 
 /** Editör katmanı ekran uzayında çizilir; böylece tutamaçlar zoom'dan bağımsız boyuttadır. */
+/**
+ * Hareket yolu: kareleri birleştiren ince çizgi, her karede küçük nokta (sık noktalar = yavaş),
+ * anahtarlarda kare işaret, geçerli karede halka.
+ */
+function drawMotionPath(
+  ctx: Context2D,
+  path: OverlayMotionPath,
+  screen: (p: Vec2) => Vec2,
+  theme: Canvas2DTheme,
+) {
+  const points = path.points.map(screen);
+  ctx.save();
+  ctx.globalAlpha = 0.7;
+  ctx.strokeStyle = theme.accent;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  points.forEach((p, i) => (i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = theme.accent;
+  for (const p of points) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 2, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = theme.handleStroke;
+  for (const i of path.keys) {
+    const p = points[i];
+    if (!p) continue;
+    ctx.fillStyle = theme.accent;
+    ctx.fillRect(p.x - 4, p.y - 4, 8, 8);
+    ctx.strokeRect(p.x - 4, p.y - 4, 8, 8);
+  }
+  const current = path.current === null ? undefined : points[path.current];
+  if (current) {
+    ctx.beginPath();
+    ctx.arc(current.x, current.y, 6, 0, 2 * Math.PI);
+    ctx.strokeStyle = theme.accent;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawOverlay(ctx: Context2D, overlay: Overlay, viewport: Viewport, theme: Canvas2DTheme) {
   const screen = (p: Vec2) => worldToScreen(viewport, p);
   const line = ({ a, b }: Segment) => {
@@ -766,6 +812,8 @@ function drawOverlay(ctx: Context2D, overlay: Overlay, viewport: Viewport, theme
     ctx.bezierCurveTo(s1.x, s1.y, s2.x, s2.y, s3.x, s3.y);
     ctx.stroke();
   };
+
+  if (overlay.motionPath) drawMotionPath(ctx, overlay.motionPath, screen, theme);
 
   ctx.strokeStyle = theme.accent;
   ctx.lineWidth = 2;

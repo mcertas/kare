@@ -172,6 +172,10 @@ export function App({
   const gridRef = useRef(grid);
   gridRef.current = grid;
   useEffect(() => editor.setGrid(grid), [editor, grid]);
+  const [motionPath, setMotionPath] = usePreference("motionPath", false);
+  const motionPathRef = useRef(motionPath);
+  motionPathRef.current = motionPath;
+  useEffect(() => editor.setShowMotionPath(motionPath), [editor, motionPath]);
 
   useEffect(
     () =>
@@ -424,6 +428,16 @@ export function App({
             setGrid({ ...gridRef.current, snap });
             setNotice({ kind: "info", text: snap ? "Snap to grid on." : "Snap to grid off." });
           },
+          toggleMotionPath: () => {
+            const show = !motionPathRef.current;
+            setMotionPath(show);
+            setNotice({
+              kind: "info",
+              text: show
+                ? "Motion path on: the active layer's pivot (or the selected bone's tip) frame by frame."
+                : "Motion path hidden.",
+            });
+          },
           commandPalette: () => setDialog((d) => (d === "palette" ? null : "palette")),
         },
         window: {
@@ -470,6 +484,7 @@ export function App({
       setPerfStats,
       setOnion,
       setGrid,
+      setMotionPath,
       addDrawing,
       importAudio,
       jumpToMarker,

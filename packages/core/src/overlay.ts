@@ -58,6 +58,18 @@ export interface OverlayBrush {
 }
 
 /**
+ * Hareket yolu (v1.11): etkin katmanın pivotunun ya da seçili kemiğin ucunun karelerdeki
+ * konumları. `keys` ve `current`, `points` dizisindeki sıralardır.
+ */
+export interface OverlayMotionPath {
+  readonly points: readonly Vec2[];
+  /** Anahtarı olan karelerin sıraları. */
+  readonly keys: readonly number[];
+  /** Geçerli karenin sırası (örnekler arasında değilse `null`). */
+  readonly current: number | null;
+}
+
+/**
  * Editörün sahnenin üstüne çizdiği yardımcılar (nokta tutamaçları, vurgular, seçim kutusu).
  * Dokümana ait değildir, dışa aktarmada çizilmez. Koordinatlar dünya koordinatıdır;
  * renderer bunları zoom'dan bağımsız sabit piksel boyutunda çizer.
@@ -82,6 +94,8 @@ export interface Overlay {
   readonly meshLines: readonly Segment[];
   /** Hizalama ızgarasının aralığı (dünya birimi); gösterilmiyorsa `null`. */
   readonly grid: number | null;
+  /** Hareket yolu (View → Motion Path açıksa). */
+  readonly motionPath?: OverlayMotionPath | null;
 }
 
 export const EMPTY_OVERLAY: Overlay = {

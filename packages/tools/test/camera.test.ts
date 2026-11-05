@@ -4,6 +4,7 @@ import {
   getChannel,
   setCameraValues,
   setLayerParallax,
+  setLayerValues,
 } from "@kare/core";
 import { transformPoint } from "@kare/geometry";
 import { describe, expect, it } from "vitest";
@@ -102,5 +103,22 @@ describe("derinlikli katmanda araçlar", () => {
     h.drag([320, 320], [350, 310]);
     expect(world().x).toBeCloseTo(330);
     expect(world().y).toBeCloseTo(290);
+  });
+});
+
+describe("hareket yolu overlay'i", () => {
+  it("açıkken etkin katmanın yolu, anahtarları ve geçerli kare", () => {
+    const h = createHarness();
+    const id = h.editor.getState().activeLayerId ?? "";
+    h.store.execute(setLayerValues(h.store.getState().doc, id, { x: 100 }, 10, "Move", "linear"));
+    expect(h.editor.getOverlay().motionPath ?? null).toBeNull();
+    h.editor.setShowMotionPath(true);
+    h.editor.setFrame(5);
+    const path = h.editor.getOverlay().motionPath;
+    const duration = h.store.getState().doc.meta.duration;
+    expect(path?.points).toHaveLength(Math.min(duration, 120));
+    expect(path?.keys).toEqual([0, 10]);
+    expect(path?.current).toBe(5);
+    expect(h.editor.motionPathTarget()).toEqual({ kind: "layer", layerId: id });
   });
 });

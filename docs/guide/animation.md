@@ -120,6 +120,18 @@ curves. What you see here is exactly what plays.
 - Click a channel name on the left to show or hide its curve. Expand other layers with ▸ to
   add their curves too. A point's position is two curves, X and Y.
 
+## Motion path
+
+**View → Toggle Motion Path** (Shift+P) draws the path of the active layer's pivot through the
+frames, or the path of the selected bone's tip when a bone is selected on a bone layer.
+
+- Each frame is a small dot: dots close together mean slow motion, far apart mean fast. This
+  shows the easing at a glance.
+- Squares mark the frames with keys; a ring marks the current frame.
+- The path follows everything that moves the layer: its own keys, its groups, bones, actions,
+  layer time and the camera.
+- In long animations the path shows up to 120 frames around the current frame.
+
 ## Onion skin
 
 Onion skin shows the frames around the current one faintly, which helps with spacing and
