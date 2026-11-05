@@ -18,6 +18,7 @@
     "@kare/io": "workspace:*",
     "@kare/render": "workspace:*",
     "@kare/tools": "workspace:*",
+    "ag-psd": "^34.1.0",
     "fflate": "^0.8.2",
     "gifenc": "^1.0.3",
     "mp4-muxer": "^5.2.0",

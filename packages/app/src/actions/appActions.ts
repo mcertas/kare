@@ -19,6 +19,8 @@ export interface ActionContext {
     importAudio(): void;
     /** SVG dosyasını vektör katmanları olarak içe aktarır. */
     importSvg(): void;
+    /** PSD dosyasının katmanlarını resim katmanları olarak içe aktarır. */
+    importPsd(): void;
     export(): void;
     preview(): void;
   };
@@ -113,6 +115,13 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "File",
       shortcuts: [],
       run: ctx.file.importSvg,
+    },
+    {
+      id: "file.importPsd",
+      label: "Import PSD…",
+      category: "File",
+      shortcuts: [],
+      run: ctx.file.importPsd,
     },
     {
       id: "file.importAudio",
@@ -440,6 +449,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "file.documentSettings",
     "-",
     "file.importSvg",
+    "file.importPsd",
     "file.importAudio",
     "file.export",
     "file.preview",

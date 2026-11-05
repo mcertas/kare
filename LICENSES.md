@@ -4,17 +4,20 @@ kare itself is released under the [MIT License](LICENSE).
 
 Dependencies shipped with the application (runtime):
 
-| Package          | License | Used in | Purpose                                  |
-| ---------------- | ------- | ------- | ---------------------------------------- |
-| react            | MIT     | app     | User interface                           |
-| react-dom        | MIT     | app     | User interface                           |
-| nanoid           | MIT     | core    | ID generation                            |
-| zod              | MIT     | io      | File schema validation                   |
-| fflate           | MIT     | io, app | `.kare` package (zip), PNG compression   |
-| polygon-clipping | MIT     | core    | Blob and Erase (shape union and cutting) |
-| gifenc           | MIT     | app     | GIF export                               |
-| mp4-muxer        | MIT     | app     | MP4 export (container)                   |
-| webm-muxer       | MIT     | app     | WebM export (container)                  |
+| Package          | License      | Used in | Purpose                                  |
+| ---------------- | ------------ | ------- | ---------------------------------------- |
+| react            | MIT          | app     | User interface                           |
+| react-dom        | MIT          | app     | User interface                           |
+| nanoid           | MIT          | core    | ID generation                            |
+| zod              | MIT          | io      | File schema validation                   |
+| fflate           | MIT          | io, app | `.kare` package (zip), PNG compression   |
+| polygon-clipping | MIT          | core    | Blob and Erase (shape union and cutting) |
+| gifenc           | MIT          | app     | GIF export                               |
+| mp4-muxer        | MIT          | app     | MP4 export (container)                   |
+| webm-muxer       | MIT          | app     | WebM export (container)                  |
+| ag-psd           | MIT          | app     | PSD import (loaded only when used)       |
+| base64-js        | MIT          | app     | Used by ag-psd                           |
+| pako             | MIT and Zlib | app     | Used by ag-psd (PSD decompression)       |
 
 Development tools are not shipped with the application: TypeScript, Vite, Vitest, ESLint,
 Prettier (all MIT, except TypeScript: Apache-2.0) and Playwright (Apache-2.0), which runs the

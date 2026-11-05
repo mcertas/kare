@@ -12,6 +12,11 @@ follows [Semantic Versioning](https://semver.org/).
   fit and centered on the page. Paths (all commands, arcs included), basic shapes, colors, line
   width, fill rule, transforms, `<style>` classes and linear/radial gradients are kept; text,
   images, `<use>`, clipping and masks are skipped with a note. ADR 0038.
+- **Import PSD:** **File → Import PSD…** brings a Photoshop file in with its layers: picture
+  layers become image layers at their place, groups stay groups, with names, opacity, hidden
+  layers and the matching blend modes. Text layers come in as pictures; adjustment layers,
+  masks and layer styles are skipped with a note. New dependency: ag-psd (MIT), loaded only
+  when a PSD is imported. ADR 0039.
 
 ## [1.11.0] — 2026-11-05 · Motion path
 

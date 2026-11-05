@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { writePsd } from "ag-psd";
 
 // Temel iş akışı her tarayıcıda: çiz, anahtar kare oluştur, .kare olarak kaydet, yeni bir
 // pencerede aç, PNG dışa aktar. Dosya penceresi (File System Access API) otomatikleşemediği
@@ -167,6 +168,43 @@ test("Import SVG adds its groups as layers in a group", async ({ page }) => {
   await expect(rows.filter({ hasText: "Body" })).toHaveCount(1);
   await expect(rows.filter({ hasText: "Head" })).toHaveCount(1);
   expect(await undoTitle(page)).toContain("Import SVG");
+});
+
+test("Import PSD adds its layers as pictures in a group", async ({ page }) => {
+  await openApp(page);
+  const px = (w: number, h: number) =>
+    ({
+      width: w,
+      height: h,
+      data: new Uint8ClampedArray(w * h * 4).fill(200),
+    }) as unknown as ImageData;
+  const psd = writePsd(
+    {
+      width: 200,
+      height: 100,
+      children: [
+        { name: "Sky", left: 0, top: 0, imageData: px(200, 100) },
+        { name: "Hero", children: [{ name: "Arm", left: 20, top: 30, imageData: px(40, 10) }] },
+      ],
+    },
+    { generateThumbnail: false },
+  );
+  const choosing = page.waitForEvent("filechooser");
+  await page.getByRole("menuitem", { name: "File" }).click();
+  await page.getByRole("menuitem", { name: /^Import PSD…/ }).click();
+  await (
+    await choosing
+  ).setFiles({
+    name: "scene.psd",
+    mimeType: "image/vnd.adobe.photoshop",
+    buffer: Buffer.from(psd),
+  });
+  await expect(page.getByText("Imported scene.psd.")).toBeVisible();
+  const rows = page.locator(".layer-panel .layer-row");
+  for (const name of ["scene", "Sky", "Hero", "Arm"]) {
+    await expect(rows.filter({ hasText: name })).not.toHaveCount(0);
+  }
+  expect(await undoTitle(page)).toContain("Import PSD");
 });
 
 test("every control has an accessible name and keyboard focus is visible", async ({ page }) => {

@@ -59,6 +59,22 @@ other program into the project as editable shapes.
   elements (`<use>`), clipping paths and masks, and the transparency of single shapes.
 - The import is one undo step.
 
+## Import PSD
+
+**File → Import PSD…** brings a Photoshop file in with its layers, so a character painted in
+Photoshop (or Krita, Procreate, GIMP… saved as .psd) can be rigged in kare.
+
+- Each picture layer becomes an image layer at its place; Photoshop groups become groups. All
+  of it arrives in a group named after the file, above the active layer, fitted and centered on
+  the page.
+- Kept: layer names, order, position, opacity, hidden layers and the blend modes kare has
+  (Multiply, Screen, Overlay, Darken, Lighten, Linear Dodge → Add). Other blend modes become
+  Normal.
+- Text layers come in as pictures. Adjustment and fill layers, layer masks, clipping masks and
+  layer styles (shadows, strokes) are not imported; kare tells you.
+- Tip: put each body part on its own layer in Photoshop, then bind the image layers to bones.
+- The import is one undo step.
+
 ## Export
 
 Choose **File → Export…** (Ctrl+E) and pick a format:

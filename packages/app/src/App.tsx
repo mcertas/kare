@@ -353,16 +353,22 @@ export function App({
   );
 
   /**
-   * SVG dosyasını içe aktarır: kök düzeyindeki grupları ayrı vektör katmanları olan bir grup,
-   * sayfaya sığdırılıp ortalanır ve etkin katmanın üstüne eklenir (tek undo adımı).
+   * SVG ya da PSD dosyasını içe aktarır: dosya adıyla bir grup (SVG'de kök grupları vektör
+   * katmanları, PSD'de katmanları resim katmanları), sayfaya sığdırılıp ortalanır ve etkin
+   * katmanın üstüne eklenir (tek undo adımı).
    */
-  const importSvgFile = useCallback(
-    () =>
+  const importArt = useCallback(
+    (kind: "svg" | "psd") =>
       runFileTask(async () => {
-        const file = await pickFile(".svg,image/svg+xml");
+        const file = await pickFile(
+          kind === "svg" ? ".svg,image/svg+xml" : ".psd,image/vnd.adobe.photoshop",
+        );
         if (!file) return;
-        const name = file.name.replace(/.svg$/i, "");
-        const result = importSvg(await file.text(), name);
+        const name = file.name.replace(/.(svg|psd)$/i, "");
+        const result =
+          kind === "svg"
+            ? importSvg(await file.text(), name)
+            : (await import("./import/psd")).importPsd(await file.arrayBuffer(), name);
         if (!result.ok) {
           setNotice({ kind: "error", text: `Couldn't import ${file.name}. ${result.error}` });
           return;
@@ -374,7 +380,9 @@ export function App({
         const location = activeId === null ? null : locateLayer(current.layers, activeId);
         const parentId = location?.parent?.id ?? null;
         const index = location ? location.index + 1 : current.layers.length;
-        store.execute(addLayer(current, placed, parentId, index, "Import SVG"));
+        store.execute(
+          addLayer(current, placed, parentId, index, kind === "svg" ? "Import SVG" : "Import PSD"),
+        );
         editor.setActiveLayer(placed.id);
         setNotice({
           kind: "info",
@@ -416,7 +424,8 @@ export function App({
           saveAs: () => void save(true),
           documentSettings: () => setDialog("document"),
           importAudio: () => void importAudio(),
-          importSvg: () => void importSvgFile(),
+          importSvg: () => void importArt("svg"),
+          importPsd: () => void importArt("psd"),
           export: () => {
             stopPlayback();
             setDialog("export");
@@ -524,7 +533,7 @@ export function App({
       setMotionPath,
       addDrawing,
       importAudio,
-      importSvgFile,
+      importArt,
       jumpToMarker,
     ],
   );
