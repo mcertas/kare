@@ -106,6 +106,7 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Toggle Side Panel | — |
 | Toggle Timeline | — |
 | Toggle History | <kbd>Ctrl+H</kbd> |
+| Toggle Library | — |
 | Reset Layout | — |
 
 ## Help

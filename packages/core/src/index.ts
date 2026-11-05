@@ -17,6 +17,8 @@ export * from "./overlay";
 export * from "./commands/document";
 export * from "./commands/vector";
 export * from "./commands/layers";
+export * from "./commands/poses";
+export * from "./commands/library";
 export * from "./commands/animation";
 export * from "./commands/clipboard";
 export * from "./commands/bones";

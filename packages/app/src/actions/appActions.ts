@@ -40,6 +40,7 @@ export interface ActionContext {
     togglePanel(): void;
     toggleTimeline(): void;
     toggleHistory(): void;
+    toggleLibrary(): void;
     resetLayout(): void;
   };
   readonly help: { shortcuts(): void; tour(): void; openExample(id: string): void };
@@ -363,6 +364,13 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: ctx.window.toggleHistory,
     },
     {
+      id: "window.library",
+      label: "Toggle Library",
+      category: "Window",
+      shortcuts: [],
+      run: ctx.window.toggleLibrary,
+    },
+    {
       id: "window.resetLayout",
       label: "Reset Layout",
       category: "Window",
@@ -447,7 +455,14 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "view.perfStats",
   ],
-  Window: ["window.panel", "window.timeline", "window.history", "-", "window.resetLayout"],
+  Window: [
+    "window.panel",
+    "window.timeline",
+    "window.history",
+    "window.library",
+    "-",
+    "window.resetLayout",
+  ],
   Help: [
     "help.shortcuts",
     "help.tour",

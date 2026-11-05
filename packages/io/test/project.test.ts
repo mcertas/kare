@@ -381,6 +381,24 @@ describe("v1.5: katman zamanı, cycle ve noise", () => {
   });
 });
 
+describe("v1.6: poz kütüphanesi", () => {
+  it("kemik katmanındaki pozlar kaydedilip aynen açılır; eksik değer reddedilir", () => {
+    const bone = createBone({}, "Arm");
+    const pose = {
+      id: "pose-1",
+      name: "Wave",
+      bones: { [bone.id]: { x: 0, y: 0, angle: 45, length: 100, scale: 1 } },
+    };
+    const rig = { ...createBoneLayer("Hero"), bones: [bone], poses: [pose] };
+    const doc = { ...createDocument(), layers: [rig] };
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const broken = { ...pose, bones: { [bone.id]: { angle: 45 } } };
+    expect(readJson(JSON.stringify({ ...doc, layers: [{ ...rig, poses: [broken] }] })).ok).toBe(
+      false,
+    );
+  });
+});
+
 describe("v1.6: aksiyon klipleri", () => {
   it("klipler kaydedilip aynen açılır; geçersiz tekrar reddedilir", () => {
     const action = createAction("Wave", null, 12);

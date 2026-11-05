@@ -1,0 +1,139 @@
+import type { Command } from "../command";
+import type { Action, Animation, KareDocument, Layer, StyleChannels } from "../document";
+import { EMPTY_ANIMATION } from "../document";
+import { createId, type Id } from "../ids";
+import { flattenLayers, layerPointIds } from "../layers";
+import { patchDocument } from "./animation";
+import { copyLayer, pasteLayer, type PasteMaps } from "./clipboard";
+
+// İçerik kütüphanesi: bir katman (karakter, dekor) içindekiler, animasyonu, kullandığı fırça
+// ve dokular ve onu etkileyen aksiyonlarla birlikte tek katmanlı küçük bir doküman olarak
+// paketlenir. Paket sıradan bir dokümandır: aynı şemayla doğrulanır, `.kare` gibi kaydedilir.
+
+function pick<T>(record: Readonly<Record<Id, T>> | undefined, ids: ReadonlySet<Id>) {
+  return Object.fromEntries(Object.entries(record ?? {}).filter(([id]) => ids.has(id)));
+}
+
+/** Animasyonun yalnızca verilen katman, nokta, kemik ve şekil kimliklerine ait kanalları. */
+function pickAnimation(
+  animation: Animation,
+  ids: {
+    layers: ReadonlySet<Id>;
+    points: ReadonlySet<Id>;
+    bones: ReadonlySet<Id>;
+    shapes: ReadonlySet<Id>;
+  },
+): Animation {
+  const shapes = pick(animation.shapes, ids.shapes);
+  return {
+    layers: pick(animation.layers, ids.layers),
+    points: pick(animation.points, ids.points),
+    switches: pick(animation.switches, ids.layers),
+    bones: pick(animation.bones, ids.bones),
+    ...(Object.keys(shapes).length > 0 ? { shapes } : {}),
+  };
+}
+
+const isEmpty = (animation: Animation) =>
+  [animation.layers, animation.points, animation.bones, animation.shapes ?? {}].every(
+    (group) => Object.keys(group).length === 0,
+  );
+
+/**
+ * Katmanı kütüphane paketine çevirir: yalnızca bu katmanı (ve altındakileri) içeren doküman.
+ * Şekillerin fırçaları ve dokuları ile katmanı etkileyen aksiyonlar (kanalları katmanın içine
+ * kırpılmış olarak) pakete girer; klipler, ses ve işaretçiler girmez.
+ */
+export function packageLayer(doc: KareDocument, layerId: Id): KareDocument | null {
+  const clip = copyLayer(doc, layerId);
+  if (!clip) return null;
+  const subtree = flattenLayers([clip.layer]).map((entry) => entry.layer);
+  const shapes = subtree.flatMap((l) => (l.type === "vector" ? l.shapes : []));
+  const ids = {
+    layers: new Set(subtree.map((l) => l.id)),
+    points: new Set(subtree.flatMap(layerPointIds)),
+    bones: new Set(subtree.flatMap((l) => (l.type === "bone" ? l.bones.map((b) => b.id) : []))),
+    shapes: new Set(shapes.map((s) => s.id)),
+  };
+  const brushIds = new Set(shapes.flatMap((s) => (s.style.brush ? [s.style.brush.id] : [])));
+  const textureIds = new Set(
+    shapes.flatMap((s) => (s.style.fillTexture ? [s.style.fillTexture.textureId] : [])),
+  );
+  const actions = doc.actions.flatMap((action): Action[] => {
+    const animation = pickAnimation(action.animation, ids);
+    const driven = action.driver !== null && ids.bones.has(action.driver.boneId);
+    if (isEmpty(animation) && !driven) return [];
+    return [{ ...action, animation, driver: driven ? action.driver : null }];
+  });
+  const textures = (doc.textures ?? []).filter((t) => textureIds.has(t.id));
+  return {
+    formatVersion: doc.formatVersion,
+    id: createId("lib"),
+    meta: { ...doc.meta, name: clip.layer.name },
+    layers: [clip.layer],
+    animation: pickAnimation(doc.animation, ids),
+    audio: [],
+    markers: [],
+    actions,
+    brushes: doc.brushes.filter((b) => brushIds.has(b.id)),
+    ...(textures.length > 0 ? { textures } : {}),
+  };
+}
+
+/** Aksiyonun kanallarını ve sürücüsünü yapıştırılan katmanın yeni kimliklerine taşır. */
+function remapAction(action: Action, maps: PasteMaps): Action {
+  const move = <T>(record: Readonly<Record<Id, T>> | undefined, map: ReadonlyMap<Id, Id>) =>
+    Object.fromEntries(
+      Object.entries(record ?? {}).flatMap(([id, value]) => {
+        const next = map.get(id);
+        return next ? [[next, value]] : [];
+      }),
+    );
+  const shapes = move<StyleChannels>(action.animation.shapes, maps.shapes);
+  const boneId = action.driver && maps.bones.get(action.driver.boneId);
+  return {
+    ...action,
+    id: createId("act"),
+    animation: {
+      ...EMPTY_ANIMATION,
+      layers: move(action.animation.layers, maps.layers),
+      points: move(action.animation.points, maps.points),
+      bones: move(action.animation.bones, maps.bones),
+      ...(Object.keys(shapes).length > 0 ? { shapes } : {}),
+    },
+    driver: action.driver && boneId ? { ...action.driver, boneId } : null,
+  };
+}
+
+/**
+ * Kütüphane paketini dokümana ekler: paketin katmanı yeni kimliklerle `parentId` grubunun
+ * (kök: `null`) `index` konumuna, aksiyonları yeni kimliklerle sona; dokümanda olmayan fırça
+ * ve dokular da eklenir. Tek undo adımı.
+ */
+export function insertPackage(
+  doc: KareDocument,
+  pkg: KareDocument,
+  parentId: Id | null,
+  index: number,
+): { command: Command; layerId: Id } {
+  const root: Layer | undefined = pkg.layers[0];
+  const clip = root && copyLayer(pkg, root.id);
+  if (!clip) throw new Error("Library item has no layer");
+  const pasted = pasteLayer(doc, clip, parentId, index, false);
+  const next = pasted.command.apply(doc);
+  const brushes = pkg.brushes.filter((b) => !doc.brushes.some((d) => d.id === b.id));
+  const textures = (pkg.textures ?? []).filter(
+    (t) => !(doc.textures ?? []).some((d) => d.id === t.id),
+  );
+  const actions = pkg.actions.map((a) => remapAction(a, pasted.maps));
+  return {
+    command: patchDocument(doc, `Insert "${root.name}"`, {
+      layers: next.layers,
+      animation: next.animation,
+      ...(actions.length > 0 ? { actions: [...doc.actions, ...actions] } : {}),
+      ...(brushes.length > 0 ? { brushes: [...doc.brushes, ...brushes] } : {}),
+      ...(textures.length > 0 ? { textures: [...(doc.textures ?? []), ...textures] } : {}),
+    }),
+    layerId: pasted.layerId,
+  };
+}

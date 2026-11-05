@@ -32,6 +32,7 @@ import { DialsPanel } from "./DialsPanel";
 import { LayerPanel } from "./LayerPanel";
 import { LayerProperties } from "./LayerProperties";
 import { PanelSection } from "./PanelSection";
+import { PosesPanel } from "./PosesPanel";
 import { SwitchPanel } from "./SwitchPanel";
 import { WarpPanel } from "./WarpPanel";
 import { NumberField } from "./NumberField";
@@ -328,6 +329,19 @@ export function SidePanel({
             return resolved?.kind === "bone" ? resolved : undefined;
           })()}
           selectedBoneId={editorState.selectedBoneId}
+          frame={keyFrame}
+          interpolation={editorState.interpolation}
+        />
+      )}
+      {layer?.type === "bone" && (
+        <PosesPanel
+          doc={doc}
+          store={store}
+          layer={layer}
+          resolved={(() => {
+            const resolved = editor.getScene().layers.find((l) => l.id === layer.id);
+            return resolved?.kind === "bone" ? resolved : undefined;
+          })()}
           frame={keyFrame}
           interpolation={editorState.interpolation}
         />

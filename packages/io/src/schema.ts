@@ -207,6 +207,25 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
       flexiBindings: z.record(z.string(), z.array(id).min(1).nullable()).optional(),
       // Boyanmış ağırlıklar: nokta → (kemik → 0–1).
       pointWeights: z.record(z.string(), z.record(z.string(), z.number().min(0).max(1))).optional(),
+      // Poz kütüphanesi (v1.6): kemik kimliği → değerleri.
+      poses: z
+        .array(
+          z.looseObject({
+            id,
+            name: z.string(),
+            bones: z.record(
+              z.string(),
+              z.looseObject({
+                x: z.number(),
+                y: z.number(),
+                angle: z.number(),
+                length: z.number(),
+                scale: z.number(),
+              }),
+            ),
+          }),
+        )
+        .optional(),
     }),
     // Warp katmanı (v0.14): alt katmanlar ve onları büken ızgara.
     z.looseObject({

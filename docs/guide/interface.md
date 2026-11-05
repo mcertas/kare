@@ -24,7 +24,7 @@ Each menu entry shows its shortcut.
 | Edit      | Undo, Redo, Cut, Copy, Paste, Duplicate, Delete, Select All, Deselect             |
 | Animation | Play / Pause, frame stepping, New/Duplicate Drawing at Frame, markers, onion skin |
 | View      | Command Palette…, Fit to Screen, light/dark theme, Show Performance Stats         |
-| Window    | Toggle Side Panel, Toggle Timeline, Toggle History, Reset Layout                  |
+| Window    | Toggle Side Panel, Toggle Timeline, Toggle History, Toggle Library, Reset Layout  |
 | Help      | Keyboard Shortcuts…, Show Tour, the example projects                              |
 
 **Document Settings…** sets the project's name, width and height (in pixels), frame rate and
@@ -108,6 +108,23 @@ can reset one shortcut or all of them to the defaults. The default shortcuts are
 **Window → Toggle History** (Ctrl+H) shows everything you have done and everything you can
 redo. Click an entry to go back to just after that step; **Start** is the project before any
 change.
+
+## Library
+
+**Window → Toggle Library** shows the content library at the bottom of the side panel. It keeps
+characters, props and other layers for use in **all your projects** (it is stored in this
+browser, apart from the projects).
+
+- **Add layer** saves the active layer with everything in it: its children, animation, the
+  brushes and textures it uses, and the actions that move it (a character's smart bones keep
+  working). Each item shows a small picture of its frame 0.
+- Click an item's picture to insert a copy above the active layer. Inserting is one undo step.
+- Double-click a name to rename it; ⤓ exports the item as a `.karelib` file, × removes it.
+- **Import…** adds items from a `.karelib` file, or every top layer of a `.kare` project as
+  separate items. Use `.karelib` files to move your library to another computer or share it.
+
+The library lives in the browser's storage: clearing the site's data empties it, so export
+items you want to keep.
 
 ## Layout and theme
 

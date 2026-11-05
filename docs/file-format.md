@@ -242,6 +242,11 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   in document units; `motionBlur` is a number of earlier frames. A layer with a blend mode,
   shadow or blur (and a container with opacity below 1) is drawn on its own and then composited.
   kare 1.0–1.3 ignore both fields.
+- Optional `poses` on a bone layer (kare 1.6): `[{ "id", "name", "bones": { "<boneId>": { "x",
+"y", "angle", "length", "scale" } } }]`. Saved poses; kare 1.0–1.5 ignore them.
+- A **library file** (`.karelib`, kare 1.6) is a `.kare` file whose document has exactly the
+  library item's layer at the top level, its channels, the brushes and textures it uses and the
+  actions that move it (cut to its channels). It is validated like any project.
 - Optional `clips` on the document (kare 1.6): `[{ "id", "actionId", "start": integer ≥ 0,
 "repeat": integer ≥ 1, "speed": number > 0 }]`. The action plays from `start`, `repeat` times
   at `speed`; like a smart bone action, its difference to its frame 0 is added to the

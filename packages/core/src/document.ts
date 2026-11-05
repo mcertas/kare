@@ -393,10 +393,30 @@ export interface BoneConstraints {
  * Kemik katmanı: iskeleti ve onun hareket ettireceği alt katmanları taşır. Alt katmanlar
  * grup gibi davranır (`children` alttan üste çizim sırasıyla).
  */
+/** Kaydedilmiş poz: kemik kimliği → değerleri (konum, açı, uzunluk, ölçek). */
+export interface SavedPose {
+  readonly id: Id;
+  readonly name: string;
+  readonly bones: Readonly<
+    Record<
+      Id,
+      {
+        readonly x: number;
+        readonly y: number;
+        readonly angle: number;
+        readonly length: number;
+        readonly scale: number;
+      }
+    >
+  >;
+}
+
 export interface BoneLayer extends LayerBase {
   readonly type: "bone";
   readonly bones: readonly Bone[];
   readonly children: readonly Layer[];
+  /** Poz kütüphanesi (v1.6): kaydedilmiş kemik duruşları, eklenme sırasıyla. */
+  readonly poses?: readonly SavedPose[];
   /**
    * Katı bağlama: alt katman (kimliği) → kemik. Katman bütün olarak kemikle hareket eder.
    * Alanı olmayan eski kayıtlar boş sayılır.

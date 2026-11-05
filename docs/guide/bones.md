@@ -51,6 +51,20 @@ On frames after 0, every change creates a key automatically, just like layers. E
 bone gets its own row in the timeline. **◆ Add key** keys the selected bone (or all bones if
 none is selected).
 
+## Pose library
+
+A bone layer's **Poses** section keeps poses you use again and again: a sitting pose, a hand
+up, a fist.
+
+1. Pose the bones on any frame and click **Save pose**. Type a name (double-click a pose to
+   rename it later).
+2. To use it, go to a frame and click the pose in the list. The bones take that pose, with a
+   key on this frame for every bone value that changes (on frame 0 the setup pose changes,
+   as with any edit).
+
+Poses are saved in the project, with the bone layer (a copied or library layer keeps its
+poses). × deletes a pose.
+
 ## Binding drawings to bones
 
 Select a layer that is inside the bone layer. The **Bones · _skeleton name_** section shows how

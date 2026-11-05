@@ -11,7 +11,12 @@ follows [Semantic Versioning](https://semver.org/).
   timeline at the current frame (a new **Clips** row). Clips add the action on top of the
   animation, stay linked to it, can be moved by dragging and have **Repeat** and **Speed %**.
 - **Insert copy** copies the action's keys into the animation at the current frame.
-- File format: optional `clips` (format 8 stays). ADR 0027.
+- **Pose library:** a bone layer's **Poses** section: **Save pose** keeps the bones' pose under a
+  name; clicking a pose applies it on the current frame (one key per changed value).
+- **Content library:** **Window → Toggle Library**. **Add layer** saves the active layer with its
+  children, animation, brushes, textures and actions for use in all projects (stored in the
+  browser, with a preview). Click an item to insert it; export and import `.karelib` files.
+- File format: optional `clips` and `poses` on bone layers (format 8 stays). ADR 0027, ADR 0028.
 
 ## [1.5.0] — 2026-11-05 · Timing
 

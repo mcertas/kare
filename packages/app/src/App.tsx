@@ -32,6 +32,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { DocumentDialog } from "./components/DocumentDialog";
 import { ExportDialog } from "./components/ExportDialog";
 import { HistoryPanel } from "./components/HistoryPanel";
+import { LibraryPanel } from "./components/LibraryPanel";
 import { ShortcutsDialog } from "./components/ShortcutsDialog";
 import { SidePanel } from "./components/SidePanel";
 import { Splitter } from "./components/Splitter";
@@ -71,6 +72,8 @@ export interface Layout {
   readonly showPanel: boolean;
   readonly showTimeline: boolean;
   readonly showHistory: boolean;
+  /** İçerik kütüphanesi paneli (v1.6). */
+  readonly showLibrary?: boolean;
 }
 
 export interface OnionSettings {
@@ -405,6 +408,11 @@ export function App({
             // Geçmiş yan panelin içinde; gizliyse panel de açılır.
             updateLayout({ showHistory: !showHistory || !showPanel, showPanel: true });
           },
+          toggleLibrary: () => {
+            const { showLibrary, showPanel } = layoutRef.current;
+            // Kütüphane yan panelin içinde; gizliyse panel de açılır.
+            updateLayout({ showLibrary: !showLibrary || !showPanel, showPanel: true });
+          },
           resetLayout: () => setLayout(DEFAULT_LAYOUT),
         },
         help: {
@@ -560,6 +568,9 @@ export function App({
             editorState={editorState}
             onAddDrawing={addDrawing}
           />
+          {layout.showLibrary && (
+            <LibraryPanel doc={doc} store={store} editor={editor} editorState={editorState} />
+          )}
           {layout.showHistory && <HistoryPanel state={state} store={store} />}
         </div>
       )}

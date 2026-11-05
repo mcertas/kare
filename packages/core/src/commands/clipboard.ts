@@ -287,6 +287,21 @@ function cloneLayer(
         pointBindings: remap(layer.pointBindings, pointMap),
         flexiBindings,
         pointWeights,
+        // Kayıtlı pozlar yeni kemik kimliklerine taşınır.
+        ...(layer.poses
+          ? {
+              poses: layer.poses.map((pose) => ({
+                ...pose,
+                id: createId("pose"),
+                bones: Object.fromEntries(
+                  Object.entries(pose.bones).flatMap(([b, v]) => {
+                    const newBone = boneMap.get(b);
+                    return newBone ? [[newBone, v]] : [];
+                  }),
+                ),
+              })),
+            }
+          : {}),
       };
     }
     case "warp": {
@@ -314,12 +329,14 @@ export function pasteLayer(
   clip: LayerClip,
   parentId: Id | null,
   index: number,
-): { command: Command; layerId: Id } {
+  /** `false`: ad olduğu gibi kalır (kütüphaneden ekleme); `true`: sonuna " copy" eklenir. */
+  rename = true,
+): { command: Command; layerId: Id; maps: PasteMaps } {
   const layerMap = new Map<Id, Id>();
   const pointMap = new Map<Id, Id>();
   const boneMap = new Map<Id, Id>();
   const shapeMap = new Map<Id, Id>();
-  const layer = cloneLayer(clip.layer, layerMap, pointMap, boneMap, true, shapeMap);
+  const layer = cloneLayer(clip.layer, layerMap, pointMap, boneMap, rename, shapeMap);
   const boneChannels: Record<Id, BoneChannels> = {};
   for (const [oldId, channels] of Object.entries(clip.boneChannels)) {
     const newId = boneMap.get(oldId);
@@ -361,7 +378,16 @@ export function pasteLayer(
       animation,
     }),
     layerId: layer.id,
+    maps: { layers: layerMap, points: pointMap, bones: boneMap, shapes: shapeMap },
   };
+}
+
+/** Yapıştırmada eski → yeni kimlikler (aksiyonları yeni katmana taşımak için). */
+export interface PasteMaps {
+  readonly layers: ReadonlyMap<Id, Id>;
+  readonly points: ReadonlyMap<Id, Id>;
+  readonly bones: ReadonlyMap<Id, Id>;
+  readonly shapes: ReadonlyMap<Id, Id>;
 }
 
 /** Şekilleri ve noktalarının kanallarını siler (Kes için). */
