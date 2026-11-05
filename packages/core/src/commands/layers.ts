@@ -1,7 +1,6 @@
 import type { Command } from "../command";
 import type {
   LayerTransform,
-  Shape,
   BlendMode,
   KareDocument,
   Layer,
@@ -168,24 +167,52 @@ export function setFollowPath(doc: KareDocument, id: Id, follow: FollowPath | nu
 }
 
 /**
- * Katmanın ilk çizimi için pivot: çizimin ortası. Katman döndürülmüş, ölçeklenmiş ya da açısı /
- * ölçeği canlandırılmışsa `null` (o zaman pivot değişince çizim yer değiştirirdi). Döndürme ve
- * ölçek yokken pivot görüntüyü değiştirmez; yalnızca dönme ve ölçek merkezi olur.
+ * Çizimin ortasındaki pivot (kendiliğinden ortalama): katman vektörse, pivotu elle
+ * ayarlanmamışsa ve döndürülmemiş / ölçeklenmemişse (açısı ve ölçeği canlandırılmamışsa).
+ * Döndürme ve ölçek yokken pivot görüntüyü değiştirmez; yalnızca dönme ve ölçek merkezidir.
+ * Uygun değilse ya da pivot zaten ortadaysa `null`.
  */
-export function firstDrawingPivot(
-  doc: KareDocument,
-  layer: Layer,
-  before: readonly Shape[],
-  after: readonly Shape[],
-): LayerTransform | null {
-  if (layer.type !== "vector" || before.length > 0 || after.length === 0) return null;
+export function autoPivot(doc: KareDocument, layer: Layer): LayerTransform | null {
+  if (layer.type !== "vector" || layer.customPivot) return null;
   const t = layer.transform;
   if (t.rotation !== 0 || t.scaleX !== 1 || t.scaleY !== 1) return null;
   const channels = doc.animation.layers[layer.id];
   if (channels?.rotation || channels?.scaleX || channels?.scaleY) return null;
-  const bounds = layerLocalBounds({ ...layer, shapes: after });
+  const bounds = layerLocalBounds(layer);
   if (!bounds) return null;
-  return { ...t, pivotX: bounds.x + bounds.width / 2, pivotY: bounds.y + bounds.height / 2 };
+  const pivotX = bounds.x + bounds.width / 2;
+  const pivotY = bounds.y + bounds.height / 2;
+  if (Math.abs(pivotX - t.pivotX) < 1e-9 && Math.abs(pivotY - t.pivotY) < 1e-9) return null;
+  return { ...t, pivotX, pivotY };
+}
+
+/**
+ * Komut katmanın şekillerini değiştiriyorsa pivotu da çizimin ortasına alan komut (tek undo
+ * adımı). Editör, kullanıcının çizim ve nokta düzenlemelerini bununla çalıştırır; böylece pivot
+ * şekil sayfanın neresine çizilirse çizilsin çizimin ortasında kalır.
+ */
+export function withAutoPivot(doc: KareDocument, command: Command, layerId: Id | null): Command {
+  if (layerId === null) return command;
+  const before = findLayer(doc, layerId);
+  if (before?.type !== "vector") return command;
+  const next = command.apply(doc);
+  const after = findLayer(next, layerId);
+  if (after?.type !== "vector" || after.shapes === before.shapes) return command;
+  const pivot = autoPivot(next, after);
+  if (!pivot) return command;
+  const setPivot = (d: KareDocument, x: number, y: number): KareDocument => ({
+    ...d,
+    layers: mapLayer(d.layers, layerId, (l) => ({
+      ...l,
+      transform: { ...l.transform, pivotX: x, pivotY: y },
+    })),
+  });
+  const { pivotX, pivotY } = before.transform;
+  return {
+    label: command.label,
+    apply: (d) => setPivot(command.apply(d), pivot.pivotX, pivot.pivotY),
+    revert: (d) => setPivot(command.revert(d), pivotX, pivotY),
+  };
 }
 
 /**
@@ -217,7 +244,12 @@ export function centerLayerPivot(doc: KareDocument, layerId: Id): Command {
     y: t.y + diff.y - rs.y,
   };
   return editLayers(doc, "Center pivot", (layers) =>
-    mapLayer(layers, layerId, (l) => ({ ...l, transform })),
+    mapLayer(layers, layerId, (l) => {
+      // Elle ayar işareti kalkar: pivot yeniden çizimi izler.
+      const { customPivot: _custom, ...rest } = l;
+      void _custom;
+      return { ...rest, transform } as typeof l;
+    }),
   );
 }
 
@@ -250,7 +282,7 @@ export function setPatchLayer(doc: KareDocument, id: Id, patch: boolean): Comman
 }
 
 export type LayerPatch = Partial<
-  Pick<LayerBase, "name" | "visible" | "locked" | "opacity" | "transform">
+  Pick<LayerBase, "name" | "visible" | "locked" | "opacity" | "transform" | "customPivot">
 >;
 
 export function updateLayer(

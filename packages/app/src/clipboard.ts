@@ -1,4 +1,5 @@
 import {
+  withAutoPivot,
   copyLayer,
   copyShapes,
   createId,
@@ -44,7 +45,8 @@ export function createClipboard(store: DocumentStore, editor: Editor) {
       if (layer?.type !== "vector" || source.shapes.length === 0) return false;
       const offset = { x: PASTE_OFFSET, y: PASTE_OFFSET };
       const { command, pointIds } = pasteShapes(doc, layer.id, source, offset);
-      store.execute(command, transaction);
+      // Pivot çizimin ortasında kalır (elle ayarlanmadıysa).
+      store.execute(withAutoPivot(doc, command, layer.id), transaction);
       editor.setSelection(pointIds);
       return true;
     }
@@ -77,7 +79,13 @@ export function createClipboard(store: DocumentStore, editor: Editor) {
       const { activeLayerId } = editor.getState();
       if (activeLayerId === null) return null;
       if (clip.kind === "shapes") {
-        store.execute(deleteShapes(doc, activeLayerId, new Set(clip.shapes.map((s) => s.id))));
+        store.execute(
+          withAutoPivot(
+            doc,
+            deleteShapes(doc, activeLayerId, new Set(clip.shapes.map((s) => s.id))),
+            activeLayerId,
+          ),
+        );
         editor.clearSelection();
       } else {
         store.execute(deleteLayer(doc, activeLayerId));

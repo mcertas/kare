@@ -53,6 +53,11 @@ export interface LayerBase {
   readonly effects?: LayerEffects;
   /** Katmanın kendi zamanı (v1.5): kaydırma ve hız; alt katmanlara da uygulanır. */
   readonly timing?: LayerTiming;
+  /**
+   * Pivot elle ayarlandı (v1.7.3): çizim değişince pivot artık kendiliğinden çizimin ortasına
+   * alınmaz. Center pivot kaldırır.
+   */
+  readonly customPivot?: boolean;
   /** Yol izleme (v1.5): katmanın pivotu başka bir katmandaki şeklin yolunda ilerler. */
   readonly followPath?: FollowPath;
 }

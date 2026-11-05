@@ -12,6 +12,7 @@ import {
   layerMatrix,
   setLayerValues,
   updateLayer,
+  withAutoPivot,
   type KareDocument,
 } from "../src";
 
@@ -30,24 +31,38 @@ const square = () =>
   );
 
 describe("pivot", () => {
-  it("boş katmana ilk çizimde pivot çizimin ortasına gelir; geri alınır", () => {
+  const draw = (d: KareDocument, shape = square()) =>
+    withAutoPivot(d, addShape(d, "box", shape), "box").apply(d);
+
+  it("her çizimde pivot çizimin ortasına gelir; geri alınır", () => {
     const base = doc();
-    const command = addShape(base, "box", square());
+    const command = withAutoPivot(base, addShape(base, "box", square()), "box");
     const d = command.apply(base);
     expect(d.layers[0]?.transform).toMatchObject({ pivotX: 150, pivotY: 850, x: 0, y: 0 });
     expect(command.revert(d)).toEqual(base);
-    // İkinci çizim pivotu değiştirmez.
-    const more = addShape(d, "box", createShape([createPoint(0, 0), createPoint(10, 0)]));
-    expect(more.apply(d).layers[0]?.transform.pivotX).toBe(150);
+    // İkinci çizim pivotu ikisinin ortasına taşır.
+    const more = draw(d, createShape([createPoint(0, 800), createPoint(100, 800)]));
+    expect(more.layers[0]?.transform).toMatchObject({ pivotX: 100, pivotY: 850 });
+    // Şekil değiştirmeyen komut sarmalanmaz.
+    const rename = updateLayer(d, "box", { name: "Crate" });
+    expect(withAutoPivot(d, rename, "box")).toBe(rename);
   });
 
-  it("döndürülmüş katmanda ilk çizim pivotu değiştirmez", () => {
+  it("döndürülmüş ya da pivotu elle ayarlanmış katmanda pivot değişmez", () => {
     const base = doc();
     const turned = updateLayer(base, "box", {
       transform: { ...centeredTransform(base.meta), rotation: 30 },
     }).apply(base);
-    const d = addShape(turned, "box", square()).apply(turned);
-    expect(d.layers[0]?.transform.pivotX).toBe(960);
+    expect(draw(turned).layers[0]?.transform.pivotX).toBe(960);
+    const custom = updateLayer(base, "box", { customPivot: true }).apply(base);
+    expect(draw(custom).layers[0]?.transform.pivotX).toBe(960);
+    // Center pivot işareti kaldırır.
+    const drawn = draw(custom);
+    const centered = centerLayerPivot(drawn, "box").apply(drawn);
+    expect(centered.layers[0]).not.toHaveProperty("customPivot");
+    expect(draw(centered, createShape([createPoint(0, 800)])).layers[0]?.transform.pivotX).toBe(
+      100,
+    );
   });
 
   it("Center pivot katmanı yerinde tutar; canlandırılmış katmanda hata", () => {

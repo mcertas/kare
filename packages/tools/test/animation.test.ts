@@ -94,7 +94,10 @@ describe("editörde animasyon", () => {
   });
 
   it("canlandırılmış katmanın pivotu taşınamaz", () => {
-    const h = withLine();
+    // Yüksekliği olan şekil: düz çizgide döndürme tutamacı pivotun üstüne düşer.
+    const h = createHarness();
+    h.editor.setTool("rectangle");
+    h.drag([0, 0], [100, 100]);
     const id = activeId(h);
     h.store.execute(setLayerValues(h.store.getState().doc, id, { rotation: 45 }, 10));
     h.editor.setTool("transform-layer");
@@ -139,5 +142,18 @@ describe("katman zamanı ile düzenleme", () => {
     expect(frames).toContain(20);
     expect(frames).not.toContain(30);
     expect(resolvedPoints(h)[1]).toMatchObject({ x: 100, y: 40 });
+  });
+});
+
+describe("düz çizgide Transform Layer", () => {
+  it("döndürme tutamacı pivotun üstüne düşmez; pivot taşınabilir", () => {
+    const h = withLine();
+    h.editor.setTool("transform-layer");
+    const box = h.editor.getOverlay().layerBox;
+    expect(box?.pivot).toMatchObject({ x: 50, y: 0 });
+    expect(box?.rotateHandle.y).toBeLessThan(-20);
+    h.drag([50, 0], [70, 30]);
+    const t = h.store.getState().doc.layers[0]?.transform;
+    expect([t?.pivotX, t?.pivotY]).toEqual([70, 30]);
   });
 });

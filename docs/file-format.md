@@ -266,6 +266,8 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
 "repeat": integer ≥ 1, "speed": number > 0 }]`. The action plays from `start`, `repeat` times
   at `speed`; like a smart bone action, its difference to its frame 0 is added to the
   animation. kare 1.0–1.5 ignore it.
+- Optional `customPivot` (boolean) on any layer (kare 1.7.3): the pivot was set by hand, so the
+  editor no longer moves it to the middle of the drawing when shapes change.
 - Optional `followPath` on any layer (kare 1.5): `{ "layerId", "shapeId", "progress": number,
 "orient": boolean }`. The first contour of that shape (in a vector layer) is the path; the
   center of the layer's drawing (its bounds in the stored pose; the pivot if it has none) is

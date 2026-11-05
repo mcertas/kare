@@ -68,9 +68,12 @@ a frame after 0 creates a key (see [Animation](animation.md)). A ◆ next to a v
 has a key on this frame; ◇ means it is animated but has no key here. **Reset transform** sets
 position, angle and scale back to the default on this frame and keeps the pivot.
 
-The pivot starts in the middle of the first thing you draw on a new layer, wherever on the
-page you draw it (as long as the layer is not rotated or scaled yet). **Center pivot** moves it
-back to the middle of the layer's drawing at any time; the layer stays where it is.
+The pivot stays in the middle of the layer's drawing, wherever on the page you draw: every
+time you draw, paste, delete or edit shapes, it moves to the middle again. This happens while
+the layer is not rotated or scaled (then nothing moves on the page). Once you move the pivot
+yourself (with Transform Layer or the **Pivot** fields), the layer keeps your pivot.
+**Center pivot** moves it to the middle of the drawing again and goes back to following the
+drawing; the layer stays where it is.
 
 Tip: set the pivot before you animate a layer. The pivot itself is not animated (Center pivot
 is not available on a layer whose position, angle or scale is animated).

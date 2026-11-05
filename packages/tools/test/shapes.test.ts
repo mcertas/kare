@@ -182,3 +182,30 @@ describe("ilk çizimde pivot", () => {
     expect(m && transformPoint(m, { x: 1600, y: 900 })).toMatchObject({ x: 0, y: 0 });
   });
 });
+
+describe("pivot çizimi izler", () => {
+  it("ikinci şekil ve Add Point noktaları pivotu çizimin ortasına taşır; elle pivot korunur", () => {
+    const h = createHarness();
+    const id = h.editor.getState().activeLayerId ?? "";
+    const pivot = () => {
+      const t = findLayer(h.store.getState().doc, id)?.transform;
+      return [t?.pivotX, t?.pivotY];
+    };
+    h.editor.setTool("rectangle");
+    h.drag([0, 0], [100, 100]);
+    expect(pivot()).toEqual([50, 50]);
+    h.drag([300, 0], [400, 100]);
+    expect(pivot()).toEqual([200, 50]);
+    h.key("Escape");
+    h.editor.setTool("add-point");
+    h.click(0, 300);
+    h.click(400, 300);
+    expect(pivot()).toEqual([200, 150]);
+    // Elle ayarlanan pivot sonraki çizimlerde değişmez.
+    h.store.execute(updateLayer(h.store.getState().doc, id, { customPivot: true }));
+    h.key("Escape");
+    h.editor.setTool("rectangle");
+    h.drag([0, 500], [100, 600]);
+    expect(pivot()).toEqual([200, 150]);
+  });
+});

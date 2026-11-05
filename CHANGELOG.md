@@ -3,6 +3,20 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.7.3] — 2026-11-05
+
+### Changed
+
+- The pivot now follows the drawing: after every drawing, paste, delete or point edit it moves
+  to the middle of the layer's drawing (not only after the first shape), while the layer is not
+  rotated or scaled. A pivot set by hand (Transform Layer or the Pivot fields) is kept;
+  **Center pivot** goes back to following the drawing. File format: optional `customPivot`.
+
+### Fixed
+
+- Transform Layer on a straight horizontal line: the rotate handle sat on top of the pivot, so
+  the pivot couldn't be dragged.
+
 ## [1.7.2] — 2026-11-05
 
 ### Changed

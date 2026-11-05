@@ -112,6 +112,8 @@ const layerBase = {
       motionBlur: z.number().int().min(0).max(30).optional(),
     })
     .optional(),
+  // Elle ayarlanmış pivot (v1.7.3, isteğe bağlı).
+  customPivot: z.boolean().optional(),
   // Yol izleme (v1.5, isteğe bağlı).
   followPath: z
     .looseObject({ layerId: id, shapeId: id, progress: z.number(), orient: z.boolean() })

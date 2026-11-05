@@ -69,7 +69,15 @@ function computeBox(ctx: ToolContext, layer: Layer, pixelSize: number): OverlayL
   const [tl, tr, br, bl] = corners as [Vec2, Vec2, Vec2, Vec2];
   const topMid = { x: (tl.x + tr.x) / 2, y: (tl.y + tr.y) / 2 };
   const bottomMid = { x: (bl.x + br.x) / 2, y: (bl.y + br.y) / 2 };
-  const up = normalize(sub(topMid, bottomMid));
+  // Yüksekliği olmayan kutuda (düz çizgi) yukarı yön üst kenara dik alınır; tutamaç pivotun
+  // üstüne düşmesin.
+  const tall = distance(topMid, bottomMid) > 1e-9;
+  const edge = normalize(sub(tr, tl));
+  const up = tall
+    ? normalize(sub(topMid, bottomMid))
+    : distance(tr, tl) > 1e-9
+      ? { x: edge.y, y: -edge.x }
+      : { x: 0, y: -1 };
   const offset = ROTATE_HANDLE_OFFSET_PX * pixelSize;
   const { pivotX, pivotY } = layer.transform;
   return {
@@ -196,7 +204,7 @@ export function createTransformLayerTool(): Tool {
             y: t.y + diff.y - rs.y,
           };
           ctx.execute(
-            updateLayer(ctx.doc(), drag.layerId, { transform }, "Move pivot"),
+            updateLayer(ctx.doc(), drag.layerId, { transform, customPivot: true }, "Move pivot"),
             drag.transaction,
           );
           break;

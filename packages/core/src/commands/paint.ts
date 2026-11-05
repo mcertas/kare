@@ -15,7 +15,6 @@ import { DEFAULT_STYLE, type KareDocument, type Shape } from "../document";
 import { createId, type Id } from "../ids";
 import { findLayer, mapLayer } from "../layers";
 import { patchDocument } from "./animation";
-import { firstDrawingPivot } from "./layers";
 
 // Blob fırça ve silgi (v1.1). Fırçanın izi (katman koordinatında kapalı çokgenler) bölgeye
 // çevrilir; Blob aynı renkteki çizgisiz şekillerle birleşir, Erase değdiği şekillerden keser.
@@ -46,13 +45,8 @@ function patch(
 ): Command {
   const kept = new Set(pointIds(shapes));
   const gone = pointIds(before).filter((id) => !kept.has(id));
-  const layer = findLayer(doc, layerId);
-  // Boş katmana ilk çizim: pivot çizimin ortasına gelir.
-  const pivot = layer ? firstDrawingPivot(doc, layer, before, shapes) : null;
   return patchDocument(doc, label, {
-    layers: mapLayer(doc.layers, layerId, (l) =>
-      l.type === "vector" ? { ...l, shapes, ...(pivot ? { transform: pivot } : {}) } : l,
-    ),
+    layers: mapLayer(doc.layers, layerId, (l) => (l.type === "vector" ? { ...l, shapes } : l)),
     animation: { ...doc.animation, points: omitKeys(doc.animation.points, gone) },
   });
 }

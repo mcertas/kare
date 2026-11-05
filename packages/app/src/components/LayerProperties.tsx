@@ -98,7 +98,12 @@ export function LayerProperties({
 
   const setPivot = (patch: Partial<LayerTransform>, transaction?: string) =>
     store.execute(
-      updateLayer(doc, layer.id, { transform: { ...layer.transform, ...patch } }, "Move pivot"),
+      updateLayer(
+        doc,
+        layer.id,
+        { transform: { ...layer.transform, ...patch }, customPivot: true },
+        "Move pivot",
+      ),
       transaction,
     );
 

@@ -3,6 +3,7 @@ import {
   combineShapes,
   commitActionView,
   findAction,
+  withAutoPivot,
   layerKeyFrame,
   type Command,
   createId,
@@ -261,7 +262,8 @@ export function createEditor(
     const { actionId } = state;
     const doc = store.getState().doc;
     if (actionId === null || !findAction(doc, actionId)) {
-      store.execute(command, transaction);
+      // Çizim değişince pivot çizimin ortasında kalır (elle ayarlanmadıysa).
+      store.execute(withAutoPivot(doc, command, state.activeLayerId), transaction);
       return true;
     }
     if (state.frame === 0) return false;
