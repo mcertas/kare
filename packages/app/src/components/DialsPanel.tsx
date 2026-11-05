@@ -1,6 +1,7 @@
 import {
   createId,
   findBoneOwner,
+  flattenLayers,
   setBoneValues,
   type Action,
   type DocumentStore,
@@ -26,6 +27,8 @@ interface Dial {
   readonly min: number;
   readonly max: number;
   readonly actions: readonly Action[];
+  /** Kemiğin sürdüğü switch katmanlarının adları. */
+  readonly switches: readonly string[];
 }
 
 /** Aksiyonları süren kemikler; bir kemik birden çok aksiyonu sürebilir. */
@@ -45,6 +48,25 @@ function dialsOf(doc: KareDocument): Dial[] {
       min: Math.min(known?.min ?? low, low),
       max: Math.max(known?.max ?? high, high),
       actions: [...(known?.actions ?? []), action],
+      switches: known?.switches ?? [],
+    });
+  }
+  // Switch katmanlarını süren kemikler de kadran olur.
+  for (const { layer } of flattenLayers(doc.layers)) {
+    const driver = layer.type === "switch" ? layer.driver : undefined;
+    const owner = driver && findBoneOwner(doc, driver.boneId);
+    if (!driver || !owner) continue;
+    const low = Math.min(driver.from, driver.to);
+    const high = Math.max(driver.from, driver.to);
+    const known = byBone.get(driver.boneId);
+    byBone.set(driver.boneId, {
+      boneId: driver.boneId,
+      layerId: owner.layer.id,
+      name: owner.bone.name,
+      min: Math.min(known?.min ?? low, low),
+      max: Math.max(known?.max ?? high, high),
+      actions: known?.actions ?? [],
+      switches: [...(known?.switches ?? []), layer.name],
     });
   }
   return [...byBone.values()];
@@ -70,7 +92,10 @@ export function DialsPanel({ doc, store, scene, frame, interpolation }: DialsPan
           <label
             key={dial.boneId}
             className="dial-row"
-            title={`Turns ${dial.name}: plays ${dial.actions.map((a) => a.name).join(", ")}`}
+            title={`Turns ${dial.name}: ${[
+              ...dial.actions.map((a) => `plays ${a.name}`),
+              ...dial.switches.map((s) => `switches ${s}`),
+            ].join(", ")}`}
           >
             <span className="dial-name">
               {dial.name}

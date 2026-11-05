@@ -468,6 +468,10 @@ function drawBone(
   theme: Canvas2DTheme,
 ) {
   const o = screen(bone.origin);
+  if (bone.pin) {
+    drawPin(ctx, o, bone, theme);
+    return;
+  }
   const t = screen(bone.tip);
   const dx = t.x - o.x;
   const dy = t.y - o.y;
@@ -497,6 +501,30 @@ function drawBone(
   ctx.stroke();
 
   ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.arc(o.x, o.y, BONE_ORIGIN_RADIUS, 0, 2 * Math.PI);
+  ctx.fillStyle = theme.handleFill;
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Pin kemik: kemiğin renginde iğne başı (halka ve orta nokta), ekranda sabit boyda. */
+function drawPin(ctx: Context2D, o: Vec2, bone: OverlayBone, theme: Canvas2DTheme) {
+  const selected = bone.state === "selected";
+  ctx.save();
+  ctx.globalAlpha = bone.state === "inactive" ? 0.35 : 0.9;
+  ctx.beginPath();
+  ctx.moveTo(o.x, o.y);
+  ctx.lineTo(o.x - 4, o.y - 9);
+  ctx.arc(o.x, o.y - 12, 5, Math.PI * 0.75, Math.PI * 2.25);
+  ctx.closePath();
+  ctx.fillStyle = selected ? theme.accent : bone.color;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = selected ? theme.handleFill : theme.handleStroke;
+  ctx.lineWidth = bone.state === "hover" ? 2 : 1;
+  ctx.stroke();
   ctx.beginPath();
   ctx.arc(o.x, o.y, BONE_ORIGIN_RADIUS, 0, 2 * Math.PI);
   ctx.fillStyle = theme.handleFill;

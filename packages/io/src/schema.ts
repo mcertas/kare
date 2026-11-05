@@ -132,6 +132,9 @@ const bone = z.looseObject({
   color: z.string(),
   hidden: z.boolean(),
   strength: z.number().min(0),
+  // Pin kemik ve esneme (v1.7, isteğe bağlı).
+  pin: z.boolean().optional(),
+  squash: z.looseObject({ volume: z.number().min(0).max(1) }).optional(),
   // Kısıtlar (v0.11): açı sınırı, açı takibi, IK hedefi. Hepsi isteğe bağlı.
   constraints: z
     .looseObject({
@@ -192,6 +195,8 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
     z.looseObject({
       ...layerBase,
       type: z.literal("switch"),
+      // Kadranla değiştirme (v1.7, isteğe bağlı).
+      driver: z.looseObject({ boneId: id, from: z.number(), to: z.number() }).optional(),
       children: z.array(layer),
       current: id.nullable(),
     }),

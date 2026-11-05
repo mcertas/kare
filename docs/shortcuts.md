@@ -31,7 +31,7 @@ on macOS, <kbd>Ctrl</kbd> means <kbd>Cmd</kbd>. Every command is also in the com
 | Magnet | <kbd>Q</kbd> | Drag anywhere on a drawing: nearby points follow, less the farther they are from where you grabbed. The circle shows the reach; [ and ] change its size. |
 | Simplify | <kbd>K</kbd> | Click a shape to remove points it doesn't need, keeping its look; click again to simplify more. If the shape is selected, all selected shapes are simplified. [ and ] make it gentler or stronger. Points you curved by hand are kept. |
 | Transform Layer | <kbd>L</kbd> | Drag the active layer: move. Corner: scale. Top handle: rotate (Shift: 15°). Plus: move the pivot. |
-| Add Bone | <kbd>N</kbd> | On a bone layer, drag to draw a bone. A new bone is attached to the selected bone; press Esc first to start a new chain. |
+| Add Bone | <kbd>N</kbd> | On a bone layer, drag to draw a bone. A new bone is attached to the selected bone; press Esc first to start a new chain. Alt+click: add a pin bone (no length) to hold and move points. |
 | Manipulate Bones | <kbd>M</kbd> | Click a bone to select it. Drag it to rotate (Shift: 15° steps), Ctrl+drag to pull its tip with the parent bone following (IK), Alt+drag to change its length, drag its round end to move it. Child bones follow. |
 | Bone Strength | <kbd>S</kbd> | Click a bone to select it, then drag away from or toward it to grow or shrink its shaded area of influence. Flexi-bound shapes follow the bones whose areas they are in. |
 | Paint Weights | <kbd>W</kbd> | On a layer inside a bone layer: paint to make the selected bone move these points more (Alt: less). Red = follows the bone fully, blue = not at all. Ctrl+click a bone to pick it; [ and ] change the brush size. |

@@ -1,4 +1,12 @@
-import { IDENTITY, invert, multiply, transformPoint, type Mat2D, type Vec2 } from "@kare/geometry";
+import {
+  IDENTITY,
+  invert,
+  multiply,
+  scaling,
+  transformPoint,
+  type Mat2D,
+  type Vec2,
+} from "@kare/geometry";
 import {
   activeActions,
   applyBoneActions,
@@ -421,6 +429,8 @@ interface ParentState {
   warps: readonly ActiveWarp[];
   /** Yol izleme için ilk geçişte çözülmüş vektör katmanları; yoksa yol izlenmez. */
   paths: ReadonlyMap<Id, ResolvedVectorLayer> | null;
+  /** Kemikle sürülen switch katmanlarının bu karedeki alt katmanı. */
+  drivenSwitches: ReadonlyMap<Id, Id | null>;
 }
 
 /** Bir üst warp katmanının bu karedeki bükümü. */
@@ -520,15 +530,32 @@ function worldDeform(rig: Rig, boneId: Id): Mat2D | null {
   return deform ? multiply(rig.world, multiply(deform, rig.inverse)) : null;
 }
 
+/**
+ * Esneme ve basılma: kemik koordinatında boy oranı kadar uzama, `volume` kadar dik basılma.
+ * Esnemesi kapalı ya da boyu değişmemiş kemikte birim matris.
+ */
+function squashOf(bone: Bone | undefined, resolved: ResolvedBone): Mat2D {
+  if (!bone?.squash || bone.length <= 0) return IDENTITY;
+  const stretch = resolved.values.length / bone.length;
+  if (!(stretch > 0) || Math.abs(stretch - 1) < 1e-9) return IDENTITY;
+  const volume = Math.min(1, Math.max(0, bone.squash.volume));
+  return scaling(stretch, stretch ** -volume);
+}
+
 function createRig(
   layer: Layer & { type: "bone" },
   world: Mat2D,
   bones: readonly ResolvedBone[],
 ): Rig {
   const deforms = new Map<Id, Mat2D>();
+  const stored = new Map(layer.bones.map((b) => [b.id, b]));
   for (const bone of bones) {
     const restInverse = invert(bone.restMatrix);
-    if (restInverse) deforms.set(bone.id, multiply(bone.matrix, restInverse));
+    if (!restInverse) continue;
+    deforms.set(
+      bone.id,
+      multiply(multiply(bone.matrix, squashOf(stored.get(bone.id), bone)), restInverse),
+    );
   }
   return {
     world,
@@ -647,6 +674,63 @@ function pointDeformsFor(
   return { deforms, weights };
 }
 
+/**
+ * Kemikle sürülen switch'in alt katmanı: sürücü kemiğin ana kanallardaki açısı aralıkta
+ * alt katmanlardan birini seçer (paneldeki sırayla, üstteki önce). Kemik yoksa `undefined`.
+ */
+export function drivenSwitchChild(
+  doc: KareDocument,
+  layer: Layer & { type: "switch" },
+  frame: number,
+  bones: ReadonlyMap<Id, Bone> = bonesById(doc.layers),
+): Id | null | undefined {
+  const driver = layer.driver;
+  const bone = driver && bones.get(driver.boneId);
+  if (!driver || !bone) return undefined;
+  const ordered = [...layer.children].reverse();
+  if (ordered.length === 0) return null;
+  const angle = evaluateBoneValues(doc.animation, bone, frame).angle;
+  const span = driver.to - driver.from;
+  const t = span === 0 ? 0 : Math.min(1, Math.max(0, (angle - driver.from) / span));
+  return ordered[Math.min(ordered.length - 1, Math.floor(t * ordered.length))]?.id ?? null;
+}
+
+/** Switch katmanında bu karede görünen alt katman (kemik sürücüsü, kanal ya da kayıt). */
+export function switchChildAt(
+  doc: KareDocument,
+  layer: Layer & { type: "switch" },
+  frame: number,
+): Id | null {
+  const driven = drivenSwitchChild(doc, layer, frame);
+  return driven === undefined ? activeSwitchChild(layer, doc.animation, frame) : driven;
+}
+
+function bonesById(layers: readonly Layer[], out = new Map<Id, Bone>()): Map<Id, Bone> {
+  for (const layer of layers) {
+    if (layer.type === "bone") for (const bone of layer.bones) out.set(bone.id, bone);
+    if ("children" in layer) bonesById(layer.children, out);
+  }
+  return out;
+}
+
+/** Kemikle sürülen bütün switch katmanlarının bu karedeki alt katmanı. */
+function drivenSwitches(doc: KareDocument, frame: number): Map<Id, Id | null> {
+  const out = new Map<Id, Id | null>();
+  let bones: Map<Id, Bone> | null = null;
+  const walk = (layers: readonly Layer[]) => {
+    for (const layer of layers) {
+      if (layer.type === "switch" && layer.driver) {
+        bones ??= bonesById(doc.layers);
+        const child = drivenSwitchChild(doc, layer, frame, bones);
+        if (child !== undefined) out.set(layer.id, child);
+      }
+      if ("children" in layer) walk(layer.children);
+    }
+  };
+  walk(doc.layers);
+  return out;
+}
+
 /** Kimliği verilen katmanın yol izleme ayarı (ağaçta arar). */
 function findFollow(layers: readonly Layer[], id: Id): FollowPath | undefined {
   for (const layer of layers) {
@@ -752,6 +836,7 @@ function resolveLayers(
       rigRest,
       warps: parent.warps,
       paths: parent.paths,
+      drivenSwitches: parent.drivenSwitches,
     };
     switch (layer.type) {
       case "vector": {
@@ -789,7 +874,9 @@ function resolveLayers(
         resolveLayers(layer.children, state, animation, frame, actives, out);
         break;
       case "switch": {
-        const activeChildId = activeSwitchChild(layer, animation, frame);
+        const activeChildId = parent.drivenSwitches.has(layer.id)
+          ? (parent.drivenSwitches.get(layer.id) ?? null)
+          : activeSwitchChild(layer, animation, frame);
         out.push({ ...base, kind: "switch", activeChildId });
         // Seçili olmayan alt katmanlar da çözülür (düzenlenebilsinler) ama görünmez.
         for (const child of layer.children) {
@@ -864,6 +951,7 @@ function evaluateFrame(doc: KareDocument, frame: number): ResolvedScene {
     rigRest: IDENTITY,
     warps: [],
     paths: null,
+    drivenSwitches: drivenSwitches(doc, frame),
   };
   // Aksiyonların karesi bir kez, ana kanallardaki sürücü açılarından hesaplanır.
   const actives = activeActions(doc, frame);

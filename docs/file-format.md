@@ -242,6 +242,13 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   in document units; `motionBlur` is a number of earlier frames. A layer with a blend mode,
   shadow or blur (and a container with opacity below 1) is drawn on its own and then composited.
   kare 1.0–1.3 ignore both fields.
+- Optional `pin` (boolean) and `squash` (`{ "volume": 0–1 }`) on a bone (kare 1.7). A pin bone has
+  length 0. With `squash`, a bone whose length differs from its stored length deforms its bound
+  points by `(length / stored, (length / stored)^-volume)` in bone coordinates.
+- Optional `driver` on a switch layer (kare 1.7): `{ "boneId", "from", "to" }`. The bone's angle
+  (main channels) between `from` and `to` picks the child, from the last in the array (top of the
+  list) to the first; the switch channel and `current` are then ignored. kare 1.0–1.6 ignore
+  these fields.
 - Optional `poses` on a bone layer (kare 1.6): `[{ "id", "name", "bones": { "<boneId>": { "x",
 "y", "angle", "length", "scale" } } }]`. Saved poses; kare 1.0–1.5 ignore them.
 - A **library file** (`.karelib`, kare 1.6) is a `.kare` file whose document has exactly the

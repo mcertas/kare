@@ -3,6 +3,19 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] — unreleased · Bones
+
+### Added
+
+- **Switch by dial:** a switch layer can follow a bone's angle (**Driven by**, **Angle From° /
+  To°**); the bone gets a dial. Its layers are chosen in list order.
+- **Pin bones:** Alt+click with Add Bone adds a bone without length, drawn as a pin, to hold and
+  move points on their own; **Pin bone** in the bone settings converts a bone.
+- **Squash & stretch:** with the option on, changing a bone's length stretches its bound drawing
+  along the bone; **Volume** keeps its area (thinner when stretched, fatter when squashed).
+- File format: optional `driver` on switch layers, `pin` and `squash` on bones (format 8 stays).
+  ADR 0029.
+
 ## [1.6.0] — 2026-11-05 · Library
 
 ### Added

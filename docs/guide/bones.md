@@ -51,6 +51,25 @@ On frames after 0, every change creates a key automatically, just like layers. E
 bone gets its own row in the timeline. **◆ Add key** keys the selected bone (or all bones if
 none is selected).
 
+## Pin bones
+
+A **pin bone** has no length: it is drawn as a pin head and holds the points around it, so
+they can be moved on their own — eyebrows, cheeks, the corners of a mouth.
+
+- With **Add Bone** (N), **Alt+click** adds a pin (it is attached to the selected bone, like a
+  new bone).
+- In a bone's settings, **Pin bone** turns any bone into a pin and back.
+- Bind points to a pin like to any bone; its **Strength** sets how far it reaches on
+  flexi-bound shapes. Move a pin with **Manipulate Bones** by dragging it.
+
+## Squash and stretch
+
+Turn on **Squash & stretch** in a bone's settings and change the bone's **Length** (or Alt+drag
+it with Manipulate Bones): the drawing bound to it stretches along the bone by the same ratio.
+**Volume** decides how much it gets thinner as it stretches and fatter as it squashes: 100%
+keeps its area (a bouncing ball, a rubber arm), 0% only stretches. The setup pose (frame 0)
+is the normal size. Without the option, a bone's length only moves its child bones, as before.
+
 ## Pose library
 
 A bone layer's **Poses** section keeps poses you use again and again: a sitting pose, a hand

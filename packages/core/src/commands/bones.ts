@@ -53,7 +53,9 @@ export function addBone(doc: KareDocument, layerId: Id, bone: Bone): Command {
   });
 }
 
-export type BonePatch = Partial<Pick<Bone, "name" | "color" | "hidden" | "strength">>;
+export type BonePatch = Partial<
+  Pick<Bone, "name" | "color" | "hidden" | "strength" | "pin" | "squash" | "length">
+>;
 
 /** Ad, renk, görünürlük, etki alanı gibi canlandırılmayan özellikleri değiştirir. */
 export function updateBone(
@@ -65,8 +67,39 @@ export function updateBone(
 ): Command {
   const layer = boneLayer(doc, layerId);
   requireBone(layer, boneId);
-  const bones = layer.bones.map((b) => (b.id === boneId ? { ...b, ...patch } : b));
+  const bones = layer.bones.map((b) => {
+    if (b.id !== boneId) return b;
+    // `undefined` değer alanı kaldırır (ör. pin ya da esnemeyi kapatmak).
+    const next = Object.entries({ ...b, ...patch }).filter(([, v]) => v !== undefined);
+    return Object.fromEntries(next) as unknown as Bone;
+  });
   return patchDocument(doc, label, { layers: withBones(doc, layerId, bones) });
+}
+
+/** Pin kemiğin varsayılan etki alanı (kemik biriminde). */
+export const PIN_STRENGTH = 40;
+
+/**
+ * Kemiği pine çevirir (boy 0) ya da normal kemiğe döndürür (`length` boyunda). Pinin etki
+ * alanı boyla orantılı olamayacağı için sabit bir değere ayarlanır.
+ */
+export function setBonePin(
+  doc: KareDocument,
+  layerId: Id,
+  boneId: Id,
+  pin: boolean,
+  length = 100,
+): Command {
+  const bone = requireBone(boneLayer(doc, layerId), boneId);
+  return updateBone(
+    doc,
+    layerId,
+    boneId,
+    pin
+      ? { pin: true, length: 0, strength: Math.max(bone.strength, PIN_STRENGTH) }
+      : { pin: undefined, length },
+    pin ? "Make pin bone" : "Make normal bone",
+  );
 }
 
 /**

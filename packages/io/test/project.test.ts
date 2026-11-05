@@ -381,6 +381,22 @@ describe("v1.5: katman zamanı, cycle ve noise", () => {
   });
 });
 
+describe("v1.7: kadranla switch, pin ve esneme", () => {
+  it("yeni kemik ve switch alanları kaydedilip aynen açılır; geçersiz hacim reddedilir", () => {
+    const pin = { ...createBone({ length: 0 }, "Brow"), pin: true };
+    const arm = { ...createBone({}, "Arm"), squash: { volume: 0.5 } };
+    const mouth = {
+      ...createSwitchLayer("Mouth"),
+      driver: { boneId: pin.id, from: 0, to: 90 },
+    };
+    const rig = { ...createBoneLayer("Face"), bones: [pin, arm], children: [mouth] };
+    const doc = { ...createDocument(), layers: [rig] };
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const bad = { ...rig, bones: [pin, { ...arm, squash: { volume: 2 } }] };
+    expect(readJson(JSON.stringify({ ...doc, layers: [bad] })).ok).toBe(false);
+  });
+});
+
 describe("v1.6: poz kütüphanesi", () => {
   it("kemik katmanındaki pozlar kaydedilip aynen açılır; eksik değer reddedilir", () => {
     const bone = createBone({}, "Arm");

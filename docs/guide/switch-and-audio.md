@@ -17,6 +17,15 @@ animation.
 Switch keys appear in a "Switch" row in the timeline. They always jump from one drawing to the
 next (there is no in-between).
 
+## Driving a switch with a bone
+
+A switch layer can follow a bone's angle instead of keys: in the switch's section, choose the
+bone in **Driven by** and set **Angle From° / To°**. Turning the bone from the first angle to
+the second goes through the switch's layers from the top of the list to the bottom (for
+example mouth shapes A, E, O on one dial). The bone gets a slider in the **Dials** section.
+While a switch is driven, clicking its layers does not key it; choose **None (keys)** to go
+back to keys.
+
 ## Frame-by-frame drawing
 
 1. Add a switch layer and select it.

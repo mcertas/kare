@@ -31,6 +31,8 @@ export interface OverlayBone {
   readonly tip: Vec2;
   readonly color: string;
   readonly state: OverlayBoneState;
+  /** Pin kemik: iğne başı olarak çizilir (v1.7). */
+  readonly pin?: boolean;
 }
 
 /** Kemiğin esnek bağlamadaki etki alanı: kemik parçasının çevresinde yarıçaplı kapsül. */

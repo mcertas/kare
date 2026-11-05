@@ -316,7 +316,12 @@ function cloneLayer(
     case "switch": {
       const children = cloneChildren(layer.children);
       const current = layer.current === null ? null : (layerMap.get(layer.current) ?? null);
-      return { ...layer, id, name, children, current };
+      // Sürücü kemik de kopyalandıysa (üstteki kemik katmanıyla) yenisine bağlanır.
+      const driver = layer.driver && {
+        ...layer.driver,
+        boneId: boneMap.get(layer.driver.boneId) ?? layer.driver.boneId,
+      };
+      return { ...layer, id, name, children, current, ...(driver ? { driver } : {}) };
     }
     case "image":
       return { ...layer, id, name };

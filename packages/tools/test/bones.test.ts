@@ -193,3 +193,19 @@ describe("bağlı noktalar", () => {
     close(p?.y, 80);
   });
 });
+
+describe("pin kemik", () => {
+  it("Alt+tıklama boyu olmayan pin kemik ekler; sürükleme pini taşır", () => {
+    const h = withBoneLayer();
+    h.editor.setTool("add-bone");
+    h.click(40, 30, { altKey: true });
+    const pin = h.bones()[0];
+    expect(pin).toMatchObject({ pin: true, length: 0, x: 40, y: 30 });
+    expect(pin?.strength).toBeGreaterThan(0);
+    expect(h.editor.getOverlay().bones[0]?.pin).toBe(true);
+
+    h.editor.setTool("manipulate-bones");
+    h.drag([40, 30], [60, 50]);
+    expect(h.bones()[0]).toMatchObject({ x: 60, y: 50 });
+  });
+});

@@ -10,6 +10,7 @@ import {
   moveBone,
   reparentBone,
   setBoneValues,
+  setBonePin,
   updateBone,
   type AnimatableBoneProperty,
   type Bone,
@@ -320,6 +321,71 @@ export function BonePanel({
               }
             />
           </div>
+          <label
+            className="check-row"
+            title="A pin bone has no length: it holds the points around it and moves them on its own (eyebrows, cheeks). Alt+click with Add Bone adds one."
+          >
+            <input
+              type="checkbox"
+              checked={bone.pin === true}
+              onChange={(e) =>
+                store.execute(setBonePin(store.getState().doc, layer.id, bone.id, e.target.checked))
+              }
+            />
+            Pin bone
+          </label>
+          {!bone.pin && (
+            <>
+              <label
+                className="check-row"
+                title="When the bone is longer or shorter than in the setup pose, the drawing bound to it stretches or squashes along the bone"
+              >
+                <input
+                  type="checkbox"
+                  checked={bone.squash !== undefined}
+                  onChange={(e) =>
+                    store.execute(
+                      updateBone(
+                        store.getState().doc,
+                        layer.id,
+                        bone.id,
+                        { squash: e.target.checked ? { volume: 1 } : undefined },
+                        "Squash and stretch",
+                      ),
+                    )
+                  }
+                />
+                Squash &amp; stretch
+              </label>
+              {bone.squash && (
+                <div
+                  className="prop-row"
+                  title="How much the drawing gets thinner when stretched (and fatter when squashed): 100% keeps its area, 0% only stretches"
+                >
+                  <span className="prop-label">Volume</span>
+                  <NumberField
+                    className="axis-field"
+                    label="%"
+                    value={Math.round(bone.squash.volume * 100)}
+                    min={0}
+                    max={100}
+                    onCommit={(value, tx) =>
+                      store.execute(
+                        updateBone(
+                          store.getState().doc,
+                          layer.id,
+                          bone.id,
+                          { squash: { volume: value / 100 } },
+                          "Squash volume",
+                        ),
+                        tx,
+                      )
+                    }
+                  />
+                </div>
+              )}
+            </>
+          )}
           <p className="hint constraint-heading">Constraints</p>
           <label
             className="check-row"

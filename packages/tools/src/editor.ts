@@ -627,13 +627,18 @@ export function createEditor(
     const active = resolvedBoneLayer();
     const layer = active ?? resolvedRig();
     const out: OverlayBone[] = [];
+    const source = layer && findLayer(store.getState().doc, layer.id);
+    const findBone = (id: Id) =>
+      source?.type === "bone" ? source.bones.find((b) => b.id === id) : undefined;
     if (layer) {
       for (const bone of layer.bones) {
         const selected = bone.id === state.selectedBoneId;
         if (bone.hidden && !selected) continue;
         const ends = boneEnds(multiply(layer.matrix, bone.matrix), bone.values.length);
+        const pin = findBone(bone.id)?.pin === true;
         out.push({
           ...ends,
+          ...(pin ? { pin } : {}),
           color: bone.color,
           state: selected
             ? "selected"

@@ -10,6 +10,7 @@ import {
 import type { Id } from "../ids";
 import { findLayer, insertLayer, isContainer, mapLayer } from "../layers";
 import { activeSwitchChild } from "../scene";
+import type { ActionDriver } from "../document";
 import { patchDocument } from "./animation";
 import { copyLayer, pasteLayer } from "./clipboard";
 
@@ -129,4 +130,22 @@ export function addDrawingAtFrame(
     ),
     layerId,
   };
+}
+
+/** Switch'i kemikle sürer (`null`: kanala ve elle seçime döner). */
+export function setSwitchDriver(
+  doc: KareDocument,
+  layerId: Id,
+  driver: ActionDriver | null,
+): Command {
+  const layer = findLayer(doc, layerId);
+  if (layer?.type !== "switch") throw new Error(`Switch layer not found: ${layerId}`);
+  return patchDocument(doc, driver ? "Drive switch by bone" : "Stop driving switch", {
+    layers: mapLayer(doc.layers, layerId, (l) => {
+      if (l.type !== "switch") return l;
+      const { driver: _old, ...rest } = l;
+      void _old;
+      return driver ? { ...rest, driver } : rest;
+    }),
+  });
 }

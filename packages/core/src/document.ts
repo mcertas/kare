@@ -357,6 +357,16 @@ export interface Bone {
   readonly hidden: boolean;
   /** Kısıtlar; yoksa kemik yalnızca kendi değerleriyle (ileri kinematik) hareket eder. */
   readonly constraints?: BoneConstraints;
+  /**
+   * Pin kemik (v1.7): boyu olmayan, iğne gibi çizilen kemik; noktaları yerinde tutmak ve tek
+   * başına oynatmak için (kaş, yanak). Boyu 0'dır.
+   */
+  readonly pin?: boolean;
+  /**
+   * Esneme ve basılma (v1.7): kemiğin boyu dinlenme boyundan farklıysa bağlı çizim kemik boyunca
+   * aynı oranda uzar; `volume` (0–1) kadar da yanlardan incelir/şişer (1: alan korunur).
+   */
+  readonly squash?: { readonly volume: number };
 }
 
 /**
@@ -447,6 +457,11 @@ export interface SwitchLayer extends LayerBase {
   readonly children: readonly Layer[];
   /** Kanalsız durumda görünen alt katmanın kimliği. */
   readonly current: Id | null;
+  /**
+   * Kadranla değiştirme (v1.7): kemiğin açısı `from`'dan `to`'ya giderken alt katmanlar
+   * (paneldeki sırayla, üstteki önce) sırayla görünür. Varsa kanal ve `current` yok sayılır.
+   */
+  readonly driver?: ActionDriver;
 }
 
 /** Warp ızgarasının bir kontrol noktası; konumu warp katmanının koordinatında. */
