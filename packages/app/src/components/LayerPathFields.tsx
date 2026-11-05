@@ -1,5 +1,8 @@
 import {
+  centerLayerPivot,
+  createId,
   evaluateLayerProperties,
+  isLayerTransformAnimated,
   findLayer,
   flattenLayers,
   setFollowPath,
@@ -55,9 +58,14 @@ export function LayerPathFields({
     const current = store.getState().doc;
     const choice = choices.find((c) => c.value === value);
     const now = findLayer(current, layer.id)?.followPath;
+    const transaction = createId("tx");
+    // Yol seçilince pivot çizimin ortasına alınır (dönme ve ölçek yolda o noktanın etrafında).
+    if (choice && !now && !isLayerTransformAnimated(current, layer.id)) {
+      store.execute(centerLayerPivot(current, layer.id), transaction);
+    }
     store.execute(
       setFollowPath(
-        current,
+        store.getState().doc,
         layer.id,
         choice
           ? {
@@ -68,6 +76,7 @@ export function LayerPathFields({
             }
           : null,
       ),
+      transaction,
     );
   };
 

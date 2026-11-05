@@ -1,5 +1,8 @@
 import {
+  centerLayerPivot,
   createId,
+  isLayerTransformAnimated,
+  layerLocalBounds,
   getChannel,
   setGroupMask,
   setLayerValues,
@@ -83,6 +86,8 @@ export function LayerProperties({
   const opacityTransaction = useRef<string | undefined>(undefined);
   const transform = resolved?.transform ?? layer.transform;
   const opacity = resolved?.ownOpacity ?? layer.opacity;
+  const canCenterPivot =
+    !isLayerTransformAnimated(doc, layer.id) && layerLocalBounds(layer) !== null;
 
   /** Canlandırılabilen özellikler geçerli kareye yazılır (otomatik anahtar). */
   const setValues = (values: LayerValues, transaction?: string, current = doc) =>
@@ -211,6 +216,19 @@ export function LayerProperties({
         onClick={() => setValues({ x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 })}
       >
         Reset transform
+      </button>
+      <button
+        type="button"
+        className="wide"
+        disabled={!canCenterPivot}
+        title={
+          canCenterPivot
+            ? "Move the pivot (the point the layer turns and scales around) to the middle of its drawing; the layer stays where it is"
+            : "The pivot of an animated layer can't be moved; set it before animating"
+        }
+        onClick={() => store.execute(centerLayerPivot(store.getState().doc, layer.id))}
+      >
+        Center pivot
       </button>
       <LayerPathFields
         key={`path-${layer.id}`}

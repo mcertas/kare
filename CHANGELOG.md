@@ -3,6 +3,20 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.7.2] — 2026-11-05
+
+### Changed
+
+- A new layer's pivot moves to the middle of the first shape drawn on it (any drawing tool),
+  instead of staying at the page center. This only happens while the layer is not rotated or
+  scaled, so nothing moves on the page.
+- Choosing a path in **Path → Follow** also centers the layer's pivot on its drawing.
+
+### Added
+
+- **Center pivot** in the layer settings moves the pivot to the middle of the layer's drawing;
+  the layer stays where it is.
+
 ## [1.7.1] — 2026-11-05
 
 ### Fixed

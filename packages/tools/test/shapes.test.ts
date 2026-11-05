@@ -1,4 +1,14 @@
-import { strokeBrush } from "@kare/core";
+import {
+  createPoint,
+  createShape,
+  createVectorLayer,
+  evaluate,
+  findLayer,
+  setFollowPath,
+  strokeBrush,
+  updateLayer,
+} from "@kare/core";
+import { transformPoint } from "@kare/geometry";
 import { describe, expect, it } from "vitest";
 import { dragBox } from "../src";
 import { createHarness } from "./helpers";
@@ -134,5 +144,41 @@ describe("Triangle ve Polygon araçları", () => {
     expect(h.editor.getState().polygonSides).toBe(3);
     h.editor.setPolygonSides(99);
     expect(h.editor.getState().polygonSides).toBe(32);
+  });
+});
+
+describe("ilk çizimde pivot", () => {
+  it("dikdörtgen sayfanın kenarına çizilince pivot onun ortasına gelir; yol izleme ortayı yola koyar", () => {
+    const h = createHarness();
+    // Yeni katmanlar gibi pivot sayfa ortasında başlasın.
+    const id = h.editor.getState().activeLayerId ?? "";
+    h.store.execute(
+      updateLayer(h.store.getState().doc, id, {
+        transform: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1, pivotX: 960, pivotY: 540 },
+      }),
+    );
+    h.editor.setTool("rectangle");
+    h.drag([1500, 800], [1700, 1000]);
+    const layer = findLayer(h.store.getState().doc, id);
+    expect(layer?.transform).toMatchObject({ pivotX: 1600, pivotY: 900, x: 0, y: 0 });
+    // Çizim yerinde kaldı.
+    expect(h.points()[0]).toMatchObject({ x: 1500, y: 800 });
+
+    // Yol: başka bir katmanda (0,0) → (100,0) çizgisi.
+    let doc = h.store.getState().doc;
+    const path = {
+      ...createVectorLayer("Path"),
+      id: "path",
+      shapes: [{ ...createShape([createPoint(0, 0), createPoint(100, 0)]), id: "road" }],
+    };
+    doc = { ...doc, layers: [...doc.layers, path] };
+    doc = setFollowPath(doc, id, {
+      layerId: "path",
+      shapeId: "road",
+      progress: 0,
+      orient: false,
+    }).apply(doc);
+    const m = evaluate(doc, 0).layers.find((l) => l.id === id)?.matrix;
+    expect(m && transformPoint(m, { x: 1600, y: 900 })).toMatchObject({ x: 0, y: 0 });
   });
 });

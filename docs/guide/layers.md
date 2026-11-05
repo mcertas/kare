@@ -68,7 +68,12 @@ a frame after 0 creates a key (see [Animation](animation.md)). A ◆ next to a v
 has a key on this frame; ◇ means it is animated but has no key here. **Reset transform** sets
 position, angle and scale back to the default on this frame and keeps the pivot.
 
-Tip: set the pivot before you animate a layer. The pivot itself is not animated.
+The pivot starts in the middle of the first thing you draw on a new layer, wherever on the
+page you draw it (as long as the layer is not rotated or scaled yet). **Center pivot** moves it
+back to the middle of the layer's drawing at any time; the layer stays where it is.
+
+Tip: set the pivot before you animate a layer. The pivot itself is not animated (Center pivot
+is not available on a layer whose position, angle or scale is animated).
 
 ## Masks
 
@@ -116,7 +121,8 @@ ball thrown in an arc.
 4. Turn on **Orient along path** to make the layer face where it is going.
 
 The center of the layer's drawing (the middle of everything drawn on it, in the setup pose)
-rides on the path, wherever the layer's pivot is. **Move X / Y** shift the layer off the path —
+rides on the path. Choosing a path also moves the layer's pivot there, so the layer turns
+(with Orient) and scales around the point on the path. **Move X / Y** shift the layer off the path —
 for example up by half its height so a car drives on the road instead of through it — and the
 angle and scale still work on top (they turn and scale around the pivot). Choose **None** to
 stop following.

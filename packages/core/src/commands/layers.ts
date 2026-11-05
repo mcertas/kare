@@ -1,5 +1,7 @@
 import type { Command } from "../command";
 import type {
+  LayerTransform,
+  Shape,
   BlendMode,
   KareDocument,
   Layer,
@@ -10,7 +12,12 @@ import type {
   MaskSettings,
 } from "../document";
 import type { Id } from "../ids";
-import { omitKeys, withChannel, withoutShapeChannels } from "../animation";
+import {
+  isLayerTransformAnimated,
+  omitKeys,
+  withChannel,
+  withoutShapeChannels,
+} from "../animation";
 import { patchDocument } from "./animation";
 import {
   containsLayer,
@@ -22,6 +29,7 @@ import {
   locateLayer,
   mapLayer,
   removeLayer,
+  layerLocalBounds,
 } from "../layers";
 
 type LayerList = readonly Layer[];
@@ -157,6 +165,60 @@ export function setFollowPath(doc: KareDocument, id: Id, follow: FollowPath | nu
     layers: withoutPath.layers,
     animation,
   });
+}
+
+/**
+ * Katmanın ilk çizimi için pivot: çizimin ortası. Katman döndürülmüş, ölçeklenmiş ya da açısı /
+ * ölçeği canlandırılmışsa `null` (o zaman pivot değişince çizim yer değiştirirdi). Döndürme ve
+ * ölçek yokken pivot görüntüyü değiştirmez; yalnızca dönme ve ölçek merkezi olur.
+ */
+export function firstDrawingPivot(
+  doc: KareDocument,
+  layer: Layer,
+  before: readonly Shape[],
+  after: readonly Shape[],
+): LayerTransform | null {
+  if (layer.type !== "vector" || before.length > 0 || after.length === 0) return null;
+  const t = layer.transform;
+  if (t.rotation !== 0 || t.scaleX !== 1 || t.scaleY !== 1) return null;
+  const channels = doc.animation.layers[layer.id];
+  if (channels?.rotation || channels?.scaleX || channels?.scaleY) return null;
+  const bounds = layerLocalBounds({ ...layer, shapes: after });
+  if (!bounds) return null;
+  return { ...t, pivotX: bounds.x + bounds.width / 2, pivotY: bounds.y + bounds.height / 2 };
+}
+
+/**
+ * Pivotu katmanın çiziminin ortasına taşır; katman yerinde kalır (konum düzeltilir). Konumu,
+ * açısı ya da ölçeği canlandırılmış katmanda (her karede başka düzeltme gerekirdi) hata.
+ */
+export function centerLayerPivot(doc: KareDocument, layerId: Id): Command {
+  const layer = findLayer(doc, layerId);
+  if (!layer) throw new Error(`Layer not found: ${layerId}`);
+  if (isLayerTransformAnimated(doc, layerId)) {
+    throw new Error("Can't move the pivot of an animated layer");
+  }
+  const bounds = layerLocalBounds(layer);
+  if (!bounds) return patchDocument(doc, "Center pivot", {});
+  const t = layer.transform;
+  const pivot = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  // Eski pivot ile yeni pivot arasındaki fark (I − RS) kadar konuma eklenir: görüntü aynı kalır.
+  const diff = { x: t.pivotX - pivot.x, y: t.pivotY - pivot.y };
+  const r = (t.rotation * Math.PI) / 180;
+  const rs = {
+    x: Math.cos(r) * t.scaleX * diff.x - Math.sin(r) * t.scaleY * diff.y,
+    y: Math.sin(r) * t.scaleX * diff.x + Math.cos(r) * t.scaleY * diff.y,
+  };
+  const transform = {
+    ...t,
+    pivotX: pivot.x,
+    pivotY: pivot.y,
+    x: t.x + diff.x - rs.x,
+    y: t.y + diff.y - rs.y,
+  };
+  return editLayers(doc, "Center pivot", (layers) =>
+    mapLayer(layers, layerId, (l) => ({ ...l, transform })),
+  );
 }
 
 /** Katman zamanını ayarlar; `null` (ya da kaydırmasız normal hız) kaldırır. */

@@ -15,6 +15,7 @@ import { autoKey, withChannel } from "../animation";
 import { createId, type Id } from "../ids";
 import { findLayer, mapLayer } from "../layers";
 import { keyPointPositions, patchDocument } from "./animation";
+import { firstDrawingPivot } from "./layers";
 import { isStraight, resolveAutoHandles, segmentCount, segmentCubic, segmentEnds } from "../path";
 
 type ShapeList = readonly Shape[];
@@ -34,15 +35,23 @@ function editShapes(
   if (layer?.type !== "vector") throw new Error(`Vector layer not found: ${layerId}`);
   const before = layer.shapes;
   const after = edit(before);
+  // Boş katmana ilk çizim: pivot çizimin ortasına gelir (sayfa ortasında kalmasın).
+  const pivot = firstDrawingPivot(doc, layer, before, after);
 
   const withShapes =
-    (shapes: ShapeList) =>
+    (shapes: ShapeList, transform = layer.transform) =>
     (d: KareDocument): KareDocument => ({
       ...d,
-      layers: mapLayer(d.layers, layerId, (l) => (l.type === "vector" ? { ...l, shapes } : l)),
+      layers: mapLayer(d.layers, layerId, (l) =>
+        l.type === "vector" ? { ...l, shapes, ...(pivot ? { transform } : {}) } : l,
+      ),
     });
 
-  return { label, apply: withShapes(after), revert: withShapes(before) };
+  return {
+    label,
+    apply: withShapes(after, pivot ?? layer.transform),
+    revert: withShapes(before, layer.transform),
+  };
 }
 
 /** Yalnızca belirtilen konturu değiştirir; diğer şekil ve konturlar aynı nesne kalır. */
