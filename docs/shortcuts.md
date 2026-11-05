@@ -50,6 +50,7 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Save | <kbd>Ctrl+S</kbd> |
 | Save As… | <kbd>Ctrl+Shift+S</kbd> |
 | Document Settings… | — |
+| Import SVG… | — |
 | Import Audio… | — |
 | Export… | <kbd>Ctrl+E</kbd> |
 | Preview | — |

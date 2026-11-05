@@ -1,6 +1,8 @@
 import {
   addAudioTrack,
   addDrawingAtFrame,
+  addLayer,
+  locateLayer,
   layerKeyFrame,
   addMarker,
   createAudioTrack,
@@ -42,7 +44,9 @@ import { Toolbar } from "./components/Toolbar";
 import { TopBar } from "./components/TopBar";
 import { Tour } from "./components/Tour";
 import { askConfirm } from "./components/ConfirmDialog";
-import type { OpenResult } from "@kare/io";
+import { importSvg, type OpenResult } from "@kare/io";
+import { pickFile } from "./import/files";
+import { fitToPage } from "./import/place";
 import {
   onLaunchFiles,
   openFromHandle,
@@ -348,6 +352,38 @@ export function App({
     [store, runFileTask],
   );
 
+  /**
+   * SVG dosyasını içe aktarır: kök düzeyindeki grupları ayrı vektör katmanları olan bir grup,
+   * sayfaya sığdırılıp ortalanır ve etkin katmanın üstüne eklenir (tek undo adımı).
+   */
+  const importSvgFile = useCallback(
+    () =>
+      runFileTask(async () => {
+        const file = await pickFile(".svg,image/svg+xml");
+        if (!file) return;
+        const name = file.name.replace(/.svg$/i, "");
+        const result = importSvg(await file.text(), name);
+        if (!result.ok) {
+          setNotice({ kind: "error", text: `Couldn't import ${file.name}. ${result.error}` });
+          return;
+        }
+        const current = store.getState().doc;
+        const { layer, width, height, warnings } = result.result;
+        const placed = { ...layer, transform: fitToPage(current.meta, width, height) };
+        const activeId = editor.getState().activeLayerId;
+        const location = activeId === null ? null : locateLayer(current.layers, activeId);
+        const parentId = location?.parent?.id ?? null;
+        const index = location ? location.index + 1 : current.layers.length;
+        store.execute(addLayer(current, placed, parentId, index, "Import SVG"));
+        editor.setActiveLayer(placed.id);
+        setNotice({
+          kind: "info",
+          text: [`Imported ${file.name}.`, ...warnings].join(" "),
+        });
+      }),
+    [store, editor, runFileTask],
+  );
+
   /** Sonraki (1) veya önceki (-1) işaretçinin karesine git. */
   const jumpToMarker = useCallback(
     (direction: 1 | -1) => {
@@ -380,6 +416,7 @@ export function App({
           saveAs: () => void save(true),
           documentSettings: () => setDialog("document"),
           importAudio: () => void importAudio(),
+          importSvg: () => void importSvgFile(),
           export: () => {
             stopPlayback();
             setDialog("export");
@@ -487,6 +524,7 @@ export function App({
       setMotionPath,
       addDrawing,
       importAudio,
+      importSvgFile,
       jumpToMarker,
     ],
   );

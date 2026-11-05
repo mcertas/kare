@@ -17,6 +17,8 @@ export interface ActionContext {
     saveAs(): void;
     documentSettings(): void;
     importAudio(): void;
+    /** SVG dosyasını vektör katmanları olarak içe aktarır. */
+    importSvg(): void;
     export(): void;
     preview(): void;
   };
@@ -104,6 +106,13 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "File",
       shortcuts: [],
       run: ctx.file.documentSettings,
+    },
+    {
+      id: "file.importSvg",
+      label: "Import SVG…",
+      category: "File",
+      shortcuts: [],
+      run: ctx.file.importSvg,
     },
     {
       id: "file.importAudio",
@@ -430,6 +439,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "file.documentSettings",
     "-",
+    "file.importSvg",
     "file.importAudio",
     "file.export",
     "file.preview",

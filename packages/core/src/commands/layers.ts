@@ -54,8 +54,9 @@ export function addLayer(
   layer: Layer,
   parentId: Id | null,
   index: number,
+  label = "Add layer",
 ): Command {
-  return editLayers(doc, "Add layer", (layers) => insertLayer(layers, parentId, index, layer));
+  return editLayers(doc, label, (layers) => insertLayer(layers, parentId, index, layer));
 }
 
 /** Katmanı (grupsa içindekilerle birlikte) ve kanallarını siler. */

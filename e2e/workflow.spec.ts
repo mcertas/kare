@@ -149,6 +149,26 @@ test("New asks in the app (not a browser dialog) and starts an empty document", 
   await expect(page).toHaveTitle(/^Untitled project — kare$/);
 });
 
+test("Import SVG adds its groups as layers in a group", async ({ page }) => {
+  await openApp(page);
+  const svg =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">' +
+    '<g id="Body"><rect width="80" height="60" fill="#3a7"/></g>' +
+    '<g id="Head"><circle cx="150" cy="40" r="30" fill="#fc4"/></g></svg>';
+  const choosing = page.waitForEvent("filechooser");
+  await page.getByRole("menuitem", { name: "File" }).click();
+  await page.getByRole("menuitem", { name: /^Import SVG…/ }).click();
+  await (
+    await choosing
+  ).setFiles({ name: "robot.svg", mimeType: "image/svg+xml", buffer: Buffer.from(svg) });
+  await expect(page.getByText("Imported robot.svg.")).toBeVisible();
+  const rows = page.locator(".layer-panel .layer-row");
+  await expect(rows.filter({ hasText: "robot" })).toHaveCount(1);
+  await expect(rows.filter({ hasText: "Body" })).toHaveCount(1);
+  await expect(rows.filter({ hasText: "Head" })).toHaveCount(1);
+  expect(await undoTitle(page)).toContain("Import SVG");
+});
+
 test("every control has an accessible name and keyboard focus is visible", async ({ page }) => {
   await openApp(page);
   const unnamed = await page

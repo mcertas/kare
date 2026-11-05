@@ -3,6 +3,16 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.12.0] — unreleased · Import
+
+### Added
+
+- **Import SVG:** **File → Import SVG…** turns an SVG drawing into editable shapes: a group
+  named after the file, with one vector layer per top-level group (Inkscape layers), scaled to
+  fit and centered on the page. Paths (all commands, arcs included), basic shapes, colors, line
+  width, fill rule, transforms, `<style>` classes and linear/radial gradients are kept; text,
+  images, `<use>`, clipping and masks are skipped with a note. ADR 0038.
+
 ## [1.11.0] — 2026-11-05 · Motion path
 
 ### Added

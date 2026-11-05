@@ -42,6 +42,23 @@ How saving works depends on your browser:
 Files from every earlier kare release open in kare 1.0 and are updated automatically. If a file
 is damaged, kare tells you what is wrong with it instead of opening a broken project.
 
+## Import SVG
+
+**File → Import SVG…** brings a vector drawing from Illustrator, Inkscape, Affinity or any
+other program into the project as editable shapes.
+
+- The drawing arrives as a group named after the file, above the active layer. Each top-level
+  group of the SVG (in Inkscape: each layer) becomes its own vector layer inside it, so the parts
+  of a character can be bound to bones or animated separately. Shapes outside groups go to
+  "Shapes" layers.
+- A drawing larger than the page is scaled down to fit; it is centered on the page.
+- Paths, rectangles (also rounded), circles, ellipses, lines, polylines and polygons become
+  shapes with editable points. Fill and line colors, line width, the fill rule, transforms and
+  linear and radial gradients are kept; styles from `<style>` classes work too.
+- Not imported (kare tells you): text (convert it to paths first), embedded images, reused
+  elements (`<use>`), clipping paths and masks, and the transparency of single shapes.
+- The import is one undo step.
+
 ## Export
 
 Choose **File → Export…** (Ctrl+E) and pick a format:
