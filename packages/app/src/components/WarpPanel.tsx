@@ -8,6 +8,7 @@ import {
   type KareDocument,
   type WarpLayer,
 } from "@kare/core";
+import { askConfirm } from "./ConfirmDialog";
 import { NumberField } from "./NumberField";
 import { PanelSection } from "./PanelSection";
 
@@ -37,10 +38,13 @@ export function WarpPanel({
   const keyed = points.some(
     (p) => mainDoc.animation.points[p.id] || mainDoc.actions.some((a) => a.animation.points[p.id]),
   );
-  const rebuild = (run: () => void) => {
+  const rebuild = async (run: () => void) => {
     if (
       keyed &&
-      !window.confirm("This removes the mesh's keys (also in actions). The current bend is kept.")
+      !(await askConfirm(
+        "This removes the mesh's keys (also in actions). The current bend is kept.",
+        { confirm: "Remove keys" },
+      ))
     ) {
       return;
     }
@@ -64,7 +68,7 @@ export function WarpPanel({
           min={1}
           max={MAX_WARP_CELLS}
           onCommit={(next) =>
-            rebuild(() => mainStore.execute(resizeWarpMesh(mainDoc, layer.id, next, rows)))
+            void rebuild(() => mainStore.execute(resizeWarpMesh(mainDoc, layer.id, next, rows)))
           }
         />
         <NumberField
@@ -75,7 +79,7 @@ export function WarpPanel({
           min={1}
           max={MAX_WARP_CELLS}
           onCommit={(next) =>
-            rebuild(() => mainStore.execute(resizeWarpMesh(mainDoc, layer.id, cols, next)))
+            void rebuild(() => mainStore.execute(resizeWarpMesh(mainDoc, layer.id, cols, next)))
           }
         />
       </div>
@@ -83,7 +87,7 @@ export function WarpPanel({
         <button
           type="button"
           title="Fit the mesh around this layer's drawings"
-          onClick={() => rebuild(() => mainStore.execute(fitWarpMesh(mainDoc, layer.id)))}
+          onClick={() => void rebuild(() => mainStore.execute(fitWarpMesh(mainDoc, layer.id)))}
         >
           Fit to content
         </button>

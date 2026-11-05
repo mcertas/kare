@@ -120,12 +120,33 @@ test("draw, animate, save, reopen and export", async ({ page, browser }) => {
 test("example projects open from the Help menu", async ({ page }) => {
   await openApp(page);
   for (const title of ["Bouncing Ball", "Waving Arm", "Head Turn"]) {
-    page.once("dialog", (dialog) => void dialog.accept());
     await page.getByRole("menuitem", { name: "Help" }).click();
     await page.getByRole("menuitem", { name: `Open Example: ${title}` }).click();
     await expect(page.getByText(`Opened the ${title} example.`)).toBeVisible();
     await expect(page).toHaveTitle(new RegExp(title));
   }
+});
+
+test("New asks in the app (not a browser dialog) and starts an empty document", async ({
+  page,
+}) => {
+  await openApp(page);
+  // Tarayıcı penceresi açılırsa test başarısız olsun: bazı gömülü tarayıcılar onları hiç göstermez.
+  page.on("dialog", (dialog) => {
+    throw new Error(`Unexpected browser dialog: ${dialog.message()}`);
+  });
+  await page.getByRole("button", { name: "+ Vector" }).click();
+  await expect(page.locator(".layer-panel .layer-row")).toHaveCount(2);
+  await page.getByRole("menuitem", { name: "File" }).click();
+  await page.getByRole("menuitem", { name: "New", exact: true }).click();
+  const ask = page.getByRole("alertdialog");
+  await ask.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator(".layer-panel .layer-row")).toHaveCount(2);
+  await page.getByRole("menuitem", { name: "File" }).click();
+  await page.getByRole("menuitem", { name: "New", exact: true }).click();
+  await ask.getByRole("button", { name: "Discard changes" }).click();
+  await expect(page.locator(".layer-panel .layer-row")).toHaveCount(1);
+  await expect(page).toHaveTitle(/^Untitled project — kare$/);
 });
 
 test("every control has an accessible name and keyboard focus is visible", async ({ page }) => {

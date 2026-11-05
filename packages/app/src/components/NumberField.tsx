@@ -46,9 +46,14 @@ export function NumberField({
 
   const session = () => (transaction.current ??= createId("tx"));
 
-  // Değer dışarıdan değişirse (ör. geri alma, başka bir araç) yazılan metin bırakılır.
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Değer dışarıdan değişirse (ör. geri alma, başka bir araç) yazılan metin bırakılır. Yazarken
+  // uyguladığımız değer yuvarlanmış dönebilir (33.33 → 33.3); alan odaktayken bu bizim
+  // değişikliğimizdir: yazı ve undo adımı korunur.
   useEffect(() => {
     if (applied.current !== null && value === applied.current) return;
+    if (applied.current !== null && document.activeElement === inputRef.current) return;
     setDraft(null);
     transaction.current = null;
     applied.current = null;
@@ -76,6 +81,7 @@ export function NumberField({
     <label className={className}>
       <span>{label}</span>
       <input
+        ref={inputRef}
         type="number"
         step="any"
         min={min}

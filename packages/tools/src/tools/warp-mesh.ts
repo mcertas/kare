@@ -233,8 +233,16 @@ export function createWarpMeshTool(): Tool {
                 : null;
       const warp = ctx.resolvedWarpLayer();
       if (!delta || !warp) return false;
+      // Ok tuşları ekranda kaydırır: kayma katmanın koordinatına çevrilir.
+      const inverse = invert(warp.matrix);
+      const local = inverse
+        ? {
+            x: inverse[0] * delta.x + inverse[2] * delta.y,
+            y: inverse[1] * delta.x + inverse[3] * delta.y,
+          }
+        : delta;
       const moved = movedPoints(warp, ctx.selection(), falloffPx * ctx.viewPixelSize());
-      if (moved.size > 0) moveBy(ctx, warp, moved, delta);
+      if (moved.size > 0) moveBy(ctx, warp, moved, local);
       return true;
     },
 

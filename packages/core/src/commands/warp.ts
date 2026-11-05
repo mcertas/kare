@@ -73,14 +73,47 @@ export function wrapInWarpLayer(
   const rect = contentRect(doc, location.layer, layerMatrix(location.layer.transform));
   const warp = createWarpLayer(name, createWarpMesh(rect, cells, cells), [location.layer]);
   const replace = (list: KareDocument["layers"]) => list.map((l) => (l.id === layerId ? warp : l));
-  const parentId = location.parent?.id;
+  const parent = location.parent;
+  // Switch'in görünen alt katmanı (kayıt ve anahtarlar) artık warp katmanıdır.
+  const swap = (id: Id) => (id === layerId ? warp.id : id);
   const layers =
-    parentId === undefined
+    parent === null
       ? replace(doc.layers)
-      : mapLayer(doc.layers, parentId, (p) =>
-          "children" in p ? { ...p, children: replace(p.children) } : p,
-        );
-  return { command: patchDocument(doc, "Add warp layer", { layers }), layerId: warp.id };
+      : mapLayer(doc.layers, parent.id, (p) => {
+          if (!("children" in p)) return p;
+          const children = replace(p.children);
+          return p.type === "switch"
+            ? { ...p, children, current: p.current === null ? null : swap(p.current) }
+            : { ...p, children };
+        });
+  const switchChannel = parent?.type === "switch" ? doc.animation.switches[parent.id] : undefined;
+  const animation =
+    parent && switchChannel?.keys.some((k) => k.value === layerId)
+      ? {
+          ...doc.animation,
+          switches: {
+            ...doc.animation.switches,
+            [parent.id]: {
+              ...switchChannel,
+              keys: switchChannel.keys.map((k) => ({ ...k, value: swap(k.value) })),
+            },
+          },
+        }
+      : undefined;
+  // Katmanı gösteren layer comp'lar, onu saran warp katmanını da göstersin.
+  const comps = doc.comps?.some((c) => c.layers.includes(layerId))
+    ? doc.comps.map((c) =>
+        c.layers.includes(layerId) ? { ...c, layers: [...c.layers, warp.id] } : c,
+      )
+    : undefined;
+  return {
+    command: patchDocument(doc, "Add warp layer", {
+      layers,
+      ...(animation ? { animation } : {}),
+      ...(comps ? { comps } : {}),
+    }),
+    layerId: warp.id,
+  };
 }
 
 /**

@@ -16,6 +16,8 @@ export interface AppAction {
   readonly global?: boolean;
   /** Komut paletinde gösterilmesin (ör. yalnızca menüde anlamlı olanlar). */
   readonly hidden?: boolean;
+  /** Tuş basılı tutulunca tekrarlansın mı (ör. sonraki kare, geri al)? Varsayılan: hayır. */
+  readonly repeat?: boolean;
 }
 
 /** Kullanıcının değiştirdiği kısayollar: eylem kimliği → kısayollar. */

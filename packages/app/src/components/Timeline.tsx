@@ -38,6 +38,7 @@ import { useWaveforms } from "../audio/useWaveforms";
 import { AudioDialog, AudioTrackLabel, AudioTrackRow, MarkerTrack } from "./TimelineTracks";
 import { NumberField } from "./NumberField";
 import { ClipTrack } from "./ClipTrack";
+import { isTypingTarget } from "../keyboard";
 import { TreeGuides } from "./TreeGuides";
 import { usePreference } from "../preferences";
 import { rowsFor, timelineTree, type Row } from "./timelineRows";
@@ -303,6 +304,8 @@ export function Timeline({
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    // Zaman çizelgesindeki alanlara (FPS, Duration...) yazarken tuşlar alanın kendisinindir.
+    if (isTypingTarget(e.target, e.key)) return;
     const mod = e.ctrlKey || e.metaKey;
     if ((e.key === "Delete" || e.key === "Backspace") && selectedClip) {
       store.execute(deleteClips(doc, new Set([selectedClip.id])));
@@ -367,14 +370,19 @@ export function Timeline({
 
   const lastFrame = duration - 1;
   const width = duration * FRAME_WIDTH;
+  /** Kareye git; oynatma sürüyorsa önce durur (yoksa oynatma kareyi hemen geri alır). */
+  const jump = (target: number) => {
+    playback.stop();
+    editor.setFrame(target);
+  };
 
   return (
     <section className="timeline" tabIndex={0} onKeyDown={onKeyDown} aria-label="Timeline">
       <div className="timeline-controls">
-        <button type="button" title="Go to start (Home)" onClick={() => editor.setFrame(0)}>
+        <button type="button" title="Go to start (Home)" onClick={() => jump(0)}>
           ⏮
         </button>
-        <button type="button" title="Previous frame (,)" onClick={() => editor.setFrame(frame - 1)}>
+        <button type="button" title="Previous frame (,)" onClick={() => jump(frame - 1)}>
           ◀
         </button>
         <button
@@ -386,10 +394,10 @@ export function Timeline({
         >
           {playback.playing ? "⏸" : "▶"}
         </button>
-        <button type="button" title="Next frame (.)" onClick={() => editor.setFrame(frame + 1)}>
+        <button type="button" title="Next frame (.)" onClick={() => jump(frame + 1)}>
           ▶
         </button>
-        <button type="button" title="Go to end (End)" onClick={() => editor.setFrame(lastFrame)}>
+        <button type="button" title="Go to end (End)" onClick={() => jump(lastFrame)}>
           ⏭
         </button>
         <button
@@ -561,14 +569,17 @@ export function Timeline({
 
         <span className="divider" />
         <div className="meta-fields">
-          <NumberField
-            label="FPS"
-            live={false}
-            value={fps}
-            min={1}
-            max={120}
-            onCommit={(value) => store.execute(updateMeta(doc, { fps: Math.round(value) }))}
-          />
+          {/* FPS ana dokümanın ayarıdır; aksiyon düzenlerken değiştirilemez. */}
+          {editorState.actionId === null && (
+            <NumberField
+              label="FPS"
+              live={false}
+              value={fps}
+              min={1}
+              max={120}
+              onCommit={(value) => store.execute(updateMeta(doc, { fps: Math.round(value) }))}
+            />
+          )}
           <NumberField
             label="Duration"
             live={false}

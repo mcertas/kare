@@ -38,13 +38,15 @@ export function MenuBar({ menus }: { menus: readonly Menu[] }) {
   useEffect(() => {
     if (open === null) return;
     barRef.current
-      ?.querySelector<HTMLButtonElement>(`[data-menu="${open}"] [role="menuitem"]:not(:disabled)`)
+      ?.querySelector<HTMLButtonElement>(
+        `[data-menu="${open}"] .menu-popup [role="menuitem"]:not(:disabled)`,
+      )
       ?.focus();
   }, [open]);
 
   const items = (index: number) => [
     ...(barRef.current?.querySelectorAll<HTMLButtonElement>(
-      `[data-menu="${index}"] [role="menuitem"]:not(:disabled)`,
+      `[data-menu="${index}"] .menu-popup [role="menuitem"]:not(:disabled)`,
     ) ?? []),
   ];
 

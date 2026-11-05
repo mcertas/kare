@@ -244,7 +244,8 @@ export function MarkerDialog({ doc, store, markerId, onClose }: MarkerDialogProp
     const patch = {
       label: label.trim(),
       note,
-      frame: Number.isFinite(parsed) ? parsed : marker.frame,
+      // Boş alan 0 sayılmasın: değer yoksa ya da geçersizse işaretçi yerinde kalır.
+      frame: frame.trim() !== "" && Number.isFinite(parsed) ? parsed : marker.frame,
     };
     if (
       patch.label !== marker.label ||

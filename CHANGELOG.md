@@ -3,6 +3,58 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.9.1] — unreleased · Fixes
+
+### Fixed
+
+- **File → New did nothing** in some browsers (for example a browser built into another app),
+  and **Open** or **Open Example** did nothing there when the project had unsaved changes. kare
+  asked with the browser's confirm window, which those browsers close at once without showing
+  it. kare now asks in its own window everywhere (also for removing library items, shortcut
+  conflicts, rebuilding a warp mesh and the error report). New no longer reloads the page.
+- Opening a file, an example or a new document now starts at frame 0, leaves action editing and
+  clears the selection.
+- **Save As** suggests the open file's name and type instead of the document name.
+- Holding Ctrl+S (or any shortcut except frame stepping, undo and redo) no longer runs the
+  command again and again. In browsers that can't save over a file, Save now says that each
+  Save downloads a new copy.
+- Backspace, Delete, Ctrl+C and Ctrl+V typed in the timeline's fields (FPS, Duration, Scale %,
+  clip Repeat/Speed…) deleted, copied or pasted keys and clips instead of editing the text.
+- After clicking a checkbox, a button or a slider, shortcuts such as Ctrl+Z and tool letters
+  were ignored until you clicked the canvas.
+- Number fields that show a rounded value (for example 33.33 shown as 33.3) lost what you were
+  typing and split one edit into several undo steps.
+- The timeline's ⏮ ◀ ▶ ⏭ buttons did nothing while playing.
+- New/Duplicate Drawing at Frame used the wrong frame on a switch layer with its own time
+  (offset or speed), and while editing an action wrote into the main animation. They are now
+  unavailable while editing an action, like markers; the FPS field is hidden then, and moving
+  through an action no longer plays the main animation's sound.
+- Clearing the Frame field in the marker window moved the marker to frame 0.
+- Opening a menu with the keyboard focused the menu's title instead of its first item.
+- Arrow keys moved selected points (and warp mesh points) in the layer's own directions: on a
+  rotated or scaled layer they went the wrong way or too far. They now move on screen.
+- The frame around a selected text or note was drawn in the wrong place after moving it.
+- Transform Layer on a layer bound to a rotated bone moved the layer in the wrong direction.
+- Curve: handles pulled from points bound to a rotated bone came out turned.
+- **Esc** now cancels a drag with Select, Move, Curve, Transform Layer and the other editing
+  tools: everything goes back to where it was, no undo step is left and the selection stays.
+- Drawing tools no longer add shapes to text and note layers (a note's shapes would have been
+  exported); the panel says to select a vector layer.
+- Smart bone actions and bone-driven switches read the driving bone at the wrong frame when the
+  bone layer had its own time (offset or speed).
+- Wrapping a switch's layer in a warp layer made the switch show another layer; layer comps that
+  showed the layer now also show the new warp layer.
+- Copying a layer inside a bone layer and pasting it into the same bone layer lost its bone
+  binding (also flexi-binding, point binding and weights).
+- Pasted shapes left their gradient or texture behind.
+- Weld could show a hidden edge again when it turned a line around.
+- Noise on a fill/line style channel wobbled every shape the same way and differently from the
+  curve editor; actions now use the same Noise as while editing them.
+- The pivot no longer moves to the middle of the drawing on a layer that an action rotates or
+  scales (the drawing jumped while the action played).
+- Deleting a bone that was an animated parent made its child a root bone instead of moving it
+  under the deleted bone's parent; deleting a bone layer left its parent keys in the file.
+
 ## [1.9.0] — 2026-11-05 · Scene layout
 
 ### Added

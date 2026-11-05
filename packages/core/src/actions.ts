@@ -13,7 +13,7 @@ import type {
   Layer,
 } from "./document";
 import type { Id } from "./ids";
-import { isContainer } from "./layers";
+import { isContainer, layerTimeMap } from "./layers";
 
 // Aksiyonlar (smart bones). Sürücü kemiğin açısı aksiyonun bir karesini seçer; aksiyonun o
 // karedeki değerlerinin 0. kareye göre farkı ana animasyonun üstüne eklenir (toplamalı
@@ -33,15 +33,33 @@ export function actionFrame(driver: ActionDriver, angle: number, duration: numbe
   return Math.min(1, Math.max(0, t)) * duration;
 }
 
-/** Bir kemik katmanı ağacındaki tüm kemikler, kimliğe göre. */
-function allBones(layers: readonly Layer[], out = new Map<Id, Bone>()): Map<Id, Bone> {
+/** Kemik ve bulunduğu kemik katmanı. */
+export interface OwnedBone {
+  readonly bone: Bone;
+  readonly layerId: Id;
+}
+
+/** Katman ağacındaki tüm kemikler (kemik katmanlarıyla), kimliğe göre. */
+export function bonesWithOwners(
+  layers: readonly Layer[],
+  out = new Map<Id, OwnedBone>(),
+): Map<Id, OwnedBone> {
   for (const layer of layers) {
-    if (layer.type === "bone") for (const bone of layer.bones) out.set(bone.id, bone);
-    if (isContainer(layer)) {
-      allBones(layer.children, out);
+    if (layer.type === "bone") {
+      for (const bone of layer.bones) out.set(bone.id, { bone, layerId: layer.id });
     }
+    if (isContainer(layer)) bonesWithOwners(layer.children, out);
   }
   return out;
+}
+
+/**
+ * Sürücü kemiğin `frame` (ana zaman) karesindeki açısı. Kemik, kemik katmanının kendi zamanında
+ * (Time bölümü: kaydırma, hız) çizilir; sürücü de o karede okunur.
+ */
+export function driverAngle(doc: KareDocument, owned: OwnedBone, frame: number): number {
+  const local = layerTimeMap(doc, owned.layerId).toLocal(frame);
+  return evaluateBoneValues(doc.animation, owned.bone, local).angle;
 }
 
 /**
@@ -51,13 +69,13 @@ function allBones(layers: readonly Layer[], out = new Map<Id, Bone>()): Map<Id, 
  */
 export function activeActions(doc: KareDocument, frame: number): ActiveAction[] {
   if (doc.actions.length === 0) return [];
-  const bones = allBones(doc.layers);
+  const bones = bonesWithOwners(doc.layers);
   const out: ActiveAction[] = [];
   for (const action of doc.actions) {
     const driver = action.driver;
-    const bone = driver && bones.get(driver.boneId);
-    if (!driver || !bone) continue;
-    const angle = evaluateBoneValues(doc.animation, bone, frame).angle;
+    const owned = driver && bones.get(driver.boneId);
+    if (!driver || !owned) continue;
+    const angle = driverAngle(doc, owned, frame);
     const at = actionFrame(driver, angle, action.duration);
     if (at > 0) out.push({ action, frame: at });
   }
@@ -90,10 +108,11 @@ export function clipFrame(clip: ActionClip, duration: number, frame: number): nu
 }
 
 /** Kanalın `frame` karesindeki değerinin 0. kareye göre farkı. */
-function delta(channel: Channel<number> | undefined, frame: number): number {
+function delta(channel: Channel<number> | undefined, frame: number, seed: string): number {
   if (!channel) return 0;
-  const now = channelValue(channel, frame);
-  const start = channelValue(channel, 0);
+  // Tohum, aksiyon düzenlenirken kanalın kullandığıyla aynı (Noise aynı görünsün).
+  const now = channelValue(channel, frame, seed);
+  const start = channelValue(channel, 0, seed);
   return now === undefined || start === undefined ? 0 : now - start;
 }
 
@@ -110,7 +129,7 @@ export function applyBoneActions(
     if (!channels) continue;
     const next = { ...out };
     for (const property of Object.keys(channels) as AnimatableBoneProperty[]) {
-      next[property] += delta(channels[property], frame);
+      next[property] += delta(channels[property], frame, `bone:${boneId}:${property}`);
     }
     out = next;
   }
@@ -127,7 +146,8 @@ export function layerActionDeltas(
     const channels = action.animation.layers[layerId];
     if (!channels) continue;
     for (const property of Object.keys(channels) as AnimatableLayerProperty[]) {
-      out[property] = (out[property] ?? 0) + delta(channels[property], frame);
+      out[property] =
+        (out[property] ?? 0) + delta(channels[property], frame, `layer:${layerId}:${property}`);
     }
   }
   return out;
@@ -140,8 +160,8 @@ export function pointActionDelta(actives: readonly ActiveAction[], pointId: Id):
   let found = false;
   for (const { action, frame } of actives) {
     const channel = action.animation.points[pointId];
-    const now = channel && channelValue(channel, frame);
-    const start = channel && channelValue(channel, 0);
+    const now = channel && channelValue(channel, frame, `point:${pointId}`);
+    const start = channel && channelValue(channel, 0, `point:${pointId}`);
     if (!now || !start) continue;
     x += now.x - start.x;
     y += now.y - start.y;

@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { errorReport, isHarmless } from "../errors";
+import { showText } from "./ConfirmDialog";
 
 interface CrashGuardProps {
   readonly version: string;
@@ -68,7 +69,7 @@ export class CrashGuard extends Component<CrashGuardProps, CrashGuardState> {
       this.setState({ copied: true });
     } catch {
       // Pano izni yoksa raporu seçilebilir metin olarak göster.
-      window.prompt("Copy this error report:", text);
+      void showText("Copy this error report:", text);
     }
   };
 

@@ -24,7 +24,13 @@ export interface ActionContext {
   /** Kare kare çizim (etkin katman bir switch ya da onun içindeyse). */
   readonly frameByFrame: { canAdd(): boolean; add(copyCurrent: boolean): void };
   /** İşaretçiler: geçerli kareye ekle, öncekine/sonrakine git. */
-  readonly markers: { add(): void; next(): void; previous(): void; any(): boolean };
+  readonly markers: {
+    add(): void;
+    next(): void;
+    previous(): void;
+    canAdd(): boolean;
+    any(): boolean;
+  };
   readonly view: {
     fit(): void;
     toggleTheme(): void;
@@ -123,6 +129,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
     // Düzen
     {
       id: "edit.undo",
+      repeat: true,
       label: "Undo",
       category: "Edit",
       shortcuts: ["Ctrl+Z"],
@@ -131,6 +138,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
     },
     {
       id: "edit.redo",
+      repeat: true,
       label: "Redo",
       category: "Edit",
       shortcuts: ["Ctrl+Y", "Ctrl+Shift+Z"],
@@ -213,6 +221,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
     },
     {
       id: "playback.previous",
+      repeat: true,
       label: "Previous Frame",
       category: "Playback",
       shortcuts: [","],
@@ -220,6 +229,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
     },
     {
       id: "playback.next",
+      repeat: true,
       label: "Next Frame",
       category: "Playback",
       shortcuts: ["."],
@@ -263,9 +273,11 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "Animation",
       shortcuts: ["Shift+M"],
       run: ctx.markers.add,
+      enabled: ctx.markers.canAdd,
     },
     {
       id: "animation.nextMarker",
+      repeat: true,
       label: "Next Marker",
       category: "Animation",
       shortcuts: ["Alt+."],
@@ -274,6 +286,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
     },
     {
       id: "animation.previousMarker",
+      repeat: true,
       label: "Previous Marker",
       category: "Animation",
       shortcuts: ["Alt+,"],

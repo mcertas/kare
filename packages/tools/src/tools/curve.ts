@@ -8,7 +8,7 @@ import {
   type PathPoint,
   type PointPatch,
 } from "@kare/core";
-import { add, distance, isZero, sub, type Vec2 } from "@kare/geometry";
+import { add, distance, invert, isZero, sub, type Vec2 } from "@kare/geometry";
 import { beginPointDrag, findPoint, hitPointIds, type PointDrag } from "../points";
 import type { Tool, ToolContext, ToolPointerEvent } from "../tool";
 
@@ -80,6 +80,21 @@ function handlesOf(p: PathPoint): PointPatch {
   return { mode: p.mode, handleIn: p.handleIn, handleOut: p.handleOut };
 }
 
+/**
+ * Görünen (kemikle dönmüş) kolları kaydedilecek kollara çevirir: kemiğe bağlı noktada kemik
+ * dönüşümünün tersinin doğrusal kısmı uygulanır. Bağsız noktada aynen döner.
+ */
+function storedHandles(ctx: ToolContext, pointId: Id, shown: PathPoint): PointPatch {
+  const deform = ctx.resolvedLayer()?.pointDeforms.get(pointId);
+  const inverse = deform && invert(deform);
+  if (!inverse) return handlesOf(shown);
+  const back = (v: Vec2): Vec2 => ({
+    x: inverse[0] * v.x + inverse[2] * v.y,
+    y: inverse[1] * v.x + inverse[3] * v.y,
+  });
+  return { mode: shown.mode, handleIn: back(shown.handleIn), handleOut: back(shown.handleOut) };
+}
+
 function resolvedPoint(ctx: ToolContext, pointId: Id): PathPoint | null {
   const layer = ctx.resolvedLayer();
   if (!layer) return null;
@@ -109,7 +124,12 @@ export function createCurveTool(): Tool {
     if (!layer || !point) return;
     const next = withHandle(point, side, offset, breakTangent);
     ctx.execute(
-      updatePoints(ctx.doc(), layer.id, new Map([[pointId, handlesOf(next)]]), "Edit handle"),
+      updatePoints(
+        ctx.doc(),
+        layer.id,
+        new Map([[pointId, storedHandles(ctx, pointId, next)]]),
+        "Edit handle",
+      ),
       transaction,
     );
   };
@@ -178,7 +198,12 @@ export function createCurveTool(): Tool {
         if (!layer) return;
         const next = withHandle(symmetric, "out", offset);
         ctx.execute(
-          updatePoints(ctx.doc(), layer.id, new Map([[point.id, handlesOf(next)]]), "Pull handle"),
+          updatePoints(
+            ctx.doc(),
+            layer.id,
+            new Map([[point.id, storedHandles(ctx, point.id, next)]]),
+            "Pull handle",
+          ),
           mode.transaction,
         );
       }

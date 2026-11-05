@@ -49,7 +49,8 @@ Useful keys while points are selected:
 
 - Arrow keys nudge by 1 unit, Shift+arrow by 10.
 - Delete (or Backspace) deletes the selected points.
-- Ctrl+A selects everything on the layer; Esc clears the selection.
+- Ctrl+A selects everything on the layer; Esc clears the selection. Pressing Esc while you drag
+  cancels the drag: everything goes back to where it was.
 - Ctrl+C, Ctrl+X, Ctrl+V and Ctrl+D copy, cut, paste and duplicate the selected shapes. With
   nothing selected they work on the whole active layer instead.
 

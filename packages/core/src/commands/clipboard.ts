@@ -8,10 +8,12 @@ import type {
   KareDocument,
   Layer,
   Shape,
+  ShapeStyle,
   StyleChannels,
 } from "../document";
 import { createId, type Id } from "../ids";
 import { findLayer, flattenLayers, insertLayer, layerPointIds, mapLayer } from "../layers";
+import { rigOf } from "./bones";
 import { patchDocument } from "./animation";
 
 // Kopyala/yapıştır. Pano, dokümandan bağımsız düz veridir; yapıştırırken her nesne yeni
@@ -38,6 +40,20 @@ export interface LayerClip {
   readonly styleChannels?: Readonly<Record<Id, StyleChannels>>;
   /** Canlandırılmış kemik ebeveynleri (v1.7). */
   readonly parentChannels?: Readonly<Record<Id, Channel<string>>>;
+  /**
+   * Katmanın içinde bulunduğu iskeletteki bağları (katı, nokta, esnek, ağırlık). Bağlar
+   * kemik katmanında tutulur; aynı iskeletin içine yapıştırılınca kopyaya da uygulanır.
+   */
+  readonly rigBindings?: RigBindings;
+}
+
+/** Bir iskeletin, kopyalanan katmanlara ve noktalarına ait bağları. */
+export interface RigBindings {
+  readonly rigId: Id;
+  readonly layerBindings: Readonly<Record<Id, Id>>;
+  readonly pointBindings: Readonly<Record<Id, Id>>;
+  readonly flexiBindings: Readonly<Record<Id, readonly Id[] | null>>;
+  readonly pointWeights: Readonly<Record<Id, Readonly<Record<Id, number>>>>;
 }
 
 export type Clip = ShapesClip | LayerClip;
@@ -72,9 +88,21 @@ export function copyLayer(doc: KareDocument, layerId: Id): LayerClip | null {
   const subtree = flattenLayers([layer]).map((entry) => entry.layer);
   const pointIds = subtree.flatMap(layerPointIds);
   const boneIds = subtree.flatMap((l) => (l.type === "bone" ? l.bones.map((b) => b.id) : []));
+  const rig = rigOf(doc, layerId);
+  const layerIds = subtree.map((l) => l.id);
+  const rigBindings: RigBindings | undefined = rig
+    ? {
+        rigId: rig.id,
+        layerBindings: pickChannels(rig.layerBindings ?? {}, layerIds),
+        pointBindings: pickChannels(rig.pointBindings ?? {}, pointIds),
+        flexiBindings: pickChannels(rig.flexiBindings ?? {}, layerIds),
+        pointWeights: pickChannels(rig.pointWeights ?? {}, pointIds),
+      }
+    : undefined;
   return {
     kind: "layer",
     layer,
+    ...(rigBindings ? { rigBindings } : {}),
     layerChannels: pickChannels(
       doc.animation.layers,
       subtree.map((l) => l.id),
@@ -121,6 +149,19 @@ function withStyleChannels(animation: Animation, added: Record<Id, StyleChannels
     : { ...animation, shapes: { ...animation.shapes, ...added } };
 }
 
+/** Gradyan ve doku dolgusu şekille birlikte kaysın (koordinatları katman koordinatında). */
+function offsetFills(style: ShapeStyle, offset: Vec2): ShapeStyle {
+  if (offset.x === 0 && offset.y === 0) return style;
+  const { fillGradient: g, fillTexture: t } = style;
+  return {
+    ...style,
+    ...(g
+      ? { fillGradient: { ...g, from: offsetVec(g.from, offset), to: offsetVec(g.to, offset) } }
+      : {}),
+    ...(t ? { fillTexture: { ...t, x: (t.x ?? 0) + offset.x, y: (t.y ?? 0) + offset.y } } : {}),
+  };
+}
+
 /** Şekillere yeni kimlik verir ve kaydırır; eski → yeni nokta kimliklerini `pointMap`'e yazar. */
 function cloneShapes(
   shapes: readonly Shape[],
@@ -130,6 +171,7 @@ function cloneShapes(
 ): Shape[] {
   return shapes.map((shape) => ({
     ...shape,
+    style: offsetFills(shape.style, offset),
     id: newShapeId(shape.id, shapeMap),
     contours: shape.contours.map((contour) => {
       const points = contour.points.map((p) => {
@@ -396,11 +438,32 @@ export function pasteLayer(
     withParents,
     remapStyleChannels(clip.styleChannels, shapeMap),
   );
+  const inserted = insertLayer(doc.layers, parentId, index, layer);
+  // Aynı iskeletin içine yapıştırılan katman, aslının kemik bağlarını alır.
+  const binds = clip.rigBindings;
+  const rig = binds && rigOf({ ...doc, layers: inserted }, layer.id);
+  const layers =
+    binds && rig?.id === binds.rigId
+      ? mapLayer(inserted, rig.id, (l) => {
+          if (l.type !== "bone") return l;
+          const remap = <T>(record: Readonly<Record<Id, T>>, map: ReadonlyMap<Id, Id>) =>
+            Object.fromEntries(
+              Object.entries(record).flatMap(([old, value]) => {
+                const id = map.get(old);
+                return id ? [[id, value] as const] : [];
+              }),
+            );
+          return {
+            ...l,
+            layerBindings: { ...l.layerBindings, ...remap(binds.layerBindings, layerMap) },
+            pointBindings: { ...l.pointBindings, ...remap(binds.pointBindings, pointMap) },
+            flexiBindings: { ...l.flexiBindings, ...remap(binds.flexiBindings, layerMap) },
+            pointWeights: { ...l.pointWeights, ...remap(binds.pointWeights, pointMap) },
+          };
+        })
+      : inserted;
   return {
-    command: patchDocument(doc, "Paste layer", {
-      layers: insertLayer(doc.layers, parentId, index, layer),
-      animation,
-    }),
+    command: patchDocument(doc, "Paste layer", { layers, animation }),
     layerId: layer.id,
     maps: { layers: layerMap, points: pointMap, bones: boneMap, shapes: shapeMap },
   };

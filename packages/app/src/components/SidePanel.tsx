@@ -30,6 +30,7 @@ import { readTextureFile } from "../brushImport";
 import { useRef } from "react";
 import { DialsPanel } from "./DialsPanel";
 import { CompsPanel } from "./CompsPanel";
+import { showAlert } from "./ConfirmDialog";
 import { LayerPanel } from "./LayerPanel";
 import { LayerProperties } from "./LayerProperties";
 import { PanelSection } from "./PanelSection";
@@ -123,7 +124,7 @@ export function SidePanel({
         ...withFallback("#ffffff"),
       });
     } catch {
-      window.alert("Couldn't open the image. Choose a PNG, JPEG, WebP or GIF file.");
+      void showAlert("Couldn't open the image. Choose a PNG, JPEG, WebP or GIF file.");
     }
   };
 
@@ -171,6 +172,16 @@ export function SidePanel({
             weight.
           </p>
         ))}
+      {layer?.type === "vector" &&
+        (layer.text || layer.note) &&
+        tool.showsPoints !== false &&
+        !["select", "move", "text"].includes(tool.id) && (
+          <p className="hint warn">
+            {layer.note ? "A note layer" : "A text layer"} holds only its{" "}
+            {layer.note ? "note" : "text"}. To draw, select a vector layer or add one with + Vector
+            in Layers.
+          </p>
+        )}
       {layer && layer.type !== "vector" && tool.showsPoints !== false && (
         <div className="hint warn">
           {isContainer(layer) && vectorLayersIn(layer).length > 0 ? (

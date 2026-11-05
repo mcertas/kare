@@ -345,3 +345,40 @@ export function withoutShapeChannels(animation: Animation, shapeIds: Iterable<Id
   void _removed;
   return rest;
 }
+
+/**
+ * Silinen kemiklerin ebeveyn kanallarını kaldırır; başka kemiklerin anahtarlarında silinen
+ * kemik ebeveyn olarak geçiyorsa `parentOf` (silinen kemiğin ebeveyni, kök için "") konur.
+ */
+export function withoutBoneParents(
+  animation: Animation,
+  removed: ReadonlySet<Id>,
+  parentOf: (id: Id) => Id | null = () => null,
+): Animation {
+  const all = animation.boneParents;
+  if (!all) return animation;
+  let changed = false;
+  const next: Record<Id, Channel<string>> = {};
+  for (const [boneId, channel] of Object.entries(all)) {
+    if (removed.has(boneId)) {
+      changed = true;
+      continue;
+    }
+    if (channel.keys.some((k) => removed.has(k.value))) {
+      changed = true;
+      next[boneId] = {
+        ...channel,
+        keys: channel.keys.map((k) =>
+          removed.has(k.value) ? { ...k, value: parentOf(k.value) ?? "" } : k,
+        ),
+      };
+    } else {
+      next[boneId] = channel;
+    }
+  }
+  if (!changed) return animation;
+  if (Object.keys(next).length > 0) return { ...animation, boneParents: next };
+  const { boneParents: _gone, ...rest } = animation;
+  void _gone;
+  return rest;
+}

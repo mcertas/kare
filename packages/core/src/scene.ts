@@ -12,7 +12,10 @@ import {
   applyBoneActions,
   layerActionDeltas,
   pointActionDelta,
+  bonesWithOwners,
+  driverAngle,
   type ActiveAction,
+  type OwnedBone,
 } from "./actions";
 import { channelValue, evaluateLayerProperties } from "./animation";
 import { evaluateBoneValues, restBoneMatrices, type BoneValues } from "./bones";
@@ -299,19 +302,31 @@ function deformContour(contour: Contour, deforms: ReadonlyMap<Id, Mat2D>): Conto
 }
 
 /** Stil kanallarının bu karedeki değerleri; kanalı olmayan özellik kayıtlı değerinde. */
-function animatedStyle(style: ShapeStyle, channels: StyleChannels | undefined, frame: number) {
+function animatedStyle(
+  style: ShapeStyle,
+  channels: StyleChannels | undefined,
+  frame: number,
+  shapeId: Id,
+) {
   if (!channels) return style;
+  // Noise tohumu kanalın adresi: her şeklin titremesi ayrı, eğri düzenleyicideki gibi.
+  const seed = (property: keyof StyleChannels) => `style:${shapeId}:${property}`;
   const color = (channel: StyleChannels["fill"], base: string | null) => {
     const value = channel && channelValue(channel, frame);
     return value === undefined ? base : value === NO_COLOR ? null : value;
   };
-  const width = channels.strokeWidth && channelValue(channels.strokeWidth, frame);
-  const fraction = (channel: Channel<number> | undefined, base: number | undefined) => {
-    const value = channel && channelValue(channel, frame);
+  const width =
+    channels.strokeWidth && channelValue(channels.strokeWidth, frame, seed("strokeWidth"));
+  const fraction = (
+    channel: Channel<number> | undefined,
+    base: number | undefined,
+    property: keyof StyleChannels,
+  ) => {
+    const value = channel && channelValue(channel, frame, seed(property));
     return value === undefined ? base : Math.min(1, Math.max(0, value));
   };
-  const strokeStart = fraction(channels.strokeStart, style.strokeStart);
-  const strokeEnd = fraction(channels.strokeEnd, style.strokeEnd);
+  const strokeStart = fraction(channels.strokeStart, style.strokeStart, "strokeStart");
+  const strokeEnd = fraction(channels.strokeEnd, style.strokeEnd, "strokeEnd");
   return {
     ...style,
     fill: color(channels.fill, style.fill),
@@ -355,7 +370,7 @@ function resolveShapes(
       const moved = deformContour(animateContour(c, animation, frame, offsets), deforms);
       return resolveAutoHandles(wobble ? wobbleContour(moved, wobble, frame) : moved);
     });
-    const style = animatedStyle(shape.style, animation.shapes?.[shape.id], frame);
+    const style = animatedStyle(shape.style, animation.shapes?.[shape.id], frame, shape.id);
     const start = style.strokeStart ?? 0;
     const end = style.strokeEnd ?? 1;
     // Çizgi açılması: çizgi konturları uzunluk oranıyla kırpılır, dolgu tam kalır.
@@ -795,14 +810,14 @@ export function drivenSwitchChild(
   doc: KareDocument,
   layer: Layer & { type: "switch" },
   frame: number,
-  bones: ReadonlyMap<Id, Bone> = bonesById(doc.layers),
+  bones: ReadonlyMap<Id, OwnedBone> = bonesWithOwners(doc.layers),
 ): Id | null | undefined {
   const driver = layer.driver;
-  const bone = driver && bones.get(driver.boneId);
-  if (!driver || !bone) return undefined;
+  const owned = driver && bones.get(driver.boneId);
+  if (!driver || !owned) return undefined;
   const ordered = [...layer.children].reverse();
   if (ordered.length === 0) return null;
-  const angle = evaluateBoneValues(doc.animation, bone, frame).angle;
+  const angle = driverAngle(doc, owned, frame);
   const span = driver.to - driver.from;
   const t = span === 0 ? 0 : Math.min(1, Math.max(0, (angle - driver.from) / span));
   return ordered[Math.min(ordered.length - 1, Math.floor(t * ordered.length))]?.id ?? null;
@@ -818,22 +833,14 @@ export function switchChildAt(
   return driven === undefined ? activeSwitchChild(layer, doc.animation, frame) : driven;
 }
 
-function bonesById(layers: readonly Layer[], out = new Map<Id, Bone>()): Map<Id, Bone> {
-  for (const layer of layers) {
-    if (layer.type === "bone") for (const bone of layer.bones) out.set(bone.id, bone);
-    if ("children" in layer) bonesById(layer.children, out);
-  }
-  return out;
-}
-
 /** Kemikle sürülen bütün switch katmanlarının bu karedeki alt katmanı. */
 function drivenSwitches(doc: KareDocument, frame: number): Map<Id, Id | null> {
   const out = new Map<Id, Id | null>();
-  let bones: Map<Id, Bone> | null = null;
+  let bones: Map<Id, OwnedBone> | null = null;
   const walk = (layers: readonly Layer[]) => {
     for (const layer of layers) {
       if (layer.type === "switch" && layer.driver) {
-        bones ??= bonesById(doc.layers);
+        bones ??= bonesWithOwners(doc.layers);
         const child = drivenSwitchChild(doc, layer, frame, bones);
         if (child !== undefined) out.set(layer.id, child);
       }

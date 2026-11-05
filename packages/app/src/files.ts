@@ -157,11 +157,13 @@ export async function openProjectFile(): Promise<{ result: OpenResult; file: Pro
 
 /**
  * Kaydeder. `target` varsa (ve yazılabilir bir dosya ise) aynı dosyanın üzerine yazar; yoksa
- * kayıt yeri sorar ya da indirir. Kullanıcı vazgeçerse `null`.
+ * kayıt yeri sorar ya da indirir. `current` açık projenin dosyasıdır: Save As'te önerilen ad ve
+ * tür onunkidir. Kullanıcı vazgeçerse `null`. Dönen dosyanın `handle`'ı yoksa dosya indirildi.
  */
 export async function saveProjectFile(
   doc: KareDocument,
   target: ProjectFile | null,
+  current: ProjectFile | null = target,
 ): Promise<ProjectFile | null> {
   const api = fileSystemApi();
   if (target?.handle && (await canWrite(target.handle))) {
@@ -172,12 +174,15 @@ export async function saveProjectFile(
   }
 
   const baseName = (doc.meta.name.trim() || "Untitled").replace(/[\\/:*?"<>|]/g, "_");
+  const json = current?.format === "json";
+  const suggestedName = current?.name ?? `${baseName}.kare`;
   if (api) {
     let handle: FileSystemFileHandle;
     try {
       handle = await api.showSaveFilePicker({
-        types: [KARE_TYPE, JSON_TYPE],
-        suggestedName: `${baseName}.kare`,
+        // Açık dosyanın türü önce gelir: JSON projesi JSON olarak kalsın.
+        types: json ? [JSON_TYPE, KARE_TYPE] : [KARE_TYPE, JSON_TYPE],
+        suggestedName,
       });
     } catch (error) {
       if (isAbort(error)) return null;
@@ -187,7 +192,7 @@ export async function saveProjectFile(
     return saveProjectFile(doc, file);
   }
 
-  const name = `${baseName}.kare`;
-  downloadBlob(encode(doc, "kare"), name);
-  return { name, format: "kare", handle: null };
+  const format: ProjectFormat = json ? "json" : "kare";
+  downloadBlob(encode(doc, format), suggestedName);
+  return { name: suggestedName, format, handle: null };
 }

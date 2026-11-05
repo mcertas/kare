@@ -1,6 +1,7 @@
 import {
   addAudioTrack,
   addDrawingAtFrame,
+  layerKeyFrame,
   addMarker,
   createAudioTrack,
   createDocument,
@@ -25,7 +26,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { shortcutMap, type ShortcutOverrides } from "./actions/actions";
 import { buildMenus, createAppActions } from "./actions/appActions";
 import { eventToShortcut } from "./actions/shortcuts";
-import { clearAutosave, saveDraft, startAutosave, rememberProjectFile } from "./autosave";
+import { saveDraft, startAutosave, rememberProjectFile } from "./autosave";
 import { createClipboard } from "./clipboard";
 import { CanvasView, type CanvasApi } from "./components/CanvasView";
 import { CommandPalette } from "./components/CommandPalette";
@@ -40,6 +41,7 @@ import { Timeline } from "./components/Timeline";
 import { Toolbar } from "./components/Toolbar";
 import { TopBar } from "./components/TopBar";
 import { Tour } from "./components/Tour";
+import { askConfirm } from "./components/ConfirmDialog";
 import type { OpenResult } from "@kare/io";
 import {
   onLaunchFiles,
@@ -142,8 +144,8 @@ export function App({
   // Son dosya kaydındaki doküman; şimdiki dokümanla aynı nesne değilse değişiklik var demektir.
   const [savedDoc, setSavedDoc] = useState(doc);
   const dirty = doc !== savedDoc;
-  const dirtyRef = useRef(dirty);
-  dirtyRef.current = dirty;
+  const savedDocRef = useRef(savedDoc);
+  savedDocRef.current = savedDoc;
   const [notice, setNotice] = useState<Notice | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [editingMarker, setEditingMarker] = useState<Id | null>(null);
@@ -205,15 +207,50 @@ export function App({
     }
   }, []);
 
+  /**
+   * Başka bir dokümana geçer (yeni, açılan dosya ya da örnek): oynatma durur, aksiyon düzenleme
+   * kapanır, kare 0'a ve seçim sıfırlanır; geri alma geçmişi yeni dokümanla başlar.
+   */
+  const loadDocument = useCallback(
+    (next: KareDocument, file: ProjectFile | null) => {
+      stopPlayback();
+      editor.setEditingAction(null);
+      store.reset(next);
+      editor.setFrame(0);
+      editor.clearSelection();
+      const top = next.layers.at(-1);
+      if (top) editor.setActiveLayer(top.id);
+      setProjectFile(file);
+      setSavedDoc(next);
+    },
+    [store, editor, stopPlayback],
+  );
+
+  /** Kaydedilmemiş değişiklik varsa sorar; devam edilecekse `true`. */
+  const confirmDiscard = useCallback(
+    (question: string) =>
+      store.getState().doc === savedDocRef.current
+        ? Promise.resolve(true)
+        : askConfirm(`You have unsaved changes. ${question}`, {
+            confirm: "Discard changes",
+          }),
+    [store],
+  );
+
   const save = useCallback(
     (saveAs: boolean) =>
       runFileTask(async () => {
         const current = store.getState().doc;
-        const file = await saveProjectFile(current, saveAs ? null : projectFile);
+        const file = await saveProjectFile(current, saveAs ? null : projectFile, projectFile);
         if (!file) return;
         setProjectFile(file);
         setSavedDoc(current);
-        setNotice({ kind: "info", text: `Saved ${file.name}.` });
+        setNotice({
+          kind: "info",
+          text: file.handle
+            ? `Saved ${file.name}.`
+            : `Downloaded ${file.name}. This browser can't save over a file, so each Save downloads a new copy.`,
+        });
       }),
     [store, projectFile, runFileTask],
   );
@@ -222,12 +259,7 @@ export function App({
   const openWith = useCallback(
     (pick: () => Promise<{ result: OpenResult; file: ProjectFile } | null>) =>
       runFileTask(async () => {
-        if (
-          store.getState().doc !== savedDoc &&
-          !window.confirm("You have unsaved changes. Open another file anyway?")
-        ) {
-          return;
-        }
+        if (!(await confirmDiscard("Open another file anyway?"))) return;
         const opened = await pick();
         if (!opened) return;
         if (!opened.result.ok) {
@@ -237,31 +269,21 @@ export function App({
           });
           return;
         }
-        stopPlayback();
-        store.reset(opened.result.doc);
-        setProjectFile(opened.file);
-        setSavedDoc(opened.result.doc);
+        loadDocument(opened.result.doc, opened.file);
         setNotice({ kind: "info", text: `Opened ${opened.file.name}.` });
       }),
-    [store, savedDoc, stopPlayback, runFileTask],
+    [confirmDiscard, loadDocument, runFileTask],
   );
 
   /** Örnek projeyi kaydedilmemiş yeni bir proje olarak açar. */
   const openExample = useCallback(
-    (example: KareDocument, hint: string) => {
-      if (
-        store.getState().doc !== savedDoc &&
-        !window.confirm("You have unsaved changes. Open the example anyway?")
-      ) {
-        return;
-      }
-      stopPlayback();
-      store.reset(example);
-      setProjectFile(null);
-      setSavedDoc(example);
-      setNotice({ kind: "info", text: hint });
-    },
-    [store, savedDoc, stopPlayback],
+    (example: KareDocument, hint: string) =>
+      runFileTask(async () => {
+        if (!(await confirmDiscard("Open the example anyway?"))) return;
+        loadDocument(example, null);
+        setNotice({ kind: "info", text: hint });
+      }),
+    [confirmDiscard, loadDocument, runFileTask],
   );
 
   // Yüklü uygulamada bir .kare dosyasına çift tıklanınca o dosyayı aç.
@@ -281,11 +303,12 @@ export function App({
     (copyCurrent: boolean) => {
       const current = store.getState().doc;
       const switchId = activeSwitchId(current, editor.getState().activeLayerId);
-      if (switchId === null) return;
+      // Aksiyon düzenlenirken çizim ana animasyona yanlış karede yazılırdı.
+      if (switchId === null || editor.getState().actionId !== null) return;
       stopPlayback();
-      const { command, layerId } = addDrawingAtFrame(current, switchId, editor.getState().frame, {
-        copyCurrent,
-      });
+      // Switch'in kendi zamanı (Time bölümü) varsa anahtar katmanın karesine yazılır.
+      const frame = layerKeyFrame(current, switchId, editor.getState().frame);
+      const { command, layerId } = addDrawingAtFrame(current, switchId, frame, { copyCurrent });
       store.execute(command);
       editor.setActiveLayer(layerId);
     },
@@ -309,9 +332,10 @@ export function App({
         const frames = Math.ceil(buffer.duration * current.meta.fps);
         if (
           frames > current.meta.duration &&
-          window.confirm(
+          (await askConfirm(
             `The audio is longer than the animation (${frames} frames). Make the animation that long?`,
-          )
+            { confirm: "Make it longer", cancel: "Keep length" },
+          ))
         ) {
           store.execute(updateMeta(store.getState().doc, { duration: frames }));
         }
@@ -341,13 +365,12 @@ export function App({
         editor,
         clipboard,
         file: {
-          newDocument: () => {
-            const message = dirtyRef.current
-              ? "Start a new document? Unsaved changes will be lost."
-              : "Start a new document?";
-            if (!window.confirm(message)) return;
-            void clearAutosave().then(() => window.location.reload());
-          },
+          newDocument: () =>
+            void runFileTask(async () => {
+              if (!(await confirmDiscard("Start a new document anyway?"))) return;
+              loadDocument(createDocument({ name: "Untitled project" }), null);
+              setNotice({ kind: "info", text: "New document." });
+            }),
           open: () => void openWith(openProjectFile),
           save: () => void save(false),
           saveAs: () => void save(true),
@@ -374,10 +397,13 @@ export function App({
           },
           next: () => jumpToMarker(1),
           previous: () => jumpToMarker(-1),
-          any: () => store.getState().doc.markers.length > 0,
+          // İşaretçiler ana zaman çizelgesindedir; aksiyon düzenlerken kullanılmaz.
+          canAdd: () => editor.getState().actionId === null,
+          any: () => editor.getState().actionId === null && store.getState().doc.markers.length > 0,
         },
         frameByFrame: {
           canAdd: () =>
+            editor.getState().actionId === null &&
             activeSwitchId(store.getState().doc, editor.getState().activeLayerId) !== null,
           add: addDrawing,
         },
@@ -420,7 +446,7 @@ export function App({
           tour: () => setTouring(true),
           openExample: (id) => {
             const example = EXAMPLES.find((e) => e.id === id);
-            if (example) openExample(example.create(), example.hint);
+            if (example) void openExample(example.create(), example.hint);
           },
         },
         notify: (text) => setNotice({ kind: "info", text }),
@@ -431,6 +457,8 @@ export function App({
       clipboard,
       openWith,
       openExample,
+      confirmDiscard,
+      loadDocument,
       save,
       runFileTask,
       togglePlayback,
@@ -465,8 +493,10 @@ export function App({
   useEffect(() => {
     if (scrubFrame.current === editorState.frame) return;
     scrubFrame.current = editorState.frame;
-    if (!playback.playing) audioEngine.scrub(doc.audio, doc.meta.fps, editorState.frame);
-  }, [editorState.frame, playback.playing, doc.audio, doc.meta.fps]);
+    // Aksiyonun karesi ana zaman çizelgesinin karesi değildir; aksiyon düzenlerken ses çalınmaz.
+    if (playback.playing || editorState.actionId !== null) return;
+    audioEngine.scrub(doc.audio, doc.meta.fps, editorState.frame);
+  }, [editorState.frame, editorState.actionId, playback.playing, doc.audio, doc.meta.fps]);
 
   // Ses dosyaları önceden çözülsün ki oynatma hemen sesle başlasın.
   useEffect(() => {
@@ -480,7 +510,7 @@ export function App({
       if (e.defaultPrevented) return;
       // Açık bir iletişim kutusu klavyeyi kendisi yönetir; yalnızca palet kısayolu geçer.
       const modalOpen = document.querySelector('[aria-modal="true"]') !== null;
-      const typing = isTypingTarget(e.target);
+      const typing = isTypingTarget(e.target, e.key);
       const shortcut = eventToShortcut(e);
       const action = shortcut ? keymap.get(shortcut) : undefined;
       if (modalOpen && action?.id !== "view.commandPalette") return;
@@ -499,6 +529,12 @@ export function App({
         }
       }
       if (!action || (typing && !action.global)) return;
+      // Basılı tutulan tuş yalnızca kare/araç gezintisini tekrarlar; Save, Open, New gibi
+      // eylemler bir kez çalışır.
+      if (e.repeat && !action.repeat) {
+        e.preventDefault();
+        return;
+      }
       // Butona odaklanmışken Enter o butona basar; eylemi tetiklemesin.
       if (e.key === "Enter" && e.target instanceof HTMLButtonElement) return;
       e.preventDefault();

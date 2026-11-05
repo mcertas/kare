@@ -10,6 +10,7 @@ import { openProject, writeKare } from "@kare/io";
 import type { Editor, EditorState } from "@kare/tools";
 import { useEffect, useRef, useState } from "react";
 import { downloadBlob } from "../files";
+import { askConfirm } from "./ConfirmDialog";
 import {
   deleteLibraryItem,
   listLibrary,
@@ -85,7 +86,10 @@ export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelPr
   };
 
   const remove = async (item: LibraryItem) => {
-    if (!window.confirm(`Remove "${item.name}" from the library? This can't be undone.`)) return;
+    const ok = await askConfirm(`Remove "${item.name}" from the library? This can't be undone.`, {
+      confirm: "Remove",
+    });
+    if (!ok) return;
     await deleteLibraryItem(item.id);
     await refresh();
   };

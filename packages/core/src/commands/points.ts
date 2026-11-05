@@ -86,9 +86,21 @@ export function weldPoints(doc: KareDocument, layerId: Id, fromId: Id, toId: Id)
   const joint = head.at(-1);
   const start = tail[0];
   if (!joint || !start) return null;
-  const hidden = [...(to.contour.hiddenEdges ?? []), ...(from.contour.hiddenEdges ?? [])].map(
-    (id) => (id === fromId ? toId : id),
-  );
+  // Gizli kenar, başladığı noktanın kimliğiyle tutulur: ters çevrilen çizgide kenar artık
+  // sonraki noktadan başlar.
+  const edges = (contour: Contour, flipped: boolean): Id[] => {
+    const hiddenIds = contour.hiddenEdges ?? [];
+    if (!flipped) return [...hiddenIds];
+    return hiddenIds.flatMap((id) => {
+      const i = contour.points.findIndex((p) => p.id === id);
+      const next = i < 0 ? undefined : contour.points[i + 1];
+      return next ? [next.id] : [];
+    });
+  };
+  const hidden = [
+    ...edges(to.contour, to.index === 0),
+    ...edges(from.contour, from.index !== 0),
+  ].map((id) => (id === fromId ? toId : id));
   const joined: Contour = {
     id: to.contour.id,
     closed: false,

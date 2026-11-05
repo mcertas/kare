@@ -6,6 +6,7 @@ import {
   type ShortcutOverrides,
 } from "../actions/actions";
 import { eventToShortcut } from "../actions/shortcuts";
+import { askConfirm } from "./ConfirmDialog";
 
 interface ShortcutsDialogProps {
   actions: readonly AppAction[];
@@ -37,19 +38,22 @@ export function ShortcutsDialog({ actions, overrides, onChange, onClose }: Short
       const shortcut = eventToShortcut(e);
       if (!shortcut) return;
       const conflict = findConflict(actions, overrides, shortcut, recording);
-      if (
-        conflict &&
-        !window.confirm(`${shortcut} is used by "${conflict.label}". Assign it here instead?`)
-      ) {
-        setRecording(null);
+      const assign = () => {
+        const next: Record<string, readonly string[]> = { ...overrides, [recording]: [shortcut] };
+        if (conflict) {
+          next[conflict.id] = effectiveShortcuts(conflict, overrides).filter((s) => s !== shortcut);
+        }
+        onChange(next);
+      };
+      // Kayıt biter (dinleyici kalkar), sonra çakışma varsa sorulur.
+      setRecording(null);
+      if (!conflict) {
+        assign();
         return;
       }
-      const next: Record<string, readonly string[]> = { ...overrides, [recording]: [shortcut] };
-      if (conflict) {
-        next[conflict.id] = effectiveShortcuts(conflict, overrides).filter((s) => s !== shortcut);
-      }
-      onChange(next);
-      setRecording(null);
+      void askConfirm(`${shortcut} is used by "${conflict.label}". Assign it here instead?`, {
+        confirm: "Assign",
+      }).then((ok) => ok && assign());
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
@@ -131,7 +135,11 @@ export function ShortcutsDialog({ actions, overrides, onChange, onClose }: Short
           <button
             type="button"
             disabled={Object.keys(overrides).length === 0}
-            onClick={() => window.confirm("Reset all shortcuts to their defaults?") && onChange({})}
+            onClick={() =>
+              void askConfirm("Reset all shortcuts to their defaults?", { confirm: "Reset" }).then(
+                (ok) => ok && onChange({}),
+              )
+            }
           >
             Reset all
           </button>

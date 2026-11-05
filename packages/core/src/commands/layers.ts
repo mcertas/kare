@@ -17,6 +17,7 @@ import {
   isLayerTransformAnimated,
   omitKeys,
   withChannel,
+  withoutBoneParents,
   withoutShapeChannels,
 } from "../animation";
 import { patchDocument } from "./animation";
@@ -68,21 +69,24 @@ export function deleteLayer(doc: KareDocument, id: Id): Command {
   const shapeIds = removed.flatMap((l) => (l.type === "vector" ? l.shapes.map((s) => s.id) : []));
   return patchDocument(doc, "Delete layer", {
     layers: removeLayer(doc.layers, id),
-    animation: withoutShapeChannels(
-      {
-        ...doc.animation,
-        layers: omitKeys(
-          doc.animation.layers,
-          removed.map((l) => l.id),
-        ),
-        points: omitKeys(doc.animation.points, pointIds),
-        switches: omitKeys(
-          doc.animation.switches,
-          removed.map((l) => l.id),
-        ),
-        bones: omitKeys(doc.animation.bones, boneIds),
-      },
-      shapeIds,
+    animation: withoutBoneParents(
+      withoutShapeChannels(
+        {
+          ...doc.animation,
+          layers: omitKeys(
+            doc.animation.layers,
+            removed.map((l) => l.id),
+          ),
+          points: omitKeys(doc.animation.points, pointIds),
+          switches: omitKeys(
+            doc.animation.switches,
+            removed.map((l) => l.id),
+          ),
+          bones: omitKeys(doc.animation.bones, boneIds),
+        },
+        shapeIds,
+      ),
+      new Set(boneIds),
     ),
   });
 }
@@ -178,8 +182,12 @@ export function autoPivot(doc: KareDocument, layer: Layer): LayerTransform | nul
   if (layer.type !== "vector" || layer.customPivot) return null;
   const t = layer.transform;
   if (t.rotation !== 0 || t.scaleX !== 1 || t.scaleY !== 1) return null;
-  const channels = doc.animation.layers[layer.id];
-  if (channels?.rotation || channels?.scaleX || channels?.scaleY) return null;
+  const turns = (animation: KareDocument["animation"]) => {
+    const channels = animation.layers[layer.id];
+    return Boolean(channels?.rotation || channels?.scaleX || channels?.scaleY);
+  };
+  // Aksiyonlar (smart bone) da katmanı döndürebilir ya da ölçekleyebilir.
+  if (turns(doc.animation) || doc.actions.some((a) => turns(a.animation))) return null;
   const bounds = layerLocalBounds(layer);
   if (!bounds) return null;
   const pivotX = bounds.x + bounds.width / 2;

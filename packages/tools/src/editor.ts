@@ -12,6 +12,7 @@ import {
   boneEnds,
   deleteBone,
   rigOf,
+  layerMatrix,
   deletePoints,
   EMPTY_OVERLAY,
   evaluate,
@@ -26,6 +27,7 @@ import {
   updatePoints,
   ZERO_HANDLES,
   type DocumentStore,
+  type HistoryState,
   type HitResult,
   type Id,
   type KareDocument,
@@ -305,9 +307,13 @@ export function createEditor(
 
   const activeNode = () => editableLayer(store.getState().doc, state.activeLayerId);
 
+  /**
+   * Şekilleri düzenlenebilen etkin vektör katmanı. Metin ve not katmanları yalnızca yazılarını
+   * taşır: çizim araçları onlara şekil eklemez (notun şekilleri dışa aktarmada görünürdü).
+   */
   const activeLayer = (): VectorLayer | null => {
     const layer = activeNode();
-    return layer?.type === "vector" ? layer : null;
+    return layer?.type === "vector" && !layer.text && !layer.note ? layer : null;
   };
 
   const resolvedLayer = (): ResolvedVectorLayer | null => {
@@ -427,7 +433,15 @@ export function createEditor(
     interpolation: () => state.interpolation,
     worldMatrix: (id) => resolvedNode(id)?.matrix ?? IDENTITY,
     parentMatrix: (id) => {
-      const parentId = resolvedNode(id)?.parentId;
+      const node = resolvedNode(id);
+      // Kemiğe bağlı katmanın etkin üstü, kemiğin hareketini de içerir: dünya matrisi ×
+      // katmanın kendi dönüşümünün tersi. Yoksa sürükleme kemik dönükken yanlış yöne gider.
+      const rig = node && rigOf(store.getState().doc, id);
+      if (node && rig?.layerBindings?.[id] !== undefined) {
+        const own = invert(layerMatrix(node.transform));
+        if (own) return multiply(node.matrix, own);
+      }
+      const parentId = node?.parentId;
       return (parentId && resolvedNode(parentId)?.matrix) || IDENTITY;
     },
     selection: () => state.selection,
@@ -484,9 +498,30 @@ export function createEditor(
     invalidate();
   };
 
+  /** Seçili noktaları ekranda (dx, dy) kadar kaydırır; katman dönük/ölçekli olsa da. */
+  /** Sürüklemenin başladığı andaki geçmiş (Esc ile iptal için). */
+  let dragStart: HistoryState | null = null;
+  let dragCancelled = false;
+
+  /** Sürüklemenin eklediği tek geçmiş adımını geri alır ve aracı sıfırlar. */
+  const cancelDrag = () => {
+    dragCancelled = true;
+    activeTool().deactivate?.(ctx);
+    const start = dragStart;
+    const now = store.getState();
+    if (start && now.doc !== start.doc && now.past.length === start.past.length + 1) {
+      store.undo();
+    }
+    invalidate();
+  };
+
   const nudge = (dx: number, dy: number) => {
+    const inverse = invert(resolvedLayer()?.matrix ?? IDENTITY);
+    const d = inverse
+      ? { x: inverse[0] * dx + inverse[2] * dy, y: inverse[1] * dx + inverse[3] * dy }
+      : { x: dx, y: dy };
     const drag = beginPointDrag(ctx, { x: 0, y: 0 });
-    drag?.update({ x: dx, y: dy });
+    drag?.update(d);
   };
 
   const selectAll = (): boolean => {
@@ -804,11 +839,15 @@ export function createEditor(
       viewPixelSize = worldEvent.pixelSize;
       const e = localize(worldEvent);
       pointerDown = true;
+      dragCancelled = false;
+      dragStart = store.getState();
       setHover(null);
       activeTool().pointerDown?.(e, ctx);
     },
 
     pointerMove(worldEvent) {
+      // Esc ile iptal edilen sürüklemenin kalanı yok sayılır.
+      if (pointerDown && dragCancelled) return;
       const e = localize(worldEvent);
       activeTool().pointerMove?.(e, ctx);
       if (!pointerDown) setHover(ctx.hitTest(e));
@@ -818,6 +857,12 @@ export function createEditor(
       // Sürükleme sırasında katman dönüşmüş olabilir; olay bırakma anındaki matrisle çevrilir.
       const e = localize(worldEvent);
       pointerDown = false;
+      dragStart = null;
+      if (dragCancelled) {
+        dragCancelled = false;
+        setHover(ctx.hitTest(e));
+        return;
+      }
       activeTool().pointerUp?.(e, ctx);
       setHover(ctx.hitTest(e));
     },
@@ -828,7 +873,14 @@ export function createEditor(
     },
 
     keyDown(e) {
-      return activeTool().keyDown?.(e, ctx) === true || handleGlobalKey(e);
+      if (activeTool().keyDown?.(e, ctx) === true) return true;
+      // Sürüklerken Esc: sürükleme iptal, belge sürükleme öncesine döner (aracın kendi iptali
+      // yoksa). Seçim değişmez.
+      if (e.key === "Escape" && pointerDown && !dragCancelled) {
+        cancelDrag();
+        return true;
+      }
+      return handleGlobalKey(e);
     },
 
     getOverlay() {
@@ -868,7 +920,14 @@ export function createEditor(
       };
     }
     const layer = resolvedLayer();
-    if (!layer) return { ...EMPTY_OVERLAY, layerBox, bones, boneRegions, boneLinks, brush };
+    if (!layer) {
+      // Metin/not katmanının seçim çerçevesi (katman koordinatında) o katmanın matrisiyle çizilir.
+      const node = activeNode();
+      const box = toolOverlay.selectionRect;
+      const m = node && box ? resolvedNode(node.id)?.matrix : undefined;
+      const selectionPolygon = box && m ? rectCorners(box).map((p) => transformPoint(m, p)) : null;
+      return { ...EMPTY_OVERLAY, selectionPolygon, layerBox, bones, boneRegions, boneLinks, brush };
+    }
     const weightPoints = toolOverlay.showWeights ? weightOverlay(layer) : [];
 
     // Araçlar katman koordinatında çalışır; çizim için her şey dünyaya çevrilir.

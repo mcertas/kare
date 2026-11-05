@@ -1,5 +1,11 @@
 import { IDENTITY, multiply, projectOnSegment, transformPoint, type Mat2D } from "@kare/geometry";
-import { autoKey, evaluateLayerProperties, omitKeys, withChannel } from "../animation";
+import {
+  autoKey,
+  evaluateLayerProperties,
+  omitKeys,
+  withoutBoneParents,
+  withChannel,
+} from "../animation";
 import {
   baseBoneValues,
   boneEnds,
@@ -165,7 +171,12 @@ export function deleteBone(doc: KareDocument, layerId: Id, boneId: Id): Command 
           }
         : l,
     ),
-    animation: { ...doc.animation, bones: omitKeys(doc.animation.bones, [boneId]) },
+    // Canlandırılmış ebeveyni silinen kemik, silinenin ebeveynine geçer.
+    animation: withoutBoneParents(
+      { ...doc.animation, bones: omitKeys(doc.animation.bones, [boneId]) },
+      new Set([boneId]),
+      () => bone.parentId,
+    ),
     // Aksiyonlardan kemiğin kanalları çıkar; bu kemiğin sürdüğü aksiyon sürücüsüz kalır.
     actions: doc.actions.map((action) => ({
       ...action,

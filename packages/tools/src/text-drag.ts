@@ -2,8 +2,6 @@ import { boxBounds, isLayerEditable, setLayerNote, setLayerValues, type Id } fro
 import {
   invert,
   rectContainsPoint,
-  rectCorners,
-  rectFromPoints,
   sub,
   transformPoint,
   type Mat2D,
@@ -49,19 +47,14 @@ export function hitText(ctx: ToolContext, e: ToolPointerEvent): Id | null {
   return null;
 }
 
-/** Seçili (etkin) metnin dünya koordinatındaki kutusu; araçların çerçevesi için. */
+/**
+ * Seçili (etkin) metnin ya da notun katman koordinatındaki kutusu; araçların çerçevesi için.
+ * Editör çerçeveyi etkin katmanın matrisiyle dünyaya çevirir (dönük metinde dönük çerçeve).
+ */
 export function activeTextRect(ctx: ToolContext): Rect | null {
   const layer = ctx.activeNode();
   const resolved = layer && ctx.resolvedNode(layer.id);
-  const bounds = resolved?.kind === "vector" ? boxBounds(resolved) : null;
-  if (!resolved || !bounds) return null;
-  const corners = rectCorners(bounds).map((p) => transformPoint(resolved.matrix, p));
-  const xs = corners.map((p) => p.x);
-  const ys = corners.map((p) => p.y);
-  return rectFromPoints(
-    { x: Math.min(...xs), y: Math.min(...ys) },
-    { x: Math.max(...xs), y: Math.max(...ys) },
-  );
+  return resolved?.kind === "vector" ? boxBounds(resolved) : null;
 }
 
 export interface TextDrag {
