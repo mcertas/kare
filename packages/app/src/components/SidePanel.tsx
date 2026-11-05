@@ -29,6 +29,7 @@ import type { FillOptions } from "./FillEditor";
 import { readTextureFile } from "../brushImport";
 import { useRef } from "react";
 import { DialsPanel } from "./DialsPanel";
+import { CameraPanel } from "./CameraPanel";
 import { CompsPanel } from "./CompsPanel";
 import { showAlert } from "./ConfirmDialog";
 import { LayerPanel } from "./LayerPanel";
@@ -150,6 +151,15 @@ export function SidePanel({
             bone layer.
           </p>
         )}
+      {tool.id === "camera" && (
+        <CameraPanel
+          doc={mainDoc}
+          store={mainStore}
+          frame={editorState.frame}
+          interpolation={editorState.interpolation}
+          editingAction={editorState.actionId !== null}
+        />
+      )}
       {tool.id === "warp-mesh" && layer?.type !== "warp" && (
         <p className="hint warn">
           Warp Mesh works on warp layers. Select a layer and choose + More ▸ Warp in Layers to wrap

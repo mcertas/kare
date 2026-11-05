@@ -7,10 +7,11 @@ import {
   createVectorLayer,
   setShapeStyle,
   setLayerValues,
+  setCameraValues,
   type KareDocument,
 } from "@kare/core";
 import { describe, expect, it } from "vitest";
-import { timelineTree } from "../src/components/timelineRows";
+import { cameraRows, timelineTree } from "../src/components/timelineRows";
 
 /** Kök: "Arka" (anahtarsız) ve "Karakter" grubu; grubun içinde canlandırılmış "Kol". */
 function scene(): KareDocument {
@@ -67,5 +68,16 @@ describe("stil satırları", () => {
       6,
     ).apply(doc);
     expect(labels(doc, ["top"])).toEqual(["Top", "  Fill color", "  Line width"]);
+  });
+});
+
+describe("kamera satırları", () => {
+  it("canlandırılmış kamera özellikleri en üstte birer satır", () => {
+    let doc = createDocument();
+    doc = setCameraValues(doc, { zoom: 2, x: 10 }, 12).apply(doc);
+    expect(cameraRows(doc).map((r) => r.label)).toEqual(["Camera X", "Camera zoom"]);
+    const tree = timelineTree(doc, new Set());
+    expect(tree.slice(0, 2).map((e) => e.item.row.label)).toEqual(["Camera X", "Camera zoom"]);
+    expect(cameraRows(createDocument())).toEqual([]);
   });
 });

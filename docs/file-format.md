@@ -266,6 +266,13 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
 "repeat": integer ≥ 1, "speed": number > 0 }]`. The action plays from `start`, `repeat` times
   at `speed`; like a smart bone action, its difference to its frame 0 is added to the
   animation. kare 1.0–1.5 ignore it.
+- Optional `camera` on the document (kare 1.10): `{ "x", "y", "zoom" (> 0), "rotation" }`, the
+  scene camera's stored values (default 0, 0, 1, 0), and optional `animation.camera` with number
+  channels `x`, `y`, `zoom`, `rotation`. The camera frame is the page size; `x` / `y` move
+  its center away from the page center (document units), `zoom` 2 shows half the width, and
+  `rotation` (degrees, clockwise) turns the camera, so the scene appears turned the other way.
+  Every layer is drawn as the camera sees it (page = scale and turn around the camera center).
+  kare 1.0–1.9 ignore both and show the whole page.
 - Optional `comps` on the document (kare 1.9): `[{ "id", "name", "layers": [layer ids] }]`,
   layer comps in the order they were made. `layers` lists the layers that are visible in the
   comp; every other layer (also one added later) is hidden in it, and IDs of deleted layers are

@@ -3,6 +3,17 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.10.0] — unreleased · Camera and depth
+
+### Added
+
+- **Scene camera:** the new **Camera** tool (4) moves (drag), zooms (Alt+drag) and turns
+  (Ctrl+drag) the camera; the page is what the camera sees, in the editor, the player and every
+  export. Its **Camera** section has Move, Zoom and angle fields and **Reset camera**. On frames
+  after 0 the camera gets keys like layers; the timeline shows its rows at the top and the curve
+  editor its curves. File format: optional `camera` on the document and `animation.camera`
+  channels (format 8 stays). ADR 0035.
+
 ## [1.9.1] — 2026-11-05 · Fixes
 
 ### Fixed

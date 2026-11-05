@@ -332,6 +332,15 @@ const animation = z.looseObject({
   switches: z.record(z.string(), channel(z.string())),
   // Canlandırılmış kemik ebeveyni (v1.7): kemik kimliği ya da "" (kök).
   boneParents: z.record(z.string(), channel(z.string())).optional(),
+  // Sahne kamerası kanalları (v1.10, isteğe bağlı).
+  camera: z
+    .looseObject({
+      x: numberChannel.optional(),
+      y: numberChannel.optional(),
+      zoom: numberChannel.optional(),
+      rotation: numberChannel.optional(),
+    })
+    .optional(),
   bones: z.record(
     z.string(),
     z.looseObject({
@@ -429,6 +438,15 @@ export const documentSchema = z.looseObject({
     .optional(),
   // Katman düzenleri (v1.9, isteğe bağlı): görünür katmanların kimlikleri.
   comps: z.array(z.looseObject({ id, name: z.string(), layers: z.array(id) })).optional(),
+  // Sahne kamerasının kayıtlı değerleri (v1.10, isteğe bağlı).
+  camera: z
+    .looseObject({
+      x: z.number(),
+      y: z.number(),
+      zoom: z.number().positive(),
+      rotation: z.number(),
+    })
+    .optional(),
   markers: z
     .array(
       z.looseObject({

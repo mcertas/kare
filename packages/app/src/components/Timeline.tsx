@@ -41,7 +41,7 @@ import { ClipTrack } from "./ClipTrack";
 import { isTypingTarget } from "../keyboard";
 import { TreeGuides } from "./TreeGuides";
 import { usePreference } from "../preferences";
-import { rowsFor, timelineTree, type Row } from "./timelineRows";
+import { cameraRows, rowsFor, timelineTree, type Row } from "./timelineRows";
 import { CurveEditor, refId } from "./CurveEditor";
 import { curvesFor } from "./curves";
 import { useElementHeight } from "../useElementHeight";
@@ -338,7 +338,9 @@ export function Timeline({
       : [];
   const firstSelectedFrame = selection.length > 0 ? Math.min(...selection.map((r) => r.frame)) : 0;
 
-  const activeRows = layer ? rowsFor(doc, layer) : [];
+  // Camera aracı seçiliyken eğri görünümü kameranın eğrilerini gösterir.
+  const activeRows =
+    editorState.toolId === "camera" ? cameraRows(doc) : layer ? rowsFor(doc, layer) : [];
   const allChannelRows = [
     ...activeRows,
     ...tree.flatMap((entry) => (entry.item.kind === "channel" ? [entry.item.row] : [])),

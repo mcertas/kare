@@ -476,6 +476,48 @@ görüntülerimizden fırça yapabilmek, ama daha esnek ve animasyonda kararlı.
 
 ---
 
+### 1.x – 2.0 Rotası (Kasım 2026)
+v1.1–v1.9 (Çizgi, Nokta düzenleme, Renk, Görünüm, Zamanlama, Kütüphane, Kemikler, Konuşma ve
+metin, Sahne düzeni) tamamlandı. Sonraki rota, Moho'yu temel alıp Toon Boom Harmony ve Adobe
+Animate'ten seçilmiş fikirlerle (birebir klon olmadan) hazırlandı. 1.x'te dosya formatı 8 kalır
+(ADR 0018): yalnızca isteğe bağlı alanlar. Yeni katman türü gerektirenler 2.0'da toplanır.
+
+**Bilinçli olarak alınmayanlar:** node compositing (katman efektleri ve karışım modları
+yeterli), MOV çıktısı (tarayıcı kodlayamaz; MP4/WebM var), AI ile rig ve ara kare üretimi.
+
+#### v1.10 — Kamera ve Derinlik (★★★★)
+- Sahne kamerası: kaydırma, yakınlaştırma, döndürme; anahtarlanır, eğri düzenleyicide görünür.
+  Editör, oynatıcı ve dışa aktarma kameranın gördüğünü gösterir. Camera aracı.
+- Katman derinliği (parallax): kamera hareket edince uzaktaki katman daha az kayar; kameraya
+  sabit katman (ör. altyazı) da mümkün.
+- **Kabul:** kamera yakınlaştırıp kayarken arka plan ön plandan yavaş kayan bir sahne; videoda
+  editördeki gibi görünüyor.
+
+#### v1.11 — Hareket Yolu (★★★)
+- Seçili katmanın / kemiğin yörüngesi tuvalde kare noktalarıyla; noktayı sürüklemek o karedeki
+  anahtarı değiştirir; noktaların sıklığı yavaşlama/hızlanmayı gösterir.
+
+#### v1.12 — İçe Aktarma (★★★★)
+- SVG → vektör şekiller (yol, dolgu, çizgi, gradyan).
+- PSD → katmanlar ve gruplarıyla (MIT lisanslı kütüphane; `LICENSES.md`).
+
+#### v1.13 — Çıktı ve Yayın (★★★)
+- Kare aralığı (başlangıç/bitiş), her layer comp'u ayrı dışa aktarma (render kuyruğu).
+- Tek dosyalık HTML (gömülü oynatıcı) ve temel Lottie çıktısı.
+
+#### v1.14 — Çizim İş Akışı (★★★★)
+- Boşlukları kapatan boya kovası, yalnızca editörde görünen taslak (guide) katmanı.
+- Araştırma: farklı nokta sayılı iki çizim arasında şekil dönüşümü (shape tween).
+
+#### v2.0 — Format 9 (★★★★★)
+- Raster çizim katmanı (eskiz, kare kare boyama), bağlı semboller (bir kez düzenle, her yerde
+  değişsin), bir projede birden çok sahne/shot. Format 9 + geçiş + örnek dosya.
+
+#### Sonrası (araştırma)
+- Eklenti API'si, gerçek zamanlı ortak çalışma, WebGPU renderer, mobil arayüz, bulut.
+
+---
+
 ### 1.0 Sonrası (ana fikirler)
 - Fizik (kütle-yay, takip hareketi), kamera araçları
 - Eklenti API'si (dışarıdan araç/katman türü yükleme)

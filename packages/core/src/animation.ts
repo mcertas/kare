@@ -4,6 +4,7 @@ import type {
   AnimatableBoneProperty,
   AnimatableStyleProperty,
   StyleChannels,
+  CameraProperty,
   AnimatableLayerProperty,
   Animation,
   Channel,
@@ -23,7 +24,9 @@ export type ChannelRef =
   | { readonly kind: "switch"; readonly layerId: Id }
   /** Kemiğin canlandırılmış ebeveyni (v1.7). */
   | { readonly kind: "parent"; readonly boneId: Id }
-  | { readonly kind: "style"; readonly shapeId: Id; readonly property: AnimatableStyleProperty };
+  | { readonly kind: "style"; readonly shapeId: Id; readonly property: AnimatableStyleProperty }
+  /** Sahne kamerası (v1.10). */
+  | { readonly kind: "camera"; readonly property: CameraProperty };
 
 /** Kanal değeri: sayı, konum veya (switch kanalında) alt katman kimliği. */
 export type ChannelValue = number | Vec2 | string;
@@ -42,6 +45,8 @@ export function channelKey(ref: ChannelRef): string {
       return `parent:${ref.boneId}`;
     case "style":
       return `style:${ref.shapeId}:${ref.property}`;
+    case "camera":
+      return `camera:${ref.property}`;
   }
 }
 
@@ -131,6 +136,8 @@ export function getChannel(
       return animation.boneParents?.[ref.boneId];
     case "style":
       return animation.shapes?.[ref.shapeId]?.[ref.property];
+    case "camera":
+      return animation.camera?.[ref.property];
   }
 }
 
@@ -178,6 +185,16 @@ export function withChannel(
       : omitKeys(all, [ref.boneId]);
     if (Object.keys(boneParents).length > 0) return { ...animation, boneParents };
     const { boneParents: _removed, ...rest } = animation;
+    void _removed;
+    return rest;
+  }
+  if (ref.kind === "camera") {
+    const all = animation.camera ?? {};
+    const camera = keep
+      ? { ...all, [ref.property]: channel as Channel<number> }
+      : omitKeys(all, [ref.property]);
+    if (Object.keys(camera).length > 0) return { ...animation, camera };
+    const { camera: _removed, ...rest } = animation;
     void _removed;
     return rest;
   }

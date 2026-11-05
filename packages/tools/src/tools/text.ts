@@ -26,8 +26,9 @@ export function createTextTool(): Tool {
       const parentId = location?.parent?.id ?? null;
       const index = location ? location.index + 1 : doc.layers.length;
       // Tıklanan nokta yeni katmanın (üst grubun) koordinatına çevrilir.
-      const parentMatrix = parentId ? ctx.worldMatrix(parentId) : null;
-      const inverse = parentMatrix ? invert(parentMatrix) : null;
+      // Kök katman kameranın altındadır: kamera hareket etmişse tıklanan yer ona göre çevrilir.
+      const parentMatrix = parentId ? ctx.worldMatrix(parentId) : ctx.rootMatrix();
+      const inverse = invert(parentMatrix);
       const at = inverse ? transformPoint(inverse, e.worldPoint) : e.worldPoint;
       const name = `Text ${flattenLayers(doc.layers).length + 1}`;
       const layer = createTextLayer(name, NEW_TEXT, at);

@@ -40,3 +40,5 @@ export * from "./commands/paint";
 export * from "./commands/points";
 export * from "./commands/fills";
 export * from "./commands/comps";
+export * from "./camera";
+export * from "./commands/camera";

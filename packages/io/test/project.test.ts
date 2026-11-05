@@ -18,6 +18,7 @@ import {
   createDocument,
   createTextLayer,
   createNoteLayer,
+  setCameraValues,
   createDocumentBrush,
   createDocumentTexture,
   createGroupLayer,
@@ -717,5 +718,17 @@ describe("v1.9: not katmanı", () => {
     expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
     const bad = { ...layer, note: { ...layer.note, width: 0 } };
     expect(readJson(JSON.stringify({ ...doc, layers: [bad] })).ok).toBe(false);
+  });
+});
+
+describe("v1.10: kamera", () => {
+  it("kamera ve kanalları kaydedilip aynen açılır; sıfır yakınlık reddedilir", () => {
+    let doc = createDocument();
+    doc = setCameraValues(doc, { x: 40, rotation: 5 }, 0).apply(doc);
+    doc = setCameraValues(doc, { zoom: 2 }, 24, "Zoom camera", "linear").apply(doc);
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    const bad = { ...doc, camera: { ...doc.camera, zoom: 0 } };
+    expect(readJson(JSON.stringify(bad)).ok).toBe(false);
   });
 });

@@ -95,8 +95,18 @@ export interface ToolContext {
   resolvedNode(layerId: Id): ResolvedLayer | null;
   /** Geçerli karede katman koordinatından dünya koordinatına. */
   worldMatrix(layerId: Id): Mat2D;
-  /** Geçerli karede üst katmanların dünya matrisi (kök katman için birim matris). */
+  /** Geçerli karede üst katmanların dünya matrisi (kök katman için kamera matrisi). */
   parentMatrix(layerId: Id): Mat2D;
+  /**
+   * Kök katmanların üst matrisi: sahne kamerasının dönüşümü (v1.10; kamera hareketsizken birim
+   * matris). Yeni kök katmanın koordinatına çevirmek için tersi kullanılır.
+   */
+  rootMatrix(): Mat2D;
+  /**
+   * Kameranın anahtar yazılacağı kare (ana zaman çizelgesi; katman zamanından bağımsız).
+   * Aksiyon düzenlenirken `null`: kamera ana animasyona aittir.
+   */
+  cameraFrame(): number | null;
   selection(): ReadonlySet<Id>;
   setSelection(ids: Iterable<Id>): void;
   currentStyle(): CurrentStyle;

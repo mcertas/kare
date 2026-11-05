@@ -3,6 +3,8 @@ import {
   isContainer,
   layerChannelRefs,
   ANIMATABLE_LAYER_PROPERTIES,
+  CAMERA_PROPERTIES,
+  type CameraProperty,
   type AnimatableLayerProperty,
   type AnimatableStyleProperty,
   type ChannelRef,
@@ -83,6 +85,30 @@ export function rowsFor(doc: KareDocument, layer: Layer): Row[] {
   return rows.map((row) => ({ ...row, id: `${layer.id}:${row.id}` }));
 }
 
+const CAMERA_LABELS: Record<CameraProperty, string> = {
+  x: "Camera X",
+  y: "Camera Y",
+  zoom: "Camera zoom",
+  rotation: "Camera angle",
+};
+
+/** Sahne kamerasının canlandırılmış özellikleri (v1.10); her biri bir satır. */
+export function cameraRows(doc: KareDocument): Row[] {
+  const channels = doc.animation.camera;
+  if (!channels) return [];
+  return CAMERA_PROPERTIES.flatMap((property) =>
+    channels[property]
+      ? [
+          {
+            id: `camera:${property}`,
+            label: CAMERA_LABELS[property],
+            channels: [{ kind: "camera" as const, property }],
+          },
+        ]
+      : [],
+  );
+}
+
 /** Katmanın ve alt katmanlarının bütün kanalları (kapalı satırın özeti için). */
 function subtreeChannels(doc: KareDocument, layer: Layer): ChannelRef[] {
   return flattenLayers([layer]).flatMap((entry) => layerChannelRefs(doc, entry.layer));
@@ -106,7 +132,9 @@ export function timelineTree(doc: KareDocument, open: ReadonlySet<Id>): TreeRow<
       expandable,
     };
   };
-  return treeRows([...doc.layers].reverse().map(layerItem), (item) => {
+  // Kamera satırları en üstte, katmanlardan önce.
+  const camera = cameraRows(doc).map((row): TimelineItem => ({ kind: "channel", row }));
+  return treeRows([...camera, ...[...doc.layers].reverse().map(layerItem)], (item) => {
     if (item.kind !== "layer" || !open.has(item.layer.id)) return [];
     const channels = rowsFor(doc, item.layer).map((row): TimelineItem => ({
       kind: "channel",

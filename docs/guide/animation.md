@@ -140,6 +140,24 @@ Markers are labeled flags above the frames, useful for timing notes and lip sync
 - Double-click a marker to edit its **Label**, **Frame** and **Note**.
 - Alt+. and Alt+, jump to the next and previous marker.
 
+## Camera
+
+The page is what the camera sees. Move, zoom and turn the camera to frame the scene without
+moving the layers; the player and every export show the same view.
+
+- Pick the **Camera** tool (4):
+  - drag to move the camera (the scene follows the mouse);
+  - Alt+drag up or down to zoom in or out;
+  - Ctrl+drag to turn the camera around the middle of the page (hold Shift for 15° steps).
+- The **Camera** section (shown while the Camera tool is picked) has the same values as numbers:
+  **Move** X and Y, **Zoom** % and the angle. ◆ / ◇ mark keys, like on layers.
+- Like layers, changing the camera on a frame after 0 makes a key; the timeline shows **Camera
+  X**, **Camera Y**, **Camera zoom** and **Camera angle** rows at the top, and the curve editor
+  shows the camera's curves while the Camera tool is picked.
+- **Reset camera** removes the camera's keys and shows the whole page again.
+- The camera belongs to the main timeline: it can't be moved while you edit an action.
+- Drawing and editing tools keep working while the camera is moved, zoomed or turned.
+
 ## Tips
 
 - Want something to hold still for a while? Copy its key and paste it a few frames later, or

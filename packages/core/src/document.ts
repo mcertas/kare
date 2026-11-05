@@ -662,7 +662,27 @@ export interface Animation {
    * (`""` = kök). Değerler karışmaz; anahtar bir sonrakine kadar geçerlidir.
    */
   readonly boneParents?: Readonly<Record<Id, Channel<string>>>;
+  /** Sahne kamerasının kanalları (v1.10, isteğe bağlı). */
+  readonly camera?: Readonly<Partial<Record<CameraProperty, Channel<number>>>>;
 }
+
+export type CameraProperty = "x" | "y" | "zoom" | "rotation";
+
+export const CAMERA_PROPERTIES: readonly CameraProperty[] = ["x", "y", "zoom", "rotation"];
+
+/**
+ * Sahne kamerası (v1.10): kameranın gördüğü alan sayfa boyutundadır. `x`, `y` kameranın
+ * merkezinin sayfa merkezinden kayması (doküman birimi), `zoom` 1 = sayfa olduğu gibi (2 = iki
+ * kat yakın), `rotation` derece (saat yönünde: kamera döner, sahne ters yöne döner görünür).
+ */
+export interface CameraSettings {
+  readonly x: number;
+  readonly y: number;
+  readonly zoom: number;
+  readonly rotation: number;
+}
+
+export const DEFAULT_CAMERA: CameraSettings = { x: 0, y: 0, zoom: 1, rotation: 0 };
 
 /**
  * Şeklin canlandırılabilen stili. Renk değerleri `#rrggbb` (iki renk arasında karışır) ya da
@@ -766,6 +786,8 @@ export interface KareDocument {
   readonly clips?: readonly ActionClip[];
   /** Katman düzenleri (v1.9, isteğe bağlı), eklenme sırasıyla. */
   readonly comps?: readonly LayerComp[];
+  /** Sahne kamerasının kayıtlı değerleri (v1.10, isteğe bağlı); yoksa `DEFAULT_CAMERA`. */
+  readonly camera?: CameraSettings;
 }
 
 /**

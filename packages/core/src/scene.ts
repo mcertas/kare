@@ -20,7 +20,8 @@ import {
 import { channelValue, evaluateLayerProperties } from "./animation";
 import { evaluateBoneValues, restBoneMatrices, type BoneValues } from "./bones";
 import { poseBones } from "./constraints";
-import { NO_COLOR } from "./document";
+import { cameraMatrix, evaluateCamera, isCameraIdle } from "./camera";
+import { NO_COLOR, type CameraSettings } from "./document";
 import type {
   TextContent,
   NoteContent,
@@ -235,6 +236,13 @@ export interface ResolvedScene {
    * Yalnızca hareket bulanıklığı olan bir katman varsa doldurulur; 0. kareden öncesi yoktur.
    */
   readonly trails?: readonly ResolvedScene[];
+  /** Kameranın bu karedeki değerleri (v1.10). */
+  readonly camera: CameraSettings;
+  /**
+   * Dünyadan sayfaya kamera dönüşümü; kök katmanların üst matrisi. Kamera hareketsizken birim
+   * matris.
+   */
+  readonly cameraMatrix: Mat2D;
 }
 
 /** Noktanın bu karedeki konumu: kanal varsa kanaldan, yoksa kayıttan; aksiyon farkıyla. */
@@ -1084,9 +1092,12 @@ export function evaluate(doc: KareDocument, frame: number): ResolvedScene {
 /** Tek karenin sahnesi (hareket bulanıklığı izleri olmadan). */
 function evaluateFrame(doc: KareDocument, frame: number): ResolvedScene {
   const layers: ResolvedLayer[] = [];
+  // Kamera kök matristir: bütün katmanlar kameranın gördüğü gibi çözülür.
+  const camera = evaluateCamera(doc, frame);
+  const view = isCameraIdle(doc) ? IDENTITY : cameraMatrix(doc.meta, camera);
   const root: ParentState = {
     id: null,
-    matrix: IDENTITY,
+    matrix: view,
     opacity: 1,
     visible: true,
     rig: null,
@@ -1108,5 +1119,14 @@ function evaluateFrame(doc: KareDocument, frame: number): ResolvedScene {
   }
   const brushes = new Map(doc.brushes.map((b) => [b.id, b.src]));
   const textures = new Map((doc.textures ?? []).map((t) => [t.id, t.src]));
-  return { frame, width: doc.meta.width, height: doc.meta.height, layers, brushes, textures };
+  return {
+    frame,
+    width: doc.meta.width,
+    height: doc.meta.height,
+    layers,
+    brushes,
+    textures,
+    camera,
+    cameraMatrix: view,
+  };
 }

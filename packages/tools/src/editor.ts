@@ -442,8 +442,10 @@ export function createEditor(
         if (own) return multiply(node.matrix, own);
       }
       const parentId = node?.parentId;
-      return (parentId && resolvedNode(parentId)?.matrix) || IDENTITY;
+      return (parentId && resolvedNode(parentId)?.matrix) || scene().cameraMatrix;
     },
+    rootMatrix: () => scene().cameraMatrix,
+    cameraFrame: () => (state.actionId === null ? Math.round(state.frame) : null),
     selection: () => state.selection,
     setSelection,
     currentStyle: () => state.style,
