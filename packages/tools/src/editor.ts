@@ -28,6 +28,9 @@ import {
   ZERO_HANDLES,
   type DocumentStore,
   type HistoryState,
+  layerTimeMap,
+  setBoneValues,
+  setLayerValues,
   type MotionPathSample,
   type MotionPathTarget,
   type OverlayMotionPath,
@@ -559,6 +562,110 @@ export function createEditor(
     };
   };
 
+  /** Yol noktasının tutulma payı, ekran pikseli. */
+  const PATH_HIT_PX = 7;
+
+  /**
+   * Görünen hareket yolunda `p` (sayfa koordinatı) noktasının altındaki karenin numarası. Üst
+   * üste binen noktalarda (ör. duran nesne) önce geçerli kare, sonra ona en yakın anahtar, sonra
+   * ona en yakın kare. Yol kapalıysa ya da nokta yoksa `null`.
+   */
+  const hitPathFrame = (p: Vec2, pixelSize: number): number | null => {
+    if (!state.showMotionPath) return null;
+    const overlay = motionPathOverlay();
+    const samples = cachedPath?.samples;
+    if (!overlay || !samples) return null;
+    const tolerance = PATH_HIT_PX * pixelSize;
+    const near = (i: number) => {
+      const q = overlay.points[i];
+      return q !== undefined && Math.hypot(q.x - p.x, q.y - p.y) <= tolerance;
+    };
+    const hits = overlay.points.flatMap((_, i) => (near(i) ? [i] : []));
+    if (hits.length === 0) return null;
+    const keys = new Set(overlay.keys);
+    const current = Math.round(state.frame);
+    const frameOf = (i: number) => samples[i]?.frame ?? 0;
+    const closest = (list: number[]) =>
+      list.reduce((a, b) =>
+        Math.abs(frameOf(b) - current) < Math.abs(frameOf(a) - current) ? b : a,
+      );
+    const atCurrent = hits.find((i) => frameOf(i) === current);
+    const keyHits = hits.filter((i) => keys.has(i));
+    const best = atCurrent ?? (keyHits.length > 0 ? closest(keyHits) : closest(hits));
+    return frameOf(best);
+  };
+
+  let pathDrag: ((p: Vec2) => void) | null = null;
+
+  /**
+   * Yol noktasını sürükleme: o karede katmanın konumu (X/Y anahtarı) ya da kemiğin açısı
+   * değişir, böylece nokta imleci izler. Katman zamanı kaydırılmışsa katmanın karesine yazılır.
+   */
+  const beginPathDrag = (frame: number, start: Vec2): ((p: Vec2) => void) | null => {
+    const target = motionPathTarget();
+    const doc = viewDoc();
+    if (!target) return null;
+    // Aksiyonun 0. karesi dinlenme duruşudur, değiştirilmez.
+    if (state.actionId !== null && frame === 0) return null;
+    const keyFrame = Math.max(0, Math.round(layerTimeMap(doc, target.layerId).toLocal(frame)));
+    const at = evaluate(doc, frame);
+    const node = at.layers.find((l) => l.id === target.layerId);
+    if (!node) return null;
+    const transaction = createId("tx");
+    if (target.kind === "layer") {
+      // Sürükleme sayfada; katmanın konumu üst katmanın koordinatındadır.
+      const own = invert(layerMatrix(node.transform));
+      const parent = own ? multiply(node.matrix, own) : node.matrix;
+      const inverse = invert(parent);
+      if (!inverse) return null;
+      const { x, y } = node.transform;
+      return (p) => {
+        const dx = p.x - start.x;
+        const dy = p.y - start.y;
+        const lx = inverse[0] * dx + inverse[2] * dy;
+        const ly = inverse[1] * dx + inverse[3] * dy;
+        run(
+          setLayerValues(
+            viewDoc(),
+            target.layerId,
+            { x: x + lx, y: y + ly },
+            keyFrame,
+            "Move on path",
+            state.interpolation,
+          ),
+          transaction,
+        );
+      };
+    }
+    if (node.kind !== "bone") return null;
+    const bone = node.bones.find((b) => b.id === target.boneId);
+    if (!bone) return null;
+    const m = multiply(node.matrix, bone.matrix);
+    const origin = transformPoint(m, { x: 0, y: 0 });
+    const tip = transformPoint(m, { x: bone.values.length, y: 0 });
+    const startAngle = Math.atan2(tip.y - origin.y, tip.x - origin.x);
+    // Aynalanmış (ters ölçekli) üstte açı ters yönde artar.
+    const sign = m[0] * m[3] - m[1] * m[2] < 0 ? -1 : 1;
+    const angle = bone.ownValues.angle;
+    return (p) => {
+      const now = Math.atan2(p.y - origin.y, p.x - origin.x);
+      let turn = ((now - startAngle) * 180) / Math.PI;
+      turn = ((((turn + 180) % 360) + 360) % 360) - 180;
+      run(
+        setBoneValues(
+          viewDoc(),
+          target.layerId,
+          target.boneId,
+          { angle: angle + sign * turn },
+          keyFrame,
+          "Turn on path",
+          state.interpolation,
+        ),
+        transaction,
+      );
+    };
+  };
+
   /** Seçili noktaları ekranda (dx, dy) kadar kaydırır; katman dönük/ölçekli olsa da. */
   /** Sürüklemenin başladığı andaki geçmiş (Esc ile iptal için). */
   let dragStart: HistoryState | null = null;
@@ -567,7 +674,8 @@ export function createEditor(
   /** Sürüklemenin eklediği tek geçmiş adımını geri alır ve aracı sıfırlar. */
   const cancelDrag = () => {
     dragCancelled = true;
-    activeTool().deactivate?.(ctx);
+    if (pathDrag) pathDrag = null;
+    else activeTool().deactivate?.(ctx);
     const start = dragStart;
     const now = store.getState();
     if (start && now.doc !== start.doc && now.past.length === start.past.length + 1) {
@@ -909,12 +1017,21 @@ export function createEditor(
       dragCancelled = false;
       dragStart = store.getState();
       setHover(null);
+      // Görünen hareket yolunun bir noktası tutulduysa hangi araç seçili olursa olsun yol
+      // düzenlenir; araç bu sürüklemeyi görmez.
+      const frame = hitPathFrame(worldEvent.point, worldEvent.pixelSize);
+      pathDrag = frame === null ? null : beginPathDrag(frame, worldEvent.point);
+      if (pathDrag) return;
       activeTool().pointerDown?.(e, ctx);
     },
 
     pointerMove(worldEvent) {
       // Esc ile iptal edilen sürüklemenin kalanı yok sayılır.
       if (pointerDown && dragCancelled) return;
+      if (pathDrag) {
+        pathDrag(worldEvent.point);
+        return;
+      }
       const e = localize(worldEvent);
       activeTool().pointerMove?.(e, ctx);
       if (!pointerDown) setHover(ctx.hitTest(e));
@@ -925,6 +1042,10 @@ export function createEditor(
       const e = localize(worldEvent);
       pointerDown = false;
       dragStart = null;
+      if (pathDrag) {
+        pathDrag = null;
+        return;
+      }
       if (dragCancelled) {
         dragCancelled = false;
         setHover(ctx.hitTest(e));

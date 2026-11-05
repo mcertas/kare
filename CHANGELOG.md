@@ -11,6 +11,9 @@ follows [Semantic Versioning](https://semver.org/).
   layer's pivot, or of the selected bone's tip, frame by frame on the canvas: a dot per frame
   (close dots = slow), squares on keys, a ring on the current frame. It includes groups, bones,
   actions, layer time and the camera; long animations show 120 frames around the current one.
+- **Editing on the motion path:** with the path shown, drag a key square to move the layer
+  there on that frame, or a dot to add a key on that frame; for a bone, the bone turns so its tip
+  follows the mouse. Works with any tool picked, one undo step, Esc cancels. ADR 0037.
 
 ## [1.10.0] — 2026-11-05 · Camera and depth
 

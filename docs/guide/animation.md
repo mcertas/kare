@@ -132,6 +132,15 @@ frames, or the path of the selected bone's tip when a bone is selected on a bone
   layer time and the camera.
 - In long animations the path shows up to 120 frames around the current frame.
 
+You can shape the motion on the path itself, with any tool picked:
+
+- Drag a square (a key) to move the layer there on that frame; the key's X and Y change.
+- Drag a dot between keys to make a new key on that frame.
+- For a bone, dragging a point turns the bone on that frame so its tip follows the mouse.
+- It is one undo step; Esc while dragging cancels. On a layer with its own time (Time
+  section) the key goes to the layer's own frame. Frame 0 of an action is the rest pose and
+  can't be changed this way.
+
 ## Onion skin
 
 Onion skin shows the frames around the current one faintly, which helps with spacing and
