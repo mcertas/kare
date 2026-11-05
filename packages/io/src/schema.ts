@@ -351,6 +351,18 @@ export const documentSchema = z.looseObject({
       driver: z.looseObject({ boneId: id, from: z.number(), to: z.number() }).nullable(),
     }),
   ),
+  // Aksiyon klipleri (v1.6, isteğe bağlı).
+  clips: z
+    .array(
+      z.looseObject({
+        id,
+        actionId: id,
+        start: z.number().int().min(0),
+        repeat: z.number().int().min(1),
+        speed: z.number().positive().max(100),
+      }),
+    )
+    .optional(),
   markers: z
     .array(
       z.looseObject({

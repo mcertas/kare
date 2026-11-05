@@ -2,6 +2,8 @@ import {
   channelKey,
   channelOwners,
   copyKeys,
+  deleteClips,
+  updateClip,
   createId,
   deleteKeys,
   findLayer,
@@ -35,6 +37,7 @@ import type { OnionSettings } from "../App";
 import { useWaveforms } from "../audio/useWaveforms";
 import { AudioDialog, AudioTrackLabel, AudioTrackRow, MarkerTrack } from "./TimelineTracks";
 import { NumberField } from "./NumberField";
+import { ClipTrack } from "./ClipTrack";
 import { TreeGuides } from "./TreeGuides";
 import { usePreference } from "../preferences";
 import { rowsFor, timelineTree, type Row } from "./timelineRows";
@@ -132,6 +135,11 @@ export function Timeline({
 
   const [selected, setSelected] = useState<ReadonlyMap<string, KeyRef>>(new Map());
   const [dragDelta, setDragDelta] = useState(0);
+  // Seçili aksiyon klibi (zaman çizelgesinin Clips satırında).
+  const [clipId, setClipId] = useState<Id | null>(null);
+  // Klipler ana animasyona aittir; aksiyon düzenlenirken gösterilmez.
+  const clips = editorState.actionId === null ? (doc.clips ?? []) : [];
+  const selectedClip = clips.find((c) => c.id === clipId);
   const clipboard = useRef<ClipboardKey[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const waveforms = useWaveforms(doc.audio, fps);
@@ -296,7 +304,10 @@ export function Timeline({
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     const mod = e.ctrlKey || e.metaKey;
-    if (e.key === "Delete" || e.key === "Backspace") {
+    if ((e.key === "Delete" || e.key === "Backspace") && selectedClip) {
+      store.execute(deleteClips(doc, new Set([selectedClip.id])));
+      setClipId(null);
+    } else if (e.key === "Delete" || e.key === "Backspace") {
       removeKeys();
     } else if (mod && e.key.toLowerCase() === "c" && selection.length > 0) {
       clipboard.current = copyKeys(doc, selection);
@@ -346,7 +357,12 @@ export function Timeline({
   // Eğri alanı, zaman çizelgesinde cetvel, işaretçi ve ses satırlarından kalan yükseklik.
   const curveHeight = Math.max(
     120,
-    bodyHeight - RULER_HEIGHT - 23 - doc.audio.length * (AUDIO_HEIGHT + 1) - 4,
+    bodyHeight -
+      RULER_HEIGHT -
+      23 -
+      (clips.length > 0 ? 23 : 0) -
+      doc.audio.length * (AUDIO_HEIGHT + 1) -
+      4,
   );
 
   const lastFrame = duration - 1;
@@ -498,6 +514,51 @@ export function Timeline({
           />
         ))}
 
+        {selectedClip && (
+          <>
+            <span className="divider" />
+            <span className="clip-label">Clip</span>
+            <NumberField
+              className="inline-field"
+              label="Repeat"
+              value={selectedClip.repeat}
+              min={1}
+              max={1000}
+              onCommit={(repeat, tx) =>
+                store.execute(
+                  updateClip(store.getState().doc, selectedClip.id, {
+                    repeat: Math.max(1, Math.round(repeat)),
+                  }),
+                  tx,
+                )
+              }
+            />
+            <NumberField
+              className="inline-field"
+              label="Speed %"
+              value={Math.round(selectedClip.speed * 1000) / 10}
+              min={1}
+              max={10000}
+              onCommit={(value, tx) =>
+                store.execute(
+                  updateClip(store.getState().doc, selectedClip.id, { speed: value / 100 }),
+                  tx,
+                )
+              }
+            />
+            <button
+              type="button"
+              title="Remove this clip from the timeline (Delete)"
+              onClick={() => {
+                store.execute(deleteClips(doc, new Set([selectedClip.id])));
+                setClipId(null);
+              }}
+            >
+              Remove clip
+            </button>
+          </>
+        )}
+
         <span className="divider" />
         <div className="meta-fields">
           <NumberField
@@ -527,6 +588,14 @@ export function Timeline({
           <div className="timeline-label" title="Markers: Shift+M adds one at the current frame">
             Markers
           </div>
+          {clips.length > 0 && (
+            <div
+              className="timeline-label"
+              title="Action clips: actions placed on the timeline (Actions → Insert clip)"
+            >
+              Clips
+            </div>
+          )}
           {doc.audio.map((track) => (
             <AudioTrackLabel
               key={track.id}
@@ -624,6 +693,19 @@ export function Timeline({
               }}
               onEdit={onEditMarker}
             />
+            {clips.length > 0 && (
+              <ClipTrack
+                doc={doc}
+                store={store}
+                frameWidth={FRAME_WIDTH}
+                selectedId={clipId}
+                onSelect={setClipId}
+                onFrame={(f) => {
+                  playback.stop();
+                  editor.setFrame(f);
+                }}
+              />
+            )}
             {doc.audio.map((track) => (
               <AudioTrackRow
                 key={track.id}

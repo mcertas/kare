@@ -242,6 +242,10 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   in document units; `motionBlur` is a number of earlier frames. A layer with a blend mode,
   shadow or blur (and a container with opacity below 1) is drawn on its own and then composited.
   kare 1.0–1.3 ignore both fields.
+- Optional `clips` on the document (kare 1.6): `[{ "id", "actionId", "start": integer ≥ 0,
+"repeat": integer ≥ 1, "speed": number > 0 }]`. The action plays from `start`, `repeat` times
+  at `speed`; like a smart bone action, its difference to its frame 0 is added to the
+  animation. kare 1.0–1.5 ignore it.
 - Optional `followPath` on any layer (kare 1.5): `{ "layerId", "shapeId", "progress": number,
 "orient": boolean }`. The first contour of that shape (in a vector layer) is the path; the
   layer's pivot is placed on it at `progress` (0–1, by length; closed paths wrap) and the stored

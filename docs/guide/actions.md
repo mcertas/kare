@@ -59,6 +59,23 @@ Click an action in the list to see its settings:
 Double-click an action's name to rename it. **Edit** / **Done** enter and leave editing, and
 × deletes the action.
 
+## Actions on the timeline
+
+An action can also be played straight from the timeline, without a smart bone: make a wave, a
+blink or a step once and place it wherever it is needed. Select the action in the list (not
+while editing it), go to the frame where it should start, and click:
+
+- **Insert clip**: the action becomes a clip in the **Clips** row of the timeline (a green bar
+  from its start to its end). Like a smart bone action, the clip adds the action's change on
+  top of the animation. It stays linked: edit the action later and every clip of it changes.
+  Click a clip to select it and go to its start; drag it to move it. While a clip is selected,
+  the timeline shows **Repeat** (how many times in a row it plays), **Speed %** and **Remove
+  clip** (or press Delete). For a seamless loop, end the action on its first pose.
+- **Insert copy**: the action's keys are copied into the animation at the current frame. They
+  become normal keys you can edit one by one; they don't change when the action changes.
+
+Clips play in the player and in exports. Deleting an action deletes its clips.
+
 ## Tips
 
 - For a pose that goes both ways (look left and right), make two actions on the same smart

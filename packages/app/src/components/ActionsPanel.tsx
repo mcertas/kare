@@ -1,5 +1,8 @@
 import {
   addAction,
+  addClip,
+  createClip,
+  insertActionCopy,
   allBonesWithLayer,
   createAction,
   deleteAction,
@@ -240,6 +243,24 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
               }
             />
           </div>
+          {editingId === null && (
+            <div className="button-grid">
+              <button
+                type="button"
+                title="Place this action on the timeline at the current frame as a clip. The clip plays the action on top of the animation and follows later changes to the action."
+                onClick={() => store.execute(addClip(doc, createClip(shown.id, editorState.frame)))}
+              >
+                Insert clip
+              </button>
+              <button
+                type="button"
+                title="Copy the action's keys into the animation at the current frame. The copied keys are normal keys and don't change when the action changes."
+                onClick={() => store.execute(insertActionCopy(doc, shown.id, editorState.frame))}
+              >
+                Insert copy
+              </button>
+            </div>
+          )}
         </>
       )}
     </PanelSection>

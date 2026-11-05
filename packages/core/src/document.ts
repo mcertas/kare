@@ -628,6 +628,24 @@ export interface KareDocument {
   readonly brushes: readonly DocumentBrush[];
   /** Doku dolgularının resimleri (v1.3, isteğe bağlı). */
   readonly textures?: readonly DocumentTexture[];
+  /** Ana zaman çizelgesine yerleştirilmiş aksiyon klipleri (v1.6, isteğe bağlı). */
+  readonly clips?: readonly ActionClip[];
+}
+
+/**
+ * Aksiyon klibi: aksiyon `start` karesinden başlayıp `repeat` kez, `speed` hızıyla oynar.
+ * Smart bone aksiyonları gibi aksiyonun 0. karesine göre farkı ana animasyona eklenir; klip
+ * aksiyona bağlıdır (aksiyon değişince klip de değişir).
+ */
+export interface ActionClip {
+  readonly id: Id;
+  readonly actionId: Id;
+  /** Başladığı kare (0'dan). */
+  readonly start: number;
+  /** Tekrar sayısı, en az 1. */
+  readonly repeat: number;
+  /** 1 = aksiyonun kendi hızı. */
+  readonly speed: number;
 }
 
 export const DEFAULT_META: DocumentMeta = {

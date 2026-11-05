@@ -381,6 +381,20 @@ describe("v1.5: katman zamanı, cycle ve noise", () => {
   });
 });
 
+describe("v1.6: aksiyon klipleri", () => {
+  it("klipler kaydedilip aynen açılır; geçersiz tekrar reddedilir", () => {
+    const action = createAction("Wave", null, 12);
+    const clip = { id: "clip-1", actionId: action.id, start: 24, repeat: 3, speed: 0.5 };
+    const doc = { ...createDocument(), actions: [action], clips: [clip] };
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const bad = (patch: object) =>
+      readJson(JSON.stringify({ ...doc, clips: [{ ...clip, ...patch }] })).ok;
+    expect(bad({ repeat: 0 })).toBe(false);
+    expect(bad({ start: -1 })).toBe(false);
+    expect(bad({ speed: 0 })).toBe(false);
+  });
+});
+
 describe("v1.5: yol izleme ve çizgi açılması", () => {
   it("yol izleme ve açılma kaydedilip aynen açılır; geçersiz değer reddedilir", () => {
     const road = createShape([createPoint(0, 0), createPoint(100, 0)], {

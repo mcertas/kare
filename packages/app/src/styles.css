@@ -2085,3 +2085,34 @@ kbd {
 .tool-options {
   margin-bottom: 8px;
 }
+
+/* Aksiyon klipleri: zaman çizelgesinde başlangıçtan bitişe çubuk. */
+.clip-track {
+  background: var(--bg-raised);
+}
+
+.clip-bar {
+  position: absolute;
+  top: 3px;
+  height: 16px;
+  padding: 0 4px;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #fff;
+  background: #4cc38a;
+  border-radius: 3px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.clip-bar.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+.clip-label {
+  color: var(--text-muted);
+}

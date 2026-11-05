@@ -3,6 +3,7 @@ import { channelValue } from "./animation";
 import { evaluateBoneValues, type BoneValues } from "./bones";
 import type {
   Action,
+  ActionClip,
   ActionDriver,
   AnimatableBoneProperty,
   AnimatableLayerProperty,
@@ -45,7 +46,8 @@ function allBones(layers: readonly Layer[], out = new Map<Id, Bone>()): Map<Id, 
 
 /**
  * `frame` karesinde etkisi olan aksiyonlar (0. karesinde olanlar etkisiz olduğu için
- * atlanır). Sürücüsü olmayan ya da sürücü kemiği bulunamayan aksiyon etkisizdir.
+ * atlanır): sürücü kemiği olan smart bone aksiyonları ve zaman çizelgesindeki klipler.
+ * Sürücüsü olmayan ya da sürücü kemiği bulunamayan aksiyon yalnızca klip olarak oynar.
  */
 export function activeActions(doc: KareDocument, frame: number): ActiveAction[] {
   if (doc.actions.length === 0) return [];
@@ -59,7 +61,32 @@ export function activeActions(doc: KareDocument, frame: number): ActiveAction[] 
     const at = actionFrame(driver, angle, action.duration);
     if (at > 0) out.push({ action, frame: at });
   }
+  // Zaman çizelgesindeki klipler: aksiyon karesi klibin kendi zamanından.
+  for (const clip of doc.clips ?? []) {
+    const action = doc.actions.find((a) => a.id === clip.actionId);
+    const at = action && clipFrame(clip, action.duration, frame);
+    if (action && at !== null && at !== undefined && at > 0) out.push({ action, frame: at });
+  }
   return out;
+}
+
+/** Klibin ana zaman çizelgesindeki son karesi. */
+export function clipEnd(clip: ActionClip, duration: number): number {
+  return clip.start + (duration * clip.repeat) / clip.speed;
+}
+
+/**
+ * Klibin `frame` karesinde oynattığı aksiyon karesi; klip dışında `null`. Tekrarlar arasında
+ * aksiyonun son karesinden ilk karesine geçilir (döngü için aksiyonun ilk ve son pozu aynı
+ * olmalıdır).
+ */
+export function clipFrame(clip: ActionClip, duration: number, frame: number): number | null {
+  if (duration <= 0) return null;
+  const local = (frame - clip.start) * clip.speed;
+  const total = duration * clip.repeat;
+  if (local < 0 || local > total + 1e-9) return null;
+  const at = local % duration;
+  return at === 0 && local > 0 ? duration : at;
 }
 
 /** Kanalın `frame` karesindeki değerinin 0. kareye göre farkı. */

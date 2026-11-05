@@ -3,6 +3,16 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] — unreleased · Library
+
+### Added
+
+- **Action clips:** **Insert clip** in the Actions section places the selected action on the
+  timeline at the current frame (a new **Clips** row). Clips add the action on top of the
+  animation, stay linked to it, can be moved by dragging and have **Repeat** and **Speed %**.
+- **Insert copy** copies the action's keys into the animation at the current frame.
+- File format: optional `clips` (format 8 stays). ADR 0027.
+
 ## [1.5.0] — 2026-11-05 · Timing
 
 ### Added
