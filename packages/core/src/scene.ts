@@ -20,6 +20,7 @@ import { poseBones } from "./constraints";
 import { NO_COLOR } from "./document";
 import type {
   TextContent,
+  NoteContent,
   FollowPath,
   Channel,
   Animation,
@@ -109,6 +110,8 @@ export interface ResolvedVectorLayer extends ResolvedLayerBase {
   readonly patch: boolean;
   /** Metin (v1.8); `reveal` bu karedeki görünen harf oranı. Metin katmanı değilse `null`. */
   readonly text: (TextContent & { readonly reveal: number }) | null;
+  /** Not (v1.9); yalnızca editörde çizilir. Not katmanı değilse `null`. */
+  readonly note: NoteContent | null;
 }
 
 /**
@@ -985,6 +988,7 @@ function resolveLayers(
           pointOffsets,
           patch: layer.patch === true,
           text: layer.text ? { ...layer.text, reveal: Math.min(1, Math.max(0, reveal)) } : null,
+          note: layer.note ?? null,
         });
         break;
       }

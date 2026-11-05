@@ -10,7 +10,15 @@ import {
   type Rect,
   type Vec2,
 } from "@kare/geometry";
-import type { ContainerLayer, KareDocument, Layer, LayerTransform, TextContent } from "./document";
+import {
+  noteBoxSize,
+  type ContainerLayer,
+  type KareDocument,
+  type Layer,
+  type LayerTransform,
+  type NoteContent,
+  type TextContent,
+} from "./document";
 import type { Id } from "./ids";
 
 // Katman ağacı yardımcıları. Katmanlar iç içe gruplar halinde bir ağaçtır; her dizi alttan
@@ -173,6 +181,21 @@ export function textBounds(text: TextContent): Rect {
   return { x, y: text.y, width, height };
 }
 
+/** Notun katman koordinatındaki kutusu. */
+export function noteBounds(note: NoteContent): Rect {
+  return { x: note.x, y: note.y, ...noteBoxSize(note) };
+}
+
+/** Metin ya da not katmanının kutusu (tıklama ve taşıma için); ikisi de değilse `null`. */
+export function boxBounds(layer: {
+  readonly text?: TextContent | null;
+  readonly note?: NoteContent | null;
+}): Rect | null {
+  if (layer.text) return textBounds(layer.text);
+  if (layer.note) return noteBounds(layer.note);
+  return null;
+}
+
 /**
  * Katmanın kendi noktalarının kimlikleri (alt katmanlarınki hariç): vektör katmanında şekil
  * noktaları, warp katmanında ızgara noktaları. Nokta kanalları bu kimliklerle tutulur.
@@ -255,6 +278,7 @@ export function layerLocalBounds(layer: Layer): Rect | null {
     case "vector":
       return boundsOf([
         ...(layer.text ? rectCorners(textBounds(layer.text)) : []),
+        ...(layer.note ? rectCorners(noteBounds(layer.note)) : []),
         ...layer.shapes.flatMap((s) =>
           s.contours.flatMap((c) =>
             c.points.flatMap((p) => [

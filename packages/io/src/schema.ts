@@ -207,6 +207,17 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
           reveal: z.number().min(0).max(1).optional(),
         })
         .optional(),
+      // Not (v1.9): yalnızca editörde görünen yapışkan not.
+      note: z
+        .looseObject({
+          content: z.string(),
+          x: z.number(),
+          y: z.number(),
+          width: z.number().positive(),
+          size: z.number().positive(),
+          color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+        })
+        .optional(),
     }),
     z.looseObject({
       ...layerBase,

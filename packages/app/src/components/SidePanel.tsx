@@ -34,6 +34,7 @@ import { LayerPanel } from "./LayerPanel";
 import { LayerProperties } from "./LayerProperties";
 import { PanelSection } from "./PanelSection";
 import { PosesPanel } from "./PosesPanel";
+import { NotePanel } from "./NotePanel";
 import { TextPanel } from "./TextPanel";
 import { SwitchPanel } from "./SwitchPanel";
 import { WarpPanel } from "./WarpPanel";
@@ -334,6 +335,9 @@ export function SidePanel({
           frame={keyFrame}
           interpolation={editorState.interpolation}
         />
+      )}
+      {layer?.type === "vector" && layer.note && (
+        <NotePanel store={store} layer={{ ...layer, note: layer.note }} />
       )}
       {layer?.type === "bone" && (
         <BonePanel

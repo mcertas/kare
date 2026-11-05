@@ -33,7 +33,7 @@ export function createSelectTool(): Tool {
     label: "Select",
     shortcut: "v",
     cursor: "default",
-    hint: "Click: select a point. Click a fill: select the whole shape. Click a text: select it, drag to move it. Shift: add to/remove from selection. Drag on empty space: box select. Drag the selection: move it.",
+    hint: "Click: select a point. Click a fill: select the whole shape. Click a text or note: select it, drag to move it. Shift: add to/remove from selection. Drag on empty space: box select. Drag the selection: move it.",
 
     pointerDown(e, ctx) {
       const layer = ctx.activeLayer();

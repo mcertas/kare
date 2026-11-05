@@ -307,7 +307,35 @@ export interface VectorLayer extends LayerBase {
    * (yalnızca şekilleriyle) gösterir. Ayrı bir katman türü değildir (ADR 0018: yeni tür 2.0'da).
    */
   readonly text?: TextContent;
+  /**
+   * Not (v1.9): katman bir not katmanıdır; yapışkan not yalnızca editörde çizilir, dışa
+   * aktarmada ve oynatıcıda görünmez. Eski sürümler alanı yok sayar (boş katman).
+   */
+  readonly note?: NoteContent;
 }
+
+/**
+ * Not katmanının içeriği: `x`, `y` (katman koordinatında) notun sol üst köşesi, `width` genişliği;
+ * yükseklik satır sayısından gelir. Yazı genişliğe göre sözcük sözcük kaydırılır.
+ */
+export interface NoteContent {
+  readonly content: string;
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  /** Yazı boyu, doküman biriminde. */
+  readonly size: number;
+  /** Kağıt rengi, `#rrggbb`. */
+  readonly color: string;
+}
+
+export const NOTE_COLORS: readonly string[] = ["#fff3a3", "#ffd1dc", "#c9f2d0", "#cfe3ff"];
+
+export const DEFAULT_NOTE: Omit<NoteContent, "content" | "x" | "y"> = {
+  width: 480,
+  size: 32,
+  color: "#fff3a3",
+};
 
 export type TextAlign = "left" | "center" | "right";
 
@@ -814,6 +842,67 @@ function layerBase(name: string): LayerBase {
 
 export function createVectorLayer(name: string): VectorLayer {
   return { ...layerBase(name), type: "vector", shapes: [] };
+}
+
+/**
+ * Not katmanı: sol üst köşesi `at` noktasında (katman koordinatında) bir yapışkan not. Pivot
+ * notun ortasına gelir.
+ */
+export function createNoteLayer(name: string, content: string, at: Vec2): VectorLayer {
+  const note: NoteContent = { ...DEFAULT_NOTE, content, x: at.x, y: at.y };
+  const layer: VectorLayer = { ...layerBase(name), type: "vector", shapes: [], note };
+  const b = noteBoxSize(note);
+  return {
+    ...layer,
+    transform: { ...layer.transform, pivotX: at.x + b.width / 2, pivotY: at.y + b.height / 2 },
+  };
+}
+
+/** Notun kenar boşluğu, yazı boyunun katı. */
+export const NOTE_PADDING = 0.6;
+/** Not satır aralığı, yazı boyunun katı. */
+export const NOTE_LINE_HEIGHT = 1.3;
+const NOTE_CHAR_WIDTH = 0.55;
+
+/**
+ * Notun satırları: yazı ortalama harf genişliğiyle (çekirdek yazı ölçemez) sözcük sözcük
+ * kaydırılır; çizici de aynı satırları kullanır, böylece kutu yazıyla uyuşur.
+ */
+export function noteLines(note: NoteContent): string[] {
+  const inner = note.width - 2 * NOTE_PADDING * note.size;
+  const perLine = Math.max(1, Math.floor(inner / (note.size * NOTE_CHAR_WIDTH)));
+  const out: string[] = [];
+  for (const paragraph of note.content.split("\n")) {
+    let line = "";
+    for (const word of paragraph.split(" ")) {
+      let rest = word;
+      // Satıra sığmayan uzun sözcük bölünür.
+      while (rest.length > perLine) {
+        if (line) out.push(line);
+        out.push(rest.slice(0, perLine));
+        line = "";
+        rest = rest.slice(perLine);
+      }
+      const next = line ? `${line} ${rest}` : rest;
+      if (next.length > perLine && line) {
+        out.push(line);
+        line = rest;
+      } else {
+        line = next;
+      }
+    }
+    out.push(line);
+  }
+  return out;
+}
+
+/** Notun kutu boyutu (katman koordinatında). */
+export function noteBoxSize(note: NoteContent): { width: number; height: number } {
+  const lines = noteLines(note).length;
+  return {
+    width: note.width,
+    height: (2 * NOTE_PADDING + lines * NOTE_LINE_HEIGHT) * note.size,
+  };
 }
 
 /**

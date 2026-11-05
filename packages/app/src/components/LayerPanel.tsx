@@ -5,6 +5,9 @@ import {
   createBoneLayer,
   createGroupLayer,
   createImageLayer,
+  createNoteLayer,
+  noteBoxSize,
+  DEFAULT_NOTE,
   createSwitchLayer,
   createVectorLayer,
   deleteLayer,
@@ -44,6 +47,16 @@ const TYPE_LABELS: Record<Layer["type"], string> = {
 
 /** Metin katmanı (metinli vektör katmanı); listede T ile gösterilir. */
 const isText = (layer: Layer) => layer.type === "vector" && layer.text !== undefined;
+/** Not katmanı (notlu vektör katmanı); listede N ile gösterilir. */
+const isNote = (layer: Layer) => layer.type === "vector" && layer.note !== undefined;
+
+/** Listede gösterilen tür: harf, ipucu ve renk sınıfı. */
+function typeBadge(layer: Layer): { letter: string; title: string; kind: string } {
+  if (isText(layer)) return { letter: "T", title: "Text", kind: "text" };
+  if (isNote(layer)) return { letter: "N", title: "Note (not exported)", kind: "note" };
+  const label = TYPE_LABELS[layer.type];
+  return { letter: label.charAt(0), title: label, kind: layer.type };
+}
 
 function nextName(doc: KareDocument, prefix: string): string {
   return `${prefix} ${flattenLayers(doc.layers).length + 1}`;
@@ -192,6 +205,19 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
               },
             },
             {
+              label: "Note",
+              hint: "A sticky note for yourself or your team; shows only while editing, never in exports",
+              onSelect: () => {
+                // Not sayfanın ortasında açılır.
+                const size = noteBoxSize({ ...DEFAULT_NOTE, content: "Note", x: 0, y: 0 });
+                const at = {
+                  x: (doc.meta.width - size.width) / 2,
+                  y: (doc.meta.height - size.height) / 2,
+                };
+                insert(createNoteLayer(nextName(doc, "Note"), "Note", at));
+              },
+            },
+            {
               label: "Image…",
               hint: "Import a PNG or JPG",
               onSelect: () => fileInput.current?.click(),
@@ -283,10 +309,10 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
                 <span className="icon-spacer" />
               )}
               <span
-                className={`layer-type type-${isText(layer) ? "text" : layer.type}`}
-                title={isText(layer) ? "Text" : TYPE_LABELS[layer.type]}
+                className={`layer-type type-${typeBadge(layer).kind}`}
+                title={typeBadge(layer).title}
               >
-                {isText(layer) ? "T" : TYPE_LABELS[layer.type].charAt(0)}
+                {typeBadge(layer).letter}
               </span>
               {renaming === layer.id ? (
                 <input
@@ -376,7 +402,7 @@ function AddLayerMenu({ items }: { items: readonly AddLayerItem[] }) {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Other layer types: group, bone, switch, warp, image"
+        title="Other layer types: group, bone, switch, warp, note, image"
         onClick={() => setOpen(!open)}
       >
         + More ▾

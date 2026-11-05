@@ -15,6 +15,11 @@ import {
   type OverlayPoint,
   type BlendMode,
   type TextContent,
+  type NoteContent,
+  noteBoxSize,
+  noteLines,
+  NOTE_LINE_HEIGHT,
+  NOTE_PADDING,
   type ResolvedLayer,
   type ResolvedScene,
   type ShapeStyle,
@@ -169,6 +174,8 @@ function drawScene(
 
     // Metin şekillerin altında çizilir (metin katmanında genelde şekil yoktur).
     if (layer.text && !fillsOnly) drawText(ctx, layer.text, tint?.color);
+    // Not yalnızca editörde görünür (clip = output modu); hayalette ve izde çizilmez.
+    if (layer.note && !clip && !fillsOnly && !tint && !inTrail) drawNote(ctx, layer.note);
 
     for (const shape of layer.shapes) {
       const { fill, stroke, strokeWidth, fillRule } = shape.style;
@@ -424,6 +431,31 @@ function drawText(
       ctx.textAlign = text.align;
     }
     ctx.fillText(shown, x, text.y + i * text.size * text.lineHeight);
+  }
+  ctx.restore();
+}
+
+/** Yapışkan not: renkli kağıt, ince kenar ve kaydırılmış yazı (katman koordinatında). */
+function drawNote(ctx: Context2D, note: NoteContent) {
+  const lines = noteLines(note);
+  const { width, height } = noteBoxSize(note);
+  const pad = NOTE_PADDING * note.size;
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.18)";
+  ctx.shadowBlur = note.size * 0.4;
+  ctx.shadowOffsetY = note.size * 0.12;
+  ctx.fillStyle = note.color;
+  ctx.fillRect(note.x, note.y, width, height);
+  ctx.shadowColor = "transparent";
+  ctx.strokeStyle = "rgba(0, 0, 0, 0.25)";
+  ctx.lineWidth = Math.max(1, note.size * 0.04);
+  ctx.strokeRect(note.x, note.y, width, height);
+  ctx.font = `${note.size}px Arial, sans-serif`;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.fillStyle = "#1f2328";
+  for (const [i, line] of lines.entries()) {
+    ctx.fillText(line, note.x + pad, note.y + pad + i * note.size * NOTE_LINE_HEIGHT);
   }
   ctx.restore();
 }

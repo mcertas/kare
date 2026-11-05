@@ -2217,6 +2217,31 @@ kbd {
   color: #0090ff;
 }
 
+.layer-type.type-note {
+  color: #c99a00;
+}
+
+/* Not katmanının renk seçenekleri. */
+.note-colors {
+  grid-column: 2 / -1;
+  display: flex;
+  gap: 8px;
+}
+
+.note-color {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--swatch-border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.note-color.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 /* Metinden lip sync: konuşulan metin kutusu ve uygula düğmesi. */
 .lip-sync-text {
   display: flex;

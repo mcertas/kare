@@ -17,6 +17,7 @@ import {
   createBoneLayer,
   createDocument,
   createTextLayer,
+  createNoteLayer,
   createDocumentBrush,
   createDocumentTexture,
   createGroupLayer,
@@ -706,5 +707,15 @@ describe("v1.9: katman düzenleri", () => {
     expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
     const bad = readJson(JSON.stringify({ ...doc, comps: [{ ...comp, name: 3 }] }));
     expect(bad.ok).toBe(false);
+  });
+});
+
+describe("v1.9: not katmanı", () => {
+  it("not kaydedilip aynen açılır; geçersiz genişlik reddedilir", () => {
+    const layer = createNoteLayer("Note 1", "Fix the arm\nat frame 40", { x: 10, y: 20 });
+    const doc = { ...createDocument(), layers: [layer] };
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const bad = { ...layer, note: { ...layer.note, width: 0 } };
+    expect(readJson(JSON.stringify({ ...doc, layers: [bad] })).ok).toBe(false);
   });
 });

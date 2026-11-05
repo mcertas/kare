@@ -17,8 +17,8 @@ the side panel; the top of the list is drawn in front.
 ## Adding and deleting layers
 
 - **+ Vector** adds a new vector layer.
-- **+ More ▾** opens the other types: **Group**, **Bone**, **Switch**, **Warp** and
-  **Image…** (choose a PNG or JPG; it is centered to fit the page).
+- **+ More ▾** opens the other types: **Group**, **Bone**, **Switch**, **Warp**,
+  [**Note**](#notes) and **Image…** (choose a PNG or JPG; it is centered to fit the page).
 - **Delete** deletes the active layer.
 
 A new layer is added above the active layer. **Warp** works differently: it wraps the active
@@ -116,6 +116,22 @@ frames after 0 this makes a key, like Transform Layer). A text layer moves, turn
 fades like any layer, can be bound to a bone, masked and
 given effects, and its pivot stays in the middle of the text. The font is saved by name only: on
 a computer without it, the browser uses a similar font.
+
+## Notes
+
+A note layer is a sticky note on the canvas: a reminder for yourself ("fix the arm at frame 40")
+or a comment for someone you share the project with. Notes show only while you edit: they are
+never drawn in exports, the preview player or library thumbnails.
+
+1. Choose **+ More ▾ → Note**. A note opens in the middle of the page (marked **N** in the layer
+   list), with the word "Note" selected in its **Note** section, so you can type right away.
+2. In the Note section, set the **Width** (the text wraps to it), the text **Size** and the
+   paper **Color** (yellow, pink, green or blue).
+3. Click the note with **Select** (V) and drag it, or drag anywhere with **Move** (T) on the note
+   layer, to move it.
+
+Notes are not animated: moving or editing a note never makes a key, on any frame. Hide a note
+layer (○) to get it out of the way, or put notes in a group to show and hide them together.
 
 ## Masks
 

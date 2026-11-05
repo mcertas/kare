@@ -9,6 +9,7 @@ import type {
   LayerEffects,
   LayerTiming,
   TextContent,
+  NoteContent,
   MaskSettings,
 } from "../document";
 import type { Id } from "../ids";
@@ -198,8 +199,11 @@ export function withAutoPivot(doc: KareDocument, command: Command, layerId: Id |
   if (before?.type !== "vector") return command;
   const next = command.apply(doc);
   const after = findLayer(next, layerId);
-  // Şekiller ya da metin değiştiyse pivot çizimin ortasına alınır.
-  if (after?.type !== "vector" || (after.shapes === before.shapes && after.text === before.text)) {
+  // Şekiller, metin ya da not değiştiyse pivot çizimin ortasına alınır.
+  if (
+    after?.type !== "vector" ||
+    (after.shapes === before.shapes && after.text === before.text && after.note === before.note)
+  ) {
     return command;
   }
   const pivot = autoPivot(next, after);
@@ -254,6 +258,28 @@ export function centerLayerPivot(doc: KareDocument, layerId: Id): Command {
       void _custom;
       return { ...rest, transform } as typeof l;
     }),
+  );
+}
+
+/** Not katmanının yazısını, yerini ya da görünüşünü değiştirir (anahtar oluşturmaz). */
+export function setLayerNote(
+  doc: KareDocument,
+  id: Id,
+  patch: Partial<NoteContent>,
+  label = "Edit note",
+): Command {
+  const layer = findLayer(doc, id);
+  if (layer?.type !== "vector" || !layer.note) throw new Error(`Note layer not found: ${id}`);
+  if (patch.width !== undefined && !(patch.width > 0)) {
+    throw new Error(`Invalid note width: ${patch.width}`);
+  }
+  if (patch.size !== undefined && !(patch.size > 0)) {
+    throw new Error(`Invalid note size: ${patch.size}`);
+  }
+  return editLayers(doc, label, (layers) =>
+    mapLayer(layers, id, (l) =>
+      l.type === "vector" && l.note ? { ...l, note: { ...l.note, ...patch } } : l,
+    ),
   );
 }
 

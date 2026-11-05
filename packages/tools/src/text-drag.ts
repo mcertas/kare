@@ -1,4 +1,4 @@
-import { isLayerEditable, setLayerValues, textBounds, type Id } from "@kare/core";
+import { boxBounds, isLayerEditable, setLayerNote, setLayerValues, type Id } from "@kare/core";
 import {
   invert,
   rectContainsPoint,
@@ -12,9 +12,9 @@ import {
 } from "@kare/geometry";
 import type { ToolContext, ToolPointerEvent } from "./tool";
 
-// Metin katmanlarının Select / Move araçlarıyla seçilmesi ve taşınması. Metnin noktası
-// olmadığı için tıklama metnin kutusuna bakılarak yapılır; taşıma katmanın konumunu değiştirir
-// (Transform Layer'daki gibi, otomatik anahtar kuralıyla).
+// Metin ve not katmanlarının Select / Move araçlarıyla seçilmesi ve taşınması. Noktaları
+// olmadığı için tıklama kutularına bakılarak yapılır. Metni taşımak katmanın konumunu değiştirir
+// (Transform Layer'daki gibi, otomatik anahtar kuralıyla); not canlandırılmaz, yeri değişir.
 
 /** Metin kutusunun çevresindeki tıklama payı, ekran pikseli. */
 const TEXT_HIT_PX = 4;
@@ -31,13 +31,13 @@ export function hitText(ctx: ToolContext, e: ToolPointerEvent): Id | null {
     .reverse()
     .sort((a, b) => (a.id === active ? -1 : b.id === active ? 1 : 0));
   for (const layer of candidates) {
-    if (layer.kind !== "vector" || !layer.text || !layer.visible) continue;
+    const b = layer.kind === "vector" && layer.visible ? boxBounds(layer) : null;
+    if (!b) continue;
     if (!isLayerEditable(doc, layer.id)) continue;
     const inverse = invert(layer.matrix);
     if (!inverse) continue;
     const local = transformPoint(inverse, e.worldPoint);
     const pad = TEXT_HIT_PX * e.worldPixelSize * Math.hypot(inverse[0], inverse[1]);
-    const b = textBounds(layer.text);
     const padded: Rect = {
       x: b.x - pad,
       y: b.y - pad,
@@ -53,10 +53,9 @@ export function hitText(ctx: ToolContext, e: ToolPointerEvent): Id | null {
 export function activeTextRect(ctx: ToolContext): Rect | null {
   const layer = ctx.activeNode();
   const resolved = layer && ctx.resolvedNode(layer.id);
-  if (resolved?.kind !== "vector" || !resolved.text) return null;
-  const corners = rectCorners(textBounds(resolved.text)).map((p) =>
-    transformPoint(resolved.matrix, p),
-  );
+  const bounds = resolved?.kind === "vector" ? boxBounds(resolved) : null;
+  if (!resolved || !bounds) return null;
+  const corners = rectCorners(bounds).map((p) => transformPoint(resolved.matrix, p));
   const xs = corners.map((p) => p.x);
   const ys = corners.map((p) => p.y);
   return rectFromPoints(
@@ -85,6 +84,26 @@ export function beginTextDrag(ctx: ToolContext, layerId: Id, e: ToolPointerEvent
   const start = e.worldPoint;
   const startTransform = resolved.transform;
   const transaction = ctx.beginTransaction();
+  const note = resolved.kind === "vector" ? resolved.note : null;
+  const layerInverse = invert(resolved.matrix);
+  if (note && layerInverse) {
+    // Not: yeri katman koordinatında değişir, anahtar oluşmaz (pivot notu izler).
+    return {
+      update(move) {
+        const delta = linear(layerInverse, ctx.snapDelta(sub(move.worldPoint, start), move));
+        if (delta.x === 0 && delta.y === 0) return;
+        ctx.execute(
+          setLayerNote(
+            ctx.doc(),
+            layerId,
+            { x: note.x + delta.x, y: note.y + delta.y },
+            "Move note",
+          ),
+          transaction,
+        );
+      },
+    };
+  }
   return {
     update(move) {
       const delta = linear(parentInverse, ctx.snapDelta(sub(move.worldPoint, start), move));

@@ -11,6 +11,10 @@ follows [Semantic Versioning](https://semver.org/).
   Clicking a comp shows its layers again (one undo step); ↻ updates it, × deletes it. In
   **File → Export…**, **Layers** exports only a comp's layers, without changing the visibility
   in the project. File format: optional `comps` on the document (format 8 stays). ADR 0033.
+- **Note layers:** **+ More ▾ → Note** adds a sticky note to the canvas, for reminders and
+  comments. Its **Note** section has the text, **Width**, **Size** and the paper **Color**; move
+  it with Select or Move. Notes show only while editing, never in exports or the player, and are
+  never animated. File format: optional `note` on vector layers (format 8 stays). ADR 0034.
 
 ## [1.8.1] — 2026-11-05
 

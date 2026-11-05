@@ -271,6 +271,11 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   comp; every other layer (also one added later) is hidden in it, and IDs of deleted layers are
   ignored. Showing a comp sets each layer's `visible`; exporting a comp renders the document
   with that visibility. kare 1.0–1.8 ignore it.
+- Optional `note` on a vector layer (kare 1.9) makes it a note layer: `{ "content", "x", "y",
+"width" (> 0), "size" (> 0), "color" (#rrggbb) }`. `x` / `y` (layer coordinates) is the top-left
+  corner of the note; the text wraps to `width` by an average letter width (0.55 × `size`), and
+  the height follows from the number of lines. Notes are drawn only in the editor, never in
+  exports or the player. kare 1.0–1.8 open the file and show the layer empty.
 - Optional `text` on a vector layer (kare 1.8) makes it a text layer: `{ "content", "x", "y",
 "font", "size" (> 0), "color" (#rrggbb), "bold", "italic", "align": "left" | "center" |
 "right", "lineHeight" (> 0), "reveal"?: 0–1 }`. `x` / `y` (layer coordinates) is the top of

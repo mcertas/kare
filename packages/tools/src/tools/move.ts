@@ -12,7 +12,7 @@ export function createMoveTool(): Tool {
     label: "Move",
     shortcut: "t",
     cursor: "move",
-    hint: "Drag anywhere: move the selected points. With no selection, the clicked point, shape or text is moved (on a text layer, drag anywhere). Arrow keys: 1 unit, 10 with Shift.",
+    hint: "Drag anywhere: move the selected points. With no selection, the clicked point, shape, text or note is moved (on a text or note layer, drag anywhere). Arrow keys: 1 unit, 10 with Shift.",
 
     pointerDown(e, ctx) {
       const layer = ctx.activeLayer();
@@ -23,7 +23,8 @@ export function createMoveTool(): Tool {
       // Seçili nokta yoksa: tıklanan metin, yoksa etkin metin katmanı bütün olarak taşınır.
       if (ctx.selection().size === 0) {
         const active = ctx.activeNode();
-        const activeText = active?.type === "vector" && active.text ? active.id : null;
+        const activeText =
+          active?.type === "vector" && (active.text || active.note) ? active.id : null;
         const textId = hitText(ctx, e) ?? activeText;
         if (textId) {
           if (textId !== active?.id) ctx.setActiveLayer(textId);
