@@ -15,6 +15,7 @@ import { createPaintWeightsTool } from "./tools/paint-weights";
 import { createPencilTool } from "./tools/pencil";
 import { createSelectTool } from "./tools/select";
 import { createShapeTool } from "./tools/shapes";
+import { createTextTool } from "./tools/text";
 import { createTransformLayerTool } from "./tools/transform-layer";
 import { createWarpMeshTool } from "./tools/warp-mesh";
 
@@ -68,6 +69,7 @@ export function createDefaultTools(): ToolRegistry {
     createShapeTool("ellipse"),
     createShapeTool("triangle"),
     createShapeTool("polygon"),
+    createTextTool(),
     createMoveTool(),
     createPaintBucketTool(),
     createGradientTool(),

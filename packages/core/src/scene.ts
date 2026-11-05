@@ -19,6 +19,7 @@ import { evaluateBoneValues, restBoneMatrices, type BoneValues } from "./bones";
 import { poseBones } from "./constraints";
 import { NO_COLOR } from "./document";
 import type {
+  TextContent,
   FollowPath,
   Channel,
   Animation,
@@ -106,6 +107,8 @@ export interface ResolvedVectorLayer extends ResolvedLayerBase {
   readonly pointOffsets: ReadonlyMap<Id, Vec2>;
   /** Patch katmanı: şekilleri bir yama alanıdır, kendileri çizilmez. */
   readonly patch: boolean;
+  /** Metin (v1.8); `reveal` bu karedeki görünen harf oranı. Metin katmanı değilse `null`. */
+  readonly text: (TextContent & { readonly reveal: number }) | null;
 }
 
 /**
@@ -913,6 +916,7 @@ function resolveLayers(
       transform,
       opacity: ownOpacity,
       path: progress,
+      reveal,
     } = evaluateLayerProperties(animation, layer, frame);
     const deltas = actives.length === 0 ? {} : layerActionDeltas(actives, layer.id);
     let shown: LayerTransform = {
@@ -980,6 +984,7 @@ function resolveLayers(
           boneWeights: weights,
           pointOffsets,
           patch: layer.patch === true,
+          text: layer.text ? { ...layer.text, reveal: Math.min(1, Math.max(0, reveal)) } : null,
         });
         break;
       }

@@ -78,6 +78,24 @@ drawing; the layer stays where it is.
 Tip: set the pivot before you animate a layer. The pivot itself is not animated (Center pivot
 is not available on a layer whose position, angle or scale is animated).
 
+## Text
+
+Pick the **Text** tool (F) and click on the canvas: a text layer starts there (above the active
+layer, marked **T** in the layer list) and its **Text** section opens with the word "Text"
+selected, so you can type right away. In the Text section:
+
+- the text itself (Enter starts a new line);
+- **Font** — common fonts found on most computers;
+- **Size** and **Lines ×** (line spacing);
+- **Color**, **Bold**, **Italic** and **Align** (left, center, right — around the point you
+  clicked);
+- **Reveal** — how much of the text shows, letter by letter. Animate it from 0% to 100% for a
+  typewriter effect (row **Reveal** in the timeline).
+
+A text layer moves, turns, scales and fades like any layer, can be bound to a bone, masked and
+given effects, and its pivot stays in the middle of the text. The font is saved by name only: on
+a computer without it, the browser uses a similar font.
+
 ## Masks
 
 A group can show its layers only inside the shape of its bottom layer, like a pupil that never

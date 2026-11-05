@@ -8,6 +8,7 @@ import type {
   FollowPath,
   LayerEffects,
   LayerTiming,
+  TextContent,
   MaskSettings,
 } from "../document";
 import type { Id } from "../ids";
@@ -197,7 +198,10 @@ export function withAutoPivot(doc: KareDocument, command: Command, layerId: Id |
   if (before?.type !== "vector") return command;
   const next = command.apply(doc);
   const after = findLayer(next, layerId);
-  if (after?.type !== "vector" || after.shapes === before.shapes) return command;
+  // Şekiller ya da metin değiştiyse pivot çizimin ortasına alınır.
+  if (after?.type !== "vector" || (after.shapes === before.shapes && after.text === before.text)) {
+    return command;
+  }
   const pivot = autoPivot(next, after);
   if (!pivot) return command;
   const setPivot = (d: KareDocument, x: number, y: number): KareDocument => ({
@@ -250,6 +254,22 @@ export function centerLayerPivot(doc: KareDocument, layerId: Id): Command {
       void _custom;
       return { ...rest, transform } as typeof l;
     }),
+  );
+}
+
+/** Metin katmanının içeriğini ya da görünüşünü değiştirir. */
+export function setLayerText(
+  doc: KareDocument,
+  id: Id,
+  patch: Partial<TextContent>,
+  label = "Edit text",
+): Command {
+  const layer = findLayer(doc, id);
+  if (layer?.type !== "vector" || !layer.text) throw new Error(`Text layer not found: ${id}`);
+  return editLayers(doc, label, (layers) =>
+    mapLayer(layers, id, (l) =>
+      l.type === "vector" && l.text ? { ...l, text: { ...l.text, ...patch } } : l,
+    ),
   );
 }
 

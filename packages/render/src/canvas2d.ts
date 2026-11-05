@@ -14,6 +14,7 @@ import {
   type OverlayWeightPoint,
   type OverlayPoint,
   type BlendMode,
+  type TextContent,
   type ResolvedLayer,
   type ResolvedScene,
   type ShapeStyle,
@@ -165,6 +166,9 @@ function drawScene(
       else if (image) ctx.drawImage(image, 0, 0, layer.width, layer.height);
       return;
     }
+
+    // Metin şekillerin altında çizilir (metin katmanında genelde şekil yoktur).
+    if (layer.text && !fillsOnly) drawText(ctx, layer.text, tint?.color);
 
     for (const shape of layer.shapes) {
       const { fill, stroke, strokeWidth, fillRule } = shape.style;
@@ -383,6 +387,45 @@ function drawScene(
   drawList(children.get(null) ?? [], false);
   root.globalAlpha = 1;
   root.restore();
+}
+
+/**
+ * Metin katmanının yazısı (katman koordinatında). `reveal` görünen harf oranıdır: satırlar
+ * sırayla, harf harf açılır (daktilo).
+ */
+function drawText(
+  ctx: Context2D,
+  text: TextContent & { readonly reveal: number },
+  tint: string | undefined,
+) {
+  const lines = text.content.split("\n");
+  const total = lines.reduce((n, l) => n + [...l].length, 0);
+  let remaining = Math.round(total * text.reveal);
+  if (remaining <= 0) return;
+  ctx.save();
+  // Boşluk içeren font adı tırnak içinde verilir ("Times New Roman").
+  const family = /[\s,]/.test(text.font) && !text.font.includes('"') ? `"${text.font}"` : text.font;
+  ctx.font = `${text.italic ? "italic " : ""}${text.bold ? "bold " : ""}${text.size}px ${family}, sans-serif`;
+  ctx.textAlign = text.align;
+  ctx.textBaseline = "top";
+  ctx.fillStyle = tint ?? text.color;
+  for (const [i, line] of lines.entries()) {
+    if (remaining <= 0) break;
+    const chars = [...line];
+    const shown = chars.slice(0, remaining).join("");
+    remaining -= chars.length;
+    // Kısmi satırda hizalama tam satıra göre kalsın: sola hizalı değilse tam satır ölçülür.
+    let x = text.x;
+    if (text.align !== "left" && shown.length < line.length) {
+      const full = ctx.measureText(line).width;
+      x = text.align === "center" ? text.x - full / 2 : text.x - full;
+      ctx.textAlign = "left";
+    } else {
+      ctx.textAlign = text.align;
+    }
+    ctx.fillText(shown, x, text.y + i * text.size * text.lineHeight);
+  }
+  ctx.restore();
 }
 
 /** Karışım modlarının Canvas karşılıkları. */

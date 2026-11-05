@@ -42,6 +42,9 @@ const TYPE_LABELS: Record<Layer["type"], string> = {
   warp: "Warp",
 };
 
+/** Metin katmanı (metinli vektör katmanı); listede T ile gösterilir. */
+const isText = (layer: Layer) => layer.type === "vector" && layer.text !== undefined;
+
 function nextName(doc: KareDocument, prefix: string): string {
   return `${prefix} ${flattenLayers(doc.layers).length + 1}`;
 }
@@ -279,8 +282,11 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
               ) : (
                 <span className="icon-spacer" />
               )}
-              <span className={`layer-type type-${layer.type}`} title={TYPE_LABELS[layer.type]}>
-                {TYPE_LABELS[layer.type].charAt(0)}
+              <span
+                className={`layer-type type-${isText(layer) ? "text" : layer.type}`}
+                title={isText(layer) ? "Text" : TYPE_LABELS[layer.type]}
+              >
+                {isText(layer) ? "T" : TYPE_LABELS[layer.type].charAt(0)}
               </span>
               {renaming === layer.id ? (
                 <input

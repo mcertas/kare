@@ -22,6 +22,7 @@ const PROPERTY_LABELS: Record<AnimatableLayerProperty, string> = {
   scaleY: "Scale Y",
   opacity: "Opacity",
   path: "Path",
+  reveal: "Reveal",
 };
 
 const STYLE_ROWS: readonly (readonly [AnimatableStyleProperty, string])[] = [

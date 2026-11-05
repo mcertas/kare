@@ -2199,3 +2199,20 @@ kbd {
   border-radius: var(--radius);
   padding: 3px 6px;
 }
+
+/* Metin katmanının yazı kutusu. */
+.text-content {
+  width: 100%;
+  min-height: 56px;
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 4px 6px;
+}
+
+.layer-type.type-text {
+  color: #0090ff;
+}

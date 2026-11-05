@@ -10,7 +10,7 @@ import {
   type Rect,
   type Vec2,
 } from "@kare/geometry";
-import type { ContainerLayer, KareDocument, Layer, LayerTransform } from "./document";
+import type { ContainerLayer, KareDocument, Layer, LayerTransform, TextContent } from "./document";
 import type { Id } from "./ids";
 
 // Katman ağacı yardımcıları. Katmanlar iç içe gruplar halinde bir ağaçtır; her dizi alttan
@@ -156,6 +156,23 @@ export function flattenLayers(
   ]);
 }
 
+/** Ortalama harf genişliği, font boyunun katı (çekirdek yazı ölçemez; yaklaşık). */
+const CHAR_WIDTH = 0.55;
+
+/**
+ * Metnin katman koordinatındaki yaklaşık kutusu: en uzun satır × ortalama harf genişliği,
+ * satır sayısı × satır aralığı. Pivot, Transform Layer kutusu ve tıklama için yeterli.
+ */
+export function textBounds(text: TextContent): Rect {
+  const lines = text.content.split("\n");
+  const longest = Math.max(1, ...lines.map((l) => l.length));
+  const width = longest * text.size * CHAR_WIDTH * (text.bold ? 1.08 : 1);
+  const height = Math.max(1, lines.length) * text.size * text.lineHeight;
+  const x =
+    text.align === "left" ? text.x : text.align === "center" ? text.x - width / 2 : text.x - width;
+  return { x, y: text.y, width, height };
+}
+
 /**
  * Katmanın kendi noktalarının kimlikleri (alt katmanlarınki hariç): vektör katmanında şekil
  * noktaları, warp katmanında ızgara noktaları. Nokta kanalları bu kimliklerle tutulur.
@@ -236,8 +253,9 @@ export function layerLocalBounds(layer: Layer): Rect | null {
     case "image":
       return { x: 0, y: 0, width: layer.width, height: layer.height };
     case "vector":
-      return boundsOf(
-        layer.shapes.flatMap((s) =>
+      return boundsOf([
+        ...(layer.text ? rectCorners(textBounds(layer.text)) : []),
+        ...layer.shapes.flatMap((s) =>
           s.contours.flatMap((c) =>
             c.points.flatMap((p) => [
               p,
@@ -246,7 +264,7 @@ export function layerLocalBounds(layer: Layer): Rect | null {
             ]),
           ),
         ),
-      );
+      ]);
     case "group":
     case "bone":
     case "switch":

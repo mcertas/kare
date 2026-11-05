@@ -13,6 +13,7 @@ const ICONS: Record<string, string> = {
   ellipse: "M12 5c4.4 0 8 3.1 8 7s-3.6 7-8 7-8-3.1-8-7 3.6-7 8-7z",
   triangle: "M12 5l8 14H4z",
   polygon: "M12 4l7.6 5.5-2.9 9H7.3l-2.9-9z",
+  text: "M5 6V4h14v2M12 4v16M9 20h6",
   "add-bone": "M5 19l3-7 11-7-7 11zM8 12l4 4M17 15v6M14 18h6",
   "manipulate-bones": "M6 18l3-7 9-6-6 9zM9 11l4 4M4 8a8 8 0 0 1 6-5M3 3v5h5",
   "bone-strength": "M8 16l2-5 6-4-4 6zM12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0",
@@ -54,6 +55,7 @@ const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
   [
     ["rectangle", "ellipse"],
     ["triangle", "polygon"],
+    ["text", ""],
   ],
   [["transform-layer", "warp-mesh"]],
   [

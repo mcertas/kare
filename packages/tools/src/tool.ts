@@ -84,6 +84,8 @@ export interface ToolContext {
   resolvedRig(): ResolvedBoneLayer | null;
   selectedBone(): Id | null;
   setSelectedBone(id: Id | null): void;
+  /** Etkin katmanı değiştirir (ör. aracın yeni eklediği katman). */
+  setActiveLayer(id: Id): void;
   /**
    * Etkin vektör katmanının geçerli karede çözülmüş hali (katman koordinatında; canlandırılmış
    * konumlar ve otomatik kollar uygulanmış). Araçlar konumları buradan okumalıdır.

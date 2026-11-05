@@ -408,6 +408,7 @@ export function createEditor(
   };
 
   const ctx: ToolContext = {
+    setActiveLayer: (id) => editor.setActiveLayer(id),
     doc: viewDoc,
     scene,
     activeLayer,

@@ -209,3 +209,22 @@ describe("pivot çizimi izler", () => {
     expect(pivot()).toEqual([200, 150]);
   });
 });
+
+describe("Text aracı", () => {
+  it("tıklanan yerde yeni metin katmanı açar ve onu etkin yapar; tek undo adımı", () => {
+    const h = createHarness();
+    const before = h.store.getState().doc.layers.length;
+    h.editor.setTool("text");
+    h.click(300, 400);
+    const doc = h.store.getState().doc;
+    expect(doc.layers).toHaveLength(before + 1);
+    const layer = findLayer(doc, h.editor.getState().activeLayerId ?? "");
+    expect(layer?.type === "vector" && layer.text).toMatchObject({
+      content: "Text",
+      x: 300,
+      y: 400,
+    });
+    h.store.undo();
+    expect(h.store.getState().doc.layers).toHaveLength(before);
+  });
+});

@@ -16,6 +16,7 @@ import {
   createBone,
   createBoneLayer,
   createDocument,
+  createTextLayer,
   createDocumentBrush,
   createDocumentTexture,
   createGroupLayer,
@@ -393,6 +394,16 @@ describe("v1.7: kadranla switch, pin ve esneme", () => {
     const doc = { ...createDocument(), layers: [rig] };
     expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
     const bad = { ...rig, bones: [pin, { ...arm, squash: { volume: 2 } }] };
+    expect(readJson(JSON.stringify({ ...doc, layers: [bad] })).ok).toBe(false);
+  });
+});
+
+describe("v1.8: metin katmanı", () => {
+  it("metin kaydedilip aynen açılır; geçersiz hizalama reddedilir", () => {
+    const title = createTextLayer("Title", "Hello\nworld", { x: 10, y: 20 }, { bold: true });
+    const doc = { ...createDocument(), layers: [title] };
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const bad = { ...title, text: { ...title.text, align: "justify" } };
     expect(readJson(JSON.stringify({ ...doc, layers: [bad] })).ok).toBe(false);
   });
 });

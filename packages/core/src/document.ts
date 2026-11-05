@@ -302,7 +302,50 @@ export interface VectorLayer extends LayerBase {
    * alttaki katmanların dolguları çizgisiz yeniden çizilir (eklemlerdeki çizgi dikişini kapatır).
    */
   readonly patch?: boolean;
+  /**
+   * Metin (v1.8): katman bir metin katmanıdır. Eski sürümler alanı yok sayar ve katmanı boş
+   * (yalnızca şekilleriyle) gösterir. Ayrı bir katman türü değildir (ADR 0018: yeni tür 2.0'da).
+   */
+  readonly text?: TextContent;
 }
+
+export type TextAlign = "left" | "center" | "right";
+
+/**
+ * Metin katmanının içeriği ve görünüşü. `x`, `y` katman koordinatında metnin bağlandığı
+ * nokta: ilk satırın üstü; hizalamaya göre sol kenar, orta ya da sağ kenar.
+ */
+export interface TextContent {
+  readonly content: string;
+  readonly x: number;
+  readonly y: number;
+  /** CSS font ailesi adı (dosyaya gömülmez). */
+  readonly font: string;
+  /** Doküman biriminde. */
+  readonly size: number;
+  /** `#rrggbb`. */
+  readonly color: string;
+  readonly bold: boolean;
+  readonly italic: boolean;
+  readonly align: TextAlign;
+  /** Satır aralığı, font boyunun katı. */
+  readonly lineHeight: number;
+  /**
+   * Görünen harflerin oranı (0–1, daktilo efekti); `reveal` katman kanalıyla canlandırılır.
+   * Yoksa 1.
+   */
+  readonly reveal?: number;
+}
+
+export const DEFAULT_TEXT: Omit<TextContent, "content" | "x" | "y"> = {
+  font: "Arial",
+  size: 72,
+  color: "#1f2328",
+  bold: false,
+  italic: false,
+  align: "left",
+  lineHeight: 1.2,
+};
 
 /** Grup maskesi (v1.4): en alttaki alt katmanın dolu alanı diğerlerinin görünür kısmıdır. */
 export interface MaskSettings {
@@ -550,7 +593,9 @@ export type AnimatableLayerProperty =
   | "scaleY"
   | "opacity"
   /** Yol izlemenin ilerlemesi, 0–1 (v1.5). */
-  | "path";
+  | "path"
+  /** Metnin görünen harf oranı, 0–1 (v1.8, daktilo). */
+  | "reveal";
 
 export const ANIMATABLE_LAYER_PROPERTIES: readonly AnimatableLayerProperty[] = [
   "x",
@@ -560,6 +605,7 @@ export const ANIMATABLE_LAYER_PROPERTIES: readonly AnimatableLayerProperty[] = [
   "scaleY",
   "opacity",
   "path",
+  "reveal",
 ];
 
 /**
@@ -755,6 +801,32 @@ function layerBase(name: string): LayerBase {
 
 export function createVectorLayer(name: string): VectorLayer {
   return { ...layerBase(name), type: "vector", shapes: [] };
+}
+
+/**
+ * Metin katmanı: `at` noktasında (katman koordinatında) başlayan metin. Pivot metnin
+ * ortasına gelir.
+ */
+export function createTextLayer(
+  name: string,
+  content: string,
+  at: Vec2,
+  style: Partial<Omit<TextContent, "content" | "x" | "y">> = {},
+): VectorLayer {
+  const text: TextContent = { ...DEFAULT_TEXT, ...style, content, x: at.x, y: at.y };
+  const lines = content.split("\n");
+  const longest = Math.max(1, ...lines.map((l) => l.length));
+  const width = longest * text.size * 0.55;
+  const height = lines.length * text.size * text.lineHeight;
+  const left =
+    text.align === "left" ? at.x : text.align === "center" ? at.x - width / 2 : at.x - width;
+  return {
+    ...layerBase(name),
+    type: "vector",
+    shapes: [],
+    text,
+    transform: { ...IDENTITY_TRANSFORM, pivotX: left + width / 2, pivotY: at.y + height / 2 },
+  };
 }
 
 export function createGroupLayer(name: string, children: readonly Layer[] = []): GroupLayer {

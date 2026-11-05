@@ -33,6 +33,7 @@ import { LayerPanel } from "./LayerPanel";
 import { LayerProperties } from "./LayerProperties";
 import { PanelSection } from "./PanelSection";
 import { PosesPanel } from "./PosesPanel";
+import { TextPanel } from "./TextPanel";
 import { SwitchPanel } from "./SwitchPanel";
 import { WarpPanel } from "./WarpPanel";
 import { NumberField } from "./NumberField";
@@ -314,6 +315,19 @@ export function SidePanel({
           mainStore={mainStore}
           layer={layer}
           selection={editorState.selection}
+          frame={keyFrame}
+          interpolation={editorState.interpolation}
+        />
+      )}
+      {layer?.type === "vector" && layer.text && (
+        <TextPanel
+          doc={doc}
+          store={store}
+          layer={{ ...layer, text: layer.text }}
+          reveal={(() => {
+            const resolved = editor.getScene().layers.find((l) => l.id === layer.id);
+            return resolved?.kind === "vector" ? (resolved.text?.reveal ?? 1) : 1;
+          })()}
           frame={keyFrame}
           interpolation={editorState.interpolation}
         />

@@ -3,6 +3,16 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.8.0] — unreleased · Speech and text
+
+### Added
+
+- **Text layers:** the **Text** tool (F) adds a text layer where you click. Its **Text** section
+  has the text, **Font**, **Size**, line spacing, **Color**, **Bold**, **Italic**, **Align** and
+  **Reveal** (letters appear one by one; animated, for a typewriter effect). Text layers work
+  like other layers (transform, bones, masks, effects) and look the same in the player and
+  exports. File format: optional `text` on vector layers (format 8 stays). ADR 0031.
+
 ## [1.7.3] — 2026-11-05
 
 ### Changed

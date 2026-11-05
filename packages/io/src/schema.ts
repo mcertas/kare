@@ -191,6 +191,22 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
       shapes: z.array(shape),
       // Patch katmanı (v1.4, isteğe bağlı).
       patch: z.boolean().optional(),
+      // Metin (v1.8, isteğe bağlı): katman bir metin katmanıdır.
+      text: z
+        .looseObject({
+          content: z.string(),
+          x: z.number(),
+          y: z.number(),
+          font: z.string(),
+          size: z.number().positive(),
+          color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+          bold: z.boolean(),
+          italic: z.boolean(),
+          align: z.enum(["left", "center", "right"]),
+          lineHeight: z.number().positive(),
+          reveal: z.number().min(0).max(1).optional(),
+        })
+        .optional(),
     }),
     z.looseObject({
       ...layerBase,
@@ -297,6 +313,7 @@ const animation = z.looseObject({
       scaleY: numberChannel.optional(),
       opacity: numberChannel.optional(),
       path: numberChannel.optional(),
+      reveal: numberChannel.optional(),
     }),
   ),
   points: z.record(z.string(), channel(vec2)),

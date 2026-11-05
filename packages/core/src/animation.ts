@@ -248,6 +248,7 @@ const TRANSFORM_PROPERTIES = ["x", "y", "rotation", "scaleX", "scaleY"] as const
 export function baseLayerValue(layer: Layer, property: AnimatableLayerProperty): number {
   if (property === "opacity") return layer.opacity;
   if (property === "path") return layer.followPath?.progress ?? 0;
+  if (property === "reveal") return layer.type === "vector" ? (layer.text?.reveal ?? 1) : 1;
   return layer.transform[property];
 }
 
@@ -256,10 +257,11 @@ export function evaluateLayerProperties(
   animation: Animation,
   layer: Layer,
   frame: number,
-): { transform: LayerTransform; opacity: number; path: number } {
+): { transform: LayerTransform; opacity: number; path: number; reveal: number } {
   const channels = animation.layers[layer.id];
   const path = layer.followPath?.progress ?? 0;
-  if (!channels) return { transform: layer.transform, opacity: layer.opacity, path };
+  const reveal = baseLayerValue(layer, "reveal");
+  if (!channels) return { transform: layer.transform, opacity: layer.opacity, path, reveal };
   const value = (property: AnimatableLayerProperty) => {
     const channel = channels[property];
     return (
@@ -269,7 +271,12 @@ export function evaluateLayerProperties(
   };
   const transform = { ...layer.transform };
   for (const property of TRANSFORM_PROPERTIES) transform[property] = value(property);
-  return { transform, opacity: value("opacity"), path: layer.followPath ? value("path") : path };
+  return {
+    transform,
+    opacity: value("opacity"),
+    path: layer.followPath ? value("path") : path,
+    reveal: value("reveal"),
+  };
 }
 
 /** Katmanın veya noktalarının herhangi bir kanalı var mı? */

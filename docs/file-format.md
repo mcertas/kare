@@ -266,6 +266,12 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
 "repeat": integer ≥ 1, "speed": number > 0 }]`. The action plays from `start`, `repeat` times
   at `speed`; like a smart bone action, its difference to its frame 0 is added to the
   animation. kare 1.0–1.5 ignore it.
+- Optional `text` on a vector layer (kare 1.8) makes it a text layer: `{ "content", "x", "y",
+"font", "size" (> 0), "color" (#rrggbb), "bold", "italic", "align": "left" | "center" |
+"right", "lineHeight" (> 0), "reveal"?: 0–1 }`. `x` / `y` (layer coordinates) is the top of
+  the first line at its left edge, middle or right edge by `align`. `reveal` is the share of
+  letters shown, animated by the layer channel `reveal`. It is not a new layer type, so kare
+  1.0–1.7 open the file and show the layer empty.
 - Optional `customPivot` (boolean) on any layer (kare 1.7.3): the pivot was set by hand, so the
   editor no longer moves it to the middle of the drawing when shapes change.
 - Optional `followPath` on any layer (kare 1.5): `{ "layerId", "shapeId", "progress": number,

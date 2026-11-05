@@ -74,6 +74,7 @@ export function setLayerValues(
   let baseTransform = layer.transform;
   let baseOpacity = layer.opacity;
   let baseProgress = layer.followPath?.progress;
+  let baseReveal = layer.type === "vector" ? layer.text?.reveal : undefined;
   for (const [property, value] of Object.entries(values) as [AnimatableLayerProperty, number][]) {
     const ref: ChannelRef = { kind: "layer", layerId, property };
     const current = animation.layers[layerId]?.[property];
@@ -82,13 +83,19 @@ export function setLayerValues(
     else if (property === "opacity") baseOpacity = value;
     // Yol ilerlemesinin kayıtlı değeri yol izleme ayarındadır (dönüşümde değil).
     else if (property === "path") baseProgress = value;
+    else if (property === "reveal") baseReveal = value;
     else baseTransform = { ...baseTransform, [property]: value };
   }
 
   const progressChanged =
     layer.followPath !== undefined && baseProgress !== layer.followPath.progress;
+  const revealChanged =
+    layer.type === "vector" && layer.text !== undefined && baseReveal !== layer.text.reveal;
   const baseChanged =
-    baseTransform !== layer.transform || baseOpacity !== layer.opacity || progressChanged;
+    baseTransform !== layer.transform ||
+    baseOpacity !== layer.opacity ||
+    progressChanged ||
+    revealChanged;
   return patchDocument(doc, label, {
     ...(animation !== doc.animation ? { animation } : {}),
     ...(baseChanged
@@ -99,6 +106,9 @@ export function setLayerValues(
             opacity: baseOpacity,
             ...(l.followPath && progressChanged
               ? { followPath: { ...l.followPath, progress: baseProgress ?? 0 } }
+              : {}),
+            ...(l.type === "vector" && l.text && revealChanged
+              ? { text: { ...l.text, reveal: baseReveal ?? 1 } }
               : {}),
           })),
         }
