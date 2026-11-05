@@ -115,10 +115,11 @@ ball thrown in an arc.
    a half laps). Keys go to the **Path** row of the timeline.
 4. Turn on **Orient along path** to make the layer face where it is going.
 
-The layer's pivot (the **+** of Transform Layer) rides on the path, so put the pivot where the
-layer should touch the path: the wheels of the car, the center of the ball. **Move X / Y** shift
-the layer off the path, and the angle and scale still work on top. Choose **None** to stop
-following.
+The center of the layer's drawing (the middle of everything drawn on it, in the setup pose)
+rides on the path, wherever the layer's pivot is. **Move X / Y** shift the layer off the path —
+for example up by half its height so a car drives on the road instead of through it — and the
+angle and scale still work on top (they turn and scale around the pivot). Choose **None** to
+stop following.
 
 ## Layer time
 

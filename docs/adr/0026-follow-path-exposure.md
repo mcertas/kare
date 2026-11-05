@@ -18,7 +18,9 @@ shapeId, progress, orient }`. Drawing the path with the normal tools keeps the U
    `followPath.progress`), so keys, interpolations, Cycle, Noise, actions and the timeline work
    without new code paths.
 3. **Placement.** `pathPose` flattens the first contour in world space and measures by length
-   (open paths clamp, closed paths wrap). The layer's pivot is put on that point, the stored
+   (open paths clamp, closed paths wrap). The center of the layer's drawing (its stored bounds;
+   the pivot if it has none — kare 1.5–1.7.0 used the pivot, which put drawings far from the path
+   when the pivot was left at the page center) is put on that point, the stored
    x / y are an offset, and with `orient` the direction (minus the parent's rotation) is added
    to the angle. The resolved `transform` stays the layer's own values (the panel and the
    Transform Layer tool edit those); only the matrix changes.

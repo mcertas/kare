@@ -268,8 +268,9 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   animation. kare 1.0–1.5 ignore it.
 - Optional `followPath` on any layer (kare 1.5): `{ "layerId", "shapeId", "progress": number,
 "orient": boolean }`. The first contour of that shape (in a vector layer) is the path; the
-  layer's pivot is placed on it at `progress` (0–1, by length; closed paths wrap) and the stored
-  x / y are added as an offset; `orient` adds the path direction to the angle. `progress` is
+  center of the layer's drawing (its bounds in the stored pose; the pivot if it has none) is
+  placed on it at `progress` (0–1, by length; closed paths wrap; kare 1.5–1.7.0 placed the
+  pivot) and the stored x / y are added as an offset; `orient` adds the path direction to the angle. `progress` is
   animated by the layer channel `path`. kare 1.0–1.4 ignore both.
 - Optional `style.strokeStart` / `style.strokeEnd` (kare 1.5): 0–1, defaults 0 and 1; only that
   part of the line (by length) is drawn, the fill is not affected. Animated by the style channels

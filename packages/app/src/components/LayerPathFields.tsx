@@ -76,7 +76,7 @@ export function LayerPathFields({
       <summary>Path</summary>
       <div
         className="prop-row"
-        title="The layer's pivot (the + of Transform Layer) travels along this shape's line. Move X / Y shift the layer off the path."
+        title="The center of the layer's drawing travels along this shape's line. Move X / Y shift the layer off the path."
       >
         <span className="prop-label">Follow</span>
         <select

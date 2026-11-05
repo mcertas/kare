@@ -37,7 +37,7 @@ import type {
   LayerEffects,
 } from "./document";
 import type { Id } from "./ids";
-import { layerMatrix, layerPointIds } from "./layers";
+import { layerLocalBounds, layerMatrix, layerPointIds } from "./layers";
 import { resolveAutoHandles } from "./path";
 import { pathPose, trimContour } from "./follow";
 import { hashSeed, seededRandom } from "./brush";
@@ -851,10 +851,12 @@ function findFollow(layers: readonly Layer[], id: Id): FollowPath | undefined {
 }
 
 /**
- * Yol izleyen katmanın dönüşümü: pivot yol noktasına gelir (kayıtlı X/Y kayma olarak eklenir);
- * `orient` açıksa yolun yönü açıya eklenir. Yol bulunamazsa dönüşüm aynen kalır.
+ * Yol izleyen katmanın dönüşümü: katmanın çiziminin ortası (kurulum duruşundaki sınır kutusu;
+ * çizim yoksa pivot) yol noktasına gelir, kayıtlı X/Y kayma olarak eklenir; `orient` açıksa
+ * yolun yönü açıya eklenir. Yol bulunamazsa dönüşüm aynen kalır.
  */
 function onPath(
+  layer: Layer,
   shown: LayerTransform,
   follow: FollowPath,
   progress: number,
@@ -870,13 +872,23 @@ function onPath(
   // Üst katmanın dönüşünü çıkar: yön üstün koordinatında ölçülür.
   const [a, b] = parent.matrix;
   const parentAngle = Math.atan2(b, a);
+  const rotation = follow.orient
+    ? shown.rotation + ((pose.angle - parentAngle) * 180) / Math.PI
+    : shown.rotation;
+  // Çizimin ortası, pivota göre; katmanın dönüşü ve ölçeğiyle birlikte hesaba katılır.
+  const bounds = layerLocalBounds(layer);
+  const anchor = bounds
+    ? { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }
+    : { x: shown.pivotX, y: shown.pivotY };
+  const vx = (anchor.x - shown.pivotX) * shown.scaleX;
+  const vy = (anchor.y - shown.pivotY) * shown.scaleY;
+  const r = (rotation * Math.PI) / 180;
+  const offset = { x: Math.cos(r) * vx - Math.sin(r) * vy, y: Math.sin(r) * vx + Math.cos(r) * vy };
   return {
     ...shown,
-    x: local.x - shown.pivotX + shown.x,
-    y: local.y - shown.pivotY + shown.y,
-    rotation: follow.orient
-      ? shown.rotation + ((pose.angle - parentAngle) * 180) / Math.PI
-      : shown.rotation,
+    x: local.x - shown.pivotX - offset.x + shown.x,
+    y: local.y - shown.pivotY - offset.y + shown.y,
+    rotation,
   };
 }
 
@@ -912,7 +924,7 @@ function resolveLayers(
       scaleY: transform.scaleY + (deltas.scaleY ?? 0),
     };
     if (layer.followPath && parent.paths) {
-      shown = onPath(shown, layer.followPath, progress + (deltas.path ?? 0), parent);
+      shown = onPath(layer, shown, layer.followPath, progress + (deltas.path ?? 0), parent);
     }
     const opacity = Math.min(1, Math.max(0, ownOpacity + (deltas.opacity ?? 0)));
     let matrix = multiply(parent.matrix, layerMatrix(shown));

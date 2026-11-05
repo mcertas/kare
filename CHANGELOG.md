@@ -3,6 +3,15 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.7.1] — 2026-11-05
+
+### Fixed
+
+- **Follow path:** the center of the layer's drawing now rides on the path. Before, the layer's
+  pivot did, and since new layers have their pivot at the page center, a drawing elsewhere on
+  the page ended up far from the path (often off the page).
+- **Follow path:** a **Progress** typed on frame 0 was not kept and jumped back to 0%.
+
 ## [1.7.0] — 2026-11-05 · Bones
 
 ### Added

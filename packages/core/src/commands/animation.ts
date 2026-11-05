@@ -73,16 +73,22 @@ export function setLayerValues(
   let animation = doc.animation;
   let baseTransform = layer.transform;
   let baseOpacity = layer.opacity;
+  let baseProgress = layer.followPath?.progress;
   for (const [property, value] of Object.entries(values) as [AnimatableLayerProperty, number][]) {
     const ref: ChannelRef = { kind: "layer", layerId, property };
     const current = animation.layers[layerId]?.[property];
     const keyed = autoKey(current, baseLayerValue(layer, property), frame, value, interpolation);
     if (keyed) animation = withChannel(animation, ref, keyed);
     else if (property === "opacity") baseOpacity = value;
+    // Yol ilerlemesinin kayıtlı değeri yol izleme ayarındadır (dönüşümde değil).
+    else if (property === "path") baseProgress = value;
     else baseTransform = { ...baseTransform, [property]: value };
   }
 
-  const baseChanged = baseTransform !== layer.transform || baseOpacity !== layer.opacity;
+  const progressChanged =
+    layer.followPath !== undefined && baseProgress !== layer.followPath.progress;
+  const baseChanged =
+    baseTransform !== layer.transform || baseOpacity !== layer.opacity || progressChanged;
   return patchDocument(doc, label, {
     ...(animation !== doc.animation ? { animation } : {}),
     ...(baseChanged
@@ -91,6 +97,9 @@ export function setLayerValues(
             ...l,
             transform: baseTransform,
             opacity: baseOpacity,
+            ...(l.followPath && progressChanged
+              ? { followPath: { ...l.followPath, progress: baseProgress ?? 0 } }
+              : {}),
           })),
         }
       : {}),

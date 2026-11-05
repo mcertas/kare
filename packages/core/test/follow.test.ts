@@ -6,6 +6,7 @@ import {
   createShape,
   createVectorLayer,
   evaluate,
+  evaluateLayerProperties,
   pathPose,
   setFollowPath,
   setLayerValues,
@@ -120,5 +121,53 @@ describe("yol izleme ve çizgi açılması", () => {
     expect(shapeAt(5)?.strokeContours?.[0]?.points.at(-1)).toMatchObject({ x: 100, y: 0 });
     expect(shapeAt(5)?.contours[0]?.points).toHaveLength(3);
     expect(shapeAt(10)?.strokeContours).toBeUndefined();
+  });
+});
+
+describe("yol izleme düzeltmeleri (1.7.1)", () => {
+  /** Kare sayfanın sol altında, pivot sayfanın ortasında (yeni katmanlardaki gibi). */
+  function doc(): KareDocument {
+    const { shape } = line();
+    const path = { ...createVectorLayer("Path"), id: "path", shapes: [{ ...shape, id: "road" }] };
+    const square = createShape(
+      [createPoint(100, 800), createPoint(200, 800), createPoint(200, 900), createPoint(100, 900)],
+      {},
+      true,
+    );
+    const box = {
+      ...createVectorLayer("Box"),
+      id: "box",
+      transform: { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1, pivotX: 960, pivotY: 540 },
+      shapes: [square],
+    };
+    let d: KareDocument = { ...createDocument(), layers: [path, box] };
+    d = setFollowPath(d, "box", {
+      layerId: "path",
+      shapeId: "road",
+      progress: 0,
+      orient: false,
+    }).apply(d);
+    return d;
+  }
+  const center = (d: KareDocument, frame: number) => {
+    const m = evaluate(d, frame).layers.find((l) => l.id === "box")?.matrix ?? IDENTITY;
+    const p = transformPoint(m, { x: 150, y: 850 });
+    return { x: Math.round(p.x * 1000) / 1000, y: Math.round(p.y * 1000) / 1000 };
+  };
+
+  it("çizimin ortası yola oturur (pivot nerede olursa olsun)", () => {
+    const d = doc();
+    expect(center(d, 0)).toEqual({ x: 0, y: 0 });
+    const half = setLayerValues(d, "box", { path: 0.5 }, 0, "Progress", "linear").apply(d);
+    expect(center(half, 0)).toEqual({ x: 100, y: 0 });
+  });
+
+  it("0. karede yazılan ilerleme kayıtlı değere gider ve geri okunur", () => {
+    const d = setLayerValues(doc(), "box", { path: 0.25 }, 0, "Progress", "linear").apply(doc());
+    const box = d.layers.find((l) => l.id === "box");
+    expect(box?.followPath?.progress).toBe(0.25);
+    expect(box?.transform).not.toHaveProperty("path");
+    if (!box) throw new Error();
+    expect(evaluateLayerProperties(d.animation, box, 0).path).toBe(0.25);
   });
 });
