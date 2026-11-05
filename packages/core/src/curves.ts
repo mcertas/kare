@@ -1,5 +1,5 @@
 import type { Vec2 } from "@kare/geometry";
-import { channelValue, getChannel, type ChannelRef } from "./animation";
+import { channelKey, channelValue, getChannel, type ChannelRef } from "./animation";
 import type { Animation, Channel } from "./document";
 
 /** Eğri editöründe çizilen bir sayısal eğri: kanal ve (konum kanalıysa) bileşeni. */
@@ -35,7 +35,10 @@ export function sampleCurve(
   if (!channel) return [];
   const points: Vec2[] = [];
   for (let frame = from; frame <= to + 1e-9; frame += step) {
-    const value = curveNumber(channelValue(channel, frame), curve.component);
+    const value = curveNumber(
+      channelValue(channel, frame, channelKey(curve.channel)),
+      curve.component,
+    );
     if (value !== null) points.push({ x: frame, y: value });
   }
   return points;

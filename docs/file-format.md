@@ -242,6 +242,11 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   in document units; `motionBlur` is a number of earlier frames. A layer with a blend mode,
   shadow or blur (and a container with opacity below 1) is drawn on its own and then composited.
   kare 1.0–1.3 ignore both fields.
+- Optional `timing` on any layer (kare 1.5): `{ "offset": number, "speed": number > 0 }`. The
+  layer and its children see the frame `(parent frame − offset) × speed`; their keys are stored
+  in that time. kare 1.0–1.4 ignore it and play the layer on the main timeline.
+- Key interpolations `"noise"` (params `[amount, every]`, kare 1.5) and `"cycle"` (params
+  `[back]`, kare 1.5). Older versions treat unknown interpolations as linear.
 - Optional `style.fillGradient` (kare 1.3): `{ "type": "linear" | "radial", "from", "to", "stops":
 [{ "offset", "color" }, ...] }`. Points are in the layer's coordinates; for `radial`, `from` is
   the center and the radius is the distance to `to`. At least two stops, offsets 0–1, colors

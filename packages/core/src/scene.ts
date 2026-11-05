@@ -218,7 +218,7 @@ function animatedPosition(
   offsets: ReadonlyMap<Id, Vec2>,
 ): Vec2 {
   const channel = animation.points[p.id];
-  const base = (channel && channelValue(channel, frame)) ?? p;
+  const base = (channel && channelValue(channel, frame, `point:${p.id}`)) ?? p;
   const offset = offsets.get(p.id);
   return offset ? { x: base.x + offset.x, y: base.y + offset.y } : base;
 }
@@ -613,15 +613,23 @@ function pointDeformsFor(
   return { deforms, weights };
 }
 
+/** Katmanın gördüğü kare: üstün karesi, katmanın zaman kaydırması ve hızıyla. */
+export function timedFrame(layer: Layer, parentFrame: number): number {
+  const t = layer.timing;
+  return t ? (parentFrame - t.offset) * t.speed : parentFrame;
+}
+
 function resolveLayers(
   layers: readonly Layer[],
   parent: ParentState,
   animation: Animation,
-  frame: number,
+  parentFrame: number,
   actives: readonly ActiveAction[],
   out: ResolvedLayer[],
 ): void {
   for (const layer of layers) {
+    // Katman zamanı: katman ve altındakiler kendi karelerini görür.
+    const frame = timedFrame(layer, parentFrame);
     const { transform, opacity: ownOpacity } = evaluateLayerProperties(animation, layer, frame);
     const deltas = actives.length === 0 ? {} : layerActionDeltas(actives, layer.id);
     const shown: LayerTransform = {

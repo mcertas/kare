@@ -3,6 +3,7 @@ import {
   combineShapes,
   commitActionView,
   findAction,
+  layerKeyFrame,
   type Command,
   createId,
   DEFAULT_STYLE,
@@ -383,7 +384,12 @@ export function createEditor(
    * Stil değişikliklerinin yazılacağı kare. Aksiyonlar stili canlandırmaz (henüz); aksiyon
    * düzenlenirken stil anahtarı yerine kayıtlı değer değişir.
    */
-  const styleFrame = () => (state.actionId === null ? state.frame : 0);
+  /** Anahtar karesi: etkin katmanın kendi zamanında (katman zamanı kaydırılmışsa). */
+  const keyFrame = () =>
+    state.actionId === null
+      ? layerKeyFrame(store.getState().doc, state.activeLayerId, state.frame)
+      : state.frame;
+  const styleFrame = () => (state.actionId === null ? keyFrame() : 0);
 
   /**
    * Noktayı ızgaraya yapıştırır (snap açıksa ve Alt basılı değilse). Nokta etkin vektör
@@ -413,7 +419,7 @@ export function createEditor(
     setSelectedBone,
     resolvedLayer,
     resolvedNode,
-    frame: () => state.frame,
+    frame: keyFrame,
     styleFrame,
     interpolation: () => state.interpolation,
     worldMatrix: (id) => resolvedNode(id)?.matrix ?? IDENTITY,

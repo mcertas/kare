@@ -54,6 +54,42 @@ export function findLayer(doc: KareDocument, id: Id): Layer | undefined {
   return locateLayer(doc.layers, id)?.layer;
 }
 
+/** Katman zamanı dönüşümü: ana zaman çizelgesi karesi ↔ katmanın kendi karesi. */
+export interface LayerTimeMap {
+  /** Ana karede katmanın gördüğü kare (kesirli olabilir). */
+  toLocal(frame: number): number;
+  /** Katmanın karesinin ana zaman çizelgesindeki yeri (kesirli olabilir). */
+  toGlobal(frame: number): number;
+  /** Katman ya da üstlerinden biri zamanı değiştiriyor mu? */
+  readonly shifted: boolean;
+}
+
+const IDENTITY_TIME: LayerTimeMap = { toLocal: (f) => f, toGlobal: (f) => f, shifted: false };
+
+/**
+ * Katmanın (üstleriyle birlikte) zaman kaydırması ve hızı. Anahtarlar katmanın kendi karesine
+ * yazılır; zaman çizelgesi onları `toGlobal` ile ana zamandaki yerlerinde gösterir.
+ */
+export function layerTimeMap(doc: KareDocument, id: Id | null): LayerTimeMap {
+  const location = id === null ? null : locateLayer(doc.layers, id);
+  if (!location) return IDENTITY_TIME;
+  const timings = [...location.ancestors, location.layer]
+    .map((l) => l.timing)
+    .filter((t) => t !== undefined);
+  if (timings.length === 0) return IDENTITY_TIME;
+  return {
+    toLocal: (frame) => timings.reduce((f, t) => (f - t.offset) * t.speed, frame),
+    toGlobal: (frame) => timings.reduceRight((f, t) => f / t.speed + t.offset, frame),
+    shifted: true,
+  };
+}
+
+/** Katmanın kendi karesi, anahtar yazmak için tam sayıya yuvarlanmış (0'dan küçük olmaz). */
+export function layerKeyFrame(doc: KareDocument, id: Id | null, frame: number): number {
+  const time = layerTimeMap(doc, id);
+  return time.shifted ? Math.max(0, Math.round(time.toLocal(frame))) : frame;
+}
+
 /** `id` kimlikli katmanı `edit` ile değiştirir; bulunamazsa aynı diziyi döndürür. */
 export function mapLayer(
   layers: readonly Layer[],

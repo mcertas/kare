@@ -79,13 +79,36 @@ next one.
 | **Bounce**           | Falls to the target and bounces.                 |
 | **Elastic**          | Overshoots and wobbles like a spring.            |
 | **Back (overshoot)** | Goes a little past the target and comes back.    |
+| **Noise**            | Travels linearly and shakes randomly on the way. |
+| **Cycle**            | Repeats the frames before this key, forever.     |
 
 1. Select one or more keys.
 2. Choose a type from the **Interpolation** list. The same list also sets the type for keys
    you create from now on.
 3. If all selected keys share a type with settings, the settings appear next to the list:
-   **Amplitude** and **Period** for Elastic, **Overshoot** for Back, and **Out X**, **Out Y**,
-   **In X**, **In Y** for Bezier.
+   **Amplitude** and **Period** for Elastic, **Overshoot** for Back, **Out X**, **Out Y**,
+   **In X**, **In Y** for Bezier, **Amount** and **Every (frames)** for Noise, and
+   **Back (frames)** for Cycle.
+
+### Cycle: loops without copying keys
+
+A Cycle key repeats the motion of the frames just before it. For a walk that takes 24 frames:
+
+1. Animate one step from frame 0 to frame 24, with the pose at frame 24 the same as at frame 0.
+2. Select the keys at frame 24 and choose **Cycle**; set **Back (frames)** to 24.
+
+From frame 24 on, frames 0–23 play again and again, until the next key of that channel (if
+any). Cycle keys are green in the timeline.
+
+### Noise: shaking, trembling, buzzing
+
+Noise moves from the key to the next one in a straight line and adds a smooth random shake on
+top: **Amount** is how far it goes (in the value's unit: pixels, degrees…), **Every (frames)**
+how often it changes direction (1 is a fast buzz, 12 a slow drift). The shake fades in after
+the key and fades out before the next one, so keys keep their exact values. On the last key of
+a channel, the shake goes on forever: one key with Noise makes a layer tremble in place. The
+shake is the same every time you play, and each channel shakes differently. Noise keys are
+orange in the timeline.
 
 ## The curve editor
 

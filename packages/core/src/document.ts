@@ -51,6 +51,17 @@ export interface LayerBase {
   readonly blend?: BlendMode;
   /** Katman efektleri (v1.4): gölge, bulanıklık, hareket bulanıklığı. */
   readonly effects?: LayerEffects;
+  /** Katmanın kendi zamanı (v1.5): kaydırma ve hız; alt katmanlara da uygulanır. */
+  readonly timing?: LayerTiming;
+}
+
+/**
+ * Katman zamanı: katmanın (ve altındakilerin) gördüğü kare = (üstün karesi − `offset`) ×
+ * `speed`. `offset` kare, `speed` 1 = normal hız.
+ */
+export interface LayerTiming {
+  readonly offset: number;
+  readonly speed: number;
 }
 
 export type BlendMode = "normal" | "multiply" | "screen" | "overlay" | "darken" | "lighten" | "add";

@@ -59,7 +59,10 @@ export interface ToolContext {
   doc(): KareDocument;
   /** Geçerli karede çözülmüş sahne. */
   scene(): ResolvedScene;
-  /** Geçerli kare; düzenlemeler bu kareye yazılır (otomatik anahtar). */
+  /**
+   * Düzenlemelerin yazıldığı kare (otomatik anahtar): etkin katmanın kendi zamanında, yani
+   * katman zamanı kaydırılmışsa ana kareden farklı (tam sayıya yuvarlanmış).
+   */
   frame(): number;
   /** Yeni anahtarların geçiş türü. */
   interpolation(): string;

@@ -353,6 +353,34 @@ describe("v1.4: maske ve patch", () => {
   });
 });
 
+describe("v1.5: katman zamanı, cycle ve noise", () => {
+  it("katman zamanı ve yeni geçişler kaydedilip aynen açılır; geçersiz hız reddedilir", () => {
+    const layer = { ...createVectorLayer("Walker"), timing: { offset: 12, speed: 0.5 } };
+    const doc = {
+      ...createDocument(),
+      layers: [layer],
+      animation: {
+        ...createDocument().animation,
+        layers: {
+          [layer.id]: {
+            x: {
+              keys: [
+                { frame: 0, value: 0, interpolation: "noise", params: [5, 3] },
+                { frame: 24, value: 0, interpolation: "cycle", params: [24] },
+              ],
+            },
+          },
+        },
+      },
+    };
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const bad = (timing: object) =>
+      readJson(JSON.stringify({ ...doc, layers: [{ ...layer, timing }] })).ok;
+    expect(bad({ offset: 0, speed: 0 })).toBe(false);
+    expect(bad({ offset: "late", speed: 1 })).toBe(false);
+  });
+});
+
 describe("v1.4: karışım modu ve efektler", () => {
   it("karışım modu ve efektler kaydedilip aynen açılır; geçersiz değer reddedilir", () => {
     const layer = {

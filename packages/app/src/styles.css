@@ -956,6 +956,15 @@ button.primary {
   background: #9aa0a6;
 }
 
+/* Cycle: tekrar başlatan anahtar (yeşil); Noise: titreşimli (turuncu). */
+.key.interp-cycle {
+  background: #4cc38a;
+}
+
+.key.interp-noise {
+  background: #f5a524;
+}
+
 .key.interp-ease,
 .key.interp-ease-in,
 .key.interp-ease-out {

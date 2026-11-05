@@ -3,6 +3,7 @@ import {
   defaultGradient,
   findLayer,
   isContainer,
+  layerKeyFrame,
   parentSwitch,
   rigOf,
   type DocumentStore,
@@ -66,6 +67,11 @@ export function SidePanel({
 }: SidePanelProps) {
   const tool = editor.activeTool();
   const { activeLayerId } = editorState;
+  // Katman zamanı kaydırılmışsa anahtarlar etkin katmanın kendi karesine yazılır.
+  const keyFrame =
+    editorState.actionId === null
+      ? layerKeyFrame(doc, activeLayerId, editorState.frame)
+      : editorState.frame;
   const layer = activeLayerId === null ? undefined : findLayer(doc, activeLayerId);
   const shapes = layer?.type === "vector" ? selectedShapes(layer, editorState.selection) : [];
   // Tek şekil seçiliyse onun renkleri, değilse yeni şekillerin renkleri gösterilir.
@@ -251,7 +257,7 @@ export function SidePanel({
           store={store}
           layer={layer}
           resolved={editor.getScene().layers.find((l) => l.id === layer.id)}
-          frame={editorState.frame}
+          frame={keyFrame}
           interpolation={editorState.interpolation}
         />
       )}
@@ -292,7 +298,7 @@ export function SidePanel({
               store={store}
               editor={editor}
               layer={switchLayer}
-              frame={editorState.frame}
+              frame={keyFrame}
               onAddDrawing={onAddDrawing}
             />
           )
@@ -305,7 +311,7 @@ export function SidePanel({
           mainStore={mainStore}
           layer={layer}
           selection={editorState.selection}
-          frame={editorState.frame}
+          frame={keyFrame}
           interpolation={editorState.interpolation}
         />
       )}
@@ -320,7 +326,7 @@ export function SidePanel({
             return resolved?.kind === "bone" ? resolved : undefined;
           })()}
           selectedBoneId={editorState.selectedBoneId}
-          frame={editorState.frame}
+          frame={keyFrame}
           interpolation={editorState.interpolation}
         />
       )}

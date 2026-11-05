@@ -1,5 +1,5 @@
 import { lerp, type Vec2 } from "@kare/geometry";
-import { DEFAULT_INTERPOLATION, ease } from "./interpolation";
+import { DEFAULT_INTERPOLATION, ease, getInterpolation, keyParams } from "./interpolation";
 import type {
   AnimatableBoneProperty,
   AnimatableStyleProperty,
@@ -13,7 +13,7 @@ import type {
   LayerTransform,
 } from "./document";
 import type { Id } from "./ids";
-import { layerPointIds } from "./layers";
+import { flattenLayers, layerPointIds } from "./layers";
 
 /** Bir kanalın adresi. */
 export type ChannelRef =
@@ -67,28 +67,47 @@ function mix<T extends ChannelValue>(a: T, b: T, t: number): T {
 
 /**
  * Kanalın `frame` karesindeki değeri. İlk anahtardan önce ilk, sonuncudan sonra son değer;
- * arada iki anahtar, öndeki anahtarın geçiş türüyle karıştırılır.
+ * arada iki anahtar, öndeki anahtarın geçiş türüyle karıştırılır. Cycle geçişi kareyi geri
+ * eşler; Noise değere titreşim ekler (son anahtardan sonra da). `seed` kanalın adresidir:
+ * farklı kanallar farklı titreşir.
  */
 export function channelValue<T extends ChannelValue>(
   channel: Channel<T>,
   frame: number,
+  seed = "",
 ): T | undefined {
   const { keys } = channel;
   const first = keys[0];
-  const last = keys.at(-1);
-  if (!first || !last) return undefined;
+  if (!first) return undefined;
   if (frame <= first.frame) return first.value;
-  if (frame >= last.frame) return last.value;
 
-  // Anahtar sayısı küçük; doğrusal arama yeterli.
-  for (let i = 0; i < keys.length - 1; i++) {
-    const a = keys[i];
-    const b = keys[i + 1];
-    if (!a || !b || frame >= b.frame) continue;
-    const t = (frame - a.frame) / (b.frame - a.frame);
-    return mix(a.value, b.value, ease(a.interpolation, t, a.params));
+  // Anahtar sayısı küçük; doğrusal arama yeterli. `a`: karenin üstündeki ya da önündeki anahtar.
+  let index = 0;
+  while (index + 1 < keys.length && (keys[index + 1]?.frame ?? Infinity) <= frame) index++;
+  const a = keys[index] ?? first;
+  const b = keys[index + 1];
+  if (frame === a.frame) return a.value;
+  const kind = getInterpolation(a.interpolation);
+  const params = keyParams(a.interpolation, a.params);
+  if (kind.remap) {
+    const mapped = kind.remap(frame, a.frame, params);
+    // Geri eşlenen kare her zaman daha öndedir; döngüler iç içe olsa da biter.
+    return mapped < frame ? channelValue(channel, mapped, seed) : a.value;
   }
-  return last.value;
+  const base = b
+    ? mix(
+        a.value,
+        b.value,
+        ease(a.interpolation, (frame - a.frame) / (b.frame - a.frame), a.params),
+      )
+    : a.value;
+  if (!kind.offset) return base;
+  const noise = (suffix: string) =>
+    kind.offset?.({ frame, from: a.frame, to: b?.frame, params, seed: seed + suffix }) ?? 0;
+  if (typeof base === "number") return (base + noise("")) as T;
+  if (typeof base === "string") return base;
+  const v = base as Vec2;
+  return { x: v.x + noise(":x"), y: v.y + noise(":y") } as T;
 }
 
 export function getChannel(
@@ -224,7 +243,10 @@ export function evaluateLayerProperties(
   if (!channels) return { transform: layer.transform, opacity: layer.opacity };
   const value = (property: AnimatableLayerProperty) => {
     const channel = channels[property];
-    return (channel && channelValue(channel, frame)) ?? baseLayerValue(layer, property);
+    return (
+      (channel && channelValue(channel, frame, `layer:${layer.id}:${property}`)) ??
+      baseLayerValue(layer, property)
+    );
   };
   const transform = { ...layer.transform };
   for (const property of TRANSFORM_PROPERTIES) transform[property] = value(property);
@@ -241,6 +263,15 @@ export function isLayerTransformAnimated(doc: KareDocument, layerId: Id): boolea
  * Bir katmanın (vektörse noktalarının, warp ise ızgara noktalarının, kemik katmanıysa
  * kemiklerinin) bütün kanalları.
  */
+/** Her kanalın (`channelKey`) sahibi katman; zaman çizelgesi katman zamanı için kullanır. */
+export function channelOwners(doc: KareDocument): Map<string, Id> {
+  const owners = new Map<string, Id>();
+  for (const { layer } of flattenLayers(doc.layers)) {
+    for (const ref of layerChannelRefs(doc, layer)) owners.set(channelKey(ref), layer.id);
+  }
+  return owners;
+}
+
 export function layerChannelRefs(doc: KareDocument, layer: Layer): ChannelRef[] {
   const refs: ChannelRef[] = [];
   const channels = doc.animation.layers[layer.id] ?? {};

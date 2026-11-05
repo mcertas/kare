@@ -109,6 +109,8 @@ const layerBase = {
       motionBlur: z.number().int().min(0).max(30).optional(),
     })
     .optional(),
+  // Katman zamanı (v1.5, isteğe bağlı): kaydırma (kare) ve hız.
+  timing: z.looseObject({ offset: z.number(), speed: z.number().positive().max(100) }).optional(),
 };
 
 const bone = z.looseObject({

@@ -1,10 +1,15 @@
 import {
+  channelKey,
+  channelOwners,
   copyKeys,
+  createId,
   deleteKeys,
   findLayer,
   getChannel,
   getInterpolation,
   keyLayer,
+  layerKeyFrame,
+  layerTimeMap,
   layerChannelRefs,
   listInterpolations,
   locateLayer,
@@ -20,6 +25,7 @@ import {
   type Id,
   type KareDocument,
   type KeyRef,
+  type LayerTimeMap,
 } from "@kare/core";
 import type { Vec2 } from "@kare/geometry";
 import type { Editor, EditorState } from "@kare/tools";
@@ -41,21 +47,47 @@ const RULER_HEIGHT = 22;
 /** Ses izi satırının yüksekliği (dalga formu). */
 const AUDIO_HEIGHT = 40;
 
-/** Satırdaki anahtar kareleri (sıralı, tekil). */
-function rowFrames(doc: KareDocument, row: Row): number[] {
+/** Kanalın katman zamanı (katman zamanı kaydırılmışsa anahtarlar ana zamanda başka yerde). */
+type TimeOf = (ref: KeyRef["channel"]) => LayerTimeMap;
+
+function timeLookup(doc: KareDocument): TimeOf {
+  const owners = channelOwners(doc);
+  const maps = new Map<string | null, LayerTimeMap>();
+  return (ref) => {
+    const owner = owners.get(channelKey(ref)) ?? null;
+    let map = maps.get(owner);
+    if (!map) {
+      map = layerTimeMap(doc, owner);
+      maps.set(owner, map);
+    }
+    return map;
+  };
+}
+
+/** Kesirli ana zaman yerlerini karşılaştırmak için. */
+const place = (frame: number) => Math.round(frame * 1000) / 1000;
+
+/** Satırdaki anahtarların ana zamandaki yerleri (sıralı, tekil). */
+function rowFrames(doc: KareDocument, row: Row, timeOf: TimeOf): number[] {
   const frames = new Set<number>();
   for (const ref of row.channels) {
-    for (const key of getChannel(doc.animation, ref)?.keys ?? []) frames.add(key.frame);
+    const time = timeOf(ref);
+    for (const key of getChannel(doc.animation, ref)?.keys ?? []) {
+      frames.add(place(time.toGlobal(key.frame)));
+    }
   }
   return [...frames].sort((a, b) => a - b);
 }
 
-function rowKeysAt(doc: KareDocument, row: Row, frame: number): KeyRef[] {
-  return row.channels.flatMap((channel) =>
-    getChannel(doc.animation, channel)?.keys.some((k) => k.frame === frame)
-      ? [{ channel, frame }]
-      : [],
-  );
+/** Satırda ana zamanın `frame` yerindeki anahtarlar (kendi karelerinde). */
+function rowKeysAt(doc: KareDocument, row: Row, frame: number, timeOf: TimeOf): KeyRef[] {
+  return row.channels.flatMap((channel) => {
+    const time = timeOf(channel);
+    const key = getChannel(doc.animation, channel)?.keys.find(
+      (k) => place(time.toGlobal(k.frame)) === frame,
+    );
+    return key ? [{ channel, frame: key.frame }] : [];
+  });
 }
 
 interface TimelineProps {
@@ -94,6 +126,9 @@ export function Timeline({
   const toggleOpen = (id: Id) =>
     setOpenIds(openIds.includes(id) ? openIds.filter((o) => o !== id) : [...openIds, id]);
   const activeRefs = layer ? layerChannelRefs(doc, layer) : [];
+  const timeOf = timeLookup(doc);
+  // Etkin katmana anahtar yazılan kare (katman zamanı kaydırılmışsa kendi karesi).
+  const keyFrame = layerKeyFrame(doc, activeLayerId, frame);
 
   const [selected, setSelected] = useState<ReadonlyMap<string, KeyRef>>(new Map());
   const [dragDelta, setDragDelta] = useState(0);
@@ -155,7 +190,8 @@ export function Timeline({
     }
     setSelected(next);
     const first = refs[0];
-    if (first) editor.setFrame(first.frame);
+    const firstGlobal = first ? Math.round(timeOf(first.channel).toGlobal(first.frame)) : 0;
+    if (first) editor.setFrame(firstGlobal);
     if (e.shiftKey) return;
 
     // Sürükleyerek seçili anahtarları taşı; bırakınca tek komut (tek undo adımı).
@@ -171,17 +207,29 @@ export function Timeline({
       const delta = Math.round((ev.clientX - startX) / FRAME_WIDTH);
       setDragDelta(0);
       if (delta === 0) return;
-      const current = store.getState().doc;
-      store.execute(moveKeys(current, moving, delta, { ripple: rippleRef.current }));
-      setSelected(
-        new Map(
-          moving.map((r) => {
-            const moved = { ...r, frame: Math.max(0, r.frame + delta) };
-            return [refId(moved), moved];
-          }),
-        ),
-      );
-      editor.setFrame(Math.max(0, (first?.frame ?? 0) + delta));
+      // Ana zamandaki kayma her katmanın kendi karelerine çevrilir (hızı farklı katmanlar).
+      const groups = new Map<number, KeyRef[]>();
+      for (const ref of moving) {
+        const time = timeOf(ref.channel);
+        const local = Math.round(time.toLocal(time.toGlobal(ref.frame) + delta) - ref.frame);
+        groups.set(local, [...(groups.get(local) ?? []), ref]);
+      }
+      const transaction = createId("tx");
+      const movedRefs: KeyRef[] = [];
+      for (const [local, refsInGroup] of groups) {
+        if (local === 0) {
+          movedRefs.push(...refsInGroup);
+          continue;
+        }
+        const current = store.getState().doc;
+        store.execute(
+          moveKeys(current, refsInGroup, local, { ripple: rippleRef.current }),
+          transaction,
+        );
+        for (const r of refsInGroup) movedRefs.push({ ...r, frame: Math.max(0, r.frame + local) });
+      }
+      setSelected(new Map(movedRefs.map((r) => [refId(r), r])));
+      editor.setFrame(Math.max(0, firstGlobal + delta));
     };
     target.addEventListener("pointermove", move);
     target.addEventListener("pointerup", up);
@@ -218,7 +266,7 @@ export function Timeline({
       keyLayer(
         doc,
         layer.id,
-        frame,
+        keyFrame,
         {
           layer: { x, y, rotation, scaleX, scaleY, opacity: resolved.ownOpacity },
           points,
@@ -234,7 +282,14 @@ export function Timeline({
 
   const removeKeys = () => {
     const activeRow = { id: "active", label: "", channels: activeRefs };
-    const refs = selection.length > 0 ? selection : rowKeysAt(doc, activeRow, frame);
+    const refs =
+      selection.length > 0
+        ? selection
+        : activeRow.channels.flatMap((channel) =>
+            getChannel(doc.animation, channel)?.keys.some((k) => k.frame === keyFrame)
+              ? [{ channel, frame: keyFrame }]
+              : [],
+          );
     if (refs.length > 0) store.execute(deleteKeys(doc, refs));
     setSelected(new Map());
   };
@@ -246,7 +301,7 @@ export function Timeline({
     } else if (mod && e.key.toLowerCase() === "c" && selection.length > 0) {
       clipboard.current = copyKeys(doc, selection);
     } else if (mod && e.key.toLowerCase() === "v" && clipboard.current.length > 0) {
-      store.execute(pasteKeys(doc, clipboard.current, frame));
+      store.execute(pasteKeys(doc, clipboard.current, keyFrame));
     } else {
       return;
     }
@@ -621,21 +676,26 @@ export function Timeline({
                   onPointerDown={scrub}
                   onPointerMove={scrubMove}
                 >
-                  {rowFrames(doc, row).map((keyFrame) => {
-                    const refs = rowKeysAt(doc, row, keyFrame);
+                  {rowFrames(doc, row, timeOf).map((at) => {
+                    const refs = rowKeysAt(doc, row, at, timeOf);
                     const isSelected = refs.every((r) => selectedIds.has(refId(r)));
-                    const shown = isSelected ? Math.max(0, keyFrame + dragDelta) : keyFrame;
+                    const shown = isSelected ? Math.max(0, at + dragDelta) : at;
+                    const own = refs[0]?.frame ?? at;
                     const interpolation = refs[0]
                       ? getChannel(doc.animation, refs[0].channel)?.keys.find(
-                          (k) => k.frame === keyFrame,
+                          (k) => k.frame === own,
                         )?.interpolation
                       : undefined;
                     return (
                       <span
-                        key={keyFrame}
+                        key={at}
                         className={`key ${isSelected ? "selected" : ""} interp-${interpolation ?? "linear"}`}
                         style={{ left: shown * FRAME_WIDTH }}
-                        title={`Frame ${keyFrame}`}
+                        title={
+                          own === at
+                            ? `Frame ${at}`
+                            : `Frame ${Math.round(at)} (layer frame ${own})`
+                        }
                         onPointerDown={(e) => keyPointerDown(e, refs)}
                       />
                     );

@@ -17,6 +17,7 @@ import { useRef } from "react";
 import { PanelSection } from "./PanelSection";
 import { NumberField } from "./NumberField";
 import { LayerEffectsFields } from "./LayerEffectsFields";
+import { LayerTimeFields } from "./LayerTimeFields";
 
 interface LayerPropertiesProps {
   doc: KareDocument;
@@ -210,6 +211,7 @@ export function LayerProperties({
       >
         Reset transform
       </button>
+      <LayerTimeFields key={`time-${layer.id}`} store={store} layer={layer} />
       <LayerEffectsFields key={layer.id} store={store} layer={layer} />
     </PanelSection>
   );

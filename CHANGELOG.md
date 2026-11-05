@@ -3,6 +3,19 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] — unreleased · Timing
+
+### Added
+
+- **Cycle** interpolation: from a Cycle key on, the frames before it repeat (set how many with
+  **Back (frames)**). Loops without copying keys.
+- **Noise** interpolation: a smooth random shake on top of the motion (**Amount**, **Every
+  (frames)**); on the last key it goes on forever. The same every time it plays.
+- **Layer time:** a collapsed **Time** section in layer settings with **Offset** (frames) and
+  **Speed** (%). It applies to the layer and everything inside it; keys are written in the
+  layer's own time and shown where they play.
+- File format: optional `timing` on layers (format 8 stays). ADR 0025.
+
 ## [1.4.1] — 2026-11-04
 
 ### Added

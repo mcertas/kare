@@ -33,7 +33,9 @@ export function evaluateBoneValues(animation: Animation, bone: Bone, frame: numb
   if (!channels) return base;
   const value = (property: AnimatableBoneProperty) => {
     const channel = channels[property];
-    return (channel && channelValue(channel, frame)) ?? base[property];
+    return (
+      (channel && channelValue(channel, frame, `bone:${bone.id}:${property}`)) ?? base[property]
+    );
   };
   return {
     x: value("x"),

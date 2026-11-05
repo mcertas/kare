@@ -101,6 +101,20 @@ Where an arm meets a body, both shapes have an outline, so a line shows across t
 The patch shape is not drawn. Inside it, the fills of the layers below it in the same group are
 drawn again without their lines, so the seam disappears while the outer outline stays.
 
+## Layer time
+
+The collapsed **Time** section in a layer's settings changes when and how fast the layer's
+animation plays, with everything inside it:
+
+- **Offset** — starts the animation this many frames later (negative: earlier). Copy a
+  walking character and give the copy an offset, and the two walk out of step.
+- **Speed** — 50% plays at half speed, 200% twice as fast.
+
+Keys stay where they were made, in the layer's own time; the timeline shows them where they
+play. When you edit the layer at a frame, the key goes to the layer's own frame (rounded to a
+whole frame when the speed is not 100%). Offset and speed of nested groups add up. The
+**Curves** view still shows the layer's own frames.
+
 ## Blend modes and effects
 
 Every layer's settings end with a collapsed **Effects** section (it opens by itself when the

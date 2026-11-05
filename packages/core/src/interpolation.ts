@@ -21,6 +21,22 @@ export interface Interpolation {
   readonly defaultParams?: readonly number[];
   /** Parametrelerin adları ve sınırları (`defaultParams` ile aynı sırada). */
   readonly params?: readonly InterpolationParam[];
+  /**
+   * Verilirse anahtardan sonraki kareler (bir sonraki anahtara kadar) başka bir kareye eşlenir
+   * ve değer oradan okunur (Cycle). Dönen kare `frame`'den küçük olmalıdır.
+   */
+  readonly remap?: (frame: number, keyFrame: number, params: readonly number[]) => number;
+  /**
+   * Verilirse karışan değere eklenen fark, değer biriminde (Noise). `to`: bir sonraki anahtarın
+   * karesi (son anahtarda yok). `seed` aynı kanalda her zaman aynı titreşimi verir.
+   */
+  readonly offset?: (info: {
+    readonly frame: number;
+    readonly from: number;
+    readonly to: number | undefined;
+    readonly params: readonly number[];
+    readonly seed: string;
+  }) => number;
 }
 
 const registry = new Map<string, Interpolation>();
@@ -34,6 +50,11 @@ export function registerInterpolation(interpolation: Interpolation): void {
     throw new Error(`Interpolation already registered: ${interpolation.id}`);
   }
   registry.set(interpolation.id, interpolation);
+}
+
+/** Anahtarın parametreleri; yoksa geçişin varsayılanları. */
+export function keyParams(id: string, params?: readonly number[]): readonly number[] {
+  return params ?? getInterpolation(id).defaultParams ?? [];
 }
 
 /** Bilinmeyen kimlik (ör. ileride eklenmiş bir türle kaydedilmiş dosya) doğrusal sayılır. */
@@ -152,6 +173,77 @@ registerInterpolation({
   easing: backEasing,
   defaultParams: [1.70158],
   params: [{ label: "Overshoot", min: 0, max: 5 }],
+});
+
+/** Metni 32 bitlik tohuma çevirir (FNV-1a). */
+function hashSeed(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+/** Tohum ve tam sayıdan -1…1 arası sabit rastgele değer. */
+function hashValue(seed: number, n: number): number {
+  let h = Math.imul(seed ^ Math.imul(n, 0x9e3779b1), 0x85ebca6b);
+  h ^= h >>> 13;
+  h = Math.imul(h, 0xc2b2ae35);
+  h ^= h >>> 16;
+  return ((h >>> 0) / 0xffffffff) * 2 - 1;
+}
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+/**
+ * Yumuşak gürültü: her `period` karede yeni bir rastgele değer, aralarında yumuşak geçiş.
+ * Aynı tohum ve karede her zaman aynı sonucu verir.
+ */
+export function smoothNoise(seed: string, frame: number, period: number): number {
+  const s = hashSeed(seed);
+  const x = frame / Math.max(0.01, period);
+  const i = Math.floor(x);
+  return hashValue(s, i) + (hashValue(s, i + 1) - hashValue(s, i)) * smooth(x - i);
+}
+
+/**
+ * Cycle: anahtardan sonra son `back` kare tekrar eder. Anahtarın karesi döngünün başı
+ * (`anahtar - back`) yerine geçer; döngünün dikişsiz olması için anahtar başlangıçla aynı
+ * değerde olmalıdır.
+ */
+registerInterpolation({
+  id: "cycle",
+  label: "Cycle",
+  easing: (t) => t,
+  defaultParams: [24],
+  params: [{ label: "Back (frames)", min: 1, max: 10000 }],
+  remap: (frame, keyFrame, [back = 24]) => {
+    const n = Math.max(1, Math.round(back));
+    return keyFrame - n + ((frame - keyFrame) % n);
+  },
+});
+
+/**
+ * Noise: anahtardan bir sonrakine doğrusal geçiş ve üstüne yumuşak rastgele titreşim. Son
+ * anahtarda titreşim sürer. Anahtarların yanında titreşim sıfırdan başlar ve sıfırda biter.
+ */
+registerInterpolation({
+  id: "noise",
+  label: "Noise",
+  easing: (t) => t,
+  defaultParams: [10, 4],
+  params: [
+    { label: "Amount", min: 0, max: 10000 },
+    { label: "Every (frames)", min: 1, max: 1000 },
+  ],
+  offset: ({ frame, from, to, params: [amount = 10, period = 4], seed }) => {
+    const p = Math.max(1, period);
+    let envelope = Math.min(1, (frame - from) / p);
+    if (to !== undefined) envelope = Math.min(envelope, (to - frame) / p);
+    if (envelope <= 0) return 0;
+    return amount * smooth(envelope) * smoothNoise(seed, frame, p);
+  },
 });
 
 export const DEFAULT_INTERPOLATION = "linear";

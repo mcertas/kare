@@ -5,6 +5,7 @@ import type {
   Layer,
   LayerBase,
   LayerEffects,
+  LayerTiming,
   MaskSettings,
 } from "../document";
 import type { Id } from "../ids";
@@ -117,6 +118,20 @@ export function setGroupMask(doc: KareDocument, id: Id, mask: MaskSettings | nul
       const { mask: _removed, ...rest } = l;
       void _removed;
       return rest;
+    }),
+  );
+}
+
+/** Katman zamanını ayarlar; `null` (ya da kaydırmasız normal hız) kaldırır. */
+export function setLayerTiming(doc: KareDocument, id: Id, timing: LayerTiming | null): Command {
+  if (!findLayer(doc, id)) throw new Error(`Layer not found: ${id}`);
+  const keep = timing !== null && (timing.offset !== 0 || timing.speed !== 1);
+  if (timing && !(timing.speed > 0)) throw new Error("Layer speed must be positive");
+  return editLayers(doc, "Layer time", (layers) =>
+    mapLayer(layers, id, (l) => {
+      const { timing: _removed, ...rest } = l;
+      void _removed;
+      return (keep ? { ...rest, timing } : rest) as typeof l;
     }),
   );
 }
