@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [1.9.1] — unreleased · Fixes
+## [1.9.1] — 2026-11-05 · Fixes
 
 ### Fixed
 
