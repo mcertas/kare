@@ -7,6 +7,9 @@ import { ArrayBufferTarget as Mp4Target, Muxer as Mp4Muxer } from "mp4-muxer";
 import { ArrayBufferTarget as WebmTarget, Muxer as WebmMuxer } from "webm-muxer";
 import { audioEngine } from "../audio/engine";
 import { encodePng } from "./png";
+import { exportFrames } from "./frames";
+
+export { exportFrames };
 
 export type ExportFormat = "png" | "gif" | "webm" | "mp4" | "json";
 
@@ -39,6 +42,11 @@ export interface ExportOptions {
    * adına eklenir. Proje (.json) dışa aktarmasını etkilemez.
    */
   readonly comp?: Id | null;
+  /**
+   * Kare aralığı (v1.13; ikisi de dahil, 0'dan). Yoksa bütün animasyon. Dokümanın dışına
+   * taşan değerler sınırlara çekilir.
+   */
+  readonly range?: { readonly from: number; readonly to: number } | null;
   readonly onProgress: (done: number, total: number) => void;
   readonly signal: AbortSignal;
 }
@@ -94,10 +102,12 @@ const breathe = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 async function exportPng(doc: KareDocument, options: ExportOptions): Promise<Blob> {
   const { duration } = doc.meta;
+  const frames = exportFrames(duration, options.range);
   const renderer = createFrameRenderer(doc, options.scale, options.transparent ? null : "#ffffff");
   const files: Zippable = {};
   const digits = String(duration - 1).length;
-  for (let frame = 0; frame < duration; frame++) {
+  // Dosya adları gerçek kare numarasıyla (aralığın 10. karesi kare_0010.png).
+  for (const [i, frame] of frames.entries()) {
     throwIfAborted(options.signal);
     await renderer.render(frame);
     const { data } = renderer.ctx.getImageData(0, 0, renderer.width, renderer.height);
@@ -105,8 +115,8 @@ async function exportPng(doc: KareDocument, options: ExportOptions): Promise<Blo
       encodePng(data, renderer.width, renderer.height),
       { level: 0 },
     ];
-    options.onProgress(frame + 1, duration);
-    if (frame % 4 === 3) await breathe();
+    options.onProgress(i + 1, frames.length);
+    if (i % 4 === 3) await breathe();
   }
   return new Blob([zipSync(files)], { type: "application/zip" });
 }
@@ -117,7 +127,8 @@ async function exportGif(doc: KareDocument, options: ExportOptions): Promise<Blo
   const gif = GIFEncoder();
   // GIF süreleri 10 ms adımlıdır; ör. 24 FPS (41,7 ms) 40 ms olarak yazılır.
   const delay = Math.round(1000 / fps / 10) * 10;
-  for (let frame = 0; frame < duration; frame++) {
+  const frames = exportFrames(duration, options.range);
+  for (const [i, frame] of frames.entries()) {
     throwIfAborted(options.signal);
     await renderer.render(frame);
     const { data } = renderer.ctx.getImageData(0, 0, renderer.width, renderer.height);
@@ -127,8 +138,8 @@ async function exportGif(doc: KareDocument, options: ExportOptions): Promise<Blo
       delay,
       repeat: 0,
     });
-    options.onProgress(frame + 1, duration);
-    if (frame % 4 === 3) await breathe();
+    options.onProgress(i + 1, frames.length);
+    if (i % 4 === 3) await breathe();
   }
   gif.finish();
   return new Blob([gif.bytes()], { type: "image/gif" });
@@ -242,10 +253,13 @@ async function encodeVideo(
   format: "mp4" | "webm",
 ): Promise<{ blob: Blob; frames: number; audio: ExportResult["audio"] }> {
   const { duration, fps } = doc.meta;
+  const frames = exportFrames(duration, options.range);
+  const first = frames[0] ?? 0;
   const renderer = createFrameRenderer(doc, options.scale, "#ffffff");
 
-  // Ses önce karıştırılıp kodlanır; muxer'ın ses izini bilmesi gerekir.
-  const mix = await audioEngine.mixdown(doc.audio, fps, duration);
+  // Ses önce karıştırılıp kodlanır; muxer'ın ses izini bilmesi gerekir. Aralık seçiliyse ses de
+  // aralığın başından başlar.
+  const mix = await audioEngine.mixdown(doc.audio, fps, frames.length, 48_000, first);
   const audio = mix ? await encodeAudio(mix, format, options.signal) : null;
   const audioStatus: ExportResult["audio"] = !mix ? "none" : audio ? "included" : "unsupported";
   const audioTrack = audio && {
@@ -305,18 +319,19 @@ async function encodeVideo(
 
   const frameDuration = 1_000_000 / fps;
   try {
-    for (let frame = 0; frame < duration; frame++) {
+    for (const [i, frame] of frames.entries()) {
       throwIfAborted(options.signal);
       if (failure) throw failure;
       await renderer.render(frame);
+      // Video aralığın başından (0 saniyeden) başlar.
       const videoFrame = new VideoFrame(renderer.canvas, {
-        timestamp: Math.round(frame * frameDuration),
+        timestamp: Math.round(i * frameDuration),
         duration: Math.round(frameDuration),
       });
       // İki saniyede bir anahtar kare: videoda ileri-geri atlama hızlı olsun.
-      encoder.encode(videoFrame, { keyFrame: frame % (fps * 2) === 0 });
+      encoder.encode(videoFrame, { keyFrame: i % (fps * 2) === 0 });
       videoFrame.close();
-      options.onProgress(frame + 1, duration);
+      options.onProgress(i + 1, frames.length);
       // Kodlayıcı kuyruğu dolmasın.
       while (encoder.encodeQueueSize > 8) await breathe();
     }
@@ -355,9 +370,13 @@ export async function exportDocument(
   const comp = options.comp ? source.comps?.find((c) => c.id === options.comp) : undefined;
   if (options.comp && !comp) throw new Error("The layer comp was deleted");
   const doc = comp ? withComp(source, comp.id) : source;
-  const base = fileBaseName(doc, comp?.name);
+  const list = exportFrames(doc.meta.duration, options.range);
+  const partial = list.length < doc.meta.duration;
+  // Aralık seçiliyse dosya adı hangi kareler olduğunu söyler.
+  const range = partial ? `-frames-${list[0]}-${list.at(-1)}` : "";
+  const base = fileBaseName(doc, comp?.name) + range;
   const name = `${base}.${info.extension}`;
-  const frames = doc.meta.duration;
+  const frames = list.length;
 
   switch (options.format) {
     case "png":

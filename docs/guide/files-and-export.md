@@ -91,9 +91,16 @@ Choose **File → Export…** (Ctrl+E) and pick a format:
 2. For images and video, choose a **Size**: 100%, 50% or 25% of the document size. The dialog
    shows the resulting size, the number of frames and the length. If the project has
    [layer comps](layers.md#layer-comps), **Layers** chooses which layers are rendered: the
-   visible layers, or a comp's layers (its name is added to the file name).
-3. Click **Export**. A progress bar shows the frames; **Cancel** stops the export.
-4. The file is downloaded when it is done.
+   visible layers, or a comp's layers (its name is added to the file name). With two or more
+   comps, **Each comp (one file each)** exports them one after another, a file per comp.
+3. **Frames**: **All**, or **Range** with **From** and **To** (both included, counted from 0)
+   to export only part of the animation. The video then starts at **From**, with the sound from
+   that moment; PNG files keep their frame numbers (`kare_0010.png`…), and the file name says
+   which frames it holds (`…-frames-10-49`).
+4. Click **Export**. A progress bar shows the frames (and which comp, when exporting each);
+   **Cancel** stops the export.
+5. The files are downloaded when they are done. Your browser may ask once whether kare may
+   download several files.
 
 Notes:
 

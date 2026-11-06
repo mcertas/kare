@@ -1,7 +1,14 @@
 import type { Id, KareDocument } from "@kare/core";
 import { useEffect, useRef, useState } from "react";
-import { EXPORT_FORMATS, exportDocument, type ExportFormat } from "../export/exporter";
+import {
+  EXPORT_FORMATS,
+  exportDocument,
+  exportFrames,
+  type ExportFormat,
+  type ExportResult,
+} from "../export/exporter";
 import { downloadBlob } from "../files";
+import { NumberField } from "./NumberField";
 
 interface ExportDialogProps {
   doc: KareDocument;
@@ -10,7 +17,7 @@ interface ExportDialogProps {
 
 type Status =
   | { kind: "idle" }
-  | { kind: "running"; done: number; total: number }
+  | { kind: "running"; done: number; total: number; label: string }
   | { kind: "done"; text: string }
   | { kind: "error"; text: string };
 
@@ -25,8 +32,13 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
   const [format, setFormat] = useState<ExportFormat>(firstSupported);
   const [scale, setScale] = useState(format === "gif" ? 0.5 : 1);
   const [transparent, setTransparent] = useState(false);
-  /** Katman düzeni (v1.9); `null` = katmanların şu anki görünürlüğü. */
-  const [comp, setComp] = useState<Id | null>(null);
+  /**
+   * Katman düzeni (v1.9); `null` = katmanların şu anki görünürlüğü, `"each"` = her düzen ayrı
+   * dosya (v1.13, sırayla).
+   */
+  const [comp, setComp] = useState<Id | null | "each">(null);
+  /** Kare aralığı (v1.13); `null` = bütün animasyon. */
+  const [range, setRange] = useState<{ from: number; to: number } | null>(null);
   const comps = doc.comps ?? [];
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const abort = useRef<AbortController | null>(null);
@@ -39,26 +51,44 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
   const start = async () => {
     const controller = new AbortController();
     abort.current = controller;
-    setStatus({ kind: "running", done: 0, total: duration });
+    // Kuyruk: tek dosya ya da her düzen için bir dosya, sırayla.
+    const queue: (Id | null)[] =
+      comp === "each" && format !== "json"
+        ? comps.map((c) => c.id)
+        : [comp === "each" ? null : comp];
+    const results: ExportResult[] = [];
     try {
-      const result = await exportDocument(doc, {
-        format,
-        scale,
-        transparent,
-        comp,
-        signal: controller.signal,
-        onProgress: (done, total) => setStatus({ kind: "running", done, total }),
-      });
-      downloadBlob(result.blob, result.name);
-      const size = (result.blob.size / 1024 / 1024).toFixed(1);
-      const frames = format === "json" ? "" : ` · ${result.frames} frames`;
+      for (const [i, target] of queue.entries()) {
+        const compName = comps.find((c) => c.id === target)?.name;
+        const label = queue.length > 1 ? `${compName} (${i + 1} of ${queue.length}) · ` : "";
+        setStatus({ kind: "running", done: 0, total: frameCount, label });
+        const result = await exportDocument(doc, {
+          format,
+          scale,
+          transparent,
+          comp: target,
+          range,
+          signal: controller.signal,
+          onProgress: (done, total) => setStatus({ kind: "running", done, total, label }),
+        });
+        downloadBlob(result.blob, result.name);
+        results.push(result);
+      }
+      const last = results.at(-1);
+      if (!last) return;
+      const size = (results.reduce((n, r) => n + r.blob.size, 0) / 1024 / 1024).toFixed(1);
+      const frames = format === "json" ? "" : ` · ${last.frames} frames`;
       const audio =
-        result.audio === "included"
+        last.audio === "included"
           ? " · with sound"
-          : result.audio === "unsupported"
+          : last.audio === "unsupported"
             ? " · without sound (this browser can't encode audio)"
             : "";
-      setStatus({ kind: "done", text: `Downloaded ${result.name}${frames}${audio} · ${size} MB` });
+      const files =
+        results.length > 1
+          ? `${results.length} files (${results.map((r) => r.name).join(", ")})`
+          : last.name;
+      setStatus({ kind: "done", text: `Downloaded ${files}${frames}${audio} · ${size} MB` });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
         setStatus({ kind: "idle" });
@@ -71,6 +101,8 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
   };
 
   const isFrames = format !== "json";
+  const frameList = exportFrames(duration, range);
+  const frameCount = frameList.length;
   const outWidth = Math.round((width * scale) / 2) * 2;
   const outHeight = Math.round((height * scale) / 2) * 2;
 
@@ -135,9 +167,51 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                       {c.name}
                     </option>
                   ))}
+                  {comps.length > 1 && <option value="each">Each comp (one file each)</option>}
                 </select>
               </label>
             )}
+            <div className="inline-field export-range">
+              <label className="inline-field">
+                Frames
+                <select
+                  value={range ? "range" : "all"}
+                  disabled={running}
+                  onChange={(e) =>
+                    setRange(e.target.value === "all" ? null : { from: 0, to: duration - 1 })
+                  }
+                >
+                  <option value="all">All</option>
+                  <option value="range">Range</option>
+                </select>
+              </label>
+              {range && (
+                <>
+                  <NumberField
+                    className="axis-field"
+                    label="From"
+                    live={false}
+                    value={range.from}
+                    min={0}
+                    max={duration - 1}
+                    onCommit={(from) =>
+                      setRange({ from: Math.round(from), to: Math.max(Math.round(from), range.to) })
+                    }
+                  />
+                  <NumberField
+                    className="axis-field"
+                    label="To"
+                    live={false}
+                    value={range.to}
+                    min={0}
+                    max={duration - 1}
+                    onCommit={(to) =>
+                      setRange({ from: Math.min(range.from, Math.round(to)), to: Math.round(to) })
+                    }
+                  />
+                </>
+              )}
+            </div>
             {format === "png" && (
               <label className="inline-field">
                 <input
@@ -150,8 +224,9 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
               </label>
             )}
             <p className="hint">
-              {outWidth} × {outHeight} px · {duration} frames · {fps} FPS ·{" "}
-              {(duration / fps).toFixed(1)} s
+              {outWidth} × {outHeight} px · {frameCount} frames
+              {range ? ` (${frameList[0]}–${frameList.at(-1)})` : ""} · {fps} FPS ·{" "}
+              {(frameCount / fps).toFixed(1)} s
               {format === "gif" &&
                 " · GIF frame delays use 10 ms steps, so the speed may differ slightly"}
               {doc.audio.length > 0 &&
@@ -166,7 +241,7 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
           <div className="progress">
             <progress value={status.done} max={status.total} />
             <span>
-              Frame {status.done} / {status.total}
+              {status.label}Frame {status.done} / {status.total}
             </span>
           </div>
         )}

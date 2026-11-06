@@ -146,6 +146,8 @@ export class AudioEngine {
     fps: number,
     frames: number,
     sampleRate = 48_000,
+    /** Karışımın başladığı kare (kare aralığıyla dışa aktarma); önceki ses kesilir. */
+    fromFrame = 0,
   ): Promise<AudioBuffer | null> {
     const audible = tracks.filter((t) => !t.muted && t.volume > 0);
     const buffers = await Promise.all(audible.map((t) => this.decode(t.src)));
@@ -160,7 +162,10 @@ export class AudioEngine {
       const gain = offline.createGain();
       gain.gain.value = track.volume;
       source.connect(gain).connect(offline.destination);
-      source.start(track.startFrame / fps);
+      const at = (track.startFrame - fromFrame) / fps;
+      // Aralıktan önce başlayan ses, aralığın başındaki yerinden çalar.
+      if (at >= 0) source.start(at);
+      else if (-at < buffer.duration) source.start(0, -at);
     });
     return offline.startRendering();
   }

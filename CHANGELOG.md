@@ -3,6 +3,17 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.13.0] — unreleased · Output
+
+### Added
+
+- **Frame range in Export:** **Frames → Range** exports only the frames from **From** to **To**
+  (video and sound start there; PNG files keep their frame numbers; the file name gets
+  `-frames-From-To`).
+- **Each layer comp as its own file:** with two or more layer comps, **Layers → Each comp (one
+  file each)** exports them one after another (a small render queue); the progress shows which
+  comp is being exported.
+
 ## [1.12.1] — 2026-11-06 · Clearer icons
 
 ### Changed

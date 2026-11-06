@@ -207,6 +207,42 @@ test("Import PSD adds its layers as pictures in a group", async ({ page }) => {
   expect(await undoTitle(page)).toContain("Import PSD");
 });
 
+test("export a frame range, and each layer comp as its own file", async ({ page }) => {
+  await openApp(page);
+  // İki katman, iki düzen: "Back" yalnız alttaki, "All" ikisi.
+  await page.getByRole("button", { name: "New vector layer" }).click();
+  await page.getByRole("button", { name: "Save visible layers as comp" }).click();
+  await page.keyboard.press("Enter");
+  const top = page.locator(".layer-panel .layer-row").first();
+  await top.getByRole("button", { name: "Hide" }).click();
+  await page.getByRole("button", { name: "Save visible layers as comp" }).click();
+  await page.keyboard.press("Enter");
+
+  await page.getByRole("menuitem", { name: "File" }).click();
+  await page.getByRole("menuitem", { name: /^Export…/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Export" });
+  await dialog.getByLabel("PNG sequence (.zip)").check();
+  await dialog.getByLabel("Frames").selectOption("range");
+  await dialog.getByRole("spinbutton", { name: "From" }).fill("2");
+  await dialog.getByRole("spinbutton", { name: "From" }).press("Enter");
+  await dialog.getByRole("spinbutton", { name: "To" }).fill("4");
+  await dialog.getByRole("spinbutton", { name: "To" }).press("Enter");
+  await expect(dialog.getByText(/3 frames \(2–4\)/)).toBeVisible();
+  const range = await download(page, () => dialog.getByRole("button", { name: "Export" }).click());
+  expect(range.name).toMatch(/-frames-2-4-png\.zip$/);
+  // Her dosya adı zip'te iki kez geçer (yerel başlık ve merkezi dizin).
+  const names = range.buffer.toString("latin1").match(/kare_\d+\.png/g) ?? [];
+  expect(new Set(names)).toEqual(new Set(["kare_0002.png", "kare_0003.png", "kare_0004.png"]));
+
+  const count = () =>
+    page.evaluate(() => (window as unknown as { __downloads: unknown[] }).__downloads.length);
+  const before = await count();
+  await dialog.getByLabel("Layers").selectOption("each");
+  await dialog.getByRole("button", { name: "Export" }).click();
+  await expect(dialog.getByText(/Downloaded 2 files/)).toBeVisible({ timeout: 30_000 });
+  await expect.poll(count).toBe(before + 2);
+});
+
 test("every control has an accessible name and keyboard focus is visible", async ({ page }) => {
   await openApp(page);
   const unnamed = await page
