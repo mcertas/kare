@@ -11,6 +11,7 @@ import {
   type ResolvedBoneLayer,
 } from "@kare/core";
 import { useState } from "react";
+import { Icon } from "./Icon";
 import { PanelSection } from "./PanelSection";
 
 interface PosesPanelProps {
@@ -99,7 +100,7 @@ export function PosesPanel({ doc, store, layer, resolved, frame, interpolation }
                   store.execute(deletePose(store.getState().doc, layer.id, pose.id));
                 }}
               >
-                ×
+                <Icon name="trash" size={14} />
               </button>
             </li>
           ))}

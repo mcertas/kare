@@ -162,8 +162,8 @@ export function SidePanel({
       )}
       {tool.id === "warp-mesh" && layer?.type !== "warp" && (
         <p className="hint warn">
-          Warp Mesh works on warp layers. Select a layer and choose + More ▸ Warp in Layers to wrap
-          it in a mesh, or select an existing warp layer.
+          Warp Mesh works on warp layers. Select a layer and choose More layer types (+ ▾) ▸ Warp
+          under the layer list to wrap it in a mesh, or select an existing warp layer.
         </p>
       )}
       {tool.id === "paint-weights" &&
@@ -188,8 +188,8 @@ export function SidePanel({
         !["select", "move", "text"].includes(tool.id) && (
           <p className="hint warn">
             {layer.note ? "A note layer" : "A text layer"} holds only its{" "}
-            {layer.note ? "note" : "text"}. To draw, select a vector layer or add one with + Vector
-            in Layers.
+            {layer.note ? "note" : "text"}. To draw, select a vector layer or add one with the New
+            vector layer button in Layers.
           </p>
         )}
       {layer && layer.type !== "vector" && tool.showsPoints !== false && (

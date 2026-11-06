@@ -12,7 +12,7 @@ layer to see its keys, then switch the timeline to **Curves**.
 - `,` and `.` step one frame back and forward; on each step you hear that frame's sound if
   the project has audio.
 - Home and End jump to the first and last frame.
-- Enter plays and pauses. **Loop** (⟳) repeats the animation.
+- Enter plays and pauses. **Loop** (two circling arrows) repeats the animation.
 - **FPS** sets the frame rate and **Duration** the length in frames. Frames are counted from
   0, so a duration of 48 gives frames 0 to 47.
 

@@ -3,6 +3,20 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.12.1] — unreleased · Clearer icons
+
+### Changed
+
+- **New icon set** for the toolbar, the layer list and the timeline, drawn on one grid with the
+  metaphors common in drawing and animation programs: arrow for Select, pen nib with + for Add
+  Point, curve with handles for Curve, bucket for Paint Bucket, padlock, eye, trash and so on.
+- **Layer list:** the buttons moved under the list as icons, like in most programs: **New vector
+  layer**, **New group**, **More layer types** (+ ▾: bone, switch, warp, note, image),
+  **Duplicate layer** (new) and **Delete layer** (trash). Rows show a type icon instead of a
+  letter, an eye for visibility (crossed out when hidden) and a padlock (faint while unlocked).
+- Timeline playback buttons, and the update/delete buttons in Layer Comps, Poses, Actions and
+  the Library, use the same icons.
+
 ## [1.12.0] — 2026-11-05 · Import
 
 ### Added

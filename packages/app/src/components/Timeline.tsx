@@ -38,6 +38,7 @@ import { useWaveforms } from "../audio/useWaveforms";
 import { AudioDialog, AudioTrackLabel, AudioTrackRow, MarkerTrack } from "./TimelineTracks";
 import { NumberField } from "./NumberField";
 import { ClipTrack } from "./ClipTrack";
+import { Icon } from "./Icon";
 import { isTypingTarget } from "../keyboard";
 import { TreeGuides } from "./TreeGuides";
 import { usePreference } from "../preferences";
@@ -381,34 +382,61 @@ export function Timeline({
   return (
     <section className="timeline" tabIndex={0} onKeyDown={onKeyDown} aria-label="Timeline">
       <div className="timeline-controls">
-        <button type="button" title="Go to start (Home)" onClick={() => jump(0)}>
-          ⏮
-        </button>
-        <button type="button" title="Previous frame (,)" onClick={() => jump(frame - 1)}>
-          ◀
+        <button
+          type="button"
+          className="transport"
+          title="Go to start (Home)"
+          aria-label="Go to start"
+          onClick={() => jump(0)}
+        >
+          <Icon name="go-first" size={14} />
         </button>
         <button
           type="button"
-          className="play-button"
+          className="transport"
+          title="Previous frame (,)"
+          aria-label="Previous frame"
+          onClick={() => jump(frame - 1)}
+        >
+          <Icon name="step-back" size={14} />
+        </button>
+        <button
+          type="button"
+          className="transport play-button"
           title="Play / pause (Enter)"
+          aria-label={playback.playing ? "Pause" : "Play"}
           aria-pressed={playback.playing}
           onClick={playback.toggle}
         >
-          {playback.playing ? "⏸" : "▶"}
-        </button>
-        <button type="button" title="Next frame (.)" onClick={() => jump(frame + 1)}>
-          ▶
-        </button>
-        <button type="button" title="Go to end (End)" onClick={() => jump(lastFrame)}>
-          ⏭
+          <Icon name={playback.playing ? "pause" : "play"} size={14} />
         </button>
         <button
           type="button"
+          className="transport"
+          title="Next frame (.)"
+          aria-label="Next frame"
+          onClick={() => jump(frame + 1)}
+        >
+          <Icon name="step-forward" size={14} />
+        </button>
+        <button
+          type="button"
+          className="transport"
+          title="Go to end (End)"
+          aria-label="Go to end"
+          onClick={() => jump(lastFrame)}
+        >
+          <Icon name="go-last" size={14} />
+        </button>
+        <button
+          type="button"
+          className="transport"
           title="Loop"
+          aria-label="Loop"
           aria-pressed={playback.loop}
           onClick={() => playback.setLoop(!playback.loop)}
         >
-          ⟳
+          <Icon name="loop" size={14} />
         </button>
         <button
           type="button"

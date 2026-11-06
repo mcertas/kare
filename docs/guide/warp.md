@@ -11,7 +11,7 @@ mesh and one dial.
 ## Wrap a layer in a warp
 
 1. Make the layer (or group) you want to bend the active layer.
-2. In the Layers section, choose **+ More ▾ → Warp**.
+2. Under the layer list, choose **More layer types (+ ▾) → Warp**.
 3. kare wraps the layer in a new warp layer with a 4 × 4 mesh that reaches a little beyond the
    drawing, selects it and switches to the **Warp Mesh** tool (G).
 
@@ -55,7 +55,7 @@ kept, but the mesh's keys (also those in actions) are removed, so kare asks firs
 ## Make a head turn
 
 1. Draw the face (eyes, nose, mouth, outline) on one layer or in a group.
-2. Wrap it with **+ More ▾ → Warp**.
+2. Wrap it with **More layer types (+ ▾) → Warp**.
 3. On a bone layer, draw a bone to use as the dial, select it with **Manipulate Bones** (M)
    and click **New action** in the Actions section. Double-click the action to name it
    "Turn Right", and set its **From°** / **To°** to 0 and 45.

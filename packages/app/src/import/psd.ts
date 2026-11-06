@@ -133,7 +133,7 @@ export function importPsd(bytes: ArrayBuffer | Uint8Array, name: string): PsdImp
   if (layers.length === 0) {
     return {
       ok: false,
-      error: "The PSD has no picture layers (a flat image? Use + More ▸ Image…).",
+      error: "The PSD has no picture layers (a flat image? Use More layer types ▸ Image…).",
     };
   }
   return {

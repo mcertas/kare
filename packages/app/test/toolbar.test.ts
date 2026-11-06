@@ -1,3 +1,4 @@
+import { hasIcon } from "../src/components/Icon";
 import { createDefaultTools } from "@kare/tools";
 import { describe, expect, it } from "vitest";
 import { arrangeTools } from "../src/components/Toolbar";
@@ -31,5 +32,14 @@ describe("araç çubuğu düzeni", () => {
       "extra",
       null,
     ]);
+  });
+});
+
+describe("araç ikonları", () => {
+  it("her varsayılan aracın ve katman türünün kendi ikonu var", () => {
+    for (const tool of createDefaultTools().list()) expect(hasIcon(tool.id), tool.id).toBe(true);
+    for (const kind of ["vector", "group", "image", "bone", "switch", "warp", "text", "note"]) {
+      expect(hasIcon(`layer-${kind}`), kind).toBe(true);
+    }
   });
 });

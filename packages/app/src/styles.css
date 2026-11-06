@@ -740,6 +740,23 @@ button.primary {
   min-width: 36px;
 }
 
+/* Oynatma düğmeleri: ikon ortada, eşit boy. */
+.timeline-controls > .transport {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 26px;
+  padding: 0 6px;
+}
+
+/* Liste satırlarındaki ikonlu küçük düğmeler (güncelle, sil). */
+.layer-list .icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .frame-readout {
   margin-left: 6px;
   font-variant-numeric: tabular-nums;
@@ -1140,21 +1157,77 @@ button.primary {
   max-width: 560px;
 }
 
+/* Katman listesinin altındaki ikon çubuğu (yeni katman, grup, diğer türler, çoğalt, sil). */
 .layer-actions {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px 0;
+}
+
+.layer-actions .icon-button {
+  width: 28px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius);
+  color: var(--text);
+}
+
+.layer-actions .icon-button:hover:not(:disabled) {
+  background: var(--bg-raised);
+}
+
+.layer-actions .icon-button.add-more {
+  width: 34px;
+  gap: 1px;
+}
+
+.layer-actions-spacer {
+  flex: 1;
+}
+
+/* İkonlar satır içi öğe değil: düğmede ortalansın. */
+.icon {
+  display: block;
+  flex: none;
+}
+
+/* Kilitsiz katmanın açık kilidi soluk; satırın üstüne gelince belirginleşir. */
+.layer-row .icon-button[aria-label="Lock"] {
+  opacity: 0.3;
+}
+
+.layer-row:hover .icon-button[aria-label="Lock"] {
+  opacity: 0.7;
+}
+
+.layer-row .icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .add-layer-menu {
   position: relative;
   display: flex;
-  flex: 1 1 auto;
 }
 
+/* Çubuk listenin altında: menü yukarı açılır. */
 .add-layer-menu .menu-popup {
   left: 0;
-  top: calc(100% + 4px);
-  min-width: 140px;
+  top: auto;
+  bottom: calc(100% + 4px);
+  min-width: 170px;
+}
+
+.add-layer-menu .menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  text-align: left;
 }
 
 .lip-sync-audio {
@@ -1172,14 +1245,6 @@ button.primary {
 
 .onion-frames {
   width: auto;
-}
-
-.layer-actions > button,
-.add-layer-menu > button {
-  flex: 1 1 auto;
-  padding: 4px;
-  font-size: 12px;
-  white-space: nowrap;
 }
 
 /* Katman listesi panelden biraz açık zeminde; 10 satırdan sonra kendi içinde kayar ki
@@ -1301,14 +1366,11 @@ button.primary {
 
 .layer-type {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   display: grid;
   place-items: center;
   border-radius: 4px;
-  font-size: 10px;
-  font-weight: 700;
-  background: var(--bg-raised);
   color: var(--text-muted);
 }
 

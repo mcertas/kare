@@ -136,7 +136,7 @@ test("New asks in the app (not a browser dialog) and starts an empty document", 
   page.on("dialog", (dialog) => {
     throw new Error(`Unexpected browser dialog: ${dialog.message()}`);
   });
-  await page.getByRole("button", { name: "+ Vector" }).click();
+  await page.getByRole("button", { name: "New vector layer" }).click();
   await expect(page.locator(".layer-panel .layer-row")).toHaveCount(2);
   await page.getByRole("menuitem", { name: "File" }).click();
   await page.getByRole("menuitem", { name: "New", exact: true }).click();

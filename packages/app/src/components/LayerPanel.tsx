@@ -1,6 +1,8 @@
 import {
   addLayer,
   canMoveLayer,
+  copyLayer,
+  pasteLayer,
   centeredTransform,
   createBoneLayer,
   createGroupLayer,
@@ -25,6 +27,7 @@ import {
 } from "@kare/core";
 import type { Editor } from "@kare/tools";
 import { treeRows } from "../tree";
+import { Icon } from "./Icon";
 import { PanelSection } from "./PanelSection";
 import { TreeGuides } from "./TreeGuides";
 import { useEffect, useRef, useState } from "react";
@@ -50,12 +53,11 @@ const isText = (layer: Layer) => layer.type === "vector" && layer.text !== undef
 /** Not katmanı (notlu vektör katmanı); listede N ile gösterilir. */
 const isNote = (layer: Layer) => layer.type === "vector" && layer.note !== undefined;
 
-/** Listede gösterilen tür: harf, ipucu ve renk sınıfı. */
-function typeBadge(layer: Layer): { letter: string; title: string; kind: string } {
-  if (isText(layer)) return { letter: "T", title: "Text", kind: "text" };
-  if (isNote(layer)) return { letter: "N", title: "Note (not exported)", kind: "note" };
-  const label = TYPE_LABELS[layer.type];
-  return { letter: label.charAt(0), title: label, kind: layer.type };
+/** Listede gösterilen tür: ipucu ve renk sınıfı (ikon adı `layer-<kind>`). */
+function typeBadge(layer: Layer): { title: string; kind: string } {
+  if (isText(layer)) return { title: "Text layer", kind: "text" };
+  if (isNote(layer)) return { title: "Note layer (not exported)", kind: "note" };
+  return { title: `${TYPE_LABELS[layer.type]} layer`, kind: layer.type };
 }
 
 function nextName(doc: KareDocument, prefix: string): string {
@@ -160,90 +162,6 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
 
   return (
     <PanelSection id="layers" title="Layers" className="layer-panel">
-      <div className="layer-actions">
-        <button
-          type="button"
-          title="New vector layer"
-          onClick={() => insert(withCenter(createVectorLayer(nextName(doc, "Layer"))))}
-        >
-          + Vector
-        </button>
-        <AddLayerMenu
-          items={[
-            {
-              label: "Group",
-              hint: "Empty group; drag layers into it",
-              onSelect: () => insert(withCenter(createGroupLayer(nextName(doc, "Group")))),
-            },
-            {
-              label: "Bone",
-              hint: "Skeleton: draw bones with Add Bone (N), then drag layers into it",
-              onSelect: () => insert(withCenter(createBoneLayer(nextName(doc, "Skeleton")))),
-            },
-            {
-              label: "Switch",
-              hint: "Shows one of its layers at a time: mouth shapes, poses, frame-by-frame drawings",
-              onSelect: () => insert(withCenter(createSwitchLayer(nextName(doc, "Switch")))),
-            },
-            {
-              label: "Warp",
-              hint:
-                activeLayerId === null
-                  ? "Select a layer first: Warp wraps the active layer in a bendable mesh"
-                  : "Wraps the active layer in a bendable mesh; drag its points with Warp Mesh (G)",
-              disabled: activeLayerId === null,
-              onSelect: () => {
-                if (activeLayerId === null) return;
-                const { command, layerId } = wrapInWarpLayer(
-                  doc,
-                  activeLayerId,
-                  nextName(doc, "Warp"),
-                );
-                store.execute(command);
-                editor.setActiveLayer(layerId);
-                editor.setTool("warp-mesh");
-              },
-            },
-            {
-              label: "Note",
-              hint: "A sticky note for yourself or your team; shows only while editing, never in exports",
-              onSelect: () => {
-                // Not sayfanın ortasında açılır.
-                const size = noteBoxSize({ ...DEFAULT_NOTE, content: "Note", x: 0, y: 0 });
-                const at = {
-                  x: (doc.meta.width - size.width) / 2,
-                  y: (doc.meta.height - size.height) / 2,
-                };
-                insert(createNoteLayer(nextName(doc, "Note"), "Note", at));
-              },
-            },
-            {
-              label: "Image…",
-              hint: "Import a PNG or JPG",
-              onSelect: () => fileInput.current?.click(),
-            },
-          ]}
-        />
-        <button
-          type="button"
-          title="Delete the active layer"
-          disabled={activeLayerId === null}
-          onClick={() => activeLayerId && store.execute(deleteLayer(doc, activeLayerId))}
-        >
-          Delete
-        </button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="image/png,image/jpeg"
-          hidden
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (file) void importImage(file);
-          }}
-        />
-      </div>
       {error && <p className="error">{error}</p>}
 
       <ul className="layer-list" role="tree" aria-label="Layers">
@@ -312,7 +230,7 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
                 className={`layer-type type-${typeBadge(layer).kind}`}
                 title={typeBadge(layer).title}
               >
-                {typeBadge(layer).letter}
+                <Icon name={`layer-${typeBadge(layer).kind}`} size={15} />
               </span>
               {renaming === layer.id ? (
                 <input
@@ -345,7 +263,7 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
                   toggle(layer, "visible");
                 }}
               >
-                {layer.visible ? "◉" : "○"}
+                <Icon name={layer.visible ? "eye" : "eye-off"} size={16} />
               </button>
               <button
                 type="button"
@@ -358,18 +276,140 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
                   toggle(layer, "locked");
                 }}
               >
-                {layer.locked ? "🔒" : "🔓"}
+                <Icon name={layer.locked ? "lock" : "unlock"} size={16} />
               </button>
             </li>
           );
         })}
       </ul>
+      <div className="layer-actions" role="toolbar" aria-label="Layer actions">
+        <button
+          type="button"
+          className="icon-button"
+          title="New vector layer"
+          aria-label="New vector layer"
+          onClick={() => insert(withCenter(createVectorLayer(nextName(doc, "Layer"))))}
+        >
+          <Icon name="add-layer" />
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          title="New group: drag layers into it"
+          aria-label="New group"
+          onClick={() => insert(withCenter(createGroupLayer(nextName(doc, "Group"))))}
+        >
+          <Icon name="add-group" />
+        </button>
+        <AddLayerMenu
+          items={[
+            {
+              label: "Bone layer",
+              icon: "layer-bone",
+              hint: "Skeleton: draw bones with Add Bone (N), then drag layers into it",
+              onSelect: () => insert(withCenter(createBoneLayer(nextName(doc, "Skeleton")))),
+            },
+            {
+              label: "Switch layer",
+              icon: "layer-switch",
+              hint: "Shows one of its layers at a time: mouth shapes, poses, frame-by-frame drawings",
+              onSelect: () => insert(withCenter(createSwitchLayer(nextName(doc, "Switch")))),
+            },
+            {
+              label: "Warp",
+              icon: "layer-warp",
+              hint:
+                activeLayerId === null
+                  ? "Select a layer first: Warp wraps the active layer in a bendable mesh"
+                  : "Wraps the active layer in a bendable mesh; drag its points with Warp Mesh (G)",
+              disabled: activeLayerId === null,
+              onSelect: () => {
+                if (activeLayerId === null) return;
+                const { command, layerId } = wrapInWarpLayer(
+                  doc,
+                  activeLayerId,
+                  nextName(doc, "Warp"),
+                );
+                store.execute(command);
+                editor.setActiveLayer(layerId);
+                editor.setTool("warp-mesh");
+              },
+            },
+            {
+              label: "Note",
+              icon: "layer-note",
+              hint: "A sticky note for yourself or your team; shows only while editing, never in exports",
+              onSelect: () => {
+                // Not sayfanın ortasında açılır.
+                const size = noteBoxSize({ ...DEFAULT_NOTE, content: "Note", x: 0, y: 0 });
+                const at = {
+                  x: (doc.meta.width - size.width) / 2,
+                  y: (doc.meta.height - size.height) / 2,
+                };
+                insert(createNoteLayer(nextName(doc, "Note"), "Note", at));
+              },
+            },
+            {
+              label: "Image…",
+              icon: "layer-image",
+              hint: "Import a PNG or JPG",
+              onSelect: () => fileInput.current?.click(),
+            },
+          ]}
+        />
+        <span className="layer-actions-spacer" />
+        <button
+          type="button"
+          className="icon-button"
+          title="Duplicate the active layer"
+          aria-label="Duplicate layer"
+          disabled={activeLayerId === null}
+          onClick={() => {
+            if (activeLayerId === null) return;
+            const clip = copyLayer(doc, activeLayerId);
+            const location = locateLayer(doc.layers, activeLayerId);
+            if (!clip || !location) return;
+            const { command, layerId } = pasteLayer(
+              doc,
+              clip,
+              location.parent?.id ?? null,
+              location.index + 1,
+            );
+            store.execute(command);
+            editor.setActiveLayer(layerId);
+          }}
+        >
+          <Icon name="duplicate" />
+        </button>
+        <button
+          type="button"
+          className="icon-button"
+          title="Delete the active layer"
+          aria-label="Delete layer"
+          disabled={activeLayerId === null}
+          onClick={() => activeLayerId && store.execute(deleteLayer(doc, activeLayerId))}
+        >
+          <Icon name="trash" />
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/png,image/jpeg"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) void importImage(file);
+          }}
+        />
+      </div>
     </PanelSection>
   );
 }
 
 interface AddLayerItem {
   label: string;
+  icon: string;
   hint: string;
   disabled?: boolean;
   onSelect: () => void;
@@ -400,12 +440,15 @@ function AddLayerMenu({ items }: { items: readonly AddLayerItem[] }) {
     <div className="add-layer-menu" ref={rootRef}>
       <button
         type="button"
+        className="icon-button add-more"
         aria-haspopup="menu"
         aria-expanded={open}
-        title="Other layer types: group, bone, switch, warp, note, image"
+        aria-label="More layer types"
+        title="More layer types: bone, switch, warp, note, image"
         onClick={() => setOpen(!open)}
       >
-        + More ▾
+        <Icon name="add-more" size={16} />
+        <Icon name="chevron-down" size={10} />
       </button>
       {open && (
         <div className="menu-popup" role="menu">
@@ -422,6 +465,7 @@ function AddLayerMenu({ items }: { items: readonly AddLayerItem[] }) {
                 item.onSelect();
               }}
             >
+              <Icon name={item.icon} size={16} />
               {item.label}
             </button>
           ))}

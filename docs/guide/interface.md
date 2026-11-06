@@ -78,8 +78,8 @@ collapse or expand it; kare remembers which sections you closed.
 The timeline at the bottom shows frames from left to right and your layers from top to
 bottom. Its controls, from left to right:
 
-- ⏮ go to start (Home), ◀ previous frame (,), ▶ play / pause (Enter), ▶ next frame (.),
-  ⏭ go to end (End), ⟳ **Loop**.
+- the playback buttons: go to start (Home), previous frame (,), play / pause (Enter), next
+  frame (.), go to end (End) and **Loop** (two circling arrows).
 - **Onion** and the ±1 to ±5 list: onion skin (Shift+O).
 - **Keys** / **Curves**: switch between key rows and the curve editor.
 - The frame readout: current frame / last frame and the time in seconds.

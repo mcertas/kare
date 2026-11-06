@@ -19,6 +19,7 @@ import type { Editor, EditorState } from "@kare/tools";
 import { useState } from "react";
 import { NumberField } from "./NumberField";
 import { PanelSection } from "./PanelSection";
+import { Icon } from "./Icon";
 
 interface ActionsPanelProps {
   /** Asıl doküman ve depo: aksiyon listesi ana animasyona değil dokümana aittir. */
@@ -152,7 +153,7 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
                   store.execute(deleteAction(doc, action.id));
                 }}
               >
-                ×
+                <Icon name="trash" size={14} />
               </button>
             </li>
           ))}

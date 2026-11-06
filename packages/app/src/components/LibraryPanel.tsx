@@ -18,6 +18,7 @@ import {
   renderThumbnail,
   type LibraryItem,
 } from "../library";
+import { Icon } from "./Icon";
 
 interface LibraryPanelProps {
   /** Ana doküman ve depo (kütüphane öğeleri ana projeye eklenir). */
@@ -218,7 +219,7 @@ export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelPr
                   aria-label={`Remove ${item.name}`}
                   onClick={() => void remove(item)}
                 >
-                  ×
+                  <Icon name="trash" size={14} />
                 </button>
               </div>
             </li>

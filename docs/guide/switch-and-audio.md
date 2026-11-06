@@ -6,7 +6,7 @@ A **switch layer** shows only one of its child layers at a time. Use it for thin
 rather than move: mouth shapes, hand poses, eyes open and closed, or hand-drawn frame-by-frame
 animation.
 
-1. In the Layers section, choose **+ More ▾ → Switch**.
+1. Under the layer list, choose **More layer types (+ ▾) → Switch layer**.
 2. Drag layers into the switch layer, or add new drawings (see below).
 3. The **Switch · _name_** section lists the child layers. The one shown on the current frame
    is marked ●.

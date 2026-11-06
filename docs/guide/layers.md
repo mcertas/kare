@@ -16,10 +16,16 @@ the side panel; the top of the list is drawn in front.
 
 ## Adding and deleting layers
 
-- **+ Vector** adds a new vector layer.
-- **+ More ▾** opens the other types: **Group**, **Bone**, **Switch**, **Warp**,
-  [**Note**](#notes) and **Image…** (choose a PNG or JPG; it is centered to fit the page).
-- **Delete** deletes the active layer.
+The buttons under the layer list work like in most drawing and animation programs; hover a
+button to see its name:
+
+| Button                        | What it does                                                                                                            |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **New vector layer** (page +) | Adds an empty vector layer.                                                                                             |
+| **New group** (folder +)      | Adds an empty group; drag layers into it.                                                                               |
+| **More layer types** (+ ▾)    | **Bone layer**, **Switch layer**, **Warp**, [**Note**](#notes) and **Image…** (a PNG or JPG, centered to fit the page). |
+| **Duplicate layer**           | Copies the active layer (with its children, keys and bone binding) above it.                                            |
+| **Delete layer** (trash)      | Deletes the active layer (undo brings it back).                                                                         |
 
 A new layer is added above the active layer. **Warp** works differently: it wraps the active
 layer in a warp layer, so select the layer you want to bend first.
@@ -43,10 +49,14 @@ layer.
 
 ## Visibility and lock
 
-Each row has two buttons:
+Each row starts with an icon for the layer type (pen curve: vector, folder: group, picture:
+image, bone: bone layer, stacked cards: switch, mesh: warp, T: text, sticky note: note) and ends
+with two buttons:
 
-- ◉ / ○ (**Hide** / **Show**) turns the layer's visibility off and on.
-- 🔓 / 🔒 (**Lock** / **Unlock**) protects the layer from changes.
+- the eye (**Hide** / **Show**) turns the layer's visibility off and on; a crossed-out eye
+  means hidden;
+- the padlock (**Lock** / **Unlock**) protects the layer from changes; an unlocked padlock is
+  drawn faintly, a locked one clearly.
 
 Layers inside a hidden or locked group cannot be edited either.
 
@@ -56,7 +66,7 @@ A layer comp remembers which layers are visible, under a name: for example "Back
 the scenery) and "Characters" (only the characters), to export them separately or to switch
 quickly between versions of a scene. The **Layer Comps** section is below the layer settings.
 
-1. Show the layers you want in the comp and hide the others (◉ / ○).
+1. Show the layers you want in the comp and hide the others (the eye buttons).
 2. Click **Save visible layers as comp** and type a name (double-click a comp to rename it).
 3. Click a comp in the list to show it again: the layers' visibility changes to the comp's (one
    undo step). The comp that matches the current visibility is marked ◉.
@@ -123,7 +133,7 @@ A note layer is a sticky note on the canvas: a reminder for yourself ("fix the a
 or a comment for someone you share the project with. Notes show only while you edit: they are
 never drawn in exports, the preview player or library thumbnails.
 
-1. Choose **+ More ▾ → Note**. A note opens in the middle of the page (marked **N** in the layer
+1. Choose **More layer types (+ ▾) → Note** under the layer list. A note opens in the middle of the page (marked with a sticky note in the layer
    list), with the word "Note" selected in its **Note** section, so you can type right away.
 2. In the Note section, set the **Width** (the text wraps to it), the text **Size** and the
    paper **Color** (yellow, pink, green or blue).
@@ -131,7 +141,7 @@ never drawn in exports, the preview player or library thumbnails.
    layer, to move it.
 
 Notes are not animated: moving or editing a note never makes a key, on any frame. Hide a note
-layer (○) to get it out of the way, or put notes in a group to show and hide them together.
+layer (eye button) to get it out of the way, or put notes in a group to show and hide them together.
 
 ## Masks
 

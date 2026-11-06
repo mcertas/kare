@@ -17,7 +17,7 @@ frame 0 of a rig.
 
 ## Build a skeleton
 
-1. Add a bone layer with **+ More ▾ → Bone** in the Layers section.
+1. Add a bone layer with **More layer types (+ ▾) → Bone layer** under the layer list.
 2. Pick **Add Bone** (N) and drag on the canvas to draw a bone.
 3. Keep dragging to draw more bones: each new bone becomes a child of the selected bone, so
    bones drawn one after another form a chain (shoulder → elbow → wrist).

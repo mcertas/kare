@@ -11,6 +11,7 @@ import {
   type KareDocument,
 } from "@kare/core";
 import { useState } from "react";
+import { Icon } from "./Icon";
 import { PanelSection } from "./PanelSection";
 
 interface CompsPanelProps {
@@ -96,7 +97,7 @@ export function CompsPanel({ doc, store }: CompsPanelProps) {
                     store.execute(updateComp(store.getState().doc, comp.id));
                   }}
                 >
-                  ↻
+                  <Icon name="refresh" size={14} />
                 </button>
                 <button
                   type="button"
@@ -108,7 +109,7 @@ export function CompsPanel({ doc, store }: CompsPanelProps) {
                     store.execute(deleteComp(store.getState().doc, comp.id));
                   }}
                 >
-                  ×
+                  <Icon name="trash" size={14} />
                 </button>
               </li>
             );
