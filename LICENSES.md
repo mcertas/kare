@@ -20,7 +20,8 @@ Dependencies shipped with the application (runtime):
 | pako             | MIT and Zlib | app     | Used by ag-psd (PSD decompression)       |
 
 Development tools are not shipped with the application: TypeScript, Vite, Vitest, ESLint,
-Prettier (all MIT, except TypeScript: Apache-2.0) and Playwright (Apache-2.0), which runs the
+Prettier, esbuild (all MIT, except TypeScript: Apache-2.0; esbuild packs the player that
+web page exports embed) and Playwright (Apache-2.0), which runs the
 browser tests in `e2e/`. The browsers Playwright downloads for testing (Chromium, Firefox,
 WebKit) stay on the developer's machine.
 

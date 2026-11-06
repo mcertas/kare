@@ -11,7 +11,7 @@ import { exportFrames } from "./frames";
 
 export { exportFrames };
 
-export type ExportFormat = "png" | "gif" | "webm" | "mp4" | "json";
+export type ExportFormat = "png" | "gif" | "webm" | "mp4" | "html" | "lottie" | "json";
 
 export interface ExportFormatInfo {
   readonly id: ExportFormat;
@@ -28,6 +28,13 @@ export const EXPORT_FORMATS: readonly ExportFormatInfo[] = [
   { id: "webm", label: "Video (WebM)", extension: "webm", supported: hasVideoEncoder },
   { id: "gif", label: "GIF", extension: "gif", supported: () => true },
   { id: "png", label: "PNG sequence (.zip)", extension: "zip", supported: () => true },
+  {
+    id: "html",
+    label: "Web page (.html, with player)",
+    extension: "html",
+    supported: () => true,
+  },
+  { id: "lottie", label: "Lottie (.json)", extension: "json", supported: () => true },
   { id: "json", label: "Project (.json)", extension: "json", supported: () => true },
 ];
 
@@ -61,6 +68,8 @@ export interface ExportResult {
    * tarayıcı ses kodlayamıyor (video sessiz). Video dışı biçimlerde `none`.
    */
   readonly audio: "included" | "none" | "unsupported";
+  /** Çıktıya giremeyenler (ör. Lottie'de resim katmanları); kullanıcıya gösterilir. */
+  readonly warnings?: readonly string[];
 }
 
 /** Dokümanı belirli ölçekte, kare kare çizen tuval. */
@@ -379,6 +388,34 @@ export async function exportDocument(
   const frames = list.length;
 
   switch (options.format) {
+    case "html": {
+      // Oynatıcının kodu yalnızca burada yüklenir (ana pakete girmez).
+      const [{ default: code }, { default: css }, { buildPlayerHtml }] = await Promise.all([
+        import("virtual:kare-player-bundle"),
+        import("../player/player.css?raw"),
+        import("./html"),
+      ]);
+      const html = buildPlayerHtml(doc, code, css);
+      options.onProgress(1, 1);
+      return {
+        blob: new Blob([html], { type: "text/html" }),
+        name: `${fileBaseName(doc, comp?.name)}.html`,
+        frames: doc.meta.duration,
+        audio: doc.audio.length > 0 ? "included" : "none",
+      };
+    }
+    case "lottie": {
+      const { exportLottie } = await import("./lottie");
+      const result = exportLottie(doc, list);
+      options.onProgress(list.length, list.length);
+      return {
+        blob: new Blob([JSON.stringify(result.json)], { type: "application/json" }),
+        name: `${base}-lottie.json`,
+        frames,
+        audio: "none",
+        warnings: result.warnings,
+      };
+    }
     case "png":
       return {
         blob: await exportPng(doc, options),

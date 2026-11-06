@@ -13,6 +13,11 @@ follows [Semantic Versioning](https://semver.org/).
 - **Each layer comp as its own file:** with two or more layer comps, **Layers → Each comp (one
   file each)** exports them one after another (a small render queue); the progress shows which
   comp is being exported.
+- **Web page export:** **Web page (.html, with player)** saves one `.html` file with the
+  animation, its sound and a small player; it plays in any browser without a server or internet.
+- **Lottie export (basic):** **Lottie (.json)** bakes the motion of vector layers frame by frame
+  (bones, warps, camera and depth included) for Lottie players. Images, text, gradients,
+  brushes, effects and masks are left out, with a note. ADR 0040.
 
 ## [1.12.1] — 2026-11-06 · Clearer icons
 

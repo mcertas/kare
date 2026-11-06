@@ -243,6 +243,49 @@ test("export a frame range, and each layer comp as its own file", async ({ page 
   await expect.poll(count).toBe(before + 2);
 });
 
+test("export a single-file web page that plays, and a Lottie file", async ({ page, browser }) => {
+  await openApp(page);
+  await page.getByRole("menuitem", { name: "Help" }).click();
+  await page.getByRole("menuitem", { name: "Open Example: Bouncing Ball" }).click();
+  await page.getByRole("menuitem", { name: "File" }).click();
+  await page.getByRole("menuitem", { name: /^Export…/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Export" });
+
+  await dialog.getByLabel("Web page (.html, with player)").check();
+  const html = await download(page, () => dialog.getByRole("button", { name: "Export" }).click());
+  expect(html.name).toBe("Bouncing Ball.html");
+
+  // İndirilen sayfa ayrı bir sekmede, sunucusuz açılır ve oynar.
+  const context = await browser.newContext();
+  const viewer = await context.newPage();
+  const errors: string[] = [];
+  viewer.on("pageerror", (e) => errors.push(e.message));
+  await viewer.setContent(html.buffer.toString("utf8"));
+  await expect(viewer).toHaveTitle("Bouncing Ball — kare player");
+  await expect(viewer.locator(".player-message")).toBeHidden();
+  await expect(viewer.locator(".player-time")).not.toHaveText("0 / 0");
+  // Tuvalde boya var (top çizildi).
+  const painted = await viewer.evaluate(() => {
+    const canvas = document.querySelector("canvas");
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return 0;
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let count = 0;
+    for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 0) > 0) count++;
+    return count;
+  });
+  expect(painted).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+  await context.close();
+
+  await dialog.getByLabel("Lottie (.json)").check();
+  const lottie = await download(page, () => dialog.getByRole("button", { name: "Export" }).click());
+  expect(lottie.name).toBe("Bouncing Ball-lottie.json");
+  const json = JSON.parse(lottie.buffer.toString("utf8")) as { op: number; layers: unknown[] };
+  expect(json.op).toBe(48);
+  expect(json.layers).toHaveLength(2);
+});
+
 test("every control has an accessible name and keyboard focus is visible", async ({ page }) => {
   await openApp(page);
   const unnamed = await page

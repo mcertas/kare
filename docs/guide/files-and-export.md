@@ -79,13 +79,15 @@ Photoshop (or Krita, Procreate, GIMP… saved as .psd) can be rigged in kare.
 
 Choose **File → Export…** (Ctrl+E) and pick a format:
 
-| Format                  | Result                                                         |
-| ----------------------- | -------------------------------------------------------------- |
-| **Video (MP4, H.264)**  | A video file, with sound if the project has audio.             |
-| **Video (WebM)**        | A video file, with sound if the project has audio.             |
-| **GIF**                 | An animated GIF, no sound.                                     |
-| **PNG sequence (.zip)** | One PNG per frame in a zip; the background can be transparent. |
-| **Project (.json)**     | The project as a `.json` file.                                 |
+| Format                            | Result                                                          |
+| --------------------------------- | --------------------------------------------------------------- |
+| **Video (MP4, H.264)**            | A video file, with sound if the project has audio.              |
+| **Video (WebM)**                  | A video file, with sound if the project has audio.              |
+| **GIF**                           | An animated GIF, no sound.                                      |
+| **PNG sequence (.zip)**           | One PNG per frame in a zip; the background can be transparent.  |
+| **Web page (.html, with player)** | One file with the animation and a player; plays in any browser. |
+| **Lottie (.json)**                | For web and mobile apps that play Lottie animations.            |
+| **Project (.json)**               | The project as a `.json` file.                                  |
 
 1. Choose a format.
 2. For images and video, choose a **Size**: 100%, 50% or 25% of the document size. The dialog
@@ -108,6 +110,17 @@ Notes:
   "not available in this browser".
 - If the browser cannot encode sound, the video is exported without it and kare tells you.
 - GIF frame delays use 10 ms steps, so the speed may differ slightly from the project's FPS.
+- **Web page:** a single `.html` file that holds the animation, its sound and a small player
+  (play/pause, a frame slider, click to pause). Open it by double-clicking, send it to someone
+  or upload it to any website: it needs no server and no internet connection. It always holds
+  the whole animation; **Layers** can still choose a comp. The browser starts the sound only
+  after a click on the player.
+- **Lottie:** a `.json` file for apps and websites that use a Lottie player. The motion is
+  "baked": every frame stores where each shape is after bones, warps, the camera and depth
+  are applied, so it looks the same as in kare. Only vector layers go in (with their fill and
+  line colors, line width and opacity); images, text, gradient and texture fills, brushes,
+  effects and masks are left out, and kare lists what was left out. Lottie has no sound.
+  Long or detailed animations make large files.
 - The page size, frame rate and length come from **File → Document Settings…**.
 
 ## Preview and the player

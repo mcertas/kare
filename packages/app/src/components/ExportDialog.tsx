@@ -88,7 +88,11 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
         results.length > 1
           ? `${results.length} files (${results.map((r) => r.name).join(", ")})`
           : last.name;
-      setStatus({ kind: "done", text: `Downloaded ${files}${frames}${audio} · ${size} MB` });
+      const warnings = [...new Set(results.flatMap((r) => r.warnings ?? []))];
+      setStatus({
+        kind: "done",
+        text: [`Downloaded ${files}${frames}${audio} · ${size} MB`, ...warnings].join(" "),
+      });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
         setStatus({ kind: "idle" });
@@ -101,6 +105,8 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
   };
 
   const isFrames = format !== "json";
+  /** Kare kare çizilen biçimler (boyut ve saydam zemin seçeneği olanlar). */
+  const isRaster = format === "png" || format === "gif" || format === "mp4" || format === "webm";
   const frameList = exportFrames(duration, range);
   const frameCount = frameList.length;
   const outWidth = Math.round((width * scale) / 2) * 2;
@@ -136,20 +142,22 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
 
         {isFrames && (
           <div className="export-options">
-            <label className="inline-field">
-              Size
-              <select
-                value={scale}
-                disabled={running}
-                onChange={(e) => setScale(Number(e.target.value))}
-              >
-                {SCALES.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {isRaster && (
+              <label className="inline-field">
+                Size
+                <select
+                  value={scale}
+                  disabled={running}
+                  onChange={(e) => setScale(Number(e.target.value))}
+                >
+                  {SCALES.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {comps.length > 0 && (
               <label
                 className="inline-field"
@@ -171,47 +179,52 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                 </select>
               </label>
             )}
-            <div className="inline-field export-range">
-              <label className="inline-field">
-                Frames
-                <select
-                  value={range ? "range" : "all"}
-                  disabled={running}
-                  onChange={(e) =>
-                    setRange(e.target.value === "all" ? null : { from: 0, to: duration - 1 })
-                  }
-                >
-                  <option value="all">All</option>
-                  <option value="range">Range</option>
-                </select>
-              </label>
-              {range && (
-                <>
-                  <NumberField
-                    className="axis-field"
-                    label="From"
-                    live={false}
-                    value={range.from}
-                    min={0}
-                    max={duration - 1}
-                    onCommit={(from) =>
-                      setRange({ from: Math.round(from), to: Math.max(Math.round(from), range.to) })
+            {format !== "html" && (
+              <div className="inline-field export-range">
+                <label className="inline-field">
+                  Frames
+                  <select
+                    value={range ? "range" : "all"}
+                    disabled={running}
+                    onChange={(e) =>
+                      setRange(e.target.value === "all" ? null : { from: 0, to: duration - 1 })
                     }
-                  />
-                  <NumberField
-                    className="axis-field"
-                    label="To"
-                    live={false}
-                    value={range.to}
-                    min={0}
-                    max={duration - 1}
-                    onCommit={(to) =>
-                      setRange({ from: Math.min(range.from, Math.round(to)), to: Math.round(to) })
-                    }
-                  />
-                </>
-              )}
-            </div>
+                  >
+                    <option value="all">All</option>
+                    <option value="range">Range</option>
+                  </select>
+                </label>
+                {range && (
+                  <>
+                    <NumberField
+                      className="axis-field"
+                      label="From"
+                      live={false}
+                      value={range.from}
+                      min={0}
+                      max={duration - 1}
+                      onCommit={(from) =>
+                        setRange({
+                          from: Math.round(from),
+                          to: Math.max(Math.round(from), range.to),
+                        })
+                      }
+                    />
+                    <NumberField
+                      className="axis-field"
+                      label="To"
+                      live={false}
+                      value={range.to}
+                      min={0}
+                      max={duration - 1}
+                      onCommit={(to) =>
+                        setRange({ from: Math.min(range.from, Math.round(to)), to: Math.round(to) })
+                      }
+                    />
+                  </>
+                )}
+              </div>
+            )}
             {format === "png" && (
               <label className="inline-field">
                 <input
@@ -223,17 +236,34 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                 Transparent background
               </label>
             )}
-            <p className="hint">
-              {outWidth} × {outHeight} px · {frameCount} frames
-              {range ? ` (${frameList[0]}–${frameList.at(-1)})` : ""} · {fps} FPS ·{" "}
-              {(frameCount / fps).toFixed(1)} s
-              {format === "gif" &&
-                " · GIF frame delays use 10 ms steps, so the speed may differ slightly"}
-              {doc.audio.length > 0 &&
-                (format === "mp4" || format === "webm"
-                  ? " · Includes the sound"
-                  : " · This format has no sound")}
-            </p>
+            {format === "html" && (
+              <p className="hint">
+                One .html file with the animation and a player: it plays in any browser, also
+                offline, and can be put on a website. It always holds the whole animation
+                {doc.audio.length > 0 ? ", with sound" : ""}.
+              </p>
+            )}
+            {format === "lottie" && (
+              <p className="hint">
+                For web and mobile apps (Lottie players). Vector layers only, as moved by bones,
+                warps and the camera; images, text, gradients, effects and masks are left out.
+                {doc.audio.length > 0 ? " Lottie has no sound." : ""}
+              </p>
+            )}
+            {format !== "html" && (
+              <p className="hint">
+                {isRaster ? `${outWidth} × ${outHeight} px · ` : ""}
+                {frameCount} frames
+                {range ? ` (${frameList[0]}–${frameList.at(-1)})` : ""} · {fps} FPS ·{" "}
+                {(frameCount / fps).toFixed(1)} s
+                {format === "gif" &&
+                  " · GIF frame delays use 10 ms steps, so the speed may differ slightly"}
+                {doc.audio.length > 0 &&
+                  (format === "mp4" || format === "webm"
+                    ? " · Includes the sound"
+                    : " · This format has no sound")}
+              </p>
+            )}
           </div>
         )}
 

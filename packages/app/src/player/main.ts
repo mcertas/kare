@@ -1,5 +1,5 @@
 import { evaluate, type KareDocument } from "@kare/core";
-import { openProject } from "@kare/io";
+import { openProject, readJson } from "@kare/io";
 import { createCanvas2DRenderer, createViewport, fitRect } from "@kare/render";
 import { audioEngine, type AudioPlayback } from "../audio/engine";
 import { loadAutosave } from "../autosave";
@@ -8,6 +8,7 @@ import { loadAutosave } from "../autosave";
 // Kullanım:
 //   /player.html                → editördeki son çalışmayı (tarayıcı kaydı) oynatır
 //   /player.html?src=<adres>    → .kare veya .json dosyasını yükler (iframe ile gömülebilir)
+//   tek dosyalık HTML           → sayfadaki #kare-project JSON'unu oynatır (v1.13)
 // Pencereye dosya sürükleyip bırakmak da o dosyayı açar.
 
 function element<T extends Element>(selector: string): T {
@@ -134,6 +135,14 @@ window.addEventListener("drop", (e) => {
 });
 
 async function start() {
+  // Tek dosyalık HTML (v1.13): proje sayfanın içinde gömülü.
+  const embedded = document.getElementById("kare-project");
+  if (embedded?.textContent) {
+    const result = readJson(embedded.textContent);
+    if (result.ok) load(result.doc);
+    else showMessage(`Couldn't open the animation.\n${result.error}`);
+    return;
+  }
   const src = new URLSearchParams(window.location.search).get("src");
   if (src) {
     showMessage("Loading…");
