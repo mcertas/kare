@@ -8,10 +8,11 @@ import { fixtureNames, readFixture } from "./fixtures";
 // formatı ilk yazan yayının kendi koduyla üretildi (fixtures/make-fixtures.mjs).
 
 /**
- * Örnek dosyası olan en yeni format. Format 9 (v2.0) yayımlanmadan örneği üretilemez: v2.0.0
- * etiketi atılınca make-fixtures.mjs ile `format9-v2.0.0` eklenir ve bu `FORMAT_VERSION` olur.
+ * Örnek dosyası olan en yeni format. Yeni bir format, onu ilk yazan yayının etiketi atılmadan
+ * örneklenemez; geliştirme sırasında bu bir eksik kalır, yayımda make-fixtures.mjs ile örnek
+ * eklenir ve bu sayı artar.
  */
-const NEWEST_FIXTURE_FORMAT = 8;
+const NEWEST_FIXTURE_FORMAT = 9;
 
 /** Dosya adındaki format sürümü: `format5-v0.11.0.kare` → 5. */
 const formatOf = (name: string) => Number(/^format(\d+)-/.exec(name)?.[1]);
