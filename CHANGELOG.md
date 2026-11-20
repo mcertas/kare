@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [2.0.0] — unreleased · Format 9
+## [2.0.0] — 2026-11-20 · Format 9
 
 kare 2.0 saves files in **format 9**. It opens every file from earlier versions, but kare 1.x
 cannot open files saved by 2.0.
