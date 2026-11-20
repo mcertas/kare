@@ -27,14 +27,26 @@ const EXTENSIONS: Record<string, string> = {
 const MIME_BY_EXTENSION: Record<string, string> = {};
 for (const [mime, extension] of Object.entries(EXTENSIONS)) MIME_BY_EXTENSION[extension] ??= mime;
 
-/** Resim katmanlarının `src` alanını dönüştürür (iç içe gruplar ve kemik katmanları dahil). */
+/**
+ * Resim katmanlarının ve raster çizimlerinin `src` alanını dönüştürür (iç içe kaplar dahil).
+ * `key` pakette tekil dosya adıdır; raster çizim kimlikleri yalnızca katman içinde tekil olduğu
+ * için katman kimliğiyle birleştirilir. Boş çizime (`""`) dokunulmaz.
+ */
 function mapImageSources(
   layers: readonly Layer[],
-  edit: (layer: Layer & { type: "image" }) => string,
+  edit: (key: string, src: string) => string,
 ): Layer[] {
   return layers.map((layer) => {
     if (isContainer(layer)) return { ...layer, children: mapImageSources(layer.children, edit) };
-    if (layer.type === "image") return { ...layer, src: edit(layer) };
+    if (layer.type === "image") return { ...layer, src: edit(layer.id, layer.src) };
+    if (layer.type === "raster") {
+      return {
+        ...layer,
+        drawings: layer.drawings.map((d) =>
+          d.src === "" ? d : { ...d, src: edit(`${layer.id}-${d.id}`, d.src) },
+        ),
+      };
+    }
     return layer;
   });
 }
@@ -58,7 +70,7 @@ export function writeKare(doc: KareDocument): Uint8Array {
     files[path] = [parsed.bytes, { level: 0 }];
     return path;
   };
-  const layers = mapImageSources(doc.layers, (layer) => toAsset(layer.id, layer.src));
+  const layers = mapImageSources(doc.layers, toAsset);
   const audio = doc.audio.map((track) => ({ ...track, src: toAsset(track.id, track.src) }));
   const brushes = doc.brushes.map((brush) => ({ ...brush, src: toAsset(brush.id, brush.src) }));
   const textures = doc.textures?.map((t) => ({ ...t, src: toAsset(t.id, t.src) }));
@@ -90,7 +102,7 @@ export function parseDocument(
     if (Array.isArray(layers)) {
       doc = {
         ...doc,
-        layers: mapImageSources(layers as Layer[], (layer) => fromAsset(layer.src) as string),
+        layers: mapImageSources(layers as Layer[], (_key, src) => fromAsset(src) as string),
       };
     }
     // Ses izleri ve fırçalar: `src` alanı olan nesneler.

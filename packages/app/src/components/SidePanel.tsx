@@ -45,6 +45,7 @@ import { LayerPanel } from "./LayerPanel";
 import { LayerProperties } from "./LayerProperties";
 import { PanelSection } from "./PanelSection";
 import { ShapeTweenPanel } from "./ShapeTweenPanel";
+import { RasterPanel } from "./RasterPanel";
 import { PosesPanel } from "./PosesPanel";
 import { NotePanel } from "./NotePanel";
 import { TextPanel } from "./TextPanel";
@@ -169,6 +170,15 @@ export function SidePanel({
             ))}
           </select>
         </div>
+      )}
+      {layer?.type !== "raster" && (tool.id === "paint-brush" || tool.id === "raster-eraser") && (
+        <p className="hint warn">
+          {tool.label} works on raster layers. Add one with More layer types (+ ▾) ▸ Raster layer,
+          or select an existing raster layer.
+        </p>
+      )}
+      {layer?.type === "raster" && (
+        <RasterPanel doc={doc} store={store} layer={layer} frame={keyFrame} />
       )}
       {layer?.type !== "bone" &&
         (tool.id === "add-bone" ||

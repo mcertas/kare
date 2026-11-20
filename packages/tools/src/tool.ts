@@ -7,6 +7,7 @@ import type {
   KareDocument,
   Layer,
   OverlayBrush,
+  OverlayPaintStroke,
   OverlayHandle,
   OverlayLayerBox,
   ResolvedBoneLayer,
@@ -127,6 +128,11 @@ export interface ToolContext {
   fillGap(): number;
   /** Kullanıcıya kısa bir ileti gösterir (arayüz bildirim olarak). */
   notify(text: string): void;
+  /**
+   * Raster fırça izini (v2.0) katmanın o karede görünen çizimine uygular. Pikselleri arayüzün
+   * verdiği `RasterPainter` hesaplar (eşzamansız); sonuç tek bir komut olur.
+   */
+  paintRaster(layerId: Id, stroke: RasterStroke): void;
   /** Dünya koordinatında bir kaydırmayı ızgara adımlarına yuvarlar (katman taşıma). */
   snapDelta(delta: Vec2, e?: { readonly altKey: boolean }): Vec2;
   /** Şu anki görünümde bir ekran pikselinin dünya birimi karşılığı (1 / zoom). */
@@ -155,6 +161,8 @@ export interface ToolOverlay {
   readonly showWeights?: boolean;
   /** Fırça dairesi, dünya koordinatında. */
   readonly brush?: OverlayBrush;
+  /** Raster fırça izi, dünya koordinatında (v2.0). */
+  readonly paintStroke?: OverlayPaintStroke;
   /** Üzerine gelinen warp ızgarası noktası (vurgulanır). */
   readonly hoverMeshPointId?: Id | null;
 }
@@ -180,3 +188,31 @@ export interface Tool {
   overlay?(ctx: ToolContext): ToolOverlay;
   deactivate?(ctx: ToolContext): void;
 }
+
+/** Raster fırça izinin bir örneği, katman pikseli cinsinden. */
+export interface RasterStrokePoint {
+  readonly x: number;
+  readonly y: number;
+  /** Kalem basıncı (0–1); fare için yok (tam boy). */
+  readonly pressure?: number;
+}
+
+/** Raster fırça izi (v2.0). */
+export interface RasterStroke {
+  readonly points: readonly RasterStrokePoint[];
+  /** Fırçanın çapı, katman pikseli. */
+  readonly size: number;
+  readonly color: string;
+  readonly erase: boolean;
+}
+
+/**
+ * Raster çizimin yeni resmini hesaplar: `src` (`""` = boş) üzerine izi basar ve PNG data URL
+ * döndürür. Tuval gerektirdiği için arayüz verir; editör DOM'suz kalır.
+ */
+export type RasterPainter = (
+  src: string,
+  width: number,
+  height: number,
+  stroke: RasterStroke,
+) => Promise<string>;

@@ -23,6 +23,7 @@ import {
   createDocumentTexture,
   createGroupLayer,
   createImageLayer,
+  createRasterLayer,
   createMarker,
   createPoint,
   createShape,
@@ -752,5 +753,35 @@ describe("v1.14: taslak katmanı", () => {
     expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
     const bad = { ...doc, layers: [{ ...layer, guide: "yes" }] };
     expect(readJson(JSON.stringify(bad)).ok).toBe(false);
+  });
+});
+
+describe("v2.0: raster katmanı (format 9)", () => {
+  const rasterDoc = () => {
+    const base = createDocument({ width: 64, height: 32 });
+    const layer = createRasterLayer("Paint", base.meta);
+    const empty = { id: "drw_empty", src: "" };
+    const painted = { ...layer, drawings: [{ id: "drw_a", src: PNG }, empty], current: "drw_a" };
+    return { ...base, layers: [painted] };
+  };
+
+  it("çizimler pakette ayrı PNG dosyası olur, boş çizim dosyasız; aynen açılır", () => {
+    const doc = rasterDoc();
+    const bytes = writeKare(doc);
+    const entries = Object.keys(unzipSync(bytes)).filter((p) => p.startsWith("assets/"));
+    expect(entries).toEqual([`assets/${doc.layers[0]?.id}-drw_a.png`]);
+    expect(readKare(bytes)).toEqual({ ok: true, doc });
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+  });
+
+  it("boyutu bozuk raster katmanı reddedilir", () => {
+    const doc = rasterDoc();
+    const bad = { ...doc, layers: [{ ...doc.layers[0], width: 0 }] };
+    expect(readJson(JSON.stringify(bad)).ok).toBe(false);
+  });
+
+  it("format 8 dosyası 9'a geçer", () => {
+    const result = migrate({ formatVersion: 8, layers: [] });
+    expect(result).toEqual({ ok: true, doc: { formatVersion: 9, layers: [] } });
   });
 });

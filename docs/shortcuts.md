@@ -25,6 +25,8 @@ on macOS, <kbd>Ctrl</kbd> means <kbd>Cmd</kbd>. Every command is also in the com
 | Gradient | <kbd>U</kbd> | Drag across a shape to set its gradient from start to end; a shape without one gets a gradient from its fill color to white. Drag the round ends to adjust them. Shift: 15° steps. Pick Linear or Radial and edit the colors in the Fill box. |
 | Blob | <kbd>O</kbd> | Drag to paint a filled shape with the fill color. Strokes that touch a shape of the same color without a line merge into it. [ and ] change the brush size. |
 | Erase | <kbd>X</kbd> | Drag over shapes to erase: filled areas are cut away and lines split where you erase. [ and ] change the eraser size. |
+| Paint Brush | <kbd>5</kbd> | Paint pixels on a raster layer with the line color (pen pressure makes it thinner). [ and ] change the brush size. |
+| Raster Eraser | <kbd>6</kbd> | Erase pixels on a raster layer. [ and ] change the eraser size. |
 | Line Width | <kbd>I</kbd> | Drag a point right to thicken the line there, left to thin it. Selected points change together. ] turns on soft selection (nearby points change less) and grows it, [ shrinks or turns it off. A pen's pressure sets the width while drawing with Pencil. |
 | Hide Edge | <kbd>H</kbd> | Click a line between two points to hide it; the fill stays. Click a hidden line again to show it. The line under the pointer is highlighted. |
 | Delete Edge | <kbd>D</kbd> | Click a line between two points to delete it. A closed shape opens there and loses its fill; an open line splits in two. To keep the fill and only hide the line, use Hide Edge (H). |

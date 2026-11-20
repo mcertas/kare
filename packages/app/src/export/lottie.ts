@@ -112,7 +112,7 @@ export function exportLottie(doc: KareDocument, frames: readonly number[]): Lott
   frames.forEach((frame, t) => {
     const scene: ResolvedScene = evaluate(doc, frame);
     for (const layer of scene.layers) {
-      if (layer.kind === "image") warnings.add("Image layers are not in Lottie output.");
+      if (layer.kind === "image") warnings.add("Image and raster layers are not in Lottie output.");
       if (layer.effects) warnings.add("Layer effects are not in Lottie output.");
       if (layer.kind === "group" && layer.mask) warnings.add("Masks are not in Lottie output.");
       if (layer.kind !== "vector" || layer.note || layer.guide) continue;

@@ -8,6 +8,7 @@ import {
   createGroupLayer,
   createImageLayer,
   createNoteLayer,
+  createRasterLayer,
   noteBoxSize,
   DEFAULT_NOTE,
   createSwitchLayer,
@@ -43,6 +44,7 @@ const TYPE_LABELS: Record<Layer["type"], string> = {
   vector: "Vector",
   group: "Group",
   image: "Image",
+  raster: "Raster",
   bone: "Bone",
   switch: "Switch",
   warp: "Warp",
@@ -344,6 +346,15 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
               },
             },
             {
+              label: "Raster layer",
+              icon: "layer-raster",
+              hint: "Paint pixels with Paint Brush (5) and Raster Eraser (6); one drawing per frame for frame-by-frame animation",
+              onSelect: () => {
+                insert(createRasterLayer(nextName(doc, "Raster"), doc.meta));
+                editor.setTool("paint-brush");
+              },
+            },
+            {
               label: "Guide layer",
               icon: "layer-guide",
               hint: "For sketches and reference drawings: shows faded while editing, never in exports",
@@ -459,7 +470,7 @@ function AddLayerMenu({ items }: { items: readonly AddLayerItem[] }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="More layer types"
-        title="More layer types: bone, switch, warp, guide, note, image"
+        title="More layer types: bone, switch, warp, raster, guide, note, image"
         onClick={() => setOpen(!open)}
       >
         <Icon name="add-more" size={16} />

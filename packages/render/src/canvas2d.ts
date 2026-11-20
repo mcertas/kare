@@ -849,6 +849,29 @@ function drawOverlay(ctx: Context2D, overlay: Overlay, viewport: Viewport, theme
     ctx.restore();
   }
 
+  // Raster fırça izi (v2.0): bırakılınca piksellere basılacak iz, kalınlığı ve rengiyle.
+  const paint = overlay.paintStroke;
+  if (paint && paint.points.length > 0) {
+    ctx.save();
+    ctx.lineWidth = Math.max(1, paint.width * viewport.zoom);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.strokeStyle = paint.erase ? "rgba(255, 255, 255, 0.75)" : paint.color;
+    ctx.beginPath();
+    paint.points.forEach((p, i) => {
+      const s = screen(p);
+      if (i === 0) ctx.moveTo(s.x, s.y);
+      else ctx.lineTo(s.x, s.y);
+    });
+    // Tek tıklama: nokta olarak görünsün.
+    if (paint.points.length === 1) {
+      const s = screen(paint.points[0] as Vec2);
+      ctx.lineTo(s.x + 0.01, s.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
   if (overlay.previewPolyline && overlay.previewPolyline.length > 1) {
     ctx.save();
     ctx.lineWidth = 2;

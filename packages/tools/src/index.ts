@@ -19,6 +19,7 @@ import { createTextTool } from "./tools/text";
 import { createTransformLayerTool } from "./tools/transform-layer";
 import { createWarpMeshTool } from "./tools/warp-mesh";
 import { createCameraTool } from "./tools/camera";
+import { createPaintBrushTool, createRasterEraserTool } from "./tools/raster-brush";
 
 export * from "./tool";
 export * from "./registry";
@@ -50,6 +51,8 @@ export {
   createWarpMeshTool,
   createCameraTool,
   createWeldTool,
+  createPaintBrushTool,
+  createRasterEraserTool,
 };
 export {
   dragBox,
@@ -77,6 +80,8 @@ export function createDefaultTools(): ToolRegistry {
     createGradientTool(),
     createBlobTool(),
     createEraseTool(),
+    createPaintBrushTool(),
+    createRasterEraserTool(),
     createLineWidthTool(),
     createHideEdgeTool(),
     createDeleteEdgeTool(),

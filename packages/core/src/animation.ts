@@ -333,7 +333,10 @@ export function layerChannelRefs(doc: KareDocument, layer: Layer): ChannelRef[] 
     }
   }
   // Switch katmanında görünen alt katman, kemik katmanında etkin kemik seti.
-  if ((layer.type === "switch" || layer.type === "bone") && doc.animation.switches[layer.id]) {
+  if (
+    (layer.type === "switch" || layer.type === "bone" || layer.type === "raster") &&
+    doc.animation.switches[layer.id]
+  ) {
     refs.push({ kind: "switch", layerId: layer.id });
   }
   if (layer.type === "bone") {

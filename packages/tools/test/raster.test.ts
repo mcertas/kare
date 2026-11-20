@@ -1,0 +1,119 @@
+import {
+  addLayer,
+  createDocument,
+  createDocumentStore,
+  createRasterLayer,
+  findLayer,
+  type RasterLayer,
+} from "@kare/core";
+import { describe, expect, it } from "vitest";
+import {
+  createDefaultTools,
+  createEditor,
+  type EditorPointerEvent,
+  type RasterPainter,
+  type RasterStroke,
+} from "../src";
+
+function setup(painter?: RasterPainter) {
+  const base = createDocument({ width: 100, height: 100 });
+  const layer = createRasterLayer("Paint", base.meta);
+  const store = createDocumentStore(addLayer(base, layer, null, 1).apply(base));
+  const editor = createEditor(
+    store,
+    createDefaultTools(),
+    painter ? { rasterPainter: painter } : {},
+  );
+  editor.setActiveLayer(layer.id);
+  const event = (x: number, y: number, extra: Partial<EditorPointerEvent> = {}) => ({
+    point: { x, y },
+    pixelSize: 1,
+    shiftKey: false,
+    altKey: false,
+    modKey: false,
+    ...extra,
+  });
+  const drag = (points: [number, number][], extra?: Partial<EditorPointerEvent>) => {
+    const [first, ...rest] = points;
+    if (!first) return;
+    editor.pointerDown(event(...first, extra));
+    for (const p of rest) editor.pointerMove(event(...p, extra));
+    editor.pointerUp(event(...(rest.at(-1) ?? first), extra));
+  };
+  const raster = () => findLayer(store.getState().doc, layer.id) as RasterLayer;
+  return { store, editor, layer, drag, raster };
+}
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe("Paint Brush ve Raster Eraser (v2.0)", () => {
+  it("iz katman pikselinde toplanır, boyayıcının sonucu tek undo adımıyla kaydedilir", async () => {
+    const strokes: RasterStroke[] = [];
+    const painter: RasterPainter = (src, width, height, stroke) => {
+      strokes.push(stroke);
+      return Promise.resolve(`${src}|${width}x${height}:${stroke.erase ? "erase" : stroke.color}`);
+    };
+    const h = setup(painter);
+    h.editor.setTool("paint-brush");
+    const steps = h.store.getState().past.length;
+    // Sayfa ortası (50, 50) katmanın pikseli (50, 50); katman sayfanın üstünde.
+    h.drag([
+      [10, 10],
+      [20, 10],
+      [30, 15],
+    ]);
+    await flush();
+    expect(strokes).toHaveLength(1);
+    expect(strokes[0]?.points[0]).toMatchObject({ x: 10, y: 10 });
+    expect(strokes[0]?.erase).toBe(false);
+    expect(h.raster().drawings[0]?.src).toBe("|100x100:#16171b");
+    expect(h.store.getState().past.length).toBe(steps + 1);
+
+    h.editor.setTool("raster-eraser");
+    h.drag([[40, 40]]);
+    await flush();
+    expect(h.raster().drawings[0]?.src).toBe("|100x100:#16171b|100x100:erase");
+    h.store.undo();
+    expect(h.raster().drawings[0]?.src).toBe("|100x100:#16171b");
+  });
+
+  it("kalem basıncı örneklere yazılır; [ ve ] fırça boyunu değiştirir", async () => {
+    const strokes: RasterStroke[] = [];
+    const h = setup((src, _w, _h, stroke) => {
+      strokes.push(stroke);
+      return Promise.resolve(src);
+    });
+    h.editor.setTool("paint-brush");
+    h.editor.keyDown({ key: "]", shiftKey: false, altKey: false, modKey: false });
+    h.drag(
+      [
+        [10, 10],
+        [20, 20],
+      ],
+      { pressure: 0.3 },
+    );
+    await flush();
+    expect(strokes[0]?.points[0]?.pressure).toBe(0.3);
+    expect(strokes[0]?.size).toBeCloseTo(10);
+  });
+
+  it("raster olmayan katmanda bildirir, boyamaz", () => {
+    const h = setup(() => Promise.resolve("x"));
+    const notices: string[] = [];
+    h.editor.subscribeNotice((t) => notices.push(t));
+    const vectorId = h.store.getState().doc.layers[0]?.id as string;
+    h.editor.setActiveLayer(vectorId);
+    h.editor.setTool("paint-brush");
+    h.drag([[10, 10]]);
+    expect(notices[0]).toMatch(/raster layers/);
+  });
+
+  it("boyayıcı yoksa bildirir", () => {
+    const h = setup();
+    const notices: string[] = [];
+    h.editor.subscribeNotice((t) => notices.push(t));
+    h.editor.setTool("paint-brush");
+    h.drag([[10, 10]]);
+    expect(notices[0]).toMatch(/not available/);
+  });
+});

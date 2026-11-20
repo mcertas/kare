@@ -97,7 +97,7 @@ describe("Lottie çıktısı", () => {
       ks: { o: unknown };
     };
     expect(still.ks.o).toEqual({ a: 0, k: 0 });
-    expect(warnings.join(" ")).toMatch(/Image layers/);
+    expect(warnings.join(" ")).toMatch(/Image and raster layers/);
     expect(warnings.join(" ")).toMatch(/Text layers/);
   });
 

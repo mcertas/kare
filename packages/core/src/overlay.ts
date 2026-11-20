@@ -51,6 +51,16 @@ export interface OverlayWeightPoint extends Vec2 {
 }
 
 /** Fırça dairesi (ağırlık boyama). */
+/** Raster fırçasının (v2.0) çizilmekte olan izi, dünya koordinatında. */
+export interface OverlayPaintStroke {
+  readonly points: readonly Vec2[];
+  /** Dünya birimi. */
+  readonly width: number;
+  readonly color: string;
+  /** Silgi izi (renk yerine yarı saydam beyazla gösterilir). */
+  readonly erase: boolean;
+}
+
 export interface OverlayBrush {
   readonly center: Vec2;
   /** Dünya birimi. */
@@ -96,6 +106,8 @@ export interface Overlay {
   readonly grid: number | null;
   /** Hareket yolu (View → Motion Path açıksa). */
   readonly motionPath?: OverlayMotionPath | null;
+  /** Raster fırçasının izi (v2.0). */
+  readonly paintStroke?: OverlayPaintStroke | null;
 }
 
 export const EMPTY_OVERLAY: Overlay = {

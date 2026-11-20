@@ -89,6 +89,19 @@ const ICONS: Record<string, IconDef> = {
     f("M8 20 L3.8 15.8 a1.5 1.5 0 0 1 0 -2.1 L8.2 9.3 L14.8 15.9 L10.7 20 Z", { opacity: 0.4 }),
     s("M8 20 H20.5"),
   ],
+  // Raster fırçası (v2.0): yuvarlak uçlu fırça ve piksel izi.
+  "paint-brush": [
+    s("M20.5 3.5 L12.5 11.5"),
+    s("M13.6 10.4 a2.2 2.2 0 0 0 -3.1 0 C 9.3 11.6 9.8 13.2 8.6 14.4"),
+    f("M3.5 18h3v3h-3z M7 15h3v3H7z M3.5 14.5h3v3h-3z", { opacity: 0.7 }),
+  ],
+  // Raster silgisi: silgi ve silinen pikseller.
+  "raster-eraser": [
+    s(
+      "M10 18 L6.3 14.3 a1.4 1.4 0 0 1 0 -2 L13.6 5 a1.4 1.4 0 0 1 2 0 L20 9.4 a1.4 1.4 0 0 1 0 2 L13.4 18",
+    ),
+    s("M3.5 20h2.5M8 20h2.5M12.5 20h2.5", { opacity: 0.8 }),
+  ],
   // Sadeleştir: girintili çizgi düzgün eğriye dönüşür.
   simplify: [
     s("M3 15 l1.7-3 1.7 3 1.7-3 1.7 3", { opacity: 0.5 }),
@@ -186,6 +199,11 @@ const ICONS: Record<string, IconDef> = {
     s("M4 5h16v14H4z"),
     s("M4 16.5 L9 11.5 L13 15.5 L15.5 13 L20 17.5"),
     f("M14.2 8.8 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0"),
+  ],
+  // Raster katmanı: piksel ızgaralı kağıt.
+  "layer-raster": [
+    s("M4 4h16v16H4z"),
+    f("M7 7h3v3H7z M10 10h3v3h-3z M13 13h4v4h-4z M7 13h3v3H7z", { opacity: 0.6 }),
   ],
   "layer-bone": [s(BONE), s(BONE_ROOT)],
   "layer-switch": [s("M8 4h12v12H8z"), s("M4 8v12h12", { opacity: 0.6 })],

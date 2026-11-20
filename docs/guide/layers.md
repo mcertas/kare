@@ -5,27 +5,28 @@ the side panel; the top of the list is drawn in front.
 
 ## Layer types
 
-| Type       | What it does                                                                 |
-| ---------- | ---------------------------------------------------------------------------- |
-| **Vector** | Holds shapes. All drawing tools work here.                                   |
-| **Group**  | Holds other layers to move and organize them together. Groups can be nested. |
-| **Image**  | A PNG or JPG picture, for backgrounds or reference.                          |
-| **Bone**   | A skeleton. Layers inside it can follow its bones. See [Bones](bones.md).    |
-| **Switch** | Shows one of its layers at a time. See [Switch layers](switch-and-audio.md). |
-| **Warp**   | A bendable mesh around other layers. See [Smart Warp](warp.md).              |
+| Type       | What it does                                                                                  |
+| ---------- | --------------------------------------------------------------------------------------------- |
+| **Vector** | Holds shapes. All drawing tools work here.                                                    |
+| **Group**  | Holds other layers to move and organize them together. Groups can be nested.                  |
+| **Image**  | A PNG or JPG picture, for backgrounds or reference.                                           |
+| **Raster** | Pixels you paint, one drawing per frame range. See [Raster layers](drawing.md#raster-layers). |
+| **Bone**   | A skeleton. Layers inside it can follow its bones. See [Bones](bones.md).                     |
+| **Switch** | Shows one of its layers at a time. See [Switch layers](switch-and-audio.md).                  |
+| **Warp**   | A bendable mesh around other layers. See [Smart Warp](warp.md).                               |
 
 ## Adding and deleting layers
 
 The buttons under the layer list work like in most drawing and animation programs; hover a
 button to see its name:
 
-| Button                        | What it does                                                                                                                                              |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **New vector layer** (page +) | Adds an empty vector layer.                                                                                                                               |
-| **New group** (folder +)      | Adds an empty group; drag layers into it.                                                                                                                 |
-| **More layer types** (+ ▾)    | **Bone layer**, **Switch layer**, **Warp**, [**Guide layer**](#guide-layers), [**Note**](#notes) and **Image…** (a PNG or JPG, centered to fit the page). |
-| **Duplicate layer**           | Copies the active layer (with its children, keys and bone binding) above it.                                                                              |
-| **Delete layer** (trash)      | Deletes the active layer (undo brings it back).                                                                                                           |
+| Button                        | What it does                                                                                                                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **New vector layer** (page +) | Adds an empty vector layer.                                                                                                                                                                             |
+| **New group** (folder +)      | Adds an empty group; drag layers into it.                                                                                                                                                               |
+| **More layer types** (+ ▾)    | **Bone layer**, **Switch layer**, **Warp**, [**Raster layer**](drawing.md#raster-layers), [**Guide layer**](#guide-layers), [**Note**](#notes) and **Image…** (a PNG or JPG, centered to fit the page). |
+| **Duplicate layer**           | Copies the active layer (with its children, keys and bone binding) above it.                                                                                                                            |
+| **Delete layer** (trash)      | Deletes the active layer (undo brings it back).                                                                                                                                                         |
 
 A new layer is added above the active layer. **Warp** works differently: it wraps the active
 layer in a warp layer, so select the layer you want to bend first.

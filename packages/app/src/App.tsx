@@ -56,6 +56,7 @@ import {
   type ProjectFile,
 } from "./files";
 import { isTypingTarget } from "./keyboard";
+import { createRasterPainter } from "./raster";
 import { readPreference, usePreference, writePreference } from "./preferences";
 import { actionBanner, setupPoseBanner } from "./setupPose";
 import { useTheme } from "./theme";
@@ -125,7 +126,12 @@ export function App({
     createDocumentStore(initialDoc ?? createDocument({ name: "Untitled project" })),
   );
   // Kısayolları uygulama yönetir (değiştirilebilir); editör yalnızca araca özgü tuşları işler.
-  const [editor] = useState(() => createEditor(store, createDefaultTools(), { shortcuts: false }));
+  const [editor] = useState(() =>
+    createEditor(store, createDefaultTools(), {
+      shortcuts: false,
+      rasterPainter: createRasterPainter(),
+    }),
+  );
   // Paneller ve zaman çizelgesi düzenlenen dokümanla (aksiyon düzenlenirken aksiyonla) çalışır.
   const [editStore] = useState(() => createEditingStore(store, editor));
   const [clipboard] = useState(() => createClipboard(editStore, editor));

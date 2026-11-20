@@ -2,7 +2,7 @@ import { ZERO, type FillRule, type Vec2 } from "@kare/geometry";
 import { createId, type Id } from "./ids";
 
 /** Dosya formatı sürümü. Uygulama sürümünden bağımsızdır; her artış bir migrasyon gerektirir. */
-export const FORMAT_VERSION = 8;
+export const FORMAT_VERSION = 9;
 
 export interface DocumentMeta {
   readonly name: string;
@@ -413,6 +413,27 @@ export interface ImageLayer extends LayerBase {
   readonly height: number;
 }
 
+/** Raster katmanının bir çizimi (v2.0). */
+export interface RasterDrawing {
+  readonly id: Id;
+  /** PNG data URL (pakette `assets/` dosyası); `""` = boş çizim. */
+  readonly src: string;
+}
+
+/**
+ * Raster çizim katmanı (v2.0, format 9): katman koordinatında `width` × `height` piksellik
+ * bitmap çizimler. Kare kare çizim için her çizim bir karede başlar ve bir sonraki çizime kadar
+ * görünür: görünen çizim, switch katmanındaki gibi `animation.switches` kanalındadır (değer:
+ * çizim kimliği); kanal yoksa `current`.
+ */
+export interface RasterLayer extends LayerBase {
+  readonly type: "raster";
+  readonly width: number;
+  readonly height: number;
+  readonly drawings: readonly RasterDrawing[];
+  readonly current: Id | null;
+}
+
 /**
  * İskelet: kemik ağacı (`parentId` ile). Kemik konumları her karede ileri kinematikle
  * (ebeveynden çocuğa matris zinciri) hesaplanır.
@@ -602,7 +623,8 @@ export interface WarpLayer extends LayerBase {
   readonly mesh: WarpMesh;
 }
 
-export type Layer = VectorLayer | GroupLayer | ImageLayer | BoneLayer | SwitchLayer | WarpLayer;
+export type Layer =
+  VectorLayer | GroupLayer | ImageLayer | RasterLayer | BoneLayer | SwitchLayer | WarpLayer;
 /** Alt katmanı olabilen katmanlar. */
 export type ContainerLayer = GroupLayer | BoneLayer | SwitchLayer | WarpLayer;
 export type LayerType = Layer["type"];
@@ -977,6 +999,23 @@ export function createImageLayer(
   height: number,
 ): ImageLayer {
   return { ...layerBase(name), type: "image", src, width, height };
+}
+
+/** Boş bir çizimle başlayan raster katmanı (sayfa boyutunda, sayfanın üstünde). */
+export function createRasterLayer(
+  name: string,
+  meta: Pick<DocumentMeta, "width" | "height">,
+): RasterLayer {
+  const drawing: RasterDrawing = { id: createId("drw"), src: "" };
+  return {
+    ...layerBase(name),
+    type: "raster",
+    transform: centeredTransform(meta),
+    width: Math.round(meta.width),
+    height: Math.round(meta.height),
+    drawings: [drawing],
+    current: drawing.id,
+  };
 }
 
 export function createBoneLayer(name: string, children: readonly Layer[] = []): BoneLayer {

@@ -39,6 +39,9 @@ export const MIGRATIONS: Readonly<Record<number, Migration>> = {
   6: (doc) => ({ brushes: [], ...doc }),
   // 7 → 8 (v0.14): warp katmanı (`type: "warp"`, ızgarasıyla) eklendi; eski dosyalarda yok.
   7: (doc) => doc,
+  // 8 → 9 (v2.0): raster katmanı (`type: "raster"`, bitmap çizimleriyle) eklendi; eski dosyalarda
+  // yok. Format 9, kare 1.x'in okuyamayacağı ilk değişikliktir (ADR 0018, ADR 0043).
+  8: (doc) => doc,
 };
 
 function isRecord(value: unknown): value is RawDocument {

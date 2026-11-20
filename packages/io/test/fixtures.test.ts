@@ -7,6 +7,12 @@ import { fixtureNames, readFixture } from "./fixtures";
 // Kabul ölçütü (v1.0): v0.6'dan beri her yayının kaydettiği dosya açılır. Örnek dosyalar her
 // formatı ilk yazan yayının kendi koduyla üretildi (fixtures/make-fixtures.mjs).
 
+/**
+ * Örnek dosyası olan en yeni format. Format 9 (v2.0) yayımlanmadan örneği üretilemez: v2.0.0
+ * etiketi atılınca make-fixtures.mjs ile `format9-v2.0.0` eklenir ve bu `FORMAT_VERSION` olur.
+ */
+const NEWEST_FIXTURE_FORMAT = 8;
+
 /** Dosya adındaki format sürümü: `format5-v0.11.0.kare` → 5. */
 const formatOf = (name: string) => Number(/^format(\d+)-/.exec(name)?.[1]);
 
@@ -20,7 +26,8 @@ const names = fixtureNames().filter((n) => n.endsWith(".kare") || n.endsWith(".j
 
 describe("eski sürümlerin dosyaları", () => {
   it("her format sürümü için .kare ve .json örneği var", () => {
-    for (let v = 1; v <= FORMAT_VERSION; v++) {
+    expect(FORMAT_VERSION - NEWEST_FIXTURE_FORMAT).toBeLessThanOrEqual(1);
+    for (let v = 1; v <= NEWEST_FIXTURE_FORMAT; v++) {
       expect(names.filter((n) => formatOf(n) === v)).toHaveLength(2);
     }
   });

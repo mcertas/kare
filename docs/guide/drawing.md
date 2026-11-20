@@ -197,6 +197,29 @@ When shapes are selected, the **Shape** section offers:
 - **Combine (cut holes)**: merges the selected shapes into one shape. Shapes inside other
   shapes become holes (for example the hole in a donut or the letter O).
 
+## Raster layers
+
+A raster layer holds pixels instead of shapes: rough sketches, painted backgrounds, textures, or
+traditional frame-by-frame animation.
+
+1. Choose **More layer types (+ ▾) → Raster layer** under the layer list. The new layer covers
+   the page, and **Paint Brush** is picked for you.
+2. Paint with **Paint Brush** (5): it uses the line color from the **Color** section. With a
+   pen, pressing harder paints thicker. **Raster Eraser** (6) erases. `[` and `]` change the
+   size of either one.
+3. Every stroke is one undo step.
+
+**Frame-by-frame:** a raster layer can hold many drawings. In the **Raster** section,
+**New drawing** starts an empty drawing on the current frame, and **Duplicate drawing** starts
+a copy of the drawing you see, to change it a little. Each drawing stays on screen until the
+next one; the **Drawing** row on the timeline shows where each one starts, and you can move,
+copy and delete those keys like any others. Turn on the onion skin to see the drawings before
+and after. **Delete drawing** removes the drawing you see.
+
+A raster layer moves, turns, scales and fades like any layer, can be bound to a bone, warped,
+masked and given effects. It is as many pixels as the page (for example 1920 × 1080), so it
+looks soft when you zoom in a lot. Lottie export leaves raster layers out.
+
 ## Brushes
 
 By default a stroke is a plain line. With a brush, kare stamps a brush image along the stroke

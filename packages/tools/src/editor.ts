@@ -17,6 +17,8 @@ import {
   EMPTY_OVERLAY,
   evaluate,
   findLayer,
+  paintRaster,
+  rasterDrawingAt,
   hitTestLayer,
   isLayerEditable,
   matrixScale,
@@ -75,6 +77,7 @@ import type { ToolRegistry } from "./registry";
 import type {
   CurrentStyle,
   EditorPointerEvent,
+  RasterPainter,
   Tool,
   ToolContext,
   ToolKeyEvent,
@@ -257,12 +260,14 @@ export interface EditorOptions {
    * kendisi (özelleştirilebilir olarak) yönetiyorsa `false`; ok tuşları her zaman işlenir.
    */
   readonly shortcuts?: boolean;
+  /** Raster fırça izlerinin piksellerini hesaplayan işlev (v2.0); yoksa raster boyanamaz. */
+  readonly rasterPainter?: RasterPainter;
 }
 
 export function createEditor(
   store: DocumentStore,
   tools: ToolRegistry,
-  { shortcuts = true }: EditorOptions = {},
+  { shortcuts = true, rasterPainter }: EditorOptions = {},
 ): Editor {
   const firstTool = tools.list()[0];
   if (!firstTool) throw new Error("At least one tool must be registered");
@@ -509,6 +514,34 @@ export function createEditor(
     fillGap: () => FILL_GAP_PX[state.fillGap],
     notify: (text) => {
       for (const listener of noticeListeners) listener(text);
+    },
+    paintRaster: (layerId, stroke) => {
+      const notify = (text: string) => {
+        for (const listener of noticeListeners) listener(text);
+      };
+      if (!rasterPainter) {
+        notify("Raster painting is not available here.");
+        return;
+      }
+      const doc = viewDoc();
+      const layer = findLayer(doc, layerId);
+      if (layer?.type !== "raster") return;
+      // Kare ve çizim iz başlarken belirlenir; resim hazır olunca komut o çizime yazılır.
+      const frame = keyFrame();
+      const drawingId = rasterDrawingAt(doc, layerId, frame);
+      const src = layer.drawings.find((d) => d.id === drawingId)?.src ?? "";
+      const label = stroke.erase ? "Erase pixels" : "Paint";
+      rasterPainter(src, layer.width, layer.height, stroke).then(
+        (next) => {
+          const current = viewDoc();
+          const target = findLayer(current, layerId);
+          if (target?.type !== "raster") return;
+          const still = drawingId === null || target.drawings.some((d) => d.id === drawingId);
+          if (!still) return;
+          run(paintRaster(current, layerId, drawingId, next, { frame, label }));
+        },
+        () => notify("Couldn't paint on this layer."),
+      );
     },
     snapDelta: (delta, e) => {
       const { size, snap: on } = state.grid;
@@ -1127,6 +1160,7 @@ export function createEditor(
     const boneRegions = regionOverlay(toolOverlay.boneRegions);
     const boneLinks = linkOverlay();
     const brush = toolOverlay.brush ?? null;
+    const paintStroke = toolOverlay.paintStroke ?? null;
     const warp = resolvedWarpLayer();
     if (warp) {
       const { points, meshLines } = meshOverlay(warp, toolOverlay.hoverMeshPointId ?? null);
@@ -1149,7 +1183,16 @@ export function createEditor(
       const box = toolOverlay.selectionRect;
       const m = node && box ? resolvedNode(node.id)?.matrix : undefined;
       const selectionPolygon = box && m ? rectCorners(box).map((p) => transformPoint(m, p)) : null;
-      return { ...EMPTY_OVERLAY, selectionPolygon, layerBox, bones, boneRegions, boneLinks, brush };
+      return {
+        ...EMPTY_OVERLAY,
+        selectionPolygon,
+        layerBox,
+        bones,
+        boneRegions,
+        boneLinks,
+        brush,
+        paintStroke,
+      };
     }
     const weightPoints = toolOverlay.showWeights ? weightOverlay(layer) : [];
 

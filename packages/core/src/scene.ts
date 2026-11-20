@@ -146,6 +146,8 @@ export interface ResolvedImageLayer extends ResolvedLayerBase {
   readonly height: number;
   /** Üstünde etkin warp varsa bükülmüş ızgara; yoksa `null` (düz çizilir). */
   readonly mesh: ImageMesh | null;
+  /** Raster katmanında (v2.0) görünen çizimin kimliği; resim katmanında alan yok. */
+  readonly drawingId?: Id | null;
 }
 
 /** Bükülen resmin bir kenarındaki hücre sayısı (en büyüğü; diğer kenar orantılı). */
@@ -225,6 +227,23 @@ export function activeSwitchChild(
   if (keyed !== undefined && ids.has(keyed)) return keyed;
   if (layer.current !== null && ids.has(layer.current)) return layer.current;
   return layer.children.at(-1)?.id ?? null;
+}
+
+/**
+ * Raster katmanında bu karede görünen çizim (v2.0): kanaldaki, yoksa `current`, o da yoksa
+ * ilk çizim. Hiç çizim yoksa `null`.
+ */
+export function activeRasterDrawing(
+  layer: Layer & { type: "raster" },
+  animation: Animation,
+  frame: number,
+): Id | null {
+  const channel = animation.switches[layer.id];
+  const keyed = channel ? channelValue(channel, frame) : undefined;
+  const ids = new Set(layer.drawings.map((d) => d.id));
+  if (keyed !== undefined && ids.has(keyed)) return keyed;
+  if (layer.current !== null && ids.has(layer.current)) return layer.current;
+  return layer.drawings[0]?.id ?? null;
 }
 
 /**
@@ -1071,6 +1090,16 @@ function resolveLayers(
         const { src, width, height } = layer;
         const mesh = imageMesh(width, height, matrix, parent.warps);
         out.push({ ...base, kind: "image", src, width, height, mesh });
+        break;
+      }
+      case "raster": {
+        // Raster katmanı, görünen çiziminin resmi olarak çözülür; renderer ve dışa aktarma onu
+        // resim katmanı gibi çizer (warp bükümü dahil). Boş çizimin resmi yoktur.
+        const drawingId = activeRasterDrawing(layer, animation, frame);
+        const src = layer.drawings.find((d) => d.id === drawingId)?.src ?? "";
+        const { width, height } = layer;
+        const mesh = imageMesh(width, height, matrix, parent.warps);
+        out.push({ ...base, kind: "image", src, width, height, mesh, drawingId });
         break;
       }
       case "group":

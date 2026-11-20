@@ -274,6 +274,7 @@ function boundsOf(points: readonly Vec2[]): Rect | null {
 export function layerLocalBounds(layer: Layer): Rect | null {
   switch (layer.type) {
     case "image":
+    case "raster":
       return { x: 0, y: 0, width: layer.width, height: layer.height };
     case "vector":
       return boundsOf([

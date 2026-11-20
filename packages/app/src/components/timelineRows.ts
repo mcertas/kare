@@ -63,7 +63,8 @@ export function rowsFor(doc: KareDocument, layer: Layer): Row[] {
   const switchRef = refs.find((r) => r.kind === "switch");
   // Kemik katmanında switch kanalı etkin kemik setidir.
   if (switchRef) {
-    const label = layer.type === "bone" ? "Bone set" : "Switch";
+    const label =
+      layer.type === "bone" ? "Bone set" : layer.type === "raster" ? "Drawing" : "Switch";
     rows.push({ id: "switch", label, channels: [switchRef] });
   }
   // Stil kanalları özelliğe göre birleşir (katmandaki bütün şekiller tek satırda).

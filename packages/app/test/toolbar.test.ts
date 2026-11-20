@@ -17,6 +17,7 @@ describe("araç çubuğu düzeni", () => {
       ["add-point", "curve", "pencil", "blob", "paint-bucket", "gradient", "erase", "simplify"],
       ["line-width", "hide-edge", "delete-edge", "weld", "magnet", ""],
       ["rectangle", "ellipse", "triangle", "polygon", "text", ""],
+      ["paint-brush", "raster-eraser"],
       ["transform-layer", "warp-mesh"],
       ["camera", ""],
       ["add-bone", "manipulate-bones", "bone-strength", "paint-weights"],
@@ -38,7 +39,18 @@ describe("araç çubuğu düzeni", () => {
 describe("araç ikonları", () => {
   it("her varsayılan aracın ve katman türünün kendi ikonu var", () => {
     for (const tool of createDefaultTools().list()) expect(hasIcon(tool.id), tool.id).toBe(true);
-    for (const kind of ["vector", "group", "image", "bone", "switch", "warp", "text", "note"]) {
+    for (const kind of [
+      "vector",
+      "group",
+      "image",
+      "raster",
+      "bone",
+      "switch",
+      "warp",
+      "text",
+      "note",
+      "guide",
+    ]) {
       expect(hasIcon(`layer-${kind}`), kind).toBe(true);
     }
   });

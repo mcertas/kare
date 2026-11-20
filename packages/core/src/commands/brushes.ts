@@ -79,6 +79,7 @@ function withoutBrush(layers: readonly Layer[], brushId: Id): readonly Layer[] {
       case "warp":
         return { ...layer, children: withoutBrush(layer.children, brushId) };
       case "image":
+      case "raster":
         return layer;
     }
   });

@@ -187,6 +187,9 @@ const warpMesh = z
   });
 
 // Gruplar iç içe olabildiği için şema kendine başvurur.
+/** Raster katmanının en büyük kenarı (piksel). */
+export const MAX_RASTER_SIZE = 8192;
+
 const layer: z.ZodType<unknown> = z.lazy(() =>
   z.discriminatedUnion("type", [
     z.looseObject({
@@ -285,6 +288,15 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
       src: z.string(),
       width: z.number().positive(),
       height: z.number().positive(),
+    }),
+    // Raster katmanı (format 9): bitmap çizimler; görünen çizim switch kanalında.
+    z.looseObject({
+      ...layerBase,
+      type: z.literal("raster"),
+      width: z.number().int().min(1).max(MAX_RASTER_SIZE),
+      height: z.number().int().min(1).max(MAX_RASTER_SIZE),
+      drawings: z.array(z.looseObject({ id, src: z.string() })),
+      current: id.nullable(),
     }),
   ]),
 );

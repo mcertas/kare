@@ -38,6 +38,7 @@ export * from "./stroke";
 export * from "./boolean";
 export * from "./fill-region";
 export * from "./commands/paint";
+export * from "./commands/raster";
 export * from "./commands/points";
 export * from "./commands/fills";
 export * from "./commands/comps";

@@ -16,6 +16,7 @@ test are added.
 | 6             | v0.12 | Actions (`actions`): pose animations driven by a bone's angle.                    |
 | 7             | v0.13 | Brush strokes (`style.brush`) and imported brushes (`brushes`).                   |
 | 8             | v0.14 | Warp layer (`type: "warp"`): a mesh that bends its child layers (Smart Warp).     |
+| 9             | v2.0  | Raster layer (`type: "raster"`): bitmap drawings, one per frame range.            |
 
 Migration 1 → 2: an empty `bones: {}` is added to the `animation` object; nothing else changes.
 Migration 2 → 3: an empty `switches: {}` is added to the `animation` object, and empty
@@ -28,6 +29,8 @@ Migration 5 → 6: an empty `actions: []` is added to the document.
 Migration 6 → 7: an empty `brushes: []` is added to the document; existing strokes stay plain.
 Migration 7 → 8: the structure does not change (the new layer type does not exist in old
 files); only the version is bumped.
+Migration 8 → 9: the structure does not change (raster layers do not exist in old files); only
+the version is bumped. Format 9 is the first format that kare 1.x cannot open.
 
 ## Stability (kare 1.0)
 
@@ -44,7 +47,9 @@ Format 8 is the kare 1.0 file format and stays the same for the whole 1.x series
   real sample file from each format version (written by that release); the tests open, render
   and re-save all of them.
 
-## formatVersion 8
+## formatVersion 9
+
+Format 9 (kare 2.0) adds the raster layer to format 8 ([ADR 0043](adr/0043-raster-layer.md)).
 
 Bones were added to the format finalized in v0.6 in v0.8, the switch layer and audio in v0.9,
 key interpolation settings in v0.10, flexi-binding and bone constraints in v0.11, actions in
@@ -56,8 +61,9 @@ migration to `packages/io/src/migrate.ts`.
 ### File types
 
 - **`.kare`** — a zip archive: `project.json` (the JSON below) and an `assets/` folder. The
-  `src` field of image layers is a path such as `assets/<layerId>.png` in the package; it is
-  converted to the file's contents when opened.
+  `src` field of image layers is a path such as `assets/<layerId>.png` in the package, and
+  each non-empty raster drawing is `assets/<layerId>-<drawingId>.png`; they are converted to
+  the file's contents when opened.
 - **`.json`** — the same JSON in a single file; images are data URLs in `src`.
 
 ### Validation rules
@@ -178,7 +184,7 @@ migration to `packages/io/src/migrate.ts`.
 - Layer types: `vector` (`shapes`), `group` (`children`: child layers, bottom to top),
   `image` (`src`: data URL, `width`, `height`; the image covers the area (0,0)–(width,height)
   in layer coordinates), `bone` (`bones`: the skeleton, `children`: child layers, like a
-  group), `switch` and `warp` (below).
+  group), `switch`, `warp` and `raster` (below).
 - Warp layer: `{ "type": "warp", "children": [...], "mesh": { "x", "y", "width",
 "height", "cols", "rows", "points": [{ "id", "x", "y" }, ...] } }`. Child layers are moved
   like a group and bent by the mesh. The rest mesh divides the rectangle `x, y, width, height`
@@ -192,6 +198,14 @@ migration to `packages/io/src/migrate.ts`.
   layers, the inner one is applied first. Image layers are warped too: the image's area is
   divided into a mesh of 24 cells along the long edge, its corners are moved by the same warp,
   and each cell is drawn as two triangles.
+- Raster layer (format 9): `{ "type": "raster", "width", "height", "drawings": [{ "id",
+"src" }, ...], "current": "<drawingId>" | null }`. `width` and `height` are whole pixels
+  (1–8192); each drawing is a PNG data URL (`""` = empty) that covers (0,0)–(width,height) in
+  layer coordinates, like an image layer (warps bend it the same way). On each frame one
+  drawing is shown: the value (a drawing ID) of the `animation.switches[<layerId>]` channel on
+  that frame if there is one, otherwise `current`, and if that is missing too, the first
+  drawing. Like a switch channel, keys are not interpolated (`"step"`). Drawing IDs only need
+  to be unique within their layer.
 - `audio`: audio tracks, `{ "id", "name", "src", "startFrame", "volume", "muted" }`. `src` is
   a data URL in JSON and `assets/<audioId>.<extension>` in a `.kare` package (mp3, wav, ogg,
   m4a, aac, weba, flac). `startFrame` is the frame where the audio starts (≥ 0), `volume` is

@@ -3,6 +3,27 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] — unreleased · Format 9
+
+kare 2.0 saves files in **format 9**. It opens every file from earlier versions, but kare 1.x
+cannot open files saved by 2.0.
+
+### Added
+
+- **Raster layers:** **More layer types (+ ▾) → Raster layer** adds a page-sized layer of
+  pixels. Paint on it with **Paint Brush** (5), which uses the line color and follows pen
+  pressure, and erase with **Raster Eraser** (6); `[` and `]` change their size, and every
+  stroke is one undo step. For frame-by-frame animation, the **Raster** section starts a **New
+  drawing** or **Duplicate drawing** on the current frame; each drawing stays until the next
+  one, and the timeline's **Drawing** row shows where each starts. Raster layers move, bend
+  with warps, take effects and masks, and appear in the player and every export except Lottie.
+  ADR 0043.
+
+### Changed
+
+- **File format 9.** Older files are converted when opened. kare 1.x shows "This file was saved
+  with a newer version of kare" for files saved by 2.0.
+
 ## [1.14.0] — 2026-11-20 · Drawing workflow
 
 ### Added
