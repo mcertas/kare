@@ -44,6 +44,7 @@ import { showAlert } from "./ConfirmDialog";
 import { LayerPanel } from "./LayerPanel";
 import { LayerProperties } from "./LayerProperties";
 import { PanelSection } from "./PanelSection";
+import { ShapeTweenPanel } from "./ShapeTweenPanel";
 import { PosesPanel } from "./PosesPanel";
 import { NotePanel } from "./NotePanel";
 import { TextPanel } from "./TextPanel";
@@ -416,6 +417,18 @@ export function SidePanel({
         />
       )}
 
+      {layer?.type === "vector" && shapes.length === 2 && (
+        <ShapeTweenPanel
+          key={shapes.map((s) => s.id).join()}
+          doc={doc}
+          store={store}
+          layer={layer}
+          shapes={shapes}
+          frame={keyFrame}
+          interpolation={editorState.interpolation}
+          onDone={() => editor.clearSelection()}
+        />
+      )}
       {shapes.length > 0 && (
         <PanelSection id="shape" title="Shape">
           <div className="button-grid">

@@ -141,6 +141,31 @@ You can shape the motion on the path itself, with any tool picked:
   section) the key goes to the layer's own frame. Frame 0 of an action is the rest pose and
   can't be changed this way.
 
+## Shape tween
+
+A shape tween turns one drawing into another: a circle into a star, a closed mouth into an open
+one, a puddle into a splash. The two shapes may have any number of points.
+
+1. Draw both shapes on the same layer: the start shape and, next to it or on top of it, the
+   end shape.
+2. Go to the frame where the change should start and select both shapes (for example with
+   **Select** (V): drag a box around them, or Shift+click).
+3. In the **Shape Tween** section, check the **Direction** (by default the lower shape turns
+   into the upper one; **Swap** turns it around) and set the **Length** in frames.
+4. Click **Create tween**.
+
+The start shape gets new points that fit both outlines. They are keyed on the current frame
+with the start outline and on the last frame with the end outline, and the end shape is
+removed (it lives on as those keys). Fill, line color and line width get keys too when they
+differ. Everything else works as with keys you make yourself: change the interpolation, shape
+the timing in the curve editor, or move points on the last frame to change the end shape.
+
+- The outlines are matched so that the shape does not twist on its way; corners stay sharp.
+- A hole or part that only one shape has grows out of (or shrinks into) its own middle.
+- Keys and bone bindings of the start shape's old points are not carried over; kare asks
+  before it replaces them. Hidden edges and variable line width are not kept either.
+- It is one undo step.
+
 ## Onion skin
 
 Onion skin shows the frames around the current one faintly, which helps with spacing and

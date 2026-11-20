@@ -18,6 +18,14 @@ follows [Semantic Versioning](https://semver.org/).
   reference drawings. Guides show faded while you edit, but never in the player, exports,
   web pages, Lottie files, library thumbnails or onion skins. **Guide (editor only)** in the
   layer's properties turns any layer (or a whole group) into a guide and back. ADR 0041.
+- **Shape tween:** select two shapes on the same layer and use **Shape Tween** in the side panel
+  to turn one into the other, even when they have a different number of points (a circle into
+  a star, a closed mouth into an open one). The first shape is rebuilt with matching points and
+  keyed from its own outline on the current frame to the other shape's outline after
+  **Length** frames; fill, line color and line width are keyed too when they differ. The other
+  shape is used up. Outlines are matched so the shape does not twist, extra holes or parts
+  grow from (or shrink to) their middle, and the keys work like any others (curve editor,
+  interpolation, bones, exports). ADR 0042.
 
 ## [1.13.0] — 2026-11-06 · Output
 

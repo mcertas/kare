@@ -44,3 +44,4 @@ export * from "./commands/comps";
 export * from "./camera";
 export * from "./commands/camera";
 export * from "./motion-path";
+export * from "./shape-tween";
