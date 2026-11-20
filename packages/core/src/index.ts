@@ -48,3 +48,4 @@ export * from "./commands/camera";
 export * from "./motion-path";
 export * from "./shape-tween";
 export * from "./symbol-view";
+export * from "./scenes";

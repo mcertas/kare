@@ -47,6 +47,7 @@ import { PanelSection } from "./PanelSection";
 import { ShapeTweenPanel } from "./ShapeTweenPanel";
 import { RasterPanel } from "./RasterPanel";
 import { SymbolsPanel } from "./SymbolsPanel";
+import { ScenesPanel } from "./ScenesPanel";
 import { PosesPanel } from "./PosesPanel";
 import { NotePanel } from "./NotePanel";
 import { TextPanel } from "./TextPanel";
@@ -327,6 +328,7 @@ export function SidePanel({
           interpolation={editorState.interpolation}
         />
       )}
+      <ScenesPanel doc={mainDoc} store={mainStore} editor={editor} />
       {/* Katman düzenleri ana dokümana aittir; aksiyon düzenlerken gizli. */}
       {editorState.actionId === null && <CompsPanel doc={mainDoc} store={mainStore} />}
       {editorState.actionId === null && (

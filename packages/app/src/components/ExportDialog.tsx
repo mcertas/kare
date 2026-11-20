@@ -1,4 +1,4 @@
-import type { Id, KareDocument } from "@kare/core";
+import { allSceneDocuments, type Id, type KareDocument } from "@kare/core";
 import { useEffect, useRef, useState } from "react";
 import {
   EXPORT_FORMATS,
@@ -40,6 +40,9 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
   /** Kare aralığı (v1.13); `null` = bütün animasyon. */
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
   const comps = doc.comps ?? [];
+  /** Sahneler (v2.0): etkin sahne ya da bütün sahneler tek dosyada. */
+  const [scenes, setScenes] = useState<"current" | "all">("current");
+  const sceneDocs = allSceneDocuments(doc);
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const abort = useRef<AbortController | null>(null);
   const running = status.kind === "running";
@@ -53,7 +56,7 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
     abort.current = controller;
     // Kuyruk: tek dosya ya da her düzen için bir dosya, sırayla.
     const queue: (Id | null)[] =
-      comp === "each" && format !== "json"
+      comp === "each" && format !== "json" && !allScenes
         ? comps.map((c) => c.id)
         : [comp === "each" ? null : comp];
     const results: ExportResult[] = [];
@@ -66,8 +69,9 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
           format,
           scale,
           transparent,
-          comp: target,
-          range,
+          comp: allScenes ? null : target,
+          range: allScenes ? null : range,
+          scenes: allScenes ? "all" : "current",
           signal: controller.signal,
           onProgress: (done, total) => setStatus({ kind: "running", done, total, label }),
         });
@@ -107,8 +111,12 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
   const isFrames = format !== "json";
   /** Kare kare çizilen biçimler (boyut ve saydam zemin seçeneği olanlar). */
   const isRaster = format === "png" || format === "gif" || format === "mp4" || format === "webm";
+  // Bütün sahneler yalnızca kare kare çizilen biçimlerde.
+  const allScenes = scenes === "all" && sceneDocs.length > 1 && isRaster;
   const frameList = exportFrames(duration, range);
-  const frameCount = frameList.length;
+  const frameCount = allScenes
+    ? sceneDocs.reduce((n, d) => n + d.meta.duration, 0)
+    : frameList.length;
   const outWidth = Math.round((width * scale) / 2) * 2;
   const outHeight = Math.round((height * scale) / 2) * 2;
 
@@ -158,7 +166,23 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                 </select>
               </label>
             )}
-            {comps.length > 0 && (
+            {sceneDocs.length > 1 && isRaster && (
+              <label
+                className="inline-field"
+                title="Export the scene you see, or all scenes one after another in one file"
+              >
+                Scenes
+                <select
+                  value={scenes}
+                  disabled={running}
+                  onChange={(e) => setScenes(e.target.value === "all" ? "all" : "current")}
+                >
+                  <option value="current">This scene</option>
+                  <option value="all">All scenes (one file)</option>
+                </select>
+              </label>
+            )}
+            {comps.length > 0 && !allScenes && (
               <label
                 className="inline-field"
                 title="Export only the layers of a layer comp (Layer Comps section)"
@@ -179,7 +203,7 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                 </select>
               </label>
             )}
-            {format !== "html" && (
+            {format !== "html" && !allScenes && (
               <div className="inline-field export-range">
                 <label className="inline-field">
                   Frames
@@ -254,8 +278,12 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
               <p className="hint">
                 {isRaster ? `${outWidth} × ${outHeight} px · ` : ""}
                 {frameCount} frames
-                {range ? ` (${frameList[0]}–${frameList.at(-1)})` : ""} · {fps} FPS ·{" "}
-                {(frameCount / fps).toFixed(1)} s
+                {allScenes
+                  ? ` (${sceneDocs.length} scenes)`
+                  : range
+                    ? ` (${frameList[0]}–${frameList.at(-1)})`
+                    : ""}{" "}
+                · {fps} FPS · {(frameCount / fps).toFixed(1)} s
                 {format === "gif" &&
                   " · GIF frame delays use 10 ms steps, so the speed may differ slightly"}
                 {doc.audio.length > 0 &&

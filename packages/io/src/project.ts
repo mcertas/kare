@@ -72,6 +72,19 @@ export function writeKare(doc: KareDocument): Uint8Array {
   };
   const layers = mapImageSources(doc.layers, toAsset);
   const symbols = doc.symbols?.map((s) => ({ ...s, layers: mapImageSources(s.layers, toAsset) }));
+  // Diğer sahnelerin resimleri ve sesleri (format 9).
+  const scenes = doc.scenes?.map((s) =>
+    s.content
+      ? {
+          ...s,
+          content: {
+            ...s.content,
+            layers: mapImageSources(s.content.layers, toAsset),
+            audio: s.content.audio.map((t) => ({ ...t, src: toAsset(t.id, t.src) })),
+          },
+        }
+      : s,
+  );
   const audio = doc.audio.map((track) => ({ ...track, src: toAsset(track.id, track.src) }));
   const brushes = doc.brushes.map((brush) => ({ ...brush, src: toAsset(brush.id, brush.src) }));
   const textures = doc.textures?.map((t) => ({ ...t, src: toAsset(t.id, t.src) }));
@@ -82,6 +95,7 @@ export function writeKare(doc: KareDocument): Uint8Array {
     brushes,
     ...(textures ? { textures } : {}),
     ...(symbols ? { symbols } : {}),
+    ...(scenes ? { scenes } : {}),
   };
   files[PROJECT_ENTRY] = [strToU8(serializeJson(packed)), { level: 6 }];
   return zipSync(files);
@@ -129,6 +143,43 @@ export function parseDocument(
               }
             : s,
         ),
+      };
+    }
+    // Diğer sahnelerin katmanları ve sesleri (format 9).
+    const scenes = doc["scenes"];
+    if (Array.isArray(scenes)) {
+      doc = {
+        ...doc,
+        scenes: scenes.map((scene: unknown) => {
+          if (typeof scene !== "object" || scene === null || !("content" in scene)) return scene;
+          const content = scene.content;
+          if (typeof content !== "object" || content === null) return scene;
+          const layers = "layers" in content ? content.layers : undefined;
+          const audio = "audio" in content ? content.audio : undefined;
+          return {
+            ...scene,
+            content: {
+              ...content,
+              ...(Array.isArray(layers)
+                ? {
+                    layers: mapImageSources(
+                      layers as Layer[],
+                      (_key, src) => fromAsset(src) as string,
+                    ),
+                  }
+                : {}),
+              ...(Array.isArray(audio)
+                ? {
+                    audio: audio.map((t: unknown) =>
+                      typeof t === "object" && t !== null && "src" in t
+                        ? { ...t, src: fromAsset(t.src) }
+                        : t,
+                    ),
+                  }
+                : {}),
+            },
+          };
+        }),
       };
     }
     // Ses izleri ve fırçalar: `src` alanı olan nesneler.

@@ -25,6 +25,13 @@ cannot open files saved by 2.0.
   goes back. Each instance moves, turns, scales, fades and keeps its own layer time (offset and
   speed), and **Loop** chooses whether it starts again or stops on its last frame. Symbols go
   into the library with the layers that use them. ADR 0044.
+- **Scenes:** a project can hold several scenes (shots), each with its own layers, animation,
+  length, sound, markers, actions, layer comps and camera; page size, frame rate, brushes,
+  textures and symbols are shared. The **Scenes** section lists them: click one to go there,
+  rename it, add a **New scene**, **Duplicate** the current one (with new IDs), move scenes up
+  and down, or delete one. In **Export**, **Scenes → All scenes (one file)** renders every
+  scene in order into one PNG sequence, GIF or video, with each scene's sound in its place.
+  ADR 0045.
 
 - **Pivot tool (1):** click or drag to place the active layer's pivot; the layer stays where
   it is.

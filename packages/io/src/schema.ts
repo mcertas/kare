@@ -389,7 +389,7 @@ const animation = z.looseObject({
     .optional(),
 });
 
-export const documentSchema = z.looseObject({
+const baseDocument = z.looseObject({
   formatVersion: z.literal(FORMAT_VERSION),
   id,
   meta: z.looseObject({
@@ -494,6 +494,34 @@ export const documentSchema = z.looseObject({
     .default([]),
 });
 
+const sceneFields = baseDocument.shape;
+
+/** Sahneler (format 9): etkin olmayanların içeriği kendi kaydında. */
+export const documentSchema = baseDocument.extend({
+  scenes: z
+    .array(
+      z.looseObject({
+        id,
+        name: z.string(),
+        content: z
+          .looseObject({
+            duration: z.number().int().min(1),
+            layers: sceneFields.layers,
+            animation: sceneFields.animation,
+            audio: sceneFields.audio,
+            markers: sceneFields.markers,
+            actions: sceneFields.actions,
+            clips: sceneFields.clips,
+            comps: sceneFields.comps,
+            camera: sceneFields.camera,
+          })
+          .optional(),
+      }),
+    )
+    .min(1)
+    .optional(),
+});
+
 function formatPath(path: readonly PropertyKey[]): string {
   return path.reduce<string>(
     (out, part) =>
@@ -515,9 +543,16 @@ export function validateDocument(
   }
   // Şema, `KareDocument` tipinin yapısını birebir doğruladı.
   const doc = result.data as unknown as KareDocument;
+  if (doc.scenes && doc.scenes.filter((s) => !s.content).length !== 1) {
+    return { ok: false, error: "Exactly one scene must be the active one (without content)" };
+  }
   const duplicate = findDuplicateId(doc);
   if (duplicate) return { ok: false, error: `The same ID is used more than once: ${duplicate}` };
-  for (const layers of [doc.layers, ...(doc.symbols ?? []).map((s) => s.layers)]) {
+  for (const layers of [
+    doc.layers,
+    ...(doc.symbols ?? []).map((s) => s.layers),
+    ...(doc.scenes ?? []).flatMap((s) => (s.content ? [s.content.layers] : [])),
+  ]) {
     const badParent = findBadBoneParent(layers);
     if (badParent) return { ok: false, error: badParent };
   }
@@ -582,6 +617,17 @@ function findDuplicateId(doc: KareDocument): string | null {
   return (
     walk(doc.layers) ??
     (doc.symbols ?? []).map((s) => check(s.id) ?? walk(s.layers)).find((d) => d !== null) ??
+    (doc.scenes ?? [])
+      .map(
+        (s) =>
+          check(s.id) ??
+          (s.content
+            ? (walk(s.content.layers) ??
+              s.content.actions.map((a) => check(a.id)).find((d) => d !== null) ??
+              null)
+            : null),
+      )
+      .find((d) => d !== null) ??
     [...doc.actions, ...doc.brushes, ...(doc.textures ?? [])]
       .map((a) => check(a.id))
       .find((d) => d !== null) ??

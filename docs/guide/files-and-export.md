@@ -95,6 +95,9 @@ Choose **File → Export…** (Ctrl+E) and pick a format:
    [layer comps](layers.md#layer-comps), **Layers** chooses which layers are rendered: the
    visible layers, or a comp's layers (its name is added to the file name). With two or more
    comps, **Each comp (one file each)** exports them one after another, a file per comp.
+   If the project has more than one [scene](animation.md#scenes), **Scenes** chooses **This
+   scene** or **All scenes (one file)**: every scene in order in one PNG sequence, GIF or
+   video, with each scene's sound in its place (the file name ends in `-all-scenes`).
 3. **Frames**: **All**, or **Range** with **From** and **To** (both included, counted from 0)
    to export only part of the animation. The video then starts at **From**, with the sound from
    that moment; PNG files keep their frame numbers (`kare_0010.png`…), and the file name says
@@ -126,6 +129,7 @@ Notes:
 ## Preview and the player
 
 **File → Preview** opens your animation in the kare player in a new tab, without the editor.
+In a project with several scenes, the player and web pages play the scene you are on.
 Click the picture or press Space or Enter to play and pause; drag the slider to scrub. You can
 also drop a `.kare` or `.json` file onto the player to play it.
 

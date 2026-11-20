@@ -8,6 +8,7 @@ import {
   addBone,
   addDrawingAtFrame,
   addLayer,
+  addScene,
   addMarker,
   addShape,
   addTexture,
@@ -824,5 +825,31 @@ describe("v2.0: bağlı semboller", () => {
     const clash = { ...doc, layers: [{ ...doc.layers[0], id: "art" }] };
     const result = readJson(JSON.stringify(clash));
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("v2.0: birden çok sahne", () => {
+  const twoScenes = () => {
+    const base = createDocument({ width: 64, height: 32 });
+    const art = { ...createRasterLayer("Paint", base.meta), id: "art" };
+    const painted = { ...art, drawings: [{ id: "drw_a", src: PNG }], current: "drw_a" };
+    const withArt = { ...base, layers: [painted] };
+    return addScene(withArt, "Outro").command.apply(withArt);
+  };
+
+  it("etkin olmayan sahnenin resimleri pakete girer; sahneler aynen açılır", () => {
+    const doc = twoScenes();
+    expect(doc.scenes?.map((s) => s.name)).toEqual(["Scene 1", "Outro"]);
+    const bytes = writeKare(doc);
+    const entries = Object.keys(unzipSync(bytes)).filter((p) => p.startsWith("assets/"));
+    expect(entries).toEqual(["assets/art-drw_a.png"]);
+    expect(readKare(bytes)).toEqual({ ok: true, doc });
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+  });
+
+  it("etkin sahne tam olarak bir tane olmalı", () => {
+    const doc = twoScenes();
+    const bad = { ...doc, scenes: doc.scenes?.map((s) => ({ id: s.id, name: s.name })) };
+    expect(readJson(JSON.stringify(bad)).ok).toBe(false);
   });
 });

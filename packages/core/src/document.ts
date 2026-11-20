@@ -856,6 +856,33 @@ export interface KareDocument {
   readonly camera?: CameraSettings;
   /** Bağlı semboller (v2.0, isteğe bağlı), eklenme sırasıyla. */
   readonly symbols?: readonly SymbolDefinition[];
+  /**
+   * Sahneler (v2.0, isteğe bağlı), sırayla. Etkin sahnenin içeriği dokümanın üst düzeyindedir ve
+   * listedeki kaydında `content` yoktur; diğer sahnelerin içeriği kendi kaydındadır. Alan yoksa
+   * doküman tek sahnelidir.
+   */
+  readonly scenes?: readonly Scene[];
+}
+
+/** Bir sahnenin kendine ait içeriği (v2.0). */
+export interface SceneContent {
+  /** Sahnenin süresi (kare); etkin sahnede `meta.duration`. */
+  readonly duration: number;
+  readonly layers: readonly Layer[];
+  readonly animation: Animation;
+  readonly audio: readonly AudioTrack[];
+  readonly markers: readonly Marker[];
+  readonly actions: readonly Action[];
+  readonly clips?: readonly ActionClip[];
+  readonly comps?: readonly LayerComp[];
+  readonly camera?: CameraSettings;
+}
+
+/** Sahne listesinin bir kaydı; etkin sahnede `content` yoktur. */
+export interface Scene {
+  readonly id: Id;
+  readonly name: string;
+  readonly content?: SceneContent;
 }
 
 /**
