@@ -2361,15 +2361,27 @@ kbd {
   gap: 4px;
 }
 
-.prop-row.brush-row {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
+/* Color bölümünde etiket sütunu Fill/Stroke etiketleriyle aynı (40 px + 8 px boşluk): Width
+   kutusu ve fırça düğmeleri renk kutusunun hizasında başlar. */
+.style-rows .field {
+  grid-template-columns: 40px minmax(0, 1fr);
 }
 
+.prop-row.brush-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brush-row > .prop-label {
+  flex: none;
+  min-width: 40px;
+}
+
+/* Dar panelde düğmeler alt satıra geçer. */
 .brush-row .brush-buttons {
-  flex-wrap: nowrap;
+  flex: 1;
+  min-width: 0;
 }
 
 .icon-button.brush-button {
