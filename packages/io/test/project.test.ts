@@ -22,6 +22,7 @@ import {
   createDocumentBrush,
   createDocumentTexture,
   createGroupLayer,
+  EMPTY_ANIMATION,
   createImageLayer,
   createRasterLayer,
   createMarker,
@@ -783,5 +784,45 @@ describe("v2.0: raster katmanı (format 9)", () => {
   it("format 8 dosyası 9'a geçer", () => {
     const result = migrate({ formatVersion: 8, layers: [] });
     expect(result).toEqual({ ok: true, doc: { formatVersion: 9, layers: [] } });
+  });
+});
+
+describe("v2.0: bağlı semboller", () => {
+  const symbolDoc = () => {
+    const base = createDocument({ width: 64, height: 32 });
+    const art = { ...createRasterLayer("Paint", base.meta), id: "art" };
+    const painted = { ...art, drawings: [{ id: "drw_a", src: PNG }], current: "drw_a" };
+    const def = {
+      id: "sym_a",
+      name: "Wheel",
+      layers: [painted],
+      animation: EMPTY_ANIMATION,
+      duration: 12,
+    };
+    const instance = {
+      ...createVectorLayer("Wheel"),
+      type: "symbol" as const,
+      symbolId: "sym_a",
+      shapes: undefined,
+    };
+    const { shapes: _s, ...layer } = instance;
+    void _s;
+    return { ...base, layers: [layer], symbols: [def] } as KareDocument;
+  };
+
+  it("semboller ve içlerindeki resimler kaydedilip aynen açılır", () => {
+    const doc = symbolDoc();
+    const bytes = writeKare(doc);
+    const entries = Object.keys(unzipSync(bytes)).filter((p) => p.startsWith("assets/"));
+    expect(entries).toEqual(["assets/art-drw_a.png"]);
+    expect(readKare(bytes)).toEqual({ ok: true, doc });
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+  });
+
+  it("sembolün içindeki kimlik dokümandakiyle çakışırsa reddedilir", () => {
+    const doc = symbolDoc();
+    const clash = { ...doc, layers: [{ ...doc.layers[0], id: "art" }] };
+    const result = readJson(JSON.stringify(clash));
+    expect(result.ok).toBe(false);
   });
 });

@@ -16,7 +16,7 @@ test are added.
 | 6             | v0.12 | Actions (`actions`): pose animations driven by a bone's angle.                    |
 | 7             | v0.13 | Brush strokes (`style.brush`) and imported brushes (`brushes`).                   |
 | 8             | v0.14 | Warp layer (`type: "warp"`): a mesh that bends its child layers (Smart Warp).     |
-| 9             | v2.0  | Raster layer (`type: "raster"`): bitmap drawings, one per frame range.            |
+| 9             | v2.0  | Raster layer (`type: "raster"`), linked symbols (`symbols`, `type: "symbol"`).    |
 
 Migration 1 → 2: an empty `bones: {}` is added to the `animation` object; nothing else changes.
 Migration 2 → 3: an empty `switches: {}` is added to the `animation` object, and empty
@@ -49,7 +49,8 @@ Format 8 is the kare 1.0 file format and stays the same for the whole 1.x series
 
 ## formatVersion 9
 
-Format 9 (kare 2.0) adds the raster layer to format 8 ([ADR 0043](adr/0043-raster-layer.md)).
+Format 9 (kare 2.0) adds the raster layer ([ADR 0043](adr/0043-raster-layer.md)) and linked
+symbols ([ADR 0044](adr/0044-linked-symbols.md)) to format 8.
 
 Bones were added to the format finalized in v0.6 in v0.8, the switch layer and audio in v0.9,
 key interpolation settings in v0.10, flexi-binding and bone constraints in v0.11, actions in
@@ -184,7 +185,7 @@ migration to `packages/io/src/migrate.ts`.
 - Layer types: `vector` (`shapes`), `group` (`children`: child layers, bottom to top),
   `image` (`src`: data URL, `width`, `height`; the image covers the area (0,0)–(width,height)
   in layer coordinates), `bone` (`bones`: the skeleton, `children`: child layers, like a
-  group), `switch`, `warp` and `raster` (below).
+  group), `switch`, `warp`, `raster` and `symbol` (below).
 - Warp layer: `{ "type": "warp", "children": [...], "mesh": { "x", "y", "width",
 "height", "cols", "rows", "points": [{ "id", "x", "y" }, ...] } }`. Child layers are moved
   like a group and bent by the mesh. The rest mesh divides the rectangle `x, y, width, height`
@@ -206,6 +207,15 @@ migration to `packages/io/src/migrate.ts`.
   that frame if there is one, otherwise `current`, and if that is missing too, the first
   drawing. Like a switch channel, keys are not interpolated (`"step"`). Drawing IDs only need
   to be unique within their layer.
+- Symbols (format 9, optional): `"symbols": [{ "id", "name", "layers": [...], "animation",
+"duration" }]` on the document. A symbol is a small timeline of its own: `layers` is a layer
+  tree like the document's, `animation` holds the channels of those layers (same structure as
+  the document's), and `duration` is its length in frames (≥ 1). IDs inside symbols are unique
+  across the whole document. Symbols don't contain symbol layers.
+- Symbol layer (format 9): `{ "type": "symbol", "symbolId", "loop"?: boolean }`, an instance of
+  the symbol `symbolId`. Its own transform, opacity, effects and layer time apply to the whole
+  symbol; the symbol's frame is the instance's frame (after layer time) wrapped to the symbol's
+  duration, or with `loop: false` held on the last frame. A missing symbol draws nothing.
 - `audio`: audio tracks, `{ "id", "name", "src", "startFrame", "volume", "muted" }`. `src` is
   a data URL in JSON and `assets/<audioId>.<extension>` in a `.kare` package (mp3, wav, ogg,
   m4a, aac, weba, flac). `startFrame` is the frame where the audio starts (≥ 0), `volume` is

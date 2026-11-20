@@ -25,3 +25,10 @@ export function actionBanner(doc: KareDocument, actionId: Id, frame: number): st
     ? `Editing action "${action.name}" · Frame 0 is the rest pose and can't be changed. Go to frame 1 or later.`
     : `Editing action "${action.name}" · Changes go into the action. Click Done in Actions to go back.`;
 }
+
+/** Sembol düzenlenirken tuvalin üstündeki yazı (v2.0). */
+export function symbolBanner(doc: KareDocument, symbolId: Id): string | null {
+  const def = doc.symbols?.find((s) => s.id === symbolId);
+  if (!def) return null;
+  return `Editing symbol "${def.name}" · Changes appear in every instance. Click Done in Symbol to go back.`;
+}

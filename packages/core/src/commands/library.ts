@@ -50,7 +50,14 @@ export function packageLayer(doc: KareDocument, layerId: Id): KareDocument | nul
   const clip = copyLayer(doc, layerId);
   if (!clip) return null;
   const subtree = flattenLayers([clip.layer]).map((entry) => entry.layer);
-  const shapes = subtree.flatMap((l) => (l.type === "vector" ? l.shapes : []));
+  // Bağlı semboller (v2.0) pakete girer; içlerindeki fırça ve dokular da.
+  const symbolIds = new Set(subtree.flatMap((l) => (l.type === "symbol" ? [l.symbolId] : [])));
+  const symbols = (doc.symbols ?? []).filter((d) => symbolIds.has(d.id));
+  const content = [
+    ...subtree,
+    ...symbols.flatMap((d) => flattenLayers(d.layers).map((entry) => entry.layer)),
+  ];
+  const shapes = content.flatMap((l) => (l.type === "vector" ? l.shapes : []));
   const ids = {
     layers: new Set(subtree.map((l) => l.id)),
     points: new Set(subtree.flatMap(layerPointIds)),
@@ -79,6 +86,7 @@ export function packageLayer(doc: KareDocument, layerId: Id): KareDocument | nul
     actions,
     brushes: doc.brushes.filter((b) => brushIds.has(b.id)),
     ...(textures.length > 0 ? { textures } : {}),
+    ...(symbols.length > 0 ? { symbols } : {}),
   };
 }
 
@@ -128,6 +136,10 @@ export function insertPackage(
     (t) => !(doc.textures ?? []).some((d) => d.id === t.id),
   );
   const actions = pkg.actions.map((a) => remapAction(a, pasted.maps));
+  // Dokümanda olmayan semboller eklenir; aynı sembol zaten varsa örnek ona bağlanır.
+  const symbols = (pkg.symbols ?? []).filter(
+    (d) => !(doc.symbols ?? []).some((x) => x.id === d.id),
+  );
   return {
     command: patchDocument(doc, `Insert "${root.name}"`, {
       layers: next.layers,
@@ -135,6 +147,7 @@ export function insertPackage(
       ...(actions.length > 0 ? { actions: [...doc.actions, ...actions] } : {}),
       ...(brushes.length > 0 ? { brushes: [...doc.brushes, ...brushes] } : {}),
       ...(textures.length > 0 ? { textures: [...(doc.textures ?? []), ...textures] } : {}),
+      ...(symbols.length > 0 ? { symbols: [...(doc.symbols ?? []), ...symbols] } : {}),
     }),
     layerId: pasted.layerId,
   };

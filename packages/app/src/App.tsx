@@ -58,7 +58,7 @@ import {
 import { isTypingTarget } from "./keyboard";
 import { createRasterPainter } from "./raster";
 import { readPreference, usePreference, writePreference } from "./preferences";
-import { actionBanner, setupPoseBanner } from "./setupPose";
+import { actionBanner, setupPoseBanner, symbolBanner } from "./setupPose";
 import { useTheme } from "./theme";
 import { audioEngine } from "./audio/engine";
 import { pickAudioFile, readAsDataUrl } from "./audio/importAudio";
@@ -650,9 +650,11 @@ export function App({
         apiRef={canvasApi}
         showStats={perfStats}
         banner={
-          editorState.actionId !== null
-            ? actionBanner(doc, editorState.actionId, editorState.frame)
-            : setupPoseBanner(doc, editorState.activeLayerId, editorState.frame)
+          editorState.symbolId !== null
+            ? symbolBanner(doc, editorState.symbolId)
+            : editorState.actionId !== null
+              ? actionBanner(doc, editorState.actionId, editorState.frame)
+              : setupPoseBanner(doc, editorState.activeLayerId, editorState.frame)
         }
         ghosts={ghosts}
       />

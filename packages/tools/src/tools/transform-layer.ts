@@ -56,7 +56,7 @@ function localBox(ctx: ToolContext, layer: Layer): Rect {
     layer.type === "vector" && resolved?.kind === "vector"
       ? { ...layer, shapes: resolved.shapes }
       : layer;
-  const bounds = layerLocalBounds(current);
+  const bounds = layerLocalBounds(current, ctx.doc().symbols);
   if (bounds && (bounds.width > 0 || bounds.height > 0)) return bounds;
   const { pivotX, pivotY } = layer.transform;
   const s = EMPTY_BOX_HALF;

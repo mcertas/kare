@@ -46,6 +46,7 @@ import { LayerProperties } from "./LayerProperties";
 import { PanelSection } from "./PanelSection";
 import { ShapeTweenPanel } from "./ShapeTweenPanel";
 import { RasterPanel } from "./RasterPanel";
+import { SymbolsPanel } from "./SymbolsPanel";
 import { PosesPanel } from "./PosesPanel";
 import { NotePanel } from "./NotePanel";
 import { TextPanel } from "./TextPanel";
@@ -337,7 +338,17 @@ export function SidePanel({
           interpolation={editorState.interpolation}
         />
       )}
-      <ActionsPanel doc={mainDoc} store={mainStore} editor={editor} editorState={editorState} />
+      <SymbolsPanel
+        doc={mainDoc}
+        store={mainStore}
+        editor={editor}
+        editorState={editorState}
+        layer={layer}
+      />
+      {/* Aksiyonlar ana dokümanın kemiklerine aittir; sembol düzenlerken gizli. */}
+      {editorState.symbolId === null && (
+        <ActionsPanel doc={mainDoc} store={mainStore} editor={editor} editorState={editorState} />
+      )}
       {(() => {
         const rig = layer && rigOf(doc, layer.id);
         return (

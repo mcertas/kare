@@ -55,6 +55,13 @@ import {
   type BoneWeights,
 } from "./weights";
 import { warpAffine, warpField, type WarpField } from "./warp";
+import {
+  findSymbol,
+  SYMBOL_ID_SEPARATOR,
+  symbolContentId,
+  symbolDocument,
+  symbolFrame,
+} from "./symbol-view";
 
 export interface ResolvedShape {
   readonly id: Id;
@@ -158,6 +165,8 @@ export interface ResolvedGroupLayer extends ResolvedLayerBase {
   readonly kind: "group";
   /** Grup en alttaki katmanıyla maskeleniyorsa ayarları; yoksa `null`. */
   readonly mask: MaskSettings | null;
+  /** Sembol örneği (v2.0) ise sembolün kimliği; içeriği `<örnek>/<katman>` kimlikleriyle gelir. */
+  readonly symbolId?: Id;
 }
 
 /** Bir karede çözülmüş kemik. */
@@ -596,6 +605,10 @@ interface ParentState {
   drivenSwitches: ReadonlyMap<Id, Id | null>;
   /** En yakın üst kemik katmanının etkin kemik seti (v1.7); yoksa `null`. */
   boneSet: string | null;
+  /** Çözülen doküman (sembolün içinde sembol görünümü); semboller buradan bulunur. */
+  doc: KareDocument;
+  /** Bir sembolün içi çözülüyor: iç içe sembol çizilmez (v2.0). */
+  insideSymbol: boolean;
 }
 
 /** Bir üst warp katmanının bu karedeki bükümü. */
@@ -930,7 +943,9 @@ function applyParallax(
   };
   for (let i = 0; i < layers.length; i++) {
     const layer = layers[i];
-    const p = layer ? (depth.get(layer.id) ?? 1) : 1;
+    // Sembol içeriği örneğin derinliğini alır.
+    const owner = layer?.id.split(SYMBOL_ID_SEPARATOR)[0];
+    const p = layer ? (depth.get(layer.id) ?? (owner ? depth.get(owner) : undefined) ?? 1) : 1;
     if (!layer || p === 1) continue;
     const cameraFix = fixFor(p);
     layers[i] = { ...layer, matrix: multiply(cameraFix, layer.matrix), cameraFix };
@@ -975,7 +990,7 @@ function onPath(
     ? shown.rotation + ((pose.angle - parentAngle) * 180) / Math.PI
     : shown.rotation;
   // Çizimin ortası, pivota göre; katmanın dönüşü ve ölçeğiyle birlikte hesaba katılır.
-  const bounds = layerLocalBounds(layer);
+  const bounds = layerLocalBounds(layer, parent.doc.symbols);
   const anchor = bounds
     ? { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }
     : { x: shown.pivotX, y: shown.pivotY };
@@ -1058,6 +1073,8 @@ function resolveLayers(
       paths: parent.paths,
       drivenSwitches: parent.drivenSwitches,
       boneSet: parent.boneSet,
+      doc: parent.doc,
+      insideSymbol: parent.insideSymbol,
     };
     switch (layer.type) {
       case "vector": {
@@ -1100,6 +1117,41 @@ function resolveLayers(
         const { width, height } = layer;
         const mesh = imageMesh(width, height, matrix, parent.warps);
         out.push({ ...base, kind: "image", src, width, height, mesh, drawingId });
+        break;
+      }
+      case "symbol": {
+        // Sembol örneği bir grup gibi çözülür; içeriği sembolün kendi karesinde ve kendi
+        // kanallarıyla, kimlikleri örneğe göre öneklenerek (aynı sembolün birden çok örneği
+        // olabilir). İç içe sembol çizilmez.
+        out.push({ ...base, kind: "group", mask: null, symbolId: layer.symbolId });
+        const def = parent.insideSymbol ? undefined : findSymbol(parent.doc, layer.symbolId);
+        if (!def) break;
+        const local = symbolFrame(frame, def.duration, layer.loop !== false);
+        const view = symbolDocument(parent.doc, def);
+        const inner: ResolvedLayer[] = [];
+        resolveLayers(
+          def.layers,
+          {
+            ...state,
+            doc: view,
+            insideSymbol: true,
+            paths: null,
+            boneSet: null,
+            drivenSwitches: drivenSwitches(view, local),
+          },
+          def.animation,
+          local,
+          [],
+          inner,
+        );
+        for (const l of inner) {
+          out.push({
+            ...l,
+            id: symbolContentId(layer.id, l.id),
+            parentId:
+              l.parentId === layer.id ? layer.id : symbolContentId(layer.id, l.parentId ?? ""),
+          });
+        }
         break;
       }
       case "group":
@@ -1196,6 +1248,8 @@ function evaluateFrame(doc: KareDocument, frame: number): ResolvedScene {
     paths: null,
     drivenSwitches: drivenSwitches(doc, frame),
     boneSet: null,
+    doc,
+    insideSymbol: false,
   };
   // Aksiyonların karesi bir kez, ana kanallardaki sürücü açılarından hesaplanır.
   const actives = activeActions(doc, frame);

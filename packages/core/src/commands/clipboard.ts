@@ -352,6 +352,9 @@ function cloneLayer(
     // Çizim kimlikleri katmanın içinde kalır (kanal değerleri onlardır); aynen kopyalanır.
     case "raster":
       return { ...layer, id, name };
+    // Kopya aynı sembolün yeni bir örneğidir (bağlı kalır).
+    case "symbol":
+      return { ...layer, id, name };
     case "warp": {
       const points = layer.mesh.points.map((p) => {
         const newId = createId("pt");

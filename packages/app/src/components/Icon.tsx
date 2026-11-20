@@ -200,6 +200,12 @@ const ICONS: Record<string, IconDef> = {
     s("M4 16.5 L9 11.5 L13 15.5 L15.5 13 L20 17.5"),
     f("M14.2 8.8 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0"),
   ],
+  // Sembol örneği: iç içe iki kare (aynı parçanın kopyaları) ve bağ halkası.
+  "layer-symbol": [
+    s("M4 4h10v10H4z"),
+    s("M10 10h10v10H10z", { opacity: 0.6 }),
+    f("M12.5 7.5 a1.5 1.5 0 1 0 3 0 a1.5 1.5 0 1 0 -3 0"),
+  ],
   // Raster katmanı: piksel ızgaralı kağıt.
   "layer-raster": [
     s("M4 4h16v16H4z"),

@@ -71,10 +71,18 @@ export function writeKare(doc: KareDocument): Uint8Array {
     return path;
   };
   const layers = mapImageSources(doc.layers, toAsset);
+  const symbols = doc.symbols?.map((s) => ({ ...s, layers: mapImageSources(s.layers, toAsset) }));
   const audio = doc.audio.map((track) => ({ ...track, src: toAsset(track.id, track.src) }));
   const brushes = doc.brushes.map((brush) => ({ ...brush, src: toAsset(brush.id, brush.src) }));
   const textures = doc.textures?.map((t) => ({ ...t, src: toAsset(t.id, t.src) }));
-  const packed = { ...doc, layers, audio, brushes, ...(textures ? { textures } : {}) };
+  const packed = {
+    ...doc,
+    layers,
+    audio,
+    brushes,
+    ...(textures ? { textures } : {}),
+    ...(symbols ? { symbols } : {}),
+  };
   files[PROJECT_ENTRY] = [strToU8(serializeJson(packed)), { level: 6 }];
   return zipSync(files);
 }
@@ -103,6 +111,24 @@ export function parseDocument(
       doc = {
         ...doc,
         layers: mapImageSources(layers as Layer[], (_key, src) => fromAsset(src) as string),
+      };
+    }
+    // Sembollerin katmanları (format 9).
+    const symbols = doc["symbols"];
+    if (Array.isArray(symbols)) {
+      doc = {
+        ...doc,
+        symbols: symbols.map((s: unknown) =>
+          typeof s === "object" && s !== null && "layers" in s && Array.isArray(s.layers)
+            ? {
+                ...s,
+                layers: mapImageSources(
+                  s.layers as Layer[],
+                  (_key, src) => fromAsset(src) as string,
+                ),
+              }
+            : s,
+        ),
       };
     }
     // Ses izleri ve fırçalar: `src` alanı olan nesneler.

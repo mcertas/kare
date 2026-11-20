@@ -44,6 +44,7 @@ describe("araç ikonları", () => {
       "group",
       "image",
       "raster",
+      "symbol",
       "bone",
       "switch",
       "warp",

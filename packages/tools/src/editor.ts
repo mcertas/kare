@@ -16,8 +16,11 @@ import {
   deletePoints,
   EMPTY_OVERLAY,
   evaluate,
+  commitSymbolView,
   findLayer,
+  findSymbol,
   paintRaster,
+  symbolDocument,
   rasterDrawingAt,
   hitTestLayer,
   isLayerEditable,
@@ -125,6 +128,11 @@ export interface EditorState {
    * araçlar aksiyonun kanallarına yazar ve 0. kare (dinlenme duruşu) kilitlidir.
    */
   readonly actionId: Id | null;
+  /**
+   * Düzenlenen bağlı sembol (v2.0); `null`: ana doküman. Sembol düzenlenirken doküman sembolün
+   * görünümüdür (kendi katmanları, kanalları ve süresi); değişiklik bütün örneklere yansır.
+   */
+  readonly symbolId: Id | null;
   /** Izgara ve snap (arayüz tercihi olarak saklanır, dosyaya yazılmaz). */
   readonly grid: GridSettings;
   /** Polygon aracının köşe sayısı (3–32). */
@@ -221,6 +229,11 @@ export interface Editor {
    * saklanır, çıkınca geri gelir; aksiyon 1. karesinden açılır.
    */
   setEditingAction(id: Id | null): void;
+  /**
+   * Sembolü düzenlemeye girer (`null`: ana dokümana döner). Girerken ana dokümanın karesi ve
+   * etkin katmanı saklanır, çıkınca geri gelir. Aksiyon düzenleniyorsa önce ondan çıkılır.
+   */
+  setEditingSymbol(id: Id | null): void;
   /** Düzenlenen doküman: aksiyon düzenlenirken aksiyon görünümü, değilse doküman. */
   document(): KareDocument;
   /**
@@ -281,6 +294,7 @@ export function createEditor(
     frame: 0,
     interpolation: DEFAULT_INTERPOLATION,
     actionId: null,
+    symbolId: null,
     grid: DEFAULT_GRID,
     polygonSides: 5,
     fillGap: "small",
@@ -291,11 +305,21 @@ export function createEditor(
   /** Hareket yolu önbelleği: doküman, hedef ve kare aralığı değişmedikçe yeniden çözülmez. */
   let cachedPath: { doc: KareDocument; key: string; samples: MotionPathSample[] } | null = null;
   let cachedView: { doc: KareDocument; actionId: Id; view: KareDocument } | null = null;
+  let cachedSymbol: { doc: KareDocument; symbolId: Id; view: KareDocument } | null = null;
+  /** Sembol düzenlemeye girmeden önceki etkin katman (örnek). */
+  let mainLayerId: Id | null = null;
 
-  /** Düzenlenen doküman (aksiyon görünümü önbellekli: aynı doküman aynı görünümü verir). */
+  /** Düzenlenen doküman (görünümler önbellekli: aynı doküman aynı görünümü verir). */
   const viewDoc = (): KareDocument => {
     const doc = store.getState().doc;
-    const { actionId } = state;
+    const { actionId, symbolId } = state;
+    const def = symbolId === null ? undefined : findSymbol(doc, symbolId);
+    if (def && symbolId !== null) {
+      if (cachedSymbol?.doc !== doc || cachedSymbol.symbolId !== symbolId) {
+        cachedSymbol = { doc, symbolId, view: symbolDocument(doc, def) };
+      }
+      return cachedSymbol.view;
+    }
     if (actionId === null || !findAction(doc, actionId)) return doc;
     if (cachedView?.doc !== doc || cachedView.actionId !== actionId) {
       cachedView = { doc, actionId, view: actionView(doc, actionId) };
@@ -305,8 +329,14 @@ export function createEditor(
 
   /** Aksiyon düzenlenirken komutu aksiyona çevirir; 0. karede değişiklik yapılmaz. */
   const run = (command: Command, transaction?: string): boolean => {
-    const { actionId } = state;
+    const { actionId, symbolId } = state;
     const doc = store.getState().doc;
+    if (symbolId !== null && findSymbol(doc, symbolId)) {
+      const view = viewDoc();
+      const next = withAutoPivot(view, command, state.activeLayerId).apply(view);
+      store.execute(commitSymbolView(doc, symbolId, next, command.label), transaction);
+      return true;
+    }
     if (actionId === null || !findAction(doc, actionId)) {
       // Çizim değişince pivot çizimin ortasında kalır (elle ayarlanmadıysa).
       store.execute(withAutoPivot(doc, command, state.activeLayerId), transaction);
@@ -350,7 +380,7 @@ export function createEditor(
   const resolvedNode = (id: Id): ResolvedLayer | null =>
     scene().layers.find((l) => l.id === id) ?? null;
 
-  const activeNode = () => editableLayer(store.getState().doc, state.activeLayerId);
+  const activeNode = () => editableLayer(viewDoc(), state.activeLayerId);
 
   /**
    * Şekilleri düzenlenebilen etkin vektör katmanı. Metin ve not katmanları yalnızca yazılarını
@@ -386,7 +416,7 @@ export function createEditor(
   /** Etkin katman bir iskeletin altındaysa o kemik katmanının çözülmüş hali. */
   const resolvedRig = (): ResolvedBoneLayer | null => {
     const layer = activeNode();
-    const rig = layer && rigOf(store.getState().doc, layer.id);
+    const rig = layer && rigOf(viewDoc(), layer.id);
     const resolved = rig && scene().layers.find((l) => l.id === rig.id);
     return resolved?.kind === "bone" ? resolved : null;
   };
@@ -399,7 +429,7 @@ export function createEditor(
 
   /** Katmanın kendisi kemik katmanıysa o, değilse en yakın üst iskelet bu kemiği içeriyor mu? */
   const skeletonHas = (layerId: Id | null, boneId: Id): boolean => {
-    const doc = store.getState().doc;
+    const doc = viewDoc();
     const layer = layerId === null ? undefined : findLayer(doc, layerId);
     if (!layer) return false;
     const skeleton = layer.type === "bone" ? layer : rigOf(doc, layer.id);
@@ -440,7 +470,7 @@ export function createEditor(
   /** Anahtar karesi: etkin katmanın kendi zamanında (katman zamanı kaydırılmışsa). */
   const keyFrame = () =>
     state.actionId === null
-      ? layerKeyFrame(store.getState().doc, state.activeLayerId, state.frame)
+      ? layerKeyFrame(viewDoc(), state.activeLayerId, state.frame)
       : state.frame;
   const styleFrame = () => (state.actionId === null ? keyFrame() : 0);
 
@@ -481,7 +511,7 @@ export function createEditor(
       const node = resolvedNode(id);
       // Kemiğe bağlı katmanın etkin üstü, kemiğin hareketini de içerir: dünya matrisi ×
       // katmanın kendi dönüşümünün tersi. Yoksa sürükleme kemik dönükken yanlış yöne gider.
-      const rig = node && rigOf(store.getState().doc, id);
+      const rig = node && rigOf(viewDoc(), id);
       if (node && rig?.layerBindings?.[id] !== undefined) {
         const own = invert(layerMatrix(node.transform));
         if (own) return multiply(node.matrix, own);
@@ -496,7 +526,8 @@ export function createEditor(
       return multiply(fix ?? IDENTITY, multiply(undo ?? IDENTITY, parent.matrix));
     },
     rootMatrix: () => scene().cameraMatrix,
-    cameraFrame: () => (state.actionId === null ? Math.round(state.frame) : null),
+    cameraFrame: () =>
+      state.actionId === null && state.symbolId === null ? Math.round(state.frame) : null,
     selection: () => state.selection,
     setSelection,
     currentStyle: () => state.style,
@@ -558,6 +589,9 @@ export function createEditor(
   const unsubscribeStore = store.subscribe(() => {
     if (state.actionId !== null && !findAction(store.getState().doc, state.actionId)) {
       state = { ...state, actionId: null, frame: mainFrame };
+    }
+    if (state.symbolId !== null && !findSymbol(store.getState().doc, state.symbolId)) {
+      state = { ...state, symbolId: null, frame: mainFrame, activeLayerId: mainLayerId };
     }
     const doc = viewDoc();
     if (state.activeLayerId === null || !findLayer(doc, state.activeLayerId)) {
@@ -890,7 +924,7 @@ export function createEditor(
     const active = resolvedBoneLayer();
     const layer = active ?? resolvedRig();
     const out: OverlayBone[] = [];
-    const source = layer && findLayer(store.getState().doc, layer.id);
+    const source = layer && findLayer(viewDoc(), layer.id);
     const findBone = (id: Id) =>
       source?.type === "bone" ? source.bones.find((b) => b.id === id) : undefined;
     if (layer) {
@@ -920,7 +954,7 @@ export function createEditor(
   /** IK kısıtlı kemiklerin uçlarından hedeflerine (dünya koordinatında). */
   const linkOverlay = (): Segment[] => {
     const layer = resolvedBoneLayer() ?? resolvedRig();
-    const source = layer && findLayer(store.getState().doc, layer.id);
+    const source = layer && findLayer(viewDoc(), layer.id);
     if (!layer || source?.type !== "bone") return [];
     const resolved = new Map(layer.bones.map((b) => [b.id, b]));
     const out: Segment[] = [];
@@ -941,7 +975,7 @@ export function createEditor(
     const layer = resolvedBoneLayer() ?? resolvedRig();
     if (!layer || !which) return [];
     const bones = new Map(layer.bones.map((b) => [b.id, b]));
-    const doc = store.getState().doc;
+    const doc = viewDoc();
     const source = findLayer(doc, layer.id);
     if (source?.type !== "bone") return [];
     const out: OverlayBoneRegion[] = [];
@@ -1011,7 +1045,7 @@ export function createEditor(
     },
 
     setActiveLayer(id) {
-      if (id === state.activeLayerId || !findLayer(store.getState().doc, id)) return;
+      if (id === state.activeLayerId || !findLayer(viewDoc(), id)) return;
       activeTool().deactivate?.(ctx);
       hover = null;
       // Aynı iskeletin içinde kalınıyorsa (ör. kemik seçip çizime geçmek) kemik seçili kalır.
@@ -1024,8 +1058,32 @@ export function createEditor(
       viewPixelSize = pixelSize;
     },
 
+    setEditingSymbol(id) {
+      const doc = store.getState().doc;
+      if (id === state.symbolId || (id !== null && !findSymbol(doc, id))) return;
+      activeTool().deactivate?.(ctx);
+      hover = null;
+      const entering = state.symbolId === null;
+      if (entering) {
+        mainFrame = state.actionId === null ? state.frame : mainFrame;
+        mainLayerId = state.activeLayerId;
+      }
+      const def = id === null ? undefined : findSymbol(doc, id);
+      const activeLayerId = def ? (def.layers.at(-1)?.id ?? null) : mainLayerId;
+      setState({
+        ...state,
+        actionId: null,
+        symbolId: id,
+        frame: id === null ? mainFrame : 0,
+        activeLayerId,
+        selection: new Set(),
+        selectedBoneId: null,
+      });
+    },
+
     setEditingAction(id) {
       const doc = store.getState().doc;
+      if (state.symbolId !== null) return;
       if (id === state.actionId || (id !== null && !findAction(doc, id))) return;
       activeTool().deactivate?.(ctx);
       hover = null;

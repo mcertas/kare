@@ -17,6 +17,7 @@ import {
   type Layer,
   type LayerTransform,
   type NoteContent,
+  type SymbolDefinition,
   type TextContent,
 } from "./document";
 import type { Id } from "./ids";
@@ -271,7 +272,19 @@ function boundsOf(points: readonly Vec2[]): Rect | null {
  * Katmanın kendi koordinatında sınır kutusu. Eğriler kontrol noktalarıyla yaklaşık hesaplanır
  * (eğri her zaman bu kutunun içindedir). Boş katman için `null`.
  */
-export function layerLocalBounds(layer: Layer): Rect | null {
+export function layerLocalBounds(
+  layer: Layer,
+  symbols: readonly SymbolDefinition[] = [],
+): Rect | null {
+  const childrenBounds = (children: readonly Layer[]) =>
+    boundsOf(
+      children.flatMap((child) => {
+        const bounds = layerLocalBounds(child, symbols);
+        if (!bounds) return [];
+        const m = layerMatrix(child.transform);
+        return rectCorners(bounds).map((p) => transformPoint(m, p));
+      }),
+    );
   switch (layer.type) {
     case "image":
     case "raster":
@@ -294,13 +307,11 @@ export function layerLocalBounds(layer: Layer): Rect | null {
     case "bone":
     case "switch":
     case "warp":
-      return boundsOf(
-        layer.children.flatMap((child) => {
-          const bounds = layerLocalBounds(child);
-          if (!bounds) return [];
-          const m = layerMatrix(child.transform);
-          return rectCorners(bounds).map((p) => transformPoint(m, p));
-        }),
-      );
+      return childrenBounds(layer.children);
+    // Sembol örneği: sembolün katmanları (sembol listesi verilmezse bilinmez).
+    case "symbol": {
+      const def = symbols.find((d) => d.id === layer.symbolId);
+      return def ? childrenBounds(def.layers) : null;
+    }
   }
 }

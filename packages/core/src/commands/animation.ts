@@ -41,6 +41,7 @@ export type DocumentPatch = Partial<
     | "clips"
     | "comps"
     | "camera"
+    | "symbols"
   >
 >;
 

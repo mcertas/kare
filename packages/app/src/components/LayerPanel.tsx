@@ -9,6 +9,8 @@ import {
   createImageLayer,
   createNoteLayer,
   createRasterLayer,
+  convertToSymbol,
+  convertToSymbolIssues,
   noteBoxSize,
   DEFAULT_NOTE,
   createSwitchLayer,
@@ -28,6 +30,7 @@ import {
 } from "@kare/core";
 import type { Editor } from "@kare/tools";
 import { treeRows } from "../tree";
+import { askConfirm, showAlert } from "./ConfirmDialog";
 import { Icon } from "./Icon";
 import { PanelSection } from "./PanelSection";
 import { TreeGuides } from "./TreeGuides";
@@ -45,6 +48,7 @@ const TYPE_LABELS: Record<Layer["type"], string> = {
   group: "Group",
   image: "Image",
   raster: "Raster",
+  symbol: "Symbol",
   bone: "Bone",
   switch: "Switch",
   warp: "Warp",
@@ -107,6 +111,30 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
     const index = location ? location.index + 1 : doc.layers.length;
     store.execute(addLayer(doc, layer, parentId, index));
     editor.setActiveLayer(layer.id);
+  };
+
+  /** Etkin katmanı bağlı sembole çevirir (v2.0); engel varsa söyler, uyarı varsa sorar. */
+  const convert = async () => {
+    if (activeLayerId === null) return;
+    if (editor.getState().symbolId !== null) {
+      await showAlert("Symbols can't contain other symbols yet. Click Done to leave the symbol.");
+      return;
+    }
+    const current = store.getState().doc;
+    const { blocking, warnings } = convertToSymbolIssues(current, activeLayerId);
+    if (blocking.length > 0) {
+      await showAlert(blocking.join(" "));
+      return;
+    }
+    if (warnings.length > 0) {
+      const ok = await askConfirm(`${warnings.join(" ")} Convert to a symbol anyway?`, {
+        confirm: "Convert",
+      });
+      if (!ok) return;
+    }
+    const { command, instanceId } = convertToSymbol(store.getState().doc, activeLayerId);
+    store.execute(command);
+    editor.setActiveLayer(instanceId);
   };
 
   const importImage = async (file: File) => {
@@ -346,6 +374,16 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
               },
             },
             {
+              label: "Convert to symbol",
+              icon: "layer-symbol",
+              hint:
+                activeLayerId === null
+                  ? "Select a layer first: it becomes a symbol you can reuse; editing it changes every copy"
+                  : "Turns the active layer into a symbol you can reuse; editing the symbol changes every instance",
+              disabled: activeLayerId === null,
+              onSelect: () => void convert(),
+            },
+            {
               label: "Raster layer",
               icon: "layer-raster",
               hint: "Paint pixels with Paint Brush (5) and Raster Eraser (6); one drawing per frame for frame-by-frame animation",
@@ -470,7 +508,7 @@ function AddLayerMenu({ items }: { items: readonly AddLayerItem[] }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="More layer types"
-        title="More layer types: bone, switch, warp, raster, guide, note, image"
+        title="More layer types: bone, switch, warp, symbol, raster, guide, note, image"
         onClick={() => setOpen(!open)}
       >
         <Icon name="add-more" size={16} />

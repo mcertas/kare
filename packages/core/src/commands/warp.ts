@@ -35,7 +35,7 @@ export const MAX_WARP_CELLS = 32;
  * dokümanın kendisi.
  */
 function contentRect(doc: KareDocument, layer: Layer, matrix: Mat2D): Rect {
-  const bounds = layerLocalBounds(layer);
+  const bounds = layerLocalBounds(layer, doc.symbols);
   const corners = bounds ? rectCorners(bounds).map((p) => transformPoint(matrix, p)) : [];
   const xs = corners.map((p) => p.x);
   const ys = corners.map((p) => p.y);

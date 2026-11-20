@@ -413,6 +413,30 @@ export interface ImageLayer extends LayerBase {
   readonly height: number;
 }
 
+/**
+ * Bağlı sembolün örneği (v2.0): sembolün katmanlarını kendi dönüşümü, saydamlığı ve zamanıyla
+ * çizer. Sembol değişince bütün örnekleri değişir. İçi doğrudan düzenlenmez (Edit Symbol).
+ */
+export interface SymbolLayer extends LayerBase {
+  readonly type: "symbol";
+  readonly symbolId: Id;
+  /** Sembolün zaman çizelgesi bitince başa dönsün mü? Yoksa `true`; `false`: son karede durur. */
+  readonly loop?: boolean;
+}
+
+/**
+ * Bağlı sembol (v2.0): kendi katmanları ve kendi zaman çizelgesi olan parça. Kimlikler (katman,
+ * nokta, kemik, şekil) doküman genelinde tekildir; kanalları sembolün kendi `animation`'ındadır.
+ */
+export interface SymbolDefinition {
+  readonly id: Id;
+  readonly name: string;
+  readonly layers: readonly Layer[];
+  readonly animation: Animation;
+  /** Kare sayısı (≥ 1). */
+  readonly duration: number;
+}
+
 /** Raster katmanının bir çizimi (v2.0). */
 export interface RasterDrawing {
   readonly id: Id;
@@ -624,7 +648,14 @@ export interface WarpLayer extends LayerBase {
 }
 
 export type Layer =
-  VectorLayer | GroupLayer | ImageLayer | RasterLayer | BoneLayer | SwitchLayer | WarpLayer;
+  | VectorLayer
+  | GroupLayer
+  | ImageLayer
+  | RasterLayer
+  | SymbolLayer
+  | BoneLayer
+  | SwitchLayer
+  | WarpLayer;
 /** Alt katmanı olabilen katmanlar. */
 export type ContainerLayer = GroupLayer | BoneLayer | SwitchLayer | WarpLayer;
 export type LayerType = Layer["type"];
@@ -823,6 +854,8 @@ export interface KareDocument {
   readonly comps?: readonly LayerComp[];
   /** Sahne kamerasının kayıtlı değerleri (v1.10, isteğe bağlı); yoksa `DEFAULT_CAMERA`. */
   readonly camera?: CameraSettings;
+  /** Bağlı semboller (v2.0, isteğe bağlı), eklenme sırasıyla. */
+  readonly symbols?: readonly SymbolDefinition[];
 }
 
 /**

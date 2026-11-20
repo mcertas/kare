@@ -18,6 +18,13 @@ cannot open files saved by 2.0.
   one, and the timeline's **Drawing** row shows where each starts. Raster layers move, bend
   with warps, take effects and masks, and appear in the player and every export except Lottie.
   ADR 0043.
+- **Linked symbols:** **More layer types (+ ▾) → Convert to symbol** turns the active layer (a
+  drawing, a group, a whole rigged character) into a symbol with its own timeline, and puts an
+  instance in its place. The **Symbols** section lists the project's symbols: **Insert** adds
+  another instance, **Edit** opens the symbol, and changes appear in every instance; **Done**
+  goes back. Each instance moves, turns, scales, fades and keeps its own layer time (offset and
+  speed), and **Loop** chooses whether it starts again or stops on its last frame. Symbols go
+  into the library with the layers that use them. ADR 0044.
 
 ### Changed
 

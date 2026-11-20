@@ -89,7 +89,7 @@ export function LayerProperties({
   const transform = resolved?.transform ?? layer.transform;
   const opacity = resolved?.ownOpacity ?? layer.opacity;
   const canCenterPivot =
-    !isLayerTransformAnimated(doc, layer.id) && layerLocalBounds(layer) !== null;
+    !isLayerTransformAnimated(doc, layer.id) && layerLocalBounds(layer, doc.symbols) !== null;
 
   /** Canlandırılabilen özellikler geçerli kareye yazılır (otomatik anahtar). */
   const setValues = (values: LayerValues, transaction?: string, current = doc) =>

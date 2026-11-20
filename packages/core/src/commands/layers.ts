@@ -189,7 +189,7 @@ export function autoPivot(doc: KareDocument, layer: Layer): LayerTransform | nul
   };
   // Aksiyonlar (smart bone) da katmanı döndürebilir ya da ölçekleyebilir.
   if (turns(doc.animation) || doc.actions.some((a) => turns(a.animation))) return null;
-  const bounds = layerLocalBounds(layer);
+  const bounds = layerLocalBounds(layer, doc.symbols);
   if (!bounds) return null;
   const pivotX = bounds.x + bounds.width / 2;
   const pivotY = bounds.y + bounds.height / 2;
@@ -242,7 +242,7 @@ export function centerLayerPivot(doc: KareDocument, layerId: Id): Command {
   if (isLayerTransformAnimated(doc, layerId)) {
     throw new Error("Can't move the pivot of an animated layer");
   }
-  const bounds = layerLocalBounds(layer);
+  const bounds = layerLocalBounds(layer, doc.symbols);
   if (!bounds) return patchDocument(doc, "Center pivot", {});
   const t = layer.transform;
   const pivot = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };

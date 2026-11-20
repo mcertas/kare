@@ -289,6 +289,13 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
       width: z.number().positive(),
       height: z.number().positive(),
     }),
+    // Sembol örneği (format 9): bağlı sembolü kendi dönüşümüyle çizer.
+    z.looseObject({
+      ...layerBase,
+      type: z.literal("symbol"),
+      symbolId: id,
+      loop: z.boolean().optional(),
+    }),
     // Raster katmanı (format 9): bitmap çizimler; görünen çizim switch kanalında.
     z.looseObject({
       ...layerBase,
@@ -454,6 +461,18 @@ export const documentSchema = z.looseObject({
     .optional(),
   // Katman düzenleri (v1.9, isteğe bağlı): görünür katmanların kimlikleri.
   comps: z.array(z.looseObject({ id, name: z.string(), layers: z.array(id) })).optional(),
+  // Bağlı semboller (format 9, isteğe bağlı): kendi katmanları ve kanallarıyla.
+  symbols: z
+    .array(
+      z.looseObject({
+        id,
+        name: z.string(),
+        layers: z.array(layer),
+        animation,
+        duration: z.number().int().min(1),
+      }),
+    )
+    .optional(),
   // Sahne kamerasının kayıtlı değerleri (v1.10, isteğe bağlı).
   camera: z
     .looseObject({
@@ -498,8 +517,10 @@ export function validateDocument(
   const doc = result.data as unknown as KareDocument;
   const duplicate = findDuplicateId(doc);
   if (duplicate) return { ok: false, error: `The same ID is used more than once: ${duplicate}` };
-  const badParent = findBadBoneParent(doc.layers);
-  if (badParent) return { ok: false, error: badParent };
+  for (const layers of [doc.layers, ...(doc.symbols ?? []).map((s) => s.layers)]) {
+    const badParent = findBadBoneParent(layers);
+    if (badParent) return { ok: false, error: badParent };
+  }
   return { ok: true, doc };
 }
 
@@ -560,6 +581,7 @@ function findDuplicateId(doc: KareDocument): string | null {
   };
   return (
     walk(doc.layers) ??
+    (doc.symbols ?? []).map((s) => check(s.id) ?? walk(s.layers)).find((d) => d !== null) ??
     [...doc.actions, ...doc.brushes, ...(doc.textures ?? [])]
       .map((a) => check(a.id))
       .find((d) => d !== null) ??

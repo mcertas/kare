@@ -2320,3 +2320,35 @@ kbd {
   gap: 4px;
   margin-top: 6px;
 }
+
+/* Bağlı semboller listesi (v2.0). */
+.symbol-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.symbol-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.symbol-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.symbol-row .muted {
+  color: var(--text-muted);
+}
+
+.layer-type.type-symbol {
+  color: #8a5cf6;
+}
