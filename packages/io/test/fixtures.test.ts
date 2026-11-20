@@ -73,6 +73,14 @@ describe("eski sürümlerin dosyaları", () => {
         if (format >= 6) expect(doc.actions).toHaveLength(1);
         if (format >= 7) expect(doc.brushes).toHaveLength(1);
         if (format >= 8) expect(types).toContain("warp");
+        if (format >= 9) {
+          expect(types).toContain("raster");
+          expect(types).toContain("symbol");
+          expect(doc.symbols).toHaveLength(1);
+          expect(doc.scenes?.map((s) => s.name)).toEqual(["Scene 1", "Second"]);
+          const raster = layers.find((l) => l.type === "raster");
+          expect(raster?.type === "raster" && raster.drawings[0]?.src).toMatch(/^data:image\/png/);
+        }
         // Gömülü resim, ses ve fırça görüntüleri data URL olarak açılır.
         const image = layers.find((l) => l.type === "image");
         expect(image?.type === "image" && image.src).toMatch(/^data:image\/png;base64,/);

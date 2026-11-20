@@ -188,6 +188,51 @@ it("örnek dosya", () => {
     );
   }
 
+  // v2.0 (format 9): raster katman (iki çizim), bağlı sembol ve iki örneği, ikinci sahne.
+  if (has("createRasterLayer")) {
+    const paint = add(core.createRasterLayer("Paint", doc.meta));
+    const first = core.findLayer(doc, paint).current;
+    run(core.paintRaster(doc, paint, first, PNG));
+    const { command } = core.addRasterDrawing(doc, paint, 24, { copyCurrent: true });
+    run(command);
+  }
+  if (has("convertToSymbol")) {
+    const part = add(core.createVectorLayer("Wheel"));
+    run(
+      core.addShape(
+        doc,
+        part,
+        core.createShape(
+          [smooth(1500, 200), smooth(1600, 300), smooth(1500, 400), smooth(1400, 300)],
+          { fill: "#00897b", stroke: null },
+          true,
+        ),
+      ),
+    );
+    run(core.setLayerValues(doc, part, { rotation: 360 }, 24, "Spin", "linear"));
+    const { command, symbolId } = core.convertToSymbol(doc, part);
+    run(command);
+    run(core.insertSymbolInstance(doc, symbolId, null, doc.layers.length).command);
+  }
+  if (has("addScene")) {
+    const firstScene = core.activeSceneId(doc);
+    run(core.addScene(doc, "Second").command);
+    const layer = doc.layers[0].id;
+    run(
+      core.addShape(
+        doc,
+        layer,
+        core.createShape(
+          [core.createPoint(200, 200), core.createPoint(400, 200), core.createPoint(300, 400)],
+          { fill: "#fb8c00" },
+          true,
+        ),
+      ),
+    );
+    // İlk sahne etkin kalır (testler onun özelliklerine bakar).
+    run(core.switchScene(doc, core.sceneList(doc)[0]?.id ?? firstScene));
+  }
+
   mkdirSync(out, { recursive: true });
   const name = `format${core.FORMAT_VERSION}-${version}`;
   writeFileSync(join(out, `${name}.kare`), io.writeKare(doc));
