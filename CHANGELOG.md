@@ -37,9 +37,9 @@ cannot open files saved by 2.0.
   professional animation programs, and the new tools, layer types and brush buttons share
   the style. The toolbar starts with **Select** and **Pivot**, then **Move** and **Rotate**.
 - **Brush picker:** under **Brush** in the Color section, **Plain line** and the first three
-  brushes are buttons showing a small stroke; the gear button opens the **Brushes** window,
-  which lists every brush as a button, including the ones loaded into the project (**Load
-  brush from image…**).
+  brushes are buttons showing the brush tip, like a brush list in a paint program; the gear
+  button opens the **Brushes** window, which lists every brush as a button, including the ones
+  loaded into the project (**Load brush from image…**).
 - **File format 9.** Older files are converted when opened. kare 1.x shows "This file was saved
   with a newer version of kare" for files saved by 2.0.
 

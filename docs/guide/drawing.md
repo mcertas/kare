@@ -232,9 +232,9 @@ By default a stroke is a plain line. With a brush, kare stamps a brush image alo
 instead, for a hand-drawn look. The fill does not change.
 
 1. Select the shapes you want to change (or select nothing to set the brush for new shapes).
-2. In the **Color** section, click a brush under **Brush**: the first button is **Plain
+2. In the **Color** section, click a brush under **Brush**: the first button (a short line) is **Plain
    line** (a normal stroke), then **Soft Round**, **Pencil** and **Ink** (tapered ends), each
-   shown as a small stroke.
+   shown by its tip: the shape each brush stamps along the stroke.
 3. The gear button opens the **Brushes** window. It shows every brush as a button: the
    built-in ones (also **Chalk** and **Dots**) and, under **Loaded brushes**, the ones loaded
    into this project. Click one to use it; its settings appear below, and the preview strip

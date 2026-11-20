@@ -11,6 +11,11 @@ interface BrushPreviewProps {
   /** Önizlemenin boyutu (CSS pikseli); varsayılan geniş şerit. Küçük boyut fırça düğmesi içindir. */
   size?: { readonly width: number; readonly height: number };
   label?: string;
+  /**
+   * `stroke` (varsayılan): fırçayla çizilmiş S eğrisi. `tip`: fırçanın ucu (tek damga),
+   * Photoshop'taki fırça listesi gibi; fırça düğmelerinde kullanılır.
+   */
+  mode?: "stroke" | "tip";
 }
 
 const DEFAULT_SIZE = { width: 220, height: 44 };
@@ -23,7 +28,7 @@ export function swatchInk(): string {
 }
 
 /** Fırça düğmelerindeki küçük önizlemenin boyutu. */
-export const SWATCH_SIZE = { width: 30, height: 18 };
+export const SWATCH_SIZE = { width: 28, height: 28 };
 
 /** Önizleme eğrisi: soldan sağa hafif S (kenarlardan payla). */
 function previewContours(W: number, H: number) {
@@ -49,6 +54,7 @@ export function BrushPreview({
   width,
   size = DEFAULT_SIZE,
   label = "Brush preview",
+  mode = "stroke",
 }: BrushPreviewProps) {
   const { width: W, height: H } = size;
   const contours = useMemo(() => previewContours(W, H), [W, H]);
@@ -87,6 +93,16 @@ export function BrushPreview({
     const dpr = window.devicePixelRatio || 1;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
+    const image = brush.settings.tint ? images.tinted(brush.id, color) : images.tip(brush.id);
+    if (mode === "tip") {
+      // Uç, kutuya orantılı sığdırılıp ortalanır.
+      if (!image) return;
+      const scale = (Math.min(W, H) * 0.92) / Math.max(image.width, image.height);
+      const w = image.width * scale;
+      const h = image.height * scale;
+      ctx.drawImage(image, (W - w) / 2, (H - h) / 2, w, h);
+      return;
+    }
     const shape: ResolvedShape = {
       id: "preview",
       contours,
@@ -98,9 +114,8 @@ export function BrushPreview({
         brush,
       },
     };
-    const image = brush.settings.tint ? images.tinted(brush.id, color) : images.tip(brush.id);
     if (image) drawStamps(ctx, shapeStamps(shape, 0), image, 1);
-  }, [brush, color, width, images, loaded, W, H, contours, maxStroke]);
+  }, [brush, color, width, images, loaded, W, H, contours, maxStroke, mode]);
 
   return (
     <canvas

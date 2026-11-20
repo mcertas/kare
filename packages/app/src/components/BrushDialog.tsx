@@ -84,6 +84,7 @@ export function BrushDialog({
         color={ink}
         width={width}
         size={SWATCH_SIZE}
+        mode="tip"
         label={name}
       />
     </button>
@@ -99,7 +100,7 @@ export function BrushDialog({
           title="Plain line (no brush)"
           onClick={() => onSelect(undefined)}
         >
-          <Icon name="plain-line" size={20} />
+          <Icon name="plain-line" size={26} />
         </button>
         {listBrushes().map((b) => swatch(b.id, b.name, b.defaults))}
       </div>

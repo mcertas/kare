@@ -56,7 +56,7 @@ export function BrushFields({ doc, store, brush, color, width, onChange }: Brush
             title="Plain line (no brush)"
             onClick={() => select(null)}
           >
-            <Icon name="plain-line" size={20} />
+            <Icon name="plain-line" size={26} />
           </button>
           {quick.map((b) => (
             <button
@@ -74,6 +74,7 @@ export function BrushFields({ doc, store, brush, color, width, onChange }: Brush
                 color={ink}
                 width={width}
                 size={SWATCH_SIZE}
+                mode="tip"
                 label={b.name}
               />
             </button>
