@@ -100,3 +100,54 @@ describe("sıra ve birleştirme", () => {
     expect(h.editor.getState().selection.size).toBe(8);
   });
 });
+
+describe("Boya kovası: boşluk kapatma (v1.14)", () => {
+  /** Sol üstte (16 birimlik; Add Point başlangıca yakın tıklamayı kapatma sayar) bir açıklık bırakan açık çizgi (dolgu kapalı). */
+  function drawGappedBox(h: Harness, end: number) {
+    h.editor.perform({ type: "style", patch: { fill: null } });
+    h.editor.setTool("add-point");
+    h.key("Escape");
+    h.click(0, 0);
+    h.click(100, 0);
+    h.click(100, 100);
+    h.click(0, 100);
+    h.click(0, end);
+    h.key("Escape");
+  }
+
+  it("çizgilerle çevrili boş alanı yeni bir şekille doldurur; tek undo adımı", () => {
+    const h = createHarness();
+    drawGappedBox(h, 16);
+    const notices: string[] = [];
+    h.editor.subscribeNotice((t) => notices.push(t));
+    h.editor.setFillGap("large");
+    h.editor.setTool("paint-bucket");
+    h.editor.perform({ type: "style", patch: { fill: "#00aa00" } });
+    const steps = h.undoSteps();
+    h.click(50, 50);
+    expect(notices).toEqual([]);
+    const shapes = h.shapes();
+    expect(shapes).toHaveLength(2);
+    // Yeni dolgu çizginin altında.
+    expect(shapes[0]?.style).toMatchObject({ fill: "#00aa00", stroke: null });
+    expect(h.undoSteps()).toBe(steps + 1);
+    h.store.undo();
+    expect(h.shapes()).toHaveLength(1);
+  });
+
+  it("boşluk kapatma kapalıysa açıklıktan taşar ve bildirir", () => {
+    const h = createHarness();
+    drawGappedBox(h, 16);
+    const notices: string[] = [];
+    h.editor.subscribeNotice((t) => notices.push(t));
+    h.editor.setFillGap("off");
+    h.editor.setTool("paint-bucket");
+    h.editor.perform({ type: "style", patch: { fill: "#00aa00" } });
+    h.click(50, 50);
+    expect(h.shapes()).toHaveLength(1);
+    expect(notices[0]).toMatch(/No closed area/);
+    h.editor.setFillGap("large");
+    h.click(50, 50);
+    expect(h.shapes()).toHaveLength(2);
+  });
+});

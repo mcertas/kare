@@ -194,6 +194,11 @@ const ICONS: Record<string, IconDef> = {
     s("M5 5c-1 5 1 9 0 14M19 5c1 5-1 9 0 14"),
   ],
   "layer-text": [s("M5 7.5V5h14v2.5M12 5v14M9 19h6")],
+  // Taslak: kesik çizgili kağıt ve üstünde serbest bir eskiz çizgisi.
+  "layer-guide": [
+    s("M4.5 4.5h15v15h-15z", { dash: "2.4 2.2", opacity: 0.8 }),
+    s("M7.5 15.5 C 9.5 10, 12 9, 13 12 S 15.5 13.5, 16.5 8.5"),
+  ],
   "layer-note": [
     s("M5 4h14v10.5L13.5 20H5z"),
     s("M13.5 20v-5.5H19"),

@@ -53,6 +53,16 @@ export function shapeRegion(shape: Shape, step: number): Region {
     : clipping.union(first, ...rest);
 }
 
+/**
+ * İç içe halkalardan bölge: her halka bir öncekinin deliği ya da deliğin içindeki ada olabilir
+ * ("evenodd"). Halkaların yönü önemli değildir.
+ */
+export function ringsRegion(rings: readonly (readonly Vec2[])[]): Region {
+  const polygons = rings.filter((r) => r.length >= 3).map((r): Polygon => [toRing(r)]);
+  const [first, ...rest] = polygons;
+  return first ? clipping.xor(first, ...rest) : [];
+}
+
 export const regionUnion = (a: Region, ...others: Region[]): Region => clipping.union(a, ...others);
 export const regionDifference = (a: Region, ...others: Region[]): Region =>
   others.length === 0 ? a : clipping.difference(a, ...others);

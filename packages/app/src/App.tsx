@@ -22,6 +22,7 @@ import {
   createEditingStore,
   createEditor,
   DEFAULT_GRID,
+  type FillGap,
   type GridSettings,
 } from "@kare/tools";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -180,6 +181,10 @@ export function App({
   const motionPathRef = useRef(motionPath);
   motionPathRef.current = motionPath;
   useEffect(() => editor.setShowMotionPath(motionPath), [editor, motionPath]);
+  // Kovanın boşluk payı tercih olarak hatırlanır; panel doğrudan editörü değiştirir.
+  useEffect(() => editor.setFillGap(readPreference<FillGap>("fillGap", "small")), [editor]);
+  useEffect(() => writePreference("fillGap", editorState.fillGap), [editorState.fillGap]);
+  useEffect(() => editor.subscribeNotice((text) => setNotice({ kind: "info", text })), [editor]);
 
   useEffect(
     () =>

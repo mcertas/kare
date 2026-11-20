@@ -24,10 +24,27 @@ vector layer; if another layer type is active, the side panel tells you so.
   of corners (3–32: 5 for a pentagon, 6 for a hexagon…). Shift and Alt work as with Rectangle.
 - **Curve (C):** shape the curves of the selected points (see below).
 - **Paint Bucket (B):** click inside a shape to apply the fill color; click a line (or hold
-  Shift) to apply the stroke color. Alt+click picks up a shape's colors.
+  Shift) to apply the stroke color. Alt+click picks up a shape's colors. Click an empty area
+  surrounded by lines to fill it with a new shape (see [Fill enclosed areas](#fill-enclosed-areas)).
 
 New shapes get the current colors from the **Color** section. Rectangles and ellipses come
 with their points selected, so you can move or color them right away.
+
+### Fill enclosed areas
+
+Lines drawn with Pencil or Freehand often cross each other or almost meet without forming one
+closed shape. **Paint Bucket** (B) can still fill the area between them:
+
+1. Choose the fill color in the **Color** section.
+2. Click inside the area. A new shape in the fill color, without a line, fills it. It is placed
+   under the lines around it, so they stay on top.
+
+Small gaps between the lines are closed for you. Choose how large in the side panel with
+**Close gaps**: **Off**, **Small**, **Medium** or **Large**. The size is measured on screen, so
+zoom in to close only tiny gaps, or out to bridge wider ones. If the fill would run out of an
+open area, nothing is filled and a message tells you to close the gap or choose a larger size.
+Shapes inside the area (an eye inside a face) are left out as holes. The bucket uses the lines
+of the active layer as they look on the current frame.
 
 ### Draw a shape point by point
 

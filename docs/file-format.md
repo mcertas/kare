@@ -277,6 +277,9 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   affects the layer and its children: the layer is drawn as if the camera's `x`, `y` and
   `rotation` were multiplied by it and its `zoom` raised to its power (0 = fixed on the
   screen). A child's own value replaces its parent's. kare 1.0–1.9 ignore it.
+- Optional `guide` on any layer (kare 1.14): `true` makes it a guide layer, drawn faded in the
+  editor and never in exports, the player or onion skins; on a group it applies to all of its
+  children. kare 1.0–1.13 ignore it and draw the layer normally.
 - Optional `comps` on the document (kare 1.9): `[{ "id", "name", "layers": [layer ids] }]`,
   layer comps in the order they were made. `layers` lists the layers that are visible in the
   comp; every other layer (also one added later) is hidden in it, and IDs of deleted layers are

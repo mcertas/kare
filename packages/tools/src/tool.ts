@@ -123,6 +123,10 @@ export interface ToolContext {
   snap(p: Vec2, e?: { readonly altKey: boolean }): Vec2;
   /** Polygon aracının köşe sayısı (editör durumu). */
   polygonSides(): number;
+  /** Paint Bucket'ın kapattığı en geniş boşluk, ekran pikseli. */
+  fillGap(): number;
+  /** Kullanıcıya kısa bir ileti gösterir (arayüz bildirim olarak). */
+  notify(text: string): void;
   /** Dünya koordinatında bir kaydırmayı ızgara adımlarına yuvarlar (katman taşıma). */
   snapDelta(delta: Vec2, e?: { readonly altKey: boolean }): Vec2;
   /** Şu anki görünümde bir ekran pikselinin dünya birimi karşılığı (1 / zoom). */

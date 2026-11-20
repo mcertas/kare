@@ -67,6 +67,12 @@ export interface LayerBase {
    * Alt katmanın kendi değeri varsa o geçerlidir (oran üstünkine eklenmez).
    */
   readonly parallax?: number;
+  /**
+   * Taslak katmanı (v1.14): yalnızca editörde (soluk) görünür; oynatıcıda, dışa aktarmada ve
+   * onion skin'de çizilmez. Gruba verilirse alt katmanları da taslaktır. Eski sürümler alanı yok
+   * sayar (katman normal görünür).
+   */
+  readonly guide?: boolean;
 }
 
 /**

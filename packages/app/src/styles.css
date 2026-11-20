@@ -2283,6 +2283,15 @@ kbd {
   color: #c99a00;
 }
 
+/* Taslak katmanı (v1.14): yalnızca editörde görünür. */
+.layer-type.type-guide {
+  color: #3b8fd9;
+}
+
+.layer-name.guide-layer {
+  color: var(--text-muted);
+}
+
 /* Not katmanının renk seçenekleri. */
 .note-colors {
   grid-column: 2 / -1;

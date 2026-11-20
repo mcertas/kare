@@ -322,6 +322,18 @@ export function setLayerTiming(doc: KareDocument, id: Id, timing: LayerTiming | 
   );
 }
 
+/** Katmanı taslak (yalnızca editörde görünen) yapar ya da normal katmana çevirir. */
+export function setLayerGuide(doc: KareDocument, id: Id, guide: boolean): Command {
+  if (!findLayer(doc, id)) throw new Error(`Layer not found: ${id}`);
+  return editLayers(doc, guide ? "Make guide layer" : "Make normal layer", (layers) =>
+    mapLayer(layers, id, (l) => {
+      const { guide: _removed, ...rest } = l;
+      void _removed;
+      return (guide ? { ...rest, guide: true } : rest) as typeof l;
+    }),
+  );
+}
+
 /** Katmanın derinliğini (parallax) ayarlar; `null` ya da 1 kaldırır (kamerayla tam). */
 export function setLayerParallax(doc: KareDocument, id: Id, parallax: number | null): Command {
   if (!findLayer(doc, id)) throw new Error(`Layer not found: ${id}`);

@@ -111,15 +111,37 @@ interface Tint {
   readonly opacity: number;
 }
 
+/** Taslak katmanlarının editördeki saydamlık çarpanı. */
+export const GUIDE_OPACITY = 0.5;
+
+/**
+ * Taslak katmanları (v1.14): çıktıda ve onion skin hayaletinde atılır; editörde soluk çizilir.
+ * Saydamlık üst gruplarınkiyle çarpılmış olduğundan her taslak katmanı bir kez çarpılır (alt
+ * katmanların oranı değişmez, yalıtılmış grup da bir kez soluklaşır).
+ */
+export function withGuides(scene: ResolvedScene, hide: boolean): ResolvedScene {
+  if (!scene.layers.some((l) => l.guide)) return scene;
+  const fix = (layers: readonly ResolvedLayer[]): ResolvedLayer[] =>
+    hide
+      ? layers.filter((l) => !l.guide)
+      : layers.map((l) => (l.guide ? { ...l, opacity: l.opacity * GUIDE_OPACITY } : l));
+  return {
+    ...scene,
+    layers: fix(scene.layers),
+    ...(scene.trails ? { trails: scene.trails.map((t) => ({ ...t, layers: fix(t.layers) })) } : {}),
+  };
+}
+
 function drawScene(
   root: Context2D,
-  scene: ResolvedScene,
+  input: ResolvedScene,
   images: ImageSource,
   brushes: BrushImages,
   clip: boolean,
   tint?: Tint,
   canvases: ScratchPool = createScratchPool(),
 ) {
+  const scene = withGuides(input, clip || tint !== undefined);
   // Efektli katmanlar kendi tuvallerine çizilir; o sırada `ctx` o tuvali gösterir.
   let ctx = root;
   /** Yalıtılmış üst katmanın saydamlığı (alt katmanların saydamlığı buna bölünür). */

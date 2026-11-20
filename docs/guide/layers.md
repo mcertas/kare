@@ -19,13 +19,13 @@ the side panel; the top of the list is drawn in front.
 The buttons under the layer list work like in most drawing and animation programs; hover a
 button to see its name:
 
-| Button                        | What it does                                                                                                            |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **New vector layer** (page +) | Adds an empty vector layer.                                                                                             |
-| **New group** (folder +)      | Adds an empty group; drag layers into it.                                                                               |
-| **More layer types** (+ ▾)    | **Bone layer**, **Switch layer**, **Warp**, [**Note**](#notes) and **Image…** (a PNG or JPG, centered to fit the page). |
-| **Duplicate layer**           | Copies the active layer (with its children, keys and bone binding) above it.                                            |
-| **Delete layer** (trash)      | Deletes the active layer (undo brings it back).                                                                         |
+| Button                        | What it does                                                                                                                                              |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **New vector layer** (page +) | Adds an empty vector layer.                                                                                                                               |
+| **New group** (folder +)      | Adds an empty group; drag layers into it.                                                                                                                 |
+| **More layer types** (+ ▾)    | **Bone layer**, **Switch layer**, **Warp**, [**Guide layer**](#guide-layers), [**Note**](#notes) and **Image…** (a PNG or JPG, centered to fit the page). |
+| **Duplicate layer**           | Copies the active layer (with its children, keys and bone binding) above it.                                                                              |
+| **Delete layer** (trash)      | Deletes the active layer (undo brings it back).                                                                                                           |
 
 A new layer is added above the active layer. **Warp** works differently: it wraps the active
 layer in a warp layer, so select the layer you want to bend first.
@@ -126,6 +126,20 @@ frames after 0 this makes a key, like Transform Layer). A text layer moves, turn
 fades like any layer, can be bound to a bone, masked and
 given effects, and its pivot stays in the middle of the text. The font is saved by name only: on
 a computer without it, the browser uses a similar font.
+
+## Guide layers
+
+A guide layer holds drawings you need while working but not in the finished animation: a rough
+sketch to trace over, a reference pose, a horizon line or a safe-area frame.
+
+- Choose **More layer types (+ ▾) → Guide layer** under the layer list for a new one, or tick
+  **Guide (editor only)** in any layer's properties to turn an existing layer (or a whole group)
+  into a guide.
+- Guides show faded while you edit, and are marked with a dashed-paper icon in the layer list.
+- They are never drawn in exports, web pages, Lottie files, the preview player, library
+  thumbnails or onion skins.
+- You draw, edit and animate on a guide like on any other layer. Lock it (padlock) if you only
+  want to trace over it.
 
 ## Notes
 

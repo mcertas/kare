@@ -21,7 +21,7 @@ on macOS, <kbd>Ctrl</kbd> means <kbd>Cmd</kbd>. Every command is also in the com
 | Polygon | <kbd>Y</kbd> | Drag to draw a regular polygon; set the number of sides in the panel. Shift: even size. Alt: draw from the center. |
 | Text | <kbd>F</kbd> | Click on the canvas to add a text layer there; type the text in its Text section. Font, size, color and Reveal (typewriter) are there too. |
 | Move | <kbd>T</kbd> | Drag anywhere: move the selected points. With no selection, the clicked point, shape, text or note is moved (on a text or note layer, drag anywhere). Arrow keys: 1 unit, 10 with Shift. |
-| Paint Bucket | <kbd>B</kbd> | Click inside a shape: apply the fill color. Click a line or hold Shift: apply the stroke color. Alt+click: pick up the shape's colors. |
+| Paint Bucket | <kbd>B</kbd> | Click inside a shape: apply the fill color. Click an empty area enclosed by lines: fill it with a new shape (small gaps in the lines are closed). Click a line or hold Shift: apply the stroke color. Alt+click: pick up the shape's colors. |
 | Gradient | <kbd>U</kbd> | Drag across a shape to set its gradient from start to end; a shape without one gets a gradient from its fill color to white. Drag the round ends to adjust them. Shift: 15° steps. Pick Linear or Radial and edit the colors in the Fill box. |
 | Blob | <kbd>O</kbd> | Drag to paint a filled shape with the fill color. Strokes that touch a shape of the same color without a line merge into it. [ and ] change the brush size. |
 | Erase | <kbd>X</kbd> | Drag over shapes to erase: filled areas are cut away and lines split where you erase. [ and ] change the eraser size. |

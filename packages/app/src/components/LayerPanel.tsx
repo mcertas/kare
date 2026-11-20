@@ -57,6 +57,10 @@ const isNote = (layer: Layer) => layer.type === "vector" && layer.note !== undef
 function typeBadge(layer: Layer): { title: string; kind: string } {
   if (isText(layer)) return { title: "Text layer", kind: "text" };
   if (isNote(layer)) return { title: "Note layer (not exported)", kind: "note" };
+  // Kapların kendi ikonu kalır; taslak olduğu adın yanındaki işaretle belli olur.
+  if (layer.guide && layer.type === "vector") {
+    return { title: "Guide layer (editor only, not exported)", kind: "guide" };
+  }
   return { title: `${TYPE_LABELS[layer.type]} layer`, kind: layer.type };
 }
 
@@ -246,8 +250,12 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
                 />
               ) : (
                 <span
-                  className={`layer-name ${layer.visible ? "" : "hidden-layer"}`}
-                  title="Double-click to rename"
+                  className={`layer-name ${layer.visible ? "" : "hidden-layer"} ${layer.guide ? "guide-layer" : ""}`}
+                  title={
+                    layer.guide
+                      ? "Guide layer: shows only while editing. Double-click to rename"
+                      : "Double-click to rename"
+                  }
                   onDoubleClick={() => setRenaming(layer.id)}
                 >
                   {layer.name}
@@ -334,6 +342,13 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
                 editor.setActiveLayer(layerId);
                 editor.setTool("warp-mesh");
               },
+            },
+            {
+              label: "Guide layer",
+              icon: "layer-guide",
+              hint: "For sketches and reference drawings: shows faded while editing, never in exports",
+              onSelect: () =>
+                insert(withCenter({ ...createVectorLayer(nextName(doc, "Guide")), guide: true })),
             },
             {
               label: "Note",
@@ -444,7 +459,7 @@ function AddLayerMenu({ items }: { items: readonly AddLayerItem[] }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="More layer types"
-        title="More layer types: bone, switch, warp, note, image"
+        title="More layer types: bone, switch, warp, guide, note, image"
         onClick={() => setOpen(!open)}
       >
         <Icon name="add-more" size={16} />

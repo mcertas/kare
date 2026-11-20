@@ -126,9 +126,22 @@ export interface EditorState {
   readonly grid: GridSettings;
   /** Polygon aracının köşe sayısı (3–32). */
   readonly polygonSides: number;
+  /** Paint Bucket'ın kapattığı boşluk boyu (v1.14; arayüz tercihi). */
+  readonly fillGap: FillGap;
   /** Hareket yolu gösterilsin mi (View → Motion Path; arayüz tercihi). */
   readonly showMotionPath: boolean;
 }
+
+/** Boya kovasının boşluk kapatma payı (v1.14). */
+export type FillGap = "off" | "small" | "medium" | "large";
+export const FILL_GAPS: readonly FillGap[] = ["off", "small", "medium", "large"];
+/** Kapatılan en geniş boşluk, ekran pikseli (yakınlaştırmadan bağımsız). */
+export const FILL_GAP_PX: Readonly<Record<FillGap, number>> = {
+  off: 0,
+  small: 6,
+  medium: 14,
+  large: 28,
+};
 
 export const MIN_POLYGON_SIDES = 3;
 export const MAX_POLYGON_SIDES = 32;
@@ -172,6 +185,10 @@ export interface Editor {
   setGrid(grid: GridSettings): void;
   /** Polygon aracının köşe sayısı; 3–32 arasına yuvarlanır. */
   setPolygonSides(sides: number): void;
+  /** Paint Bucket'ın boşluk kapatma payı. */
+  setFillGap(gap: FillGap): void;
+  /** Araçların kullanıcıya kısa iletisi (ör. "No closed area here"). */
+  subscribeNotice(listener: (text: string) => void): () => void;
   /** Hareket yolunu gösterir/gizler. */
   setShowMotionPath(show: boolean): void;
   /**
@@ -261,6 +278,7 @@ export function createEditor(
     actionId: null,
     grid: DEFAULT_GRID,
     polygonSides: 5,
+    fillGap: "small",
     showMotionPath: false,
   };
   /** Aksiyon düzenlemeye girmeden önceki ana animasyon karesi. */
@@ -301,6 +319,7 @@ export function createEditor(
 
   const stateListeners = new Set<() => void>();
   const overlayListeners = new Set<() => void>();
+  const noticeListeners = new Set<(text: string) => void>();
 
   const invalidate = () => {
     for (const listener of overlayListeners) listener();
@@ -487,6 +506,10 @@ export function createEditor(
     tolerance,
     snap,
     polygonSides: () => state.polygonSides,
+    fillGap: () => FILL_GAP_PX[state.fillGap],
+    notify: (text) => {
+      for (const listener of noticeListeners) listener(text);
+    },
     snapDelta: (delta, e) => {
       const { size, snap: on } = state.grid;
       if (!on || size <= 0 || e?.altKey) return delta;
@@ -938,6 +961,11 @@ export function createEditor(
       return () => stateListeners.delete(listener);
     },
 
+    subscribeNotice(listener) {
+      noticeListeners.add(listener);
+      return () => noticeListeners.delete(listener);
+    },
+
     subscribeOverlay(listener) {
       overlayListeners.add(listener);
       return () => overlayListeners.delete(listener);
@@ -1002,6 +1030,10 @@ export function createEditor(
     },
 
     motionPathTarget,
+
+    setFillGap(gap) {
+      if (FILL_GAPS.includes(gap) && gap !== state.fillGap) setState({ ...state, fillGap: gap });
+    },
 
     setPolygonSides(sides) {
       const n = Math.min(MAX_POLYGON_SIDES, Math.max(MIN_POLYGON_SIDES, Math.round(sides)));
@@ -1082,6 +1114,7 @@ export function createEditor(
       unsubscribeStore();
       stateListeners.clear();
       overlayListeners.clear();
+      noticeListeners.clear();
     },
   };
 

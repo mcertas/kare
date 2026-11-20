@@ -13,6 +13,7 @@ import {
 import type { Command } from "../command";
 import { DEFAULT_STYLE, type KareDocument, type Shape } from "../document";
 import { createId, type Id } from "../ids";
+import { findFillArea, type FillAreaOptions, type FillBoundaryShape } from "../fill-region";
 import { findLayer, mapLayer } from "../layers";
 import { patchDocument } from "./animation";
 
@@ -128,4 +129,34 @@ export function eraseRegion(
     ];
   });
   return patch(doc, layerId, "Erase", layer.shapes, shapes);
+}
+
+/**
+ * Boşluk kapatan kova (v1.14): `point`'i çevreleyen kapalı alanı `fill` renginde, çizgisiz yeni
+ * bir şekille doldurur. Şekil alana değen en alttaki şeklin hemen altına konur; böylece
+ * çizgiler dolgunun üstünde kalır. Alan kapalı değilse `null`.
+ *
+ * `boundary` duvar olarak kullanılacak şekillerdir (araç bu karedeki görünen hallerini verir);
+ * verilmezse katmanın kayıtlı şekilleri.
+ */
+export function fillArea(
+  doc: KareDocument,
+  layerId: Id,
+  point: Vec2,
+  fill: string,
+  options: FillAreaOptions,
+  boundary?: readonly FillBoundaryShape[],
+): Command | null {
+  const layer = vectorLayer(doc, layerId);
+  const area = findFillArea(boundary ?? layer.shapes, point, options);
+  if (!area) return null;
+  const shape: Shape = {
+    id: createId("shp"),
+    contours: area.contours,
+    style: { ...DEFAULT_STYLE, fill, stroke: null, fillRule: "evenodd" },
+  };
+  const below = layer.shapes.findIndex((s) => s.id === area.belowShapeId);
+  const at = below === -1 ? 0 : below;
+  const shapes = [...layer.shapes.slice(0, at), shape, ...layer.shapes.slice(at)];
+  return patch(doc, layerId, "Fill", layer.shapes, shapes);
 }

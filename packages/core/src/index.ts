@@ -36,6 +36,7 @@ export * from "./warp";
 export * from "./commands/warp";
 export * from "./stroke";
 export * from "./boolean";
+export * from "./fill-region";
 export * from "./commands/paint";
 export * from "./commands/points";
 export * from "./commands/fills";

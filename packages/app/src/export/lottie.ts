@@ -115,7 +115,7 @@ export function exportLottie(doc: KareDocument, frames: readonly number[]): Lott
       if (layer.kind === "image") warnings.add("Image layers are not in Lottie output.");
       if (layer.effects) warnings.add("Layer effects are not in Lottie output.");
       if (layer.kind === "group" && layer.mask) warnings.add("Masks are not in Lottie output.");
-      if (layer.kind !== "vector" || layer.note) continue;
+      if (layer.kind !== "vector" || layer.note || layer.guide) continue;
       if (layer.text) warnings.add("Text layers are not in Lottie output.");
       let entry = layers.get(layer.id);
       if (!entry) {

@@ -6,6 +6,7 @@ import {
   getChannel,
   setGroupMask,
   setLayerValues,
+  setLayerGuide,
   setPatchLayer,
   updateLayer,
   type AnimatableLayerProperty,
@@ -171,6 +172,21 @@ export function LayerProperties({
             }
           />
           Patch layer
+        </label>
+      )}
+      {!(layer.type === "vector" && layer.note) && (
+        <label
+          className="check-row"
+          title="A guide layer is for sketches and reference drawings: it shows faded while you edit, but never in the player, exports or onion skins. On a group, everything inside becomes a guide."
+        >
+          <input
+            type="checkbox"
+            checked={layer.guide === true}
+            onChange={(e) =>
+              store.execute(setLayerGuide(store.getState().doc, layer.id, e.target.checked))
+            }
+          />
+          Guide (editor only)
         </label>
       )}
       <div className="prop-row">

@@ -14,12 +14,21 @@ import {
 } from "@kare/core";
 import type { FillRule } from "@kare/geometry";
 import {
+  FILL_GAPS,
   MAX_POLYGON_SIDES,
   MIN_POLYGON_SIDES,
   selectedShapes,
   type Editor,
   type EditorState,
+  type FillGap,
 } from "@kare/tools";
+
+const FILL_GAP_LABELS: Record<FillGap, string> = {
+  off: "Off",
+  small: "Small",
+  medium: "Medium",
+  large: "Large",
+};
 import { ActionsPanel } from "./ActionsPanel";
 import { BindingPanel } from "./BindingPanel";
 import { BrushFields } from "./BrushFields";
@@ -140,6 +149,24 @@ export function SidePanel({
             max={MAX_POLYGON_SIDES}
             onCommit={(sides) => editor.setPolygonSides(sides)}
           />
+        </div>
+      )}
+      {tool.id === "paint-bucket" && (
+        <div className="tool-options prop-row">
+          <span className="prop-label">Close gaps</span>
+          <select
+            className="prop-wide"
+            value={editorState.fillGap}
+            aria-label="Close gaps"
+            title="When you click an empty area, gaps in the surrounding lines up to this size are closed"
+            onChange={(e) => editor.setFillGap(e.target.value as FillGap)}
+          >
+            {FILL_GAPS.map((gap) => (
+              <option key={gap} value={gap}>
+                {FILL_GAP_LABELS[gap]}
+              </option>
+            ))}
+          </select>
         </div>
       )}
       {layer?.type !== "bone" &&

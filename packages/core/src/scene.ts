@@ -73,6 +73,11 @@ interface ResolvedLayerBase {
   readonly parentId: Id | null;
   /** Katman ve tüm üst grupları görünürse `true`. */
   readonly visible: boolean;
+  /**
+   * Taslak (v1.14): katman ya da üst gruplarından biri taslak katmanı. Renderer çıktıda ve onion
+   * skin'de çizmez, editörde soluk çizer.
+   */
+  readonly guide: boolean;
   /** Üst grupların saydamlığıyla çarpılmış. */
   readonly opacity: number;
   /** Bu karedeki kendi saydamlığı (üst gruplarınki ve aksiyon farkları hariç). */
@@ -557,6 +562,7 @@ interface ParentState {
   matrix: Mat2D;
   opacity: number;
   visible: boolean;
+  guide: boolean;
   rig: Rig | null;
   /**
    * Bu katmanın koordinatından en yakın kemik katmanının koordinatına, dinlenme duruşunda
@@ -1017,6 +1023,7 @@ function resolveLayers(
       id: layer.id,
       parentId: parent.id,
       visible: parent.visible && layer.visible,
+      guide: parent.guide || layer.guide === true,
       opacity: parent.opacity * opacity,
       ownOpacity,
       transform,
@@ -1153,6 +1160,7 @@ function evaluateFrame(doc: KareDocument, frame: number): ResolvedScene {
     matrix: view,
     opacity: 1,
     visible: true,
+    guide: false,
     rig: null,
     rigRest: IDENTITY,
     warps: [],

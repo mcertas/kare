@@ -743,3 +743,14 @@ describe("v1.10: derinlik", () => {
     expect(readJson(JSON.stringify(bad)).ok).toBe(false);
   });
 });
+
+describe("v1.14: taslak katmanı", () => {
+  it("guide kaydedilip aynen açılır; boolean değilse reddedilir", () => {
+    const base = createDocument();
+    const layer = { ...createVectorLayer("Sketch"), guide: true };
+    const doc = { ...base, layers: [layer] };
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const bad = { ...doc, layers: [{ ...layer, guide: "yes" }] };
+    expect(readJson(JSON.stringify(bad)).ok).toBe(false);
+  });
+});

@@ -3,6 +3,22 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [1.14.0] — unreleased · Drawing workflow
+
+### Added
+
+- **Paint Bucket fills enclosed areas:** click an empty area surrounded by lines and the bucket
+  fills it with a new shape in the fill color, placed under the lines around it. The lines can
+  come from several shapes (pencil strokes that cross, for example), and small gaps in them are
+  closed: **Close gaps** in the side panel chooses **Off**, **Small**, **Medium** or **Large**
+  (measured on screen, so it works the same at any zoom; remembered by the browser). Shapes
+  inside the area stay out of it as holes. If the area is not closed, a message says so.
+  Clicking inside a shape or on a line works as before. ADR 0041.
+- **Guide layers:** **More layer types (+ ▾) → Guide layer** adds a layer for sketches and
+  reference drawings. Guides show faded while you edit, but never in the player, exports,
+  web pages, Lottie files, library thumbnails or onion skins. **Guide (editor only)** in the
+  layer's properties turns any layer (or a whole group) into a guide and back. ADR 0041.
+
 ## [1.13.0] — 2026-11-06 · Output
 
 ### Added
