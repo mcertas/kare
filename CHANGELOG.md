@@ -26,8 +26,20 @@ cannot open files saved by 2.0.
   speed), and **Loop** chooses whether it starts again or stops on its last frame. Symbols go
   into the library with the layers that use them. ADR 0044.
 
+- **Pivot tool (1):** click or drag to place the active layer's pivot; the layer stays where
+  it is.
+- **Rotate tool (2):** turns the selected points around their center (Shift: 15° steps), or
+  the whole active layer around its pivot when nothing is selected.
+
 ### Changed
 
+- **New icon set:** every icon is redrawn as a bolder, solid glyph, closer to the look of
+  professional animation programs, and the new tools, layer types and brush buttons share
+  the style. The toolbar starts with **Select** and **Pivot**, then **Move** and **Rotate**.
+- **Brush picker:** under **Brush** in the Color section, **Plain line** and the first three
+  brushes are buttons showing a small stroke; the gear button opens the **Brushes** window,
+  which lists every brush as a button, including the ones loaded into the project (**Load
+  brush from image…**).
 - **File format 9.** Older files are converted when opened. kare 1.x shows "This file was saved
   with a newer version of kare" for files saved by 2.0.
 

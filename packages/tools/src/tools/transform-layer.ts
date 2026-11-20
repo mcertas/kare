@@ -63,7 +63,7 @@ function localBox(ctx: ToolContext, layer: Layer): Rect {
   return { x: pivotX - s, y: pivotY - s, width: 2 * s, height: 2 * s };
 }
 
-function computeBox(ctx: ToolContext, layer: Layer, pixelSize: number): OverlayLayerBox {
+export function computeBox(ctx: ToolContext, layer: Layer, pixelSize: number): OverlayLayerBox {
   const m = ctx.worldMatrix(layer.id);
   const corners = rectCorners(localBox(ctx, layer)).map((p) => transformPoint(m, p));
   const [tl, tr, br, bl] = corners as [Vec2, Vec2, Vec2, Vec2];
@@ -87,7 +87,29 @@ function computeBox(ctx: ToolContext, layer: Layer, pixelSize: number): OverlayL
   };
 }
 
-function angle(from: Vec2, to: Vec2): number {
+/**
+ * Pivotu katman koordinatında `pivot`a taşıyan dönüşüm; katmanın görüntüsü değişmesin diye konum
+ * (I - RS)(eski pivot - yeni pivot) kadar düzeltilir.
+ */
+export function pivotTransform(t: LayerTransform, pivot: Vec2): LayerTransform {
+  const diff = sub({ x: t.pivotX, y: t.pivotY }, pivot);
+  const rad = (t.rotation * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const rs = {
+    x: cos * t.scaleX * diff.x - sin * t.scaleY * diff.y,
+    y: sin * t.scaleX * diff.x + cos * t.scaleY * diff.y,
+  };
+  return {
+    ...t,
+    pivotX: pivot.x,
+    pivotY: pivot.y,
+    x: t.x + diff.x - rs.x,
+    y: t.y + diff.y - rs.y,
+  };
+}
+
+export function angle(from: Vec2, to: Vec2): number {
   return (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI;
 }
 
@@ -183,26 +205,9 @@ export function createTransformLayerTool(): Tool {
           break;
         }
         case "pivot": {
-          // Pivot katman koordinatında yeni yerine gider; katmanın görüntüsü değişmesin diye
-          // konum (I - RS)(eski pivot - yeni pivot) kadar düzeltilir.
-          const pivot = transformPoint(drag.layerInverse, p);
-          const old = { x: t.pivotX, y: t.pivotY };
-          const diff = sub(old, pivot);
-          const rad = (t.rotation * Math.PI) / 180;
-          const cos = Math.cos(rad);
-          const sin = Math.sin(rad);
-          const rs = {
-            x: cos * t.scaleX * diff.x - sin * t.scaleY * diff.y,
-            y: sin * t.scaleX * diff.x + cos * t.scaleY * diff.y,
-          };
+          // Pivot katman koordinatında yeni yerine gider; katman yerinde kalır.
           // Katman canlandırılmamış (pointerDown'da denetlendi): kayıtlı dönüşüm değişir.
-          const transform = {
-            ...t,
-            pivotX: pivot.x,
-            pivotY: pivot.y,
-            x: t.x + diff.x - rs.x,
-            y: t.y + diff.y - rs.y,
-          };
+          const transform = pivotTransform(t, transformPoint(drag.layerInverse, p));
           ctx.execute(
             updateLayer(ctx.doc(), drag.layerId, { transform, customPivot: true }, "Move pivot"),
             drag.transaction,

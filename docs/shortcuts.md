@@ -12,6 +12,7 @@ on macOS, <kbd>Ctrl</kbd> means <kbd>Cmd</kbd>. Every command is also in the com
 | Tool | Key | How to use |
 | ---- | --- | ---------- |
 | Select | <kbd>V</kbd> | Click: select a point. Click a fill: select the whole shape. Click a text or note: select it, drag to move it. Shift: add to/remove from selection. Drag on empty space: box select. Drag the selection: move it. |
+| Pivot | <kbd>1</kbd> | Click or drag to place the active layer's pivot, the center it turns and scales around. The layer stays where it is. Center pivot (layer settings) puts it back in the middle. |
 | Add Point | <kbd>A</kbd> | Click: add a point and connect it to the previous one. Click a line: insert a point. Click the first point: close and fill the shape. Esc: finish drawing. |
 | Pencil | <kbd>P</kbd> | Drag to draw freehand; on release it becomes a smooth curve. Return to where you started to close and fill the shape. Esc: cancel drawing. |
 | Curve | <kbd>C</kbd> | Drag a selected point's handle tip: bend the curve. Alt+drag: break the handles. Alt+drag from a point: pull out a handle. Drag a point: move it. |
@@ -21,6 +22,7 @@ on macOS, <kbd>Ctrl</kbd> means <kbd>Cmd</kbd>. Every command is also in the com
 | Polygon | <kbd>Y</kbd> | Drag to draw a regular polygon; set the number of sides in the panel. Shift: even size. Alt: draw from the center. |
 | Text | <kbd>F</kbd> | Click on the canvas to add a text layer there; type the text in its Text section. Font, size, color and Reveal (typewriter) are there too. |
 | Move | <kbd>T</kbd> | Drag anywhere: move the selected points. With no selection, the clicked point, shape, text or note is moved (on a text or note layer, drag anywhere). Arrow keys: 1 unit, 10 with Shift. |
+| Rotate | <kbd>2</kbd> | Drag to rotate the selected points around their center (Shift: 15° steps). With nothing selected, click a shape to select it, or drag elsewhere to rotate the active layer around its pivot. |
 | Paint Bucket | <kbd>B</kbd> | Click inside a shape: apply the fill color. Click an empty area enclosed by lines: fill it with a new shape (small gaps in the lines are closed). Click a line or hold Shift: apply the stroke color. Alt+click: pick up the shape's colors. |
 | Gradient | <kbd>U</kbd> | Drag across a shape to set its gradient from start to end; a shape without one gets a gradient from its fill color to white. Drag the round ends to adjust them. Shift: 15° steps. Pick Linear or Radial and edit the colors in the Fill box. |
 | Blob | <kbd>O</kbd> | Drag to paint a filled shape with the fill color. Strokes that touch a shape of the same color without a line merge into it. [ and ] change the brush size. |

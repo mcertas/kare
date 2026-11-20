@@ -171,3 +171,67 @@ export function beginPointDrag(
     },
   };
 }
+
+/** Seçili noktaları döndürme (v2.0, Rotate aracı). */
+export interface PointRotate {
+  /** Dönmenin merkezi: seçili noktaların (görünen konumlarının) kutusunun ortası. */
+  readonly center: Vec2;
+  /** Noktaları başlangıç konumlarından `radians` kadar döndürür. */
+  update(radians: number): void;
+}
+
+/**
+ * Seçili noktaları merkezleri etrafında döndürmeye başlar; güncellemeler tek transaction'da
+ * birleşir. Kemiğe bağlı noktalar ve aksiyon farkları sürüklemedeki gibi kayda çevrilir.
+ */
+export function beginPointRotate(
+  ctx: ToolContext,
+  transaction: string = ctx.beginTransaction(),
+): PointRotate | null {
+  const layer = ctx.resolvedLayer();
+  const selection = ctx.selection();
+  if (!layer || selection.size === 0) return null;
+  const origins = new Map<Id, Vec2>();
+  for (const shape of layer.shapes) {
+    for (const contour of shape.contours) {
+      for (const p of contour.points) {
+        if (selection.has(p.id)) origins.set(p.id, { x: p.x, y: p.y });
+      }
+    }
+  }
+  if (origins.size === 0) return null;
+  const xs = [...origins.values()].map((p) => p.x);
+  const ys = [...origins.values()].map((p) => p.y);
+  const center = {
+    x: (Math.min(...xs) + Math.max(...xs)) / 2,
+    y: (Math.min(...ys) + Math.max(...ys)) / 2,
+  };
+  let moved = false;
+  return {
+    center,
+    update(radians) {
+      if (!moved && radians === 0) return;
+      moved = true;
+      const cos = Math.cos(radians);
+      const sin = Math.sin(radians);
+      const positions = new Map<Id, Vec2>();
+      for (const [id, o] of origins) {
+        const dx = o.x - center.x;
+        const dy = o.y - center.y;
+        const shown = { x: center.x + cos * dx - sin * dy, y: center.y + sin * dx + cos * dy };
+        const deform = layer.pointDeforms.get(id);
+        const inverse = deform ? invert(deform) : null;
+        const undeformed = inverse ? transformPoint(inverse, shown) : shown;
+        const offset = layer.pointOffsets.get(id);
+        positions.set(
+          id,
+          offset ? { x: undeformed.x - offset.x, y: undeformed.y - offset.y } : undeformed,
+        );
+      }
+      ctx.execute(
+        setPointPositions(ctx.doc(), layer.id, positions, ctx.frame(), ctx.interpolation()),
+        transaction,
+      );
+    },
+  };
+}

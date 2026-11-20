@@ -61,6 +61,12 @@ of the active layer as they look on the current frame.
   selection to move it.
 - **Move (T):** drag anywhere to move the selected points. With nothing selected, the point or
   shape you click is moved.
+- **Rotate (2):** drag to turn the selected points around their center; Shift turns in 15°
+  steps. With nothing selected, click a shape to select and turn it, or drag on empty space to
+  turn the whole active layer around its pivot.
+- **Pivot (1):** click or drag to place the active layer's pivot, the point it turns and
+  scales around. The layer stays where it is. (The pivot of a layer that is already animated
+  can't be moved.)
 
 Useful keys while points are selected:
 
@@ -226,11 +232,13 @@ By default a stroke is a plain line. With a brush, kare stamps a brush image alo
 instead, for a hand-drawn look. The fill does not change.
 
 1. Select the shapes you want to change (or select nothing to set the brush for new shapes).
-2. In the **Color** section, pick a brush from the **Brush** list. The built-in brushes are
-   **Soft Round**, **Pencil**, **Ink** (tapered ends), **Chalk** and **Dots**. **Plain line**
-   goes back to a normal stroke.
-3. Click **Settings…** next to the list to fine-tune the brush. The preview strip shows the
-   result as you change:
+2. In the **Color** section, click a brush under **Brush**: the first button is **Plain
+   line** (a normal stroke), then **Soft Round**, **Pencil** and **Ink** (tapered ends), each
+   shown as a small stroke.
+3. The gear button opens the **Brushes** window. It shows every brush as a button: the
+   built-in ones (also **Chalk** and **Dots**) and, under **Loaded brushes**, the ones loaded
+   into this project. Click one to use it; its settings appear below, and the preview strip
+   shows the result as you change:
    - **Spacing**: the gap between stamps, as a percentage of the stroke width.
    - **Jitter**: random variation of **Angle°**, **Size%**, **Opacity%** and **Scatter%** for
      every stamp.
@@ -247,15 +255,15 @@ same every time, in the editor, the player and exported videos.
 
 ### Make your own brush from an image
 
-1. Open **Settings…** next to the **Brush** list.
-2. Click **Import brush image…** and choose a PNG, WebP, GIF or JPEG. A black shape on a
+1. Click the gear button under **Brush** to open the **Brushes** window.
+2. Click **Load brush from image…** and choose a PNG, WebP, GIF or JPEG. A black shape on a
    transparent background works best. Images larger than 256 pixels are scaled down.
 3. The new brush is selected right away and its settings open in the same window.
 4. With **Tint with stroke color** on, the dark, opaque parts of the image take the stroke
    color and the light or transparent parts disappear (like Moho). With it off, the image is
    stamped in its own colors.
 
-Imported brushes appear in the **Brush** list under **In this project**. They are saved inside
+Loaded brushes appear in the **Brushes** window under **Loaded brushes**. They are saved inside
 the project file, so they come along when you open the file on another computer. You can
-rename an imported brush or remove it with **Delete brush** in its **Settings…** window;
+rename a loaded brush or remove it with **Delete brush** in the **Brushes** window;
 strokes that used a deleted brush become plain lines again (you can undo this).

@@ -20,6 +20,7 @@ import { createTransformLayerTool } from "./tools/transform-layer";
 import { createWarpMeshTool } from "./tools/warp-mesh";
 import { createCameraTool } from "./tools/camera";
 import { createPaintBrushTool, createRasterEraserTool } from "./tools/raster-brush";
+import { createPivotTool, createRotateTool } from "./tools/pivot-rotate";
 
 export * from "./tool";
 export * from "./registry";
@@ -53,6 +54,8 @@ export {
   createWeldTool,
   createPaintBrushTool,
   createRasterEraserTool,
+  createPivotTool,
+  createRotateTool,
 };
 export {
   dragBox,
@@ -67,6 +70,7 @@ export {
 export function createDefaultTools(): ToolRegistry {
   return createToolRegistry([
     createSelectTool(),
+    createPivotTool(),
     createAddPointTool(),
     createPencilTool(),
     createCurveTool(),
@@ -76,6 +80,7 @@ export function createDefaultTools(): ToolRegistry {
     createShapeTool("polygon"),
     createTextTool(),
     createMoveTool(),
+    createRotateTool(),
     createPaintBucketTool(),
     createGradientTool(),
     createBlobTool(),

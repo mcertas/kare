@@ -8,25 +8,52 @@ interface BrushPreviewProps {
   color: string;
   /** Çizgi kalınlığı; önizlemede okunaklı olsun diye sınırlanır. */
   width: number;
+  /** Önizlemenin boyutu (CSS pikseli); varsayılan geniş şerit. Küçük boyut fırça düğmesi içindir. */
+  size?: { readonly width: number; readonly height: number };
+  label?: string;
 }
 
-const W = 220;
-const H = 44;
+const DEFAULT_SIZE = { width: 220, height: 44 };
 
-/** Önizleme eğrisi: soldan sağa hafif S. */
-const contours = [
-  {
-    id: "preview",
-    closed: false,
-    points: [
-      { ...createPoint(12, H * 0.7), handleOut: { x: 60, y: -40 } },
-      { ...createPoint(W - 12, H * 0.3), handleIn: { x: -60, y: 40 } },
-    ],
-  },
-];
+/** Fırça önizlemelerinin rengi: temanın yazı rengi (koyu temada da görünsün). */
+export function swatchInk(): string {
+  if (typeof document === "undefined") return "#16171b";
+  const text = getComputedStyle(document.documentElement).getPropertyValue("--text").trim();
+  return text || "#16171b";
+}
+
+/** Fırça düğmelerindeki küçük önizlemenin boyutu. */
+export const SWATCH_SIZE = { width: 30, height: 18 };
+
+/** Önizleme eğrisi: soldan sağa hafif S (kenarlardan payla). */
+function previewContours(W: number, H: number) {
+  const pad = Math.min(12, W * 0.12);
+  const pull = W * 0.27;
+  return [
+    {
+      id: "preview",
+      closed: false,
+      points: [
+        { ...createPoint(pad, H * 0.7), handleOut: { x: pull, y: -H * 0.9 } },
+        { ...createPoint(W - pad, H * 0.3), handleIn: { x: -pull, y: H * 0.9 } },
+      ],
+    },
+  ];
+}
 
 /** Seçili fırçanın ve ayarlarının küçük önizlemesi (şeridin üstünde çizilmiş bir S eğrisi). */
-export function BrushPreview({ doc, brush, color, width }: BrushPreviewProps) {
+export function BrushPreview({
+  doc,
+  brush,
+  color,
+  width,
+  size = DEFAULT_SIZE,
+  label = "Brush preview",
+}: BrushPreviewProps) {
+  const { width: W, height: H } = size;
+  const contours = useMemo(() => previewContours(W, H), [W, H]);
+  // Küçük önizlemede çizgi kutuya sığsın.
+  const maxStroke = Math.max(2, Math.min(24, H * 0.45));
   const canvas = useRef<HTMLCanvasElement>(null);
   const [loaded, setLoaded] = useState(0);
   const sources = useMemo(() => new Map(doc.brushes.map((b) => [b.id, b.src])), [doc.brushes]);
@@ -66,14 +93,14 @@ export function BrushPreview({ doc, brush, color, width }: BrushPreviewProps) {
       style: {
         fill: null,
         stroke: color,
-        strokeWidth: Math.min(24, Math.max(4, width)),
+        strokeWidth: Math.min(maxStroke, Math.max(Math.min(4, maxStroke), width)),
         fillRule: "nonzero",
         brush,
       },
     };
     const image = brush.settings.tint ? images.tinted(brush.id, color) : images.tip(brush.id);
     if (image) drawStamps(ctx, shapeStamps(shape, 0), image, 1);
-  }, [brush, color, width, images, loaded]);
+  }, [brush, color, width, images, loaded, W, H, contours, maxStroke]);
 
   return (
     <canvas
@@ -82,7 +109,7 @@ export function BrushPreview({ doc, brush, color, width }: BrushPreviewProps) {
       width={W * (window.devicePixelRatio || 1)}
       height={H * (window.devicePixelRatio || 1)}
       style={{ width: W, height: H }}
-      aria-label="Brush preview"
+      aria-label={label}
     />
   );
 }

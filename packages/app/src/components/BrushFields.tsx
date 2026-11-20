@@ -8,6 +8,8 @@ import {
 } from "@kare/core";
 import { useState } from "react";
 import { BrushDialog } from "./BrushDialog";
+import { BrushPreview, SWATCH_SIZE, swatchInk } from "./BrushPreview";
+import { Icon } from "./Icon";
 
 interface BrushFieldsProps {
   /** Asıl doküman ve depo: içe aktarılan fırçalar dokümana aittir. */
@@ -21,52 +23,74 @@ interface BrushFieldsProps {
   onChange: (patch: Partial<ShapeStyle>, transaction?: string) => void;
 }
 
+/** Panelde düğme olarak duran yerleşik fırça sayısı; diğerleri Settings penceresindedir. */
+export const QUICK_BRUSH_COUNT = 3;
+
 /**
- * Çizginin fırçası (Color bölümünde, Width'in altında): yerleşik ve içe aktarılmış fırçalar
- * arasından seçim. Width dışındaki ayarlar ve görüntüden fırça yapma Settings… ile açılan
- * pencerededir.
+ * Çizginin fırçası (Color bölümünde, Width'in altında): düz çizgi ve ilk üç yerleşik fırça
+ * yan yana ikon düğmeleri; bütün fırçalar (içe aktarılanlar dahil), ayarlar ve görüntüden
+ * fırça yapma ayarlar düğmesiyle açılan penceredir.
  */
 export function BrushFields({ doc, store, brush, color, width, onChange }: BrushFieldsProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const known = brush && findBrush(doc, brush.id);
+  const quick = listBrushes().slice(0, QUICK_BRUSH_COUNT);
+  const other = brush && !quick.some((b) => b.id === brush.id) ? known : undefined;
+  const ink = swatchInk();
 
-  const select = (id: string) => {
+  const select = (id: string | null) => {
     const found = id ? findBrush(doc, id) : undefined;
     onChange({ brush: found && { id: found.id, settings: found.defaults } });
   };
 
   return (
     <div className="brush-fields">
-      <div className="prop-row" title="Draw the stroke with a brush instead of a plain line">
+      <div className="prop-row brush-row">
         <span className="prop-label">Brush</span>
-        <select value={brush?.id ?? ""} aria-label="Brush" onChange={(e) => select(e.target.value)}>
-          <option value="">Plain line</option>
-          <optgroup label="Built-in">
-            {listBrushes().map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </optgroup>
-          {doc.brushes.length > 0 && (
-            <optgroup label="In this project">
-              {doc.brushes.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </optgroup>
-          )}
-          {brush && !known && <option value={brush.id}>Missing brush</option>}
-        </select>
-        <button
-          type="button"
-          title="Brush settings (spacing, jitter, taper…) and importing a brush from an image"
-          onClick={() => setSettingsOpen(true)}
-        >
-          Settings…
-        </button>
+        <div className="brush-buttons" role="group" aria-label="Brush">
+          <button
+            type="button"
+            className="icon-button brush-button"
+            aria-pressed={!brush}
+            aria-label="Plain line"
+            title="Plain line (no brush)"
+            onClick={() => select(null)}
+          >
+            <Icon name="plain-line" size={20} />
+          </button>
+          {quick.map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              className="icon-button brush-button"
+              aria-pressed={brush?.id === b.id}
+              aria-label={b.name}
+              title={b.name}
+              onClick={() => select(b.id)}
+            >
+              <BrushPreview
+                doc={doc}
+                brush={{ id: b.id, settings: b.defaults }}
+                color={ink}
+                width={width}
+                size={SWATCH_SIZE}
+                label={b.name}
+              />
+            </button>
+          ))}
+          <button
+            type="button"
+            className="icon-button brush-button"
+            aria-pressed={other !== undefined}
+            aria-label="All brushes and settings"
+            title={`All brushes, brush settings (spacing, jitter, taper…) and loading a brush from an image${other ? `\nCurrent: ${other.name}` : ""}`}
+            onClick={() => setSettingsOpen(true)}
+          >
+            <Icon name="settings" size={18} />
+          </button>
+        </div>
       </div>
+      {other && <p className="hint">Brush: {other.name}</p>}
       {brush && !known && (
         <p className="hint warn">
           This brush is not in the project; the stroke is drawn as a plain line.
@@ -74,7 +98,7 @@ export function BrushFields({ doc, store, brush, color, width, onChange }: Brush
       )}
       {settingsOpen && (
         <BrushDialog
-          // İçe aktarınca yeni fırça seçilir; taslak ayarlar onunla yeniden başlar.
+          // Fırça değişince taslak ayarlar onunla yeniden başlar.
           key={brush?.id ?? "none"}
           doc={doc}
           store={store}

@@ -3,6 +3,7 @@ import {
   createId,
   deleteBrush,
   findBrush,
+  listBrushes,
   updateBrush,
   type BrushSettings,
   type DocumentStore,
@@ -11,7 +12,8 @@ import {
 } from "@kare/core";
 import { useRef, useState } from "react";
 import { readBrushFile } from "../brushImport";
-import { BrushPreview } from "./BrushPreview";
+import { BrushPreview, SWATCH_SIZE, swatchInk } from "./BrushPreview";
+import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
 
 interface BrushDialogProps {
@@ -25,8 +27,11 @@ interface BrushDialogProps {
   width: number;
   /** Ayarları seçili şekillere ve yeni şekillere uygular (verilen transaction ile). */
   onApply: (brush: StrokeBrush, transaction: string) => void;
-  /** İçe aktarılan fırçayı hemen seçer (pencere açık kalır, ayarları gösterilir). */
-  onSelect: (brush: StrokeBrush) => void;
+  /**
+   * Fırçayı hemen seçer (listeden tıklanan ya da içe aktarılan; pencere açık kalır, ayarları
+   * gösterilir). `undefined`: düz çizgi.
+   */
+  onSelect: (brush: StrokeBrush | undefined) => void;
   onClose: () => void;
 }
 
@@ -61,6 +66,54 @@ export function BrushDialog({
     }
   };
 
+  // Bütün fırçalar ikon olarak: düz çizgi, yerleşikler ve bu projeye yüklenenler.
+  const ink = swatchInk();
+  const swatch = (id: string, name: string, settings: BrushSettings) => (
+    <button
+      key={id}
+      type="button"
+      className="icon-button brush-button"
+      aria-pressed={brush?.id === id}
+      aria-label={name}
+      title={name}
+      onClick={() => onSelect({ id, settings })}
+    >
+      <BrushPreview
+        doc={doc}
+        brush={{ id, settings }}
+        color={ink}
+        width={width}
+        size={SWATCH_SIZE}
+        label={name}
+      />
+    </button>
+  );
+  const library = (
+    <div className="brush-library">
+      <div className="brush-buttons" role="group" aria-label="Built-in brushes">
+        <button
+          type="button"
+          className="icon-button brush-button"
+          aria-pressed={!brush}
+          aria-label="Plain line"
+          title="Plain line (no brush)"
+          onClick={() => onSelect(undefined)}
+        >
+          <Icon name="plain-line" size={20} />
+        </button>
+        {listBrushes().map((b) => swatch(b.id, b.name, b.defaults))}
+      </div>
+      {doc.brushes.length > 0 && (
+        <>
+          <h3 className="brush-library-title">Loaded brushes</h3>
+          <div className="brush-buttons" role="group" aria-label="Loaded brushes">
+            {doc.brushes.map((b) => swatch(b.id, b.name, b.defaults))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+
   const importer = (
     <>
       <button
@@ -69,7 +122,7 @@ export function BrushDialog({
         title="Make a brush from an image (PNG with transparency works best). Dark, opaque parts take the stroke color."
         onClick={() => fileInput.current?.click()}
       >
-        Import brush image…
+        Load brush from image…
       </button>
       <input
         ref={fileInput}
@@ -102,6 +155,8 @@ export function BrushDialog({
           e.stopPropagation();
         }}
       >
+        <h2 id="brush-title">Brushes</h2>
+        {library}
         {brush ? (
           <BrushSettingsForm
             doc={doc}
@@ -115,10 +170,9 @@ export function BrushDialog({
           />
         ) : (
           <>
-            <h2 id="brush-title">Brushes</h2>
             <p className="hint">
-              The stroke is a plain line. Pick a brush in the Brush list, or make one from an image:
-              a black shape on a transparent background works best.
+              The stroke is a plain line. Pick a brush above, or make one from an image: a black
+              shape on a transparent background works best.
             </p>
             {importer}
             <div className="modal-actions">
@@ -179,7 +233,7 @@ function BrushSettingsForm({
 
   return (
     <>
-      <h2 id="brush-title">Brush settings · {definition?.name ?? "Missing brush"}</h2>
+      <h3 className="brush-library-title">Settings · {definition?.name ?? "Missing brush"}</h3>
 
       <BrushPreview doc={doc} brush={draft} color={color ?? "#16171b"} width={width} />
       <p className="hint">The stroke width is set in the Color section.</p>

@@ -9,7 +9,10 @@ import { Icon } from "./Icon";
  * grup olarak kayıt sırasıyla eklenir.
  */
 const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
-  [["select", "move"]],
+  [
+    ["select", "pivot"],
+    ["move", "rotate"],
+  ],
   [
     ["add-point", "curve"],
     ["pencil", "blob"],

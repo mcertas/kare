@@ -2352,3 +2352,53 @@ kbd {
 .layer-type.type-symbol {
   color: #8a5cf6;
 }
+
+/* Fırça seçimi (v2.0): düz çizgi, ilk üç fırça ve ayarlar düğmesi yan yana; pencerede bütün
+   fırçalar aynı düğmelerle. */
+.brush-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.prop-row.brush-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.brush-row .brush-buttons {
+  flex-wrap: nowrap;
+}
+
+.icon-button.brush-button {
+  width: 36px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border, transparent);
+  border-radius: 5px;
+}
+
+.icon-button.brush-button .brush-preview {
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.icon-button.brush-button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.brush-library {
+  margin-bottom: 10px;
+}
+
+.brush-library-title {
+  margin: 10px 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
