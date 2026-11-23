@@ -178,8 +178,9 @@ page size, frame rate, brushes, textures and symbols are shared.
   copies the current scene with everything in it. **Move up** and **Move down** change the
   order, and **Delete scene** removes the current one (a project keeps at least one).
 - Each scene keeps its own **Duration** (in the timeline bar).
-- To watch the whole film, export it with **Scenes → All scenes (one file)** (see
-  [Export](files-and-export.md#export)); the preview player plays the current scene.
+- To watch the whole film, use **File → Preview**: the player plays all scenes one after
+  another, and its counter shows which scene is on. To make one video of all scenes, export
+  with **Scenes → All scenes (one file)** (see [Export](files-and-export.md#export)).
 
 Going to another scene, adding and deleting scenes are steps in the undo history.
 

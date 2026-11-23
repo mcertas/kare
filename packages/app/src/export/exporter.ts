@@ -1,5 +1,5 @@
 import {
-  allSceneDocuments,
+  sceneTimeline,
   evaluate,
   withComp,
   type AudioTrack,
@@ -111,17 +111,12 @@ function sceneSequence(doc: KareDocument, range: ExportOptions["range"]): Sequen
 
 /** Bütün sahneler art arda; her sahnenin sesi kendi başlangıç karesine kaydırılır. */
 export function allScenesSequence(source: KareDocument): Sequence {
-  const entries: FrameEntry[] = [];
-  const audio: AudioTrack[] = [];
-  let offset = 0;
-  for (const doc of allSceneDocuments(source)) {
-    for (let frame = 0; frame < doc.meta.duration; frame++) {
-      entries.push({ doc, frame, label: offset + frame });
-    }
-    for (const track of doc.audio) audio.push({ ...track, startFrame: track.startFrame + offset });
-    offset += doc.meta.duration;
-  }
-  return { entries, audio, audioFrom: 0 };
+  // Oynatıcıyla aynı zincir: sıra ve ses kaydırması tek yerde.
+  const timeline = sceneTimeline(source);
+  const entries = timeline.scenes.flatMap(({ doc, start }) =>
+    Array.from({ length: doc.meta.duration }, (_, frame) => ({ doc, frame, label: start + frame })),
+  );
+  return { entries, audio: timeline.audio, audioFrom: 0 };
 }
 
 /** Dokümanı belirli ölçekte, kare kare çizen tuval. */

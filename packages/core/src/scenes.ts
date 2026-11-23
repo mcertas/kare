@@ -3,6 +3,7 @@ import {
   centeredTransform,
   createVectorLayer,
   EMPTY_ANIMATION,
+  type AudioTrack,
   type KareDocument,
   type Scene,
   type SceneContent,
@@ -246,4 +247,54 @@ export function moveScene(doc: KareDocument, sceneId: Id, delta: number): Comman
 /** Bütün sahnelerin dokümanları, listedeki sırayla (dışa aktarma ve oynatma için). */
 export function allSceneDocuments(doc: KareDocument): KareDocument[] {
   return sceneList(doc).map((s) => sceneDocument(doc, s.id));
+}
+
+/** Sahneler zinciri (v2.0.1): bir sahnenin dokümanı, adı ve zincirdeki ilk karesi. */
+export interface TimelineScene {
+  readonly id: Id;
+  readonly name: string;
+  readonly doc: KareDocument;
+  /** Zincirdeki ilk karesi (önceki sahnelerin süreleri toplamı). */
+  readonly start: number;
+}
+
+/** Bütün sahneler art arda: oynatıcı ve "All scenes" dışa aktarması bunu kullanır. */
+export interface SceneTimeline {
+  readonly scenes: readonly TimelineScene[];
+  /** Toplam kare sayısı. */
+  readonly duration: number;
+  /** Bütün sahnelerin sesleri, her biri kendi sahnesinin başlangıcına kaydırılmış. */
+  readonly audio: readonly AudioTrack[];
+}
+
+export function sceneTimeline(doc: KareDocument): SceneTimeline {
+  const scenes: TimelineScene[] = [];
+  const audio: AudioTrack[] = [];
+  let start = 0;
+  for (const scene of sceneList(doc)) {
+    const sceneDoc = sceneDocument(doc, scene.id);
+    scenes.push({ id: scene.id, name: scene.name, doc: sceneDoc, start });
+    for (const track of sceneDoc.audio) {
+      audio.push({ ...track, startFrame: track.startFrame + start });
+    }
+    start += sceneDoc.meta.duration;
+  }
+  return { scenes, duration: start, audio };
+}
+
+/**
+ * Zincirdeki kare hangi sahnenin kaçıncı karesi? Sınırların dışındaki kare ilk ya da son sahneye
+ * çekilir.
+ */
+export function locateSceneFrame(
+  timeline: SceneTimeline,
+  frame: number,
+): { readonly scene: TimelineScene; readonly frame: number } {
+  const clamped = Math.max(0, Math.min(timeline.duration - 1, frame));
+  let found = timeline.scenes[0] as TimelineScene;
+  for (const scene of timeline.scenes) {
+    if (scene.start <= clamped) found = scene;
+    else break;
+  }
+  return { scene: found, frame: clamped - found.start };
 }

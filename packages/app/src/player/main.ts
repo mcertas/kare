@@ -1,4 +1,10 @@
-import { evaluate, type KareDocument } from "@kare/core";
+import {
+  evaluate,
+  locateSceneFrame,
+  sceneTimeline,
+  type KareDocument,
+  type SceneTimeline,
+} from "@kare/core";
 import { openProject, readJson } from "@kare/io";
 import { createCanvas2DRenderer, createViewport, fitRect } from "@kare/render";
 import { audioEngine, type AudioPlayback } from "../audio/engine";
@@ -9,7 +15,8 @@ import { loadAutosave } from "../autosave";
 //   /player.html                → editördeki son çalışmayı (tarayıcı kaydı) oynatır
 //   /player.html?src=<adres>    → .kare veya .json dosyasını yükler (iframe ile gömülebilir)
 //   tek dosyalık HTML           → sayfadaki #kare-project JSON'unu oynatır (v1.13)
-// Pencereye dosya sürükleyip bırakmak da o dosyayı açar.
+// Pencereye dosya sürükleyip bırakmak da o dosyayı açar. Birden çok sahneli proje (v2.0.1)
+// sahneleri art arda tek bir film gibi oynatır; kare, zincirdeki karedir.
 
 function element<T extends Element>(selector: string): T {
   const found = document.querySelector<T>(selector);
@@ -26,6 +33,9 @@ const ctx = canvas.getContext("2d");
 if (!ctx) throw new Error("Couldn't create a drawing context");
 
 let doc: KareDocument | null = null;
+/** Bütün sahneler art arda (tek sahneli projede yalnızca o). */
+let timeline: SceneTimeline | null = null;
+/** Zincirdeki kare. */
 let frame = 0;
 let playing = false;
 let raf = 0;
@@ -41,7 +51,7 @@ function showMessage(text: string | null) {
 }
 
 function draw() {
-  if (!doc) return;
+  if (!doc || !timeline) return;
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   const dpr = window.devicePixelRatio || 1;
@@ -57,9 +67,11 @@ function draw() {
   );
   ctx?.setTransform(1, 0, 0, 1, 0, 0);
   ctx?.clearRect(0, 0, canvas.width, canvas.height);
-  renderer.render(evaluate(doc, frame), viewport);
+  const at = locateSceneFrame(timeline, frame);
+  renderer.render(evaluate(at.scene.doc, at.frame), viewport);
   seek.value = String(frame);
-  time.textContent = `${frame} / ${meta.duration - 1}`;
+  const counter = `${frame} / ${timeline.duration - 1}`;
+  time.textContent = timeline.scenes.length > 1 ? `${at.scene.name} · ${counter}` : counter;
 }
 
 function setPlaying(next: boolean) {
@@ -68,22 +80,22 @@ function setPlaying(next: boolean) {
   playButton.setAttribute("aria-label", playing ? "Pause" : "Play");
   cancelAnimationFrame(raf);
   audioEngine.stop();
-  if (!playing || !doc) return;
+  if (!playing || !doc || !timeline) return;
   // Zamana dayalı döngü: kare = başlangıç + geçen süre × FPS. Ses varsa saat sesin saatidir
   // (editördeki gibi; bkz. ADR 0011). Tarayıcı sesi kullanıcı tıklamadan başlatmaz; otomatik
   // oynatma sessiz başlar, oynat düğmesine basınca sesle sürer.
-  const current = doc;
-  const { fps, duration } = current.meta;
+  const { fps } = doc.meta;
+  const { duration, audio } = timeline;
   let start = performance.now();
   let startFrame = frame;
-  let sound: AudioPlayback | null = audioEngine.play(current.audio, fps, startFrame);
+  let sound: AudioPlayback | null = audioEngine.play(audio, fps, startFrame);
   const tick = (now: number) => {
     const next = sound ? sound.frame() : startFrame + Math.floor(((now - start) / 1000) * fps);
     if (next >= duration) {
       // Başa dön; ses de baştan çalsın.
       start = now;
       startFrame = 0;
-      sound = audioEngine.play(current.audio, fps, 0);
+      sound = audioEngine.play(audio, fps, 0);
       frame = 0;
     } else {
       frame = next;
@@ -96,10 +108,11 @@ function setPlaying(next: boolean) {
 
 function load(next: KareDocument) {
   doc = next;
+  timeline = sceneTimeline(next);
   // Sesler önceden çözülsün ki oynatma sesle başlayabilsin.
-  for (const track of next.audio) void audioEngine.decode(track.src);
+  for (const track of timeline.audio) void audioEngine.decode(track.src);
   frame = 0;
-  seek.max = String(next.meta.duration - 1);
+  seek.max = String(timeline.duration - 1);
   document.title = `${next.meta.name} — kare player`;
   showMessage(null);
   draw();

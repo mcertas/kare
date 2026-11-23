@@ -30,13 +30,12 @@ saved in a way that kare 1.x would misread, so it belongs to format 9 (ADR 0018)
    in every scene.
 5. **Export of all scenes** renders a sequence of (scene, frame) pairs: each scene's frames in
    order, with each scene's sound moved by the frames before it, into one PNG sequence, GIF or
-   video. The frame range and layer comps apply to a single scene only. The player and web page
-   export play the active scene.
+   video. The frame range and layer comps apply to a single scene only. Since kare 2.0.1 the
+   player (and so the web page export) plays the same chain (`sceneTimeline`): its frame is
+   the frame in the chain, resolved to a scene and that scene's frame.
 
 ## Consequences
 
 - Switching scenes appears in the undo history (undo can take you back to the previous scene).
 - A scene's sound that is longer than the scene plays on into the next one in an "all scenes"
   video.
-- The player can't play a whole multi-scene film yet; exporting all scenes is the way to watch
-  it in one piece.

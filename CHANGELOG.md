@@ -3,6 +3,15 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.1] — unreleased · Player
+
+### Changed
+
+- **The player plays all scenes:** in a project with several scenes, **File → Preview**, the
+  player page and exported web pages play the scenes one after another as one film, each with
+  its own sound. The slider covers the whole film, and the counter shows the scene's name
+  (`Scene 2 · 300 / 479`). Exporting **All scenes** uses the same order and sound timing.
+
 ## [2.0.0] — 2026-11-20 · Format 9
 
 kare 2.0 saves files in **format 9**. It opens every file from earlier versions, but kare 1.x

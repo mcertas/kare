@@ -11,6 +11,8 @@ import {
   MAIN_SCENE_ID,
   moveScene,
   renameScene,
+  locateSceneFrame,
+  sceneTimeline,
   sceneList,
   switchScene,
   type KareDocument,
@@ -118,5 +120,43 @@ describe("sahneler (v2.0)", () => {
     expect(gone.scenes).toBeUndefined();
     expect(gone.layers).toEqual(d.layers);
     expect(() => deleteScene(gone, MAIN_SCENE_ID)).toThrow();
+  });
+});
+
+describe("sahne zinciri (v2.0.1)", () => {
+  it("sahneler art arda; sesler kaydırılır; kare sahnesine çözülür", () => {
+    const first = {
+      ...doc(),
+      audio: [{ id: "a1", name: "A", src: "data:,", startFrame: 2, volume: 1, muted: false }],
+    };
+    const two = addScene(first, "Outro").command.apply(first);
+    const second = {
+      ...two,
+      meta: { ...two.meta, duration: 10 },
+      audio: [{ id: "a2", name: "B", src: "data:,", startFrame: 1, volume: 1, muted: false }],
+    };
+    const timeline = sceneTimeline(second);
+    expect(timeline.duration).toBe(40);
+    expect(timeline.scenes.map((s) => [s.name, s.start])).toEqual([
+      ["Scene 1", 0],
+      ["Outro", 30],
+    ]);
+    expect(timeline.audio.map((t) => [t.id, t.startFrame])).toEqual([
+      ["a1", 2],
+      ["a2", 31],
+    ]);
+    expect(locateSceneFrame(timeline, 29)).toMatchObject({ frame: 29 });
+    expect(locateSceneFrame(timeline, 29).scene.name).toBe("Scene 1");
+    expect(locateSceneFrame(timeline, 30).scene.name).toBe("Outro");
+    expect(locateSceneFrame(timeline, 30).frame).toBe(0);
+    expect(locateSceneFrame(timeline, 99)).toMatchObject({ frame: 9 });
+    expect(locateSceneFrame(timeline, -5)).toMatchObject({ frame: 0 });
+  });
+
+  it("tek sahneli dokümanda zincir dokümanın kendisi", () => {
+    const d = doc();
+    const timeline = sceneTimeline(d);
+    expect(timeline.duration).toBe(30);
+    expect(timeline.scenes[0]?.doc).toBe(d);
   });
 });

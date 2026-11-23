@@ -129,7 +129,8 @@ Notes:
 ## Preview and the player
 
 **File → Preview** opens your animation in the kare player in a new tab, without the editor.
-In a project with several scenes, the player and web pages play the scene you are on.
+In a project with several scenes, the player and exported web pages play all scenes one after
+another as one film, each scene with its own sound; the counter shows the scene's name.
 Click the picture or press Space or Enter to play and pause; drag the slider to scrub. You can
 also drop a `.kare` or `.json` file onto the player to play it.
 
