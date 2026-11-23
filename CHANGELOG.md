@@ -3,6 +3,15 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Quieter options bar:** the bar no longer shows each tool's usage text; hover the tool's
+  name to see it. Warnings stay, such as "Add Point edits the shapes of one vector layer. Pick
+  the layer inside …" with its layer buttons (without the extra "To move the whole group…"
+  line).
+
 ## [2.5.0] — 2026-11-23 · Options bar tools
 
 ### Added

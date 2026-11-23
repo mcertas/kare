@@ -70,10 +70,10 @@ küçük bir **fx** işareti çıkar; tıklayınca o ayar açılır.
 
 Tuvalin üstündeki çubuk etkin araca aittir. Solda aracın adını ve ayarlarını (örneğin Polygon
 için **Sides**, Paint Bucket için **Close gaps**, Transform Layer için **Move**, **Scale** ve
-**Angle**; bkz. [Katmanlar](layers.md#bir-katmanı-taşıma-ölçekleme-ve-döndürme)) ya da nasıl
-kullanılacağına dair kısa bir ipucunu gösterir (alanlar varken ipucunu görmek için fareyle aracın
-adının üzerinde durun). Araç etkin katmanda çalışamıyorsa bunu turuncu renkle söyler ve neyi
-seçmeniz gerektiğini anlatır.
+**Angle**; bkz. [Katmanlar](layers.md#bir-katmanı-taşıma-ölçekleme-ve-döndürme)) gösterir.
+Aracın nasıl kullanıldığını görmek için fareyle adının üzerinde durun. Araç etkin katmanda
+çalışamıyorsa çubuk bunu turuncu renkle söyler ve neyi seçmeniz gerektiğini gösterir (örneğin bir
+grubun içindeki vektör katmanlarını, her biri tek tıklamayla).
 
 <img src="../images/options-bar.png" alt="Select aracıyla seçenek çubuğu" width="1012">
 

@@ -189,17 +189,11 @@ export function OptionsBar({
     ((layer === undefined || layer.type === "vector") &&
       (STYLE_TOOLS.has(tool.id) ||
         (SELECTION_TOOLS.has(tool.id) && selectedStyleShapes(doc, editorState).length > 0)));
-  const hasFields =
-    showTransform ||
-    pointsSelected ||
-    showStyle ||
-    tool.id === "polygon" ||
-    tool.id === "paint-bucket" ||
-    tool.id === "lasso";
 
   return (
     <div className="options-bar" role="toolbar" aria-label="Tool options">
       <div className="options-tool">
+        {/* Aracın kullanımı (v2.5.1): çubukta yazı olarak değil, adının üzerine gelince. */}
         <span className="options-tool-name" title={tool.hint}>
           <Icon name={tool.id} size={16} />
           {tool.label}
@@ -308,12 +302,7 @@ export function OptionsBar({
             <p className="hint warn">
               Ctrl+click a bone, or pick one under Weights below, to choose whose weights to paint.
             </p>
-          ) : (
-            <p className="hint">
-              Red points follow the selected bone fully, blue points not at all. Alt+paint lowers
-              the weight.
-            </p>
-          ))}
+          ) : null)}
         {layer?.type === "vector" &&
           (layer.text || layer.note) &&
           tool.showsPoints !== false &&
@@ -343,10 +332,6 @@ export function OptionsBar({
                     </button>
                   ))}
                 </div>
-                <p>
-                  To move the whole {layer.type === "group" ? "group" : "layer"}, use Transform
-                  Layer (L).
-                </p>
               </>
             ) : (
               <p>
@@ -371,12 +356,6 @@ export function OptionsBar({
               />
             ) : null;
           })()}
-        {/* Alanlar varken ipucu yer kaplamasın: aracın adının üzerine gelince görünür. */}
-        {!hasFields && (
-          <span className="options-hint" title={tool.hint}>
-            {tool.hint}
-          </span>
-        )}
       </div>
       <ScenesMenu doc={mainDoc} store={mainStore} editor={editor} />
     </div>

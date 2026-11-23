@@ -68,9 +68,10 @@ layer list; click it to open the setting.
 
 The bar above the canvas belongs to the active tool. On the left it shows the tool's name and
 its settings (for example **Sides** for Polygon, **Close gaps** for Paint Bucket, **Move**,
-**Scale** and **Angle** for Transform Layer; see [Layers](layers.md#moving-scaling-and-rotating-a-layer)),
-or a short hint about how to use it (hover the tool's name to see the hint when there are fields). When the tool can't work on the active layer, it says so in orange
-and tells you what to select.
+**Scale** and **Angle** for Transform Layer; see [Layers](layers.md#moving-scaling-and-rotating-a-layer)).
+Hover the tool's name to see how to use it. When the tool can't work on the active layer, the
+bar says so in orange and tells you what to select (for example, the vector layers inside a
+group, one click each).
 
 <img src="images/options-bar.png" alt="The options bar with the Select tool" width="1012">
 

@@ -2526,15 +2526,6 @@ kbd {
   text-overflow: ellipsis;
 }
 
-.options-hint {
-  flex: 1;
-  min-width: 0;
-  color: var(--text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .scenes-menu {
   position: relative;
   flex: none;
@@ -2569,11 +2560,6 @@ kbd {
   border-radius: var(--radius);
   background: var(--bg);
   box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
-}
-
-/* Uyarı varken (araç bu katmanda çalışmıyor) kısa ipucu gizlenir. */
-.options-tool:has(.hint.warn) .options-hint {
-  display: none;
 }
 
 .scenes-popover .field {
