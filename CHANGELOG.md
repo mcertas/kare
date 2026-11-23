@@ -7,6 +7,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Space plays and pauses** the animation, like Enter. The canvas now pans only with the
+  middle mouse button (Space + drag no longer pans).
 - **Transform fields in the options bar:** **Transform Layer** shows Move, Scale, Angle and
   Reset; **Move** shows Move (or, with points selected, where the selected points are: type a
   value to move them there); **Rotate** shows Angle; **Pivot** shows Pivot and Center pivot.

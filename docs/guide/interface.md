@@ -79,7 +79,7 @@ or to add, rename, reorder and delete scenes (see [Scenes](animation.md#scenes))
 
 ## Canvas
 
-- **Pan:** drag with the middle mouse button, or hold Space and drag with the left button.
+- **Pan:** drag with the middle mouse button.
 - **Zoom:** turn the mouse wheel; kare zooms around the cursor.
 - **Fit the page:** Shift+1 (View → Fit to Screen).
 
@@ -112,7 +112,7 @@ collapse or expand it; kare remembers which sections you closed.
 The timeline at the bottom shows frames from left to right and your layers from top to
 bottom. Its controls, from left to right:
 
-- the playback buttons: go to start (Home), previous frame (,), play / pause (Enter), next
+- the playback buttons: go to start (Home), previous frame (,), play / pause (Space or Enter), next
   frame (.), go to end (End) and **Loop** (two circling arrows).
 - **Onion** and the ±1 to ±5 list: onion skin (Shift+O).
 - **Keys** / **Curves**: switch between key rows and the curve editor.

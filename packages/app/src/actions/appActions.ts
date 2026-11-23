@@ -251,7 +251,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       id: "playback.toggle",
       label: "Play / Pause",
       category: "Playback",
-      shortcuts: ["Enter"],
+      shortcuts: ["Enter", "Space"],
       run: playback.toggle,
     },
     {

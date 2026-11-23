@@ -15,7 +15,6 @@ import {
 } from "@kare/render";
 import type { Editor, EditorPointerEvent } from "@kare/tools";
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
-import { isTypingTarget } from "../keyboard";
 import { createFrameStats, type FrameStatsSnapshot } from "../perf";
 
 const WHEEL_ZOOM_SPEED = 0.0015;
@@ -73,7 +72,6 @@ export function CanvasView({
   const sceneRef = useRef(scene);
   const ghostsRef = useRef(ghosts);
   const frameRef = useRef(0);
-  const spaceHeldRef = useRef(false);
   const panPointerRef = useRef<{ id: number; x: number; y: number } | null>(null);
   const toolPointerRef = useRef<number | null>(null);
 
@@ -207,36 +205,6 @@ export function CanvasView({
     };
   }, [apiRef, fit]);
 
-  // Space basılıyken sol tuşla kaydırma (Ctrl+Space komut paletidir, kaydırma değil).
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.code === "Space") {
-        e.preventDefault();
-        if (!spaceHeldRef.current) {
-          spaceHeldRef.current = true;
-          if (!panPointerRef.current) setPanCursor("grab");
-        }
-      }
-    };
-    const release = () => {
-      spaceHeldRef.current = false;
-      if (!panPointerRef.current) setPanCursor(null);
-    };
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (e.code === "Space") release();
-    };
-
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
-    window.addEventListener("blur", release);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
-      window.removeEventListener("blur", release);
-    };
-  }, [fit]);
-
   const toToolEvent = (
     e: React.PointerEvent<HTMLCanvasElement>,
     viewport: Viewport,
@@ -269,7 +237,8 @@ export function CanvasView({
     const viewport = viewportRef.current;
     if (!viewport || panPointerRef.current || toolPointerRef.current !== null) return;
 
-    if (e.button === 1 || (e.button === 0 && spaceHeldRef.current)) {
+    // Kaydırma: farenin orta tuşuyla sürükleme (v2.5'ten beri Space oynat / duraklat).
+    if (e.button === 1) {
       e.preventDefault();
       capturePointer(e);
       panPointerRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
@@ -299,7 +268,7 @@ export function CanvasView({
   const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (panPointerRef.current?.id === e.pointerId) {
       panPointerRef.current = null;
-      setPanCursor(spaceHeldRef.current ? "grab" : null);
+      setPanCursor(null);
       return;
     }
     const viewport = viewportRef.current;

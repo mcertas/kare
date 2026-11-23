@@ -79,13 +79,13 @@ Ok tuşları seçili noktaları 1 birim kaydırır (<kbd>Shift</kbd>: 10).
 
 ## Oynatma
 
-| Komut          | Kısayol          |
-| -------------- | ---------------- |
-| Play / Pause   | <kbd>Enter</kbd> |
-| Previous Frame | <kbd>,</kbd>     |
-| Next Frame     | <kbd>.</kbd>     |
-| First Frame    | <kbd>Home</kbd>  |
-| Last Frame     | <kbd>End</kbd>   |
+| Komut          | Kısayol                                 |
+| -------------- | --------------------------------------- |
+| Play / Pause   | <kbd>Enter</kbd> ya da <kbd>Space</kbd> |
+| Previous Frame | <kbd>,</kbd>                            |
+| Next Frame     | <kbd>.</kbd>                            |
+| First Frame    | <kbd>Home</kbd>                         |
+| Last Frame     | <kbd>End</kbd>                          |
 
 ## Animation (Animasyon)
 

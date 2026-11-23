@@ -65,7 +65,7 @@ is the same idea as a checklist. You can replay the tour any time with **Help â†
    automatically (and frame 0 keeps the starting position).
 6. Click the key on frame 0 to select it, press Ctrl+C, go to frame 24 and press Ctrl+V. The
    ball now ends where it started.
-7. Press Enter to play. Turn on the **Loop** button (two circling arrows) to keep it going.
+7. Press Space (or Enter) to play. Turn on the **Loop** button (two circling arrows) to keep it going.
 8. To make it feel heavier, select the key on frame 0 and choose **Ease in** from the
    **Interpolation** list; select the key on frame 12 and choose **Ease out**. The ball now
    speeds up as it falls and slows down as it rises.

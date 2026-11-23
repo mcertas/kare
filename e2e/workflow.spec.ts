@@ -326,3 +326,20 @@ test("every control has an accessible name and keyboard focus is visible", async
   });
   expect(outline).not.toBe("none");
 });
+
+test("Space plays and pauses, like Enter", async ({ page }) => {
+  await openApp(page);
+  // Gerçek kullanımdaki gibi önce sayfaya tıklanır (WebKit, odaksız sayfaya tuş iletmez).
+  const empty = await canvasPoint(page, 300, 200);
+  await page.mouse.click(empty.x, empty.y);
+  const play = page.locator('[aria-label="Play"], [aria-label="Pause"]').first();
+  await page.keyboard.press("Space");
+  await expect(play).toHaveAttribute("aria-label", "Pause");
+  await page.keyboard.press("Space");
+  await expect(play).toHaveAttribute("aria-label", "Play");
+  // Odaktaki düğmede de Space yalnızca oynatır (düğmeye ayrıca basılmaz).
+  await play.click();
+  await expect(play).toHaveAttribute("aria-label", "Pause");
+  await page.keyboard.press("Space");
+  await expect(play).toHaveAttribute("aria-label", "Play");
+});

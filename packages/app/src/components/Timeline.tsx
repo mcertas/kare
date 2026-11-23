@@ -403,7 +403,7 @@ export function Timeline({
         <button
           type="button"
           className="transport play-button"
-          title="Play / pause (Enter)"
+          title="Play / pause (Space or Enter)"
           aria-label={playback.playing ? "Pause" : "Play"}
           aria-pressed={playback.playing}
           onClick={playback.toggle}

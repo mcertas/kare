@@ -83,8 +83,7 @@ sahne eklemek, yeniden adlandırmak, sıralamak ve silmek için tıklayın (bkz.
 
 ## Tuval
 
-- **Kaydırma:** farenin orta tuşuyla sürükleyin ya da Space'e basılı tutup sol tuşla
-  sürükleyin.
+- **Kaydırma:** farenin orta tuşuyla sürükleyin.
 - **Yakınlaştırma:** fare tekerleğini çevirin; kare imlecin çevresinde yakınlaştırır.
 - **Sayfayı sığdırma:** Shift+1 (View → Fit to Screen).
 
@@ -117,7 +116,7 @@ başlığına tıklayın; kare hangi bölümleri kapattığınızı hatırlar.
 Alttaki zaman çizelgesi kareleri soldan sağa, katmanları yukarıdan aşağı gösterir. Soldan
 sağa denetimleri:
 
-- Oynatma düğmeleri: başa git (Home), önceki kare (,), oynat / duraklat (Enter), sonraki kare
+- Oynatma düğmeleri: başa git (Home), önceki kare (,), oynat / duraklat (Space ya da Enter), sonraki kare
   (.), sona git (End) ve **Loop** (birbirini kovalayan iki ok).
 - **Onion** ve ±1–±5 listesi: soğan kabuğu (Shift+O).
 - **Keys** / **Curves**: anahtar satırlarıyla eğri düzenleyici arasında geçiş.

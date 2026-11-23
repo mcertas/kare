@@ -21,7 +21,7 @@ const STEPS: readonly [TourStep, ...TourStep[]] = [
   {
     target: ".canvas-area",
     title: "2 · Draw the ball",
-    text: "Draw a circle near the top of the page. Space + drag pans, the mouse wheel zooms and Shift+1 fits the page.",
+    text: "Draw a circle near the top of the page. Dragging with the middle mouse button pans, the mouse wheel zooms and Shift+1 fits the page.",
   },
   {
     target: ".options-bar",

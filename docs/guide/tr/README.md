@@ -70,7 +70,7 @@ açabilirsiniz.
    kendiliğinden bir anahtar oluşur (0. kare başlangıç konumunu korur).
 6. 0. karedeki anahtara tıklayıp seçin, Ctrl+C'ye basın, 24. kareye gidip Ctrl+V'ye basın. Top
       artık başladığı yerde biter.
-7. Oynatmak için Enter'a basın. Sürekli dönsün diye **Loop** düğmesini (birbirini kovalayan
+7. Oynatmak için Space'e (ya da Enter'a) basın. Sürekli dönsün diye **Loop** düğmesini (birbirini kovalayan
    iki ok) açın.
 8. Daha ağır hissettirmek için 0. karedeki anahtarı seçip **Interpolation** listesinden
    **Ease in**'i, 12. karedeki anahtarı seçip **Ease out**'u seçin. Top artık düşerken

@@ -650,6 +650,8 @@ export function App({
       addDrawing,
       importAudio,
       importArt,
+      reimportPsd,
+      reimportTarget,
       jumpToMarker,
     ],
   );
@@ -718,8 +720,16 @@ export function App({
       e.preventDefault();
       if (action.enabled?.() ?? true) action.run();
     };
+    // Space oynat / duraklat kısayoludur: odaktaki düğme bırakınca ayrıca tıklanmasın.
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.code === "Space" && e.target instanceof HTMLButtonElement) e.preventDefault();
+    };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+    };
   }, [editor, keymap]);
 
   const menus = buildMenus(actions, overrides);

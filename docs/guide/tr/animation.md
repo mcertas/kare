@@ -13,7 +13,7 @@ deneyin: anahtarlarını görmek için Ball katmanını seçin, sonra zaman çiz
 - `,` ve `.` bir kare geri ve ileri gider; projede ses varsa her adımda o karenin sesini
   duyarsınız.
 - Home ve End ilk ve son kareye atlar.
-- Enter oynatır ve duraklatır. **Loop** (birbirini kovalayan iki ok) animasyonu tekrarlar.
+- Space (ya da Enter) oynatır ve duraklatır. **Loop** (birbirini kovalayan iki ok) animasyonu tekrarlar.
 - **FPS** kare hızını, **Duration** kare cinsinden uzunluğu belirler. Kareler 0'dan sayılır;
   48'lik bir süre 0'dan 47'ye kadar kareler verir.
 

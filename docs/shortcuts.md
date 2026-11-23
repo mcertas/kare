@@ -80,7 +80,7 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 
 | Command | Shortcut |
 | ------- | -------- |
-| Play / Pause | <kbd>Enter</kbd> |
+| Play / Pause | <kbd>Enter</kbd> or <kbd>Space</kbd> |
 | Previous Frame | <kbd>,</kbd> |
 | Next Frame | <kbd>.</kbd> |
 | First Frame | <kbd>Home</kbd> |
