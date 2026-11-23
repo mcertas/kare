@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [2.2.0] — unreleased · Layer menu
+## [2.2.0] — 2026-11-23 · Layer menu
 
 ### Changed
 
