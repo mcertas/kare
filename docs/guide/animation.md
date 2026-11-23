@@ -172,8 +172,9 @@ A longer film is easier to make in parts. A project can hold several **scenes** 
 with its own layers, animation, length, sound, markers, actions, layer comps and camera. The
 page size, frame rate, brushes, textures and symbols are shared.
 
-- The **Scenes** section lists the scenes in playing order; the one you are editing is
-  highlighted. Click another to go there (the canvas, layers and timeline switch to it).
+- The **Scenes** menu at the right of the options bar (above the canvas) shows the scene you
+  are in. Click it to see the scenes in playing order, with the current one highlighted; click
+  another to go there (the canvas, layers and timeline switch to it).
 - **Name** renames the current scene. **New scene** adds an empty one after it; **Duplicate**
   copies the current scene with everything in it. **Move up** and **Move down** change the
   order, and **Delete scene** removes the current one (a project keeps at least one).

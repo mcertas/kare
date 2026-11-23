@@ -38,6 +38,7 @@ import { ExportDialog } from "./components/ExportDialog";
 import { HistoryPanel } from "./components/HistoryPanel";
 import { LibraryPanel } from "./components/LibraryPanel";
 import { ShortcutsDialog } from "./components/ShortcutsDialog";
+import { OptionsBar } from "./components/OptionsBar";
 import { SidePanel } from "./components/SidePanel";
 import { Splitter } from "./components/Splitter";
 import { Timeline } from "./components/Timeline";
@@ -641,6 +642,13 @@ export function App({
         activeId={editorState.toolId}
         onSelect={editor.setTool}
         shortcutFor={toolShortcut}
+      />
+      <OptionsBar
+        doc={editDoc}
+        mainDoc={doc}
+        mainStore={store}
+        editor={editor}
+        editorState={editorState}
       />
       <CanvasView
         scene={scene}

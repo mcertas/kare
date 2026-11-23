@@ -88,9 +88,10 @@ textarea:focus-visible,
   display: grid;
   height: 100%;
   grid-template-columns: 88px minmax(0, 1fr) var(--panel-width, 300px);
-  grid-template-rows: 44px minmax(0, 1fr) var(--timeline-height, 190px);
+  grid-template-rows: 44px auto minmax(0, 1fr) var(--timeline-height, 190px);
   grid-template-areas:
     "top top top"
+    "tools options panel"
     "tools canvas panel"
     "timeline timeline panel";
 }
@@ -2455,4 +2456,131 @@ kbd {
 
 .scene-row .muted {
   color: var(--text-muted);
+}
+
+/* Seçenek çubuğu (v2.1): tuvalin üstünde; solda etkin aracın ayarları ve uyarıları, sağda Scenes
+   menüsü. */
+.options-bar {
+  grid-area: options;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  padding: 3px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-raised);
+  font-size: 12px;
+}
+
+.options-tool {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.options-tool-name {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.options-bar .tool-options,
+.options-bar .prop-row,
+.options-bar .field {
+  flex: none;
+  margin: 0;
+}
+
+.options-bar .prop-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.options-bar .field {
+  grid-template-columns: auto 64px;
+}
+
+.options-bar .hint {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.options-bar .hint.warn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.options-bar .hint.warn p {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.options-hint {
+  flex: 1;
+  min-width: 0;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scenes-menu {
+  position: relative;
+  flex: none;
+}
+
+.scenes-menu-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.scenes-menu-button .muted {
+  color: var(--text-muted);
+}
+
+.scenes-menu-name {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.scenes-popover {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 40;
+  width: 270px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+}
+
+/* Uyarı varken (araç bu katmanda çalışmıyor) kısa ipucu gizlenir. */
+.options-tool:has(.hint.warn) .options-hint {
+  display: none;
+}
+
+.scenes-popover .field {
+  grid-template-columns: 40px minmax(0, 1fr);
+}
+
+.scenes-popover .field input {
+  width: 100%;
+  min-width: 0;
 }

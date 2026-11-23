@@ -2,7 +2,7 @@
 
 Drawings in kare are vector shapes: points connected by curves, with a fill and a stroke.
 Shapes live on **vector layers** (see [Layers](layers.md)). The drawing tools only work on a
-vector layer; if another layer type is active, the side panel tells you so.
+vector layer; if another layer type is active, the options bar above the canvas tells you so.
 
 ## Drawing tools
 
@@ -20,7 +20,7 @@ vector layer; if another layer type is active, the side panel tells you so.
 - **Rectangle (R)** and **Ellipse (E):** drag to draw. Shift: square or circle. Alt: draw from
   the center.
 - **Triangle (Z)** and **Polygon (Y):** drag to draw a triangle or a regular polygon that fills
-  the dragged box. With Polygon active, **Sides** at the top of the side panel sets the number
+  the dragged box. With Polygon active, **Sides** in the options bar above the canvas sets the number
   of corners (3–32: 5 for a pentagon, 6 for a hexagon…). Shift and Alt work as with Rectangle.
 - **Curve (C):** shape the curves of the selected points (see below).
 - **Paint Bucket (B):** click inside a shape to apply the fill color; click a line (or hold
@@ -39,7 +39,7 @@ closed shape. **Paint Bucket** (B) can still fill the area between them:
 2. Click inside the area. A new shape in the fill color, without a line, fills it. It is placed
    under the lines around it, so they stay on top.
 
-Small gaps between the lines are closed for you. Choose how large in the side panel with
+Small gaps between the lines are closed for you. Choose how large in the options bar with
 **Close gaps**: **Off**, **Small**, **Medium** or **Large**. The size is measured on screen, so
 zoom in to close only tiny gaps, or out to bridge wider ones. If the fill would run out of an
 open area, nothing is filled and a message tells you to close the gap or choose a larger size.

@@ -1,7 +1,7 @@
 # The interface
 
-kare's window has five parts: the top bar, the toolbar on the left, the canvas in the middle,
-the side panel on the right and the timeline at the bottom.
+kare's window has six parts: the top bar, the toolbar on the left, the options bar above the
+canvas, the canvas in the middle, the side panel on the right and the timeline at the bottom.
 
 ## Top bar
 
@@ -44,6 +44,16 @@ groups. Hover a tool to see its name, shortcut letter and a short hint.
 
 Each tool is explained on the page where you use it: [Drawing](drawing.md),
 [Layers](layers.md), [Bones](bones.md) and [Smart Warp](warp.md).
+
+## Options bar
+
+The bar above the canvas belongs to the active tool. On the left it shows the tool's name and
+its settings (for example **Sides** for Polygon, **Close gaps** for Paint Bucket), or a short
+hint about how to use it. When the tool can't work on the active layer, it says so in orange
+and tells you what to select.
+
+On the right, the **Scenes** menu shows the scene you are in. Click it to go to another scene
+or to add, rename, reorder and delete scenes (see [Scenes](animation.md#scenes)).
 
 ## Canvas
 

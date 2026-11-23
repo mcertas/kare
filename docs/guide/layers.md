@@ -41,8 +41,8 @@ layer in a warp layer, so select the layer you want to bend first.
 4. Double-click a layer's name to rename it.
 
 Shapes are always edited on their own vector layer, as in Moho. With a group (or another
-container) active, the drawing and point tools do nothing; the side panel lists the vector
-layers inside it, so one click picks the layer to edit. **Transform Layer** (L) moves, scales
+container) active, the drawing and point tools do nothing; the options bar above the canvas
+lists the vector layers inside it, so one click picks the layer to edit. **Transform Layer** (L) moves, scales
 and rotates the whole group with everything in it.
 
 Ctrl+C, Ctrl+X, Ctrl+V and Ctrl+D copy, cut, paste and duplicate the active layer (with its

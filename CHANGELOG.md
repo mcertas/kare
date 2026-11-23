@@ -3,6 +3,18 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] — unreleased · Options bar
+
+### Changed
+
+- **Options bar:** a bar above the canvas shows the active tool's name and settings (**Sides**
+  for Polygon, **Close gaps** for Paint Bucket) or a short hint, and the warnings when the tool
+  can't work on the active layer. These moved out of the side panel, which keeps more room for
+  colors, layers and their settings.
+- **Scenes menu:** the **Scenes** section moved from the side panel to a menu at the right of
+  the options bar. Its button shows the current scene; click it to switch scenes or to add,
+  duplicate, rename, reorder and delete them.
+
 ## [2.0.1] — 2026-11-23 · Player
 
 ### Changed

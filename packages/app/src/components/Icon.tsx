@@ -303,6 +303,12 @@ const ICONS: Record<string, IconDef> = {
   ],
   refresh: [s("M19.5 12 a7.5 7.5 0 1 1 -2.2 -5.3", { width: 2.2 }), f("M20.6 2.8 V9 H14.4 Z")],
   "chevron-down": [s("M6 9.5l6 6 6-6", { width: 2.4 })],
+  // Sahneler: delikli film şeridi.
+  scenes: [
+    f(
+      "M3 4h18v16H3z M5 6v2h2V6Z M5 11v2h2v-2Z M5 16v2h2v-2Z M17 6v2h2V6Z M17 11v2h2v-2Z M17 16v2h2v-2Z M9 6v12h6V6Z",
+    ),
+  ],
   // Fırça ayarları: dolu dişli.
   settings: [
     f(
