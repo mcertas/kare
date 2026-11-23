@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { InFloatingPanel } from "./FloatingPanel";
 import {
   centerLayerPivot,
   createId,
@@ -50,6 +52,7 @@ export function LayerPathFields({
   onProgress,
   keyMark,
 }: LayerPathFieldsProps) {
+  const floating = useContext(InFloatingPanel);
   const follow = layer.followPath;
   const choices = pathChoices(doc, layer.id);
   const progress = evaluateLayerProperties(doc.animation, layer, frame).path;
@@ -81,7 +84,7 @@ export function LayerPathFields({
   };
 
   return (
-    <details className="effects-section" open={follow !== undefined}>
+    <details className="effects-section" open={floating || follow !== undefined}>
       <summary>Path</summary>
       <div
         className="prop-row"

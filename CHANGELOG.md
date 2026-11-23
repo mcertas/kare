@@ -3,6 +3,20 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] — unreleased · Layer menu
+
+### Changed
+
+- **Layer menu:** a new **Layer** menu opens the active layer's **Blend & Effects…**, **Layer
+  Time…**, **Follow Path…** and **Depth (Parallax)…**, and the document's **Layer Comps…**, in
+  floating panels; **Actions…** and **Poses…** moved to the **Animation** menu. These sections
+  left the side panel, which now keeps colors, layers, the layer's position and the settings of
+  the selected kind of layer.
+- **Floating panels** stay open while you draw and play, follow the active layer, can be dragged
+  by their title and remember where you put them; × or Esc closes them.
+- Layers that use effects, layer time, a path or depth show an **fx** mark in the layer list;
+  clicking it opens that setting.
+
 ## [2.1.0] — 2026-11-23 · Options bar
 
 ### Changed

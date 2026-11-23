@@ -32,6 +32,7 @@ import type { Editor } from "@kare/tools";
 import { treeRows } from "../tree";
 import { askConfirm, showAlert } from "./ConfirmDialog";
 import { Icon } from "./Icon";
+import { FLOATING_PANEL_TITLES, type FloatingPanelId } from "./LayerPanels";
 import { PanelSection } from "./PanelSection";
 import { TreeGuides } from "./TreeGuides";
 import { useEffect, useRef, useState } from "react";
@@ -41,6 +42,21 @@ interface LayerPanelProps {
   store: DocumentStore;
   editor: Editor;
   activeLayerId: Id | null;
+  /** Katmanın ayar panelini açar (v2.2: Layer menüsündeki yüzen paneller). */
+  onOpenPanel?: (id: FloatingPanelId) => void;
+}
+
+/**
+ * Katmanın Layer menüsündeki ayarlarından hangileri kullanılıyor (satırdaki "fx" işareti için),
+ * menüdeki sırayla.
+ */
+function layerExtras(layer: Layer): FloatingPanelId[] {
+  const out: FloatingPanelId[] = [];
+  if (layer.effects || (layer.blend && layer.blend !== "normal")) out.push("effects");
+  if (layer.timing) out.push("time");
+  if (layer.followPath) out.push("path");
+  if (layer.parallax !== undefined) out.push("depth");
+  return out;
 }
 
 const TYPE_LABELS: Record<Layer["type"], string> = {
@@ -96,7 +112,7 @@ function readImage(file: File): Promise<{ src: string; width: number; height: nu
   });
 }
 
-export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProps) {
+export function LayerPanel({ doc, store, editor, activeLayerId, onOpenPanel }: LayerPanelProps) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<Id>>(new Set());
   const [renaming, setRenaming] = useState<Id | null>(null);
   const [drop, setDrop] = useState<{ id: Id; position: DropPosition } | null>(null);
@@ -291,6 +307,27 @@ export function LayerPanel({ doc, store, editor, activeLayerId }: LayerPanelProp
                   {layer.name}
                 </span>
               )}
+              {(() => {
+                const extras = layerExtras(layer);
+                const first = extras[0];
+                if (!first || !onOpenPanel) return null;
+                const names = extras.map((id) => FLOATING_PANEL_TITLES[id]).join(", ");
+                return (
+                  <button
+                    type="button"
+                    className="layer-fx"
+                    title={`Uses ${names}. Click to open ${FLOATING_PANEL_TITLES[first]}.`}
+                    aria-label={`Layer settings in use: ${names}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      editor.setActiveLayer(layer.id);
+                      onOpenPanel(first);
+                    }}
+                  >
+                    fx
+                  </button>
+                );
+              })()}
               <button
                 type="button"
                 className="icon-button"

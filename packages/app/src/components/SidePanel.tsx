@@ -13,7 +13,6 @@ import {
 import type { FillRule } from "@kare/geometry";
 import { selectedShapes, type Editor, type EditorState } from "@kare/tools";
 
-import { ActionsPanel } from "./ActionsPanel";
 import { BindingPanel } from "./BindingPanel";
 import { BrushFields } from "./BrushFields";
 import { BonePanel } from "./BonePanel";
@@ -23,15 +22,14 @@ import { readTextureFile } from "../brushImport";
 import { useRef } from "react";
 import { DialsPanel } from "./DialsPanel";
 import { CameraPanel } from "./CameraPanel";
-import { CompsPanel } from "./CompsPanel";
 import { showAlert } from "./ConfirmDialog";
 import { LayerPanel } from "./LayerPanel";
+import type { FloatingPanelId } from "./LayerPanels";
 import { LayerProperties } from "./LayerProperties";
 import { PanelSection } from "./PanelSection";
 import { ShapeTweenPanel } from "./ShapeTweenPanel";
 import { RasterPanel } from "./RasterPanel";
 import { SymbolsPanel } from "./SymbolsPanel";
-import { PosesPanel } from "./PosesPanel";
 import { NotePanel } from "./NotePanel";
 import { TextPanel } from "./TextPanel";
 import { SwitchPanel } from "./SwitchPanel";
@@ -56,9 +54,12 @@ interface SidePanelProps {
   editorState: EditorState;
   /** Kare kare: etkin switch'e bu karede çizim ekle. */
   onAddDrawing: (copyCurrent: boolean) => void;
+  /** Layer menüsündeki yüzen paneli açar (katman satırındaki "fx" işareti). */
+  onOpenPanel?: (id: FloatingPanelId) => void;
 }
 
 export function SidePanel({
+  onOpenPanel,
   doc,
   store,
   mainDoc,
@@ -190,7 +191,13 @@ export function SidePanel({
         />
       </PanelSection>
 
-      <LayerPanel doc={doc} store={store} editor={editor} activeLayerId={activeLayerId} />
+      <LayerPanel
+        doc={doc}
+        store={store}
+        editor={editor}
+        activeLayerId={activeLayerId}
+        onOpenPanel={onOpenPanel}
+      />
       {/* Katman ayarları hemen katman listesinin altında; aksiyonlar ve kadranlar onun altında. */}
       {layer && (
         <LayerProperties
@@ -202,8 +209,6 @@ export function SidePanel({
           interpolation={editorState.interpolation}
         />
       )}
-      {/* Katman düzenleri ana dokümana aittir; aksiyon düzenlerken gizli. */}
-      {editorState.actionId === null && <CompsPanel doc={mainDoc} store={mainStore} />}
       {editorState.actionId === null && (
         <DialsPanel
           doc={mainDoc}
@@ -220,10 +225,6 @@ export function SidePanel({
         editorState={editorState}
         layer={layer}
       />
-      {/* Aksiyonlar ana dokümanın kemiklerine aittir; sembol düzenlerken gizli. */}
-      {editorState.symbolId === null && (
-        <ActionsPanel doc={mainDoc} store={mainStore} editor={editor} editorState={editorState} />
-      )}
       {(() => {
         const rig = layer && rigOf(doc, layer.id);
         return (
@@ -295,19 +296,6 @@ export function SidePanel({
             return resolved?.kind === "bone" ? resolved : undefined;
           })()}
           selectedBoneId={editorState.selectedBoneId}
-          frame={keyFrame}
-          interpolation={editorState.interpolation}
-        />
-      )}
-      {layer?.type === "bone" && (
-        <PosesPanel
-          doc={doc}
-          store={store}
-          layer={layer}
-          resolved={(() => {
-            const resolved = editor.getScene().layers.find((l) => l.id === layer.id);
-            return resolved?.kind === "bone" ? resolved : undefined;
-          })()}
           frame={keyFrame}
           interpolation={editorState.interpolation}
         />

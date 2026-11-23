@@ -39,6 +39,8 @@ import { HistoryPanel } from "./components/HistoryPanel";
 import { LibraryPanel } from "./components/LibraryPanel";
 import { ShortcutsDialog } from "./components/ShortcutsDialog";
 import { OptionsBar } from "./components/OptionsBar";
+import type { PanelPosition } from "./components/FloatingPanel";
+import { LayerPanels, type FloatingPanelId } from "./components/LayerPanels";
 import { SidePanel } from "./components/SidePanel";
 import { Splitter } from "./components/Splitter";
 import { Timeline } from "./components/Timeline";
@@ -418,6 +420,18 @@ export function App({
     [store, editor, stopPlayback],
   );
 
+  // Yüzen paneller (v2.2): açık olanlar (sonuncusu üstte) ve tarayıcıda hatırlanan konumları.
+  const [openPanels, setOpenPanels] = useState<FloatingPanelId[]>([]);
+  const [panelPositions, setPanelPositions] = usePreference<
+    Partial<Record<FloatingPanelId, PanelPosition>>
+  >("floatingPanels", {});
+  const panelPositionsRef = useRef(panelPositions);
+  panelPositionsRef.current = panelPositions;
+  /** Paneli açar; açıksa öne getirir. */
+  const openPanel = useCallback((id: FloatingPanelId) => {
+    setOpenPanels((list) => [...list.filter((p) => p !== id), id]);
+  }, []);
+
   const actions = useMemo(
     () =>
       createAppActions({
@@ -513,6 +527,9 @@ export function App({
           },
           resetLayout: () => setLayout(DEFAULT_LAYOUT),
         },
+        panels: {
+          open: (id) => openPanel(id),
+        },
         help: {
           shortcuts: () => setDialog("shortcuts"),
           tour: () => setTouring(true),
@@ -525,6 +542,7 @@ export function App({
       }),
     [
       store,
+      openPanel,
       editor,
       clipboard,
       openWith,
@@ -686,6 +704,7 @@ export function App({
             editor={editor}
             editorState={editorState}
             onAddDrawing={addDrawing}
+            onOpenPanel={openPanel}
           />
           {layout.showLibrary && (
             <LibraryPanel doc={doc} store={store} editor={editor} editorState={editorState} />
@@ -693,6 +712,25 @@ export function App({
           {layout.showHistory && <HistoryPanel state={state} store={store} />}
         </div>
       )}
+      <LayerPanels
+        open={openPanels}
+        positions={panelPositions}
+        onMove={(id, position) =>
+          setPanelPositions({ ...panelPositionsRef.current, [id]: position })
+        }
+        onFocus={(id) =>
+          setOpenPanels((list) =>
+            list.at(-1) === id ? list : [...list.filter((p) => p !== id), id],
+          )
+        }
+        onClose={(id) => setOpenPanels((list) => list.filter((p) => p !== id))}
+        doc={editDoc}
+        store={editStore}
+        mainDoc={doc}
+        mainStore={store}
+        editor={editor}
+        editorState={editorState}
+      />
       {layout.showTimeline && (
         <div className="timeline-area">
           <Splitter

@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
+import { InFloatingPanel } from "./FloatingPanel";
 import { usePreference } from "../preferences";
 
 interface PanelSectionProps {
@@ -15,6 +16,11 @@ interface PanelSectionProps {
  */
 export function PanelSection({ id, title, className = "", children }: PanelSectionProps) {
   const [collapsed, setCollapsed] = usePreference(`section.${id}.collapsed`, false);
+  const floating = useContext(InFloatingPanel);
+  // Yüzen panelde başlık pencerenindir; bölüm başlıksız ve hep açık.
+  if (floating) {
+    return <section className={`panel-section floating ${className}`}>{children}</section>;
+  }
   return (
     <section className={`panel-section ${collapsed ? "collapsed" : ""} ${className}`}>
       <h2>

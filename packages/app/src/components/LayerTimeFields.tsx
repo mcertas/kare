@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { InFloatingPanel } from "./FloatingPanel";
 import { findLayer, setLayerTiming, type DocumentStore, type Layer } from "@kare/core";
 import { NumberField } from "./NumberField";
 
@@ -11,6 +13,7 @@ interface LayerTimeFieldsProps {
  * ve hızlandırma/yavaşlatma. Zaman değiştirilmişse bölüm açık başlar.
  */
 export function LayerTimeFields({ store, layer }: LayerTimeFieldsProps) {
+  const floating = useContext(InFloatingPanel);
   const offset = layer.timing?.offset ?? 0;
   const speed = layer.timing?.speed ?? 1;
 
@@ -21,7 +24,7 @@ export function LayerTimeFields({ store, layer }: LayerTimeFieldsProps) {
   };
 
   return (
-    <details className="effects-section" open={layer.timing !== undefined}>
+    <details className="effects-section" open={floating || layer.timing !== undefined}>
       <summary>Time</summary>
       <div
         className="prop-row"

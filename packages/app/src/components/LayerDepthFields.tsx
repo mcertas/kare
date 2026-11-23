@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { InFloatingPanel } from "./FloatingPanel";
 import { setLayerParallax, type DocumentStore, type Layer } from "@kare/core";
 import { NumberField } from "./NumberField";
 
@@ -11,9 +13,10 @@ interface LayerDepthFieldsProps {
  * (parallax). Derinlik ayarlıysa bölüm açık başlar.
  */
 export function LayerDepthFields({ store, layer }: LayerDepthFieldsProps) {
+  const floating = useContext(InFloatingPanel);
   const parallax = layer.parallax ?? 1;
   return (
-    <details className="effects-section" open={layer.parallax !== undefined}>
+    <details className="effects-section" open={floating || layer.parallax !== undefined}>
       <summary>Depth</summary>
       <div
         className="prop-row"

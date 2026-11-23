@@ -1,4 +1,5 @@
 import type { DocumentStore } from "@kare/core";
+import type { FloatingPanelId } from "../components/LayerPanels";
 import type { Editor } from "@kare/tools";
 import type { Clipboard } from "../clipboard";
 import type { Menu, MenuEntry } from "../components/MenuBar";
@@ -56,6 +57,8 @@ export interface ActionContext {
     resetLayout(): void;
   };
   readonly help: { shortcuts(): void; tour(): void; openExample(id: string): void };
+  /** Yüzen paneller (v2.2): açar ya da öne getirir. */
+  readonly panels: { open(id: FloatingPanelId): void };
   readonly notify: (text: string) => void;
 }
 
@@ -321,6 +324,62 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: ctx.view.toggleOnion,
     },
 
+    {
+      id: "animation.actions",
+      label: "Actions…",
+      category: "Animation",
+      shortcuts: [],
+      run: () => ctx.panels.open("actions"),
+    },
+    {
+      id: "animation.poses",
+      label: "Poses…",
+      category: "Animation",
+      shortcuts: [],
+      run: () => ctx.panels.open("poses"),
+    },
+
+    // Katman (v2.2): katman ayarları yüzen panellerde.
+    {
+      id: "layer.path",
+      label: "Follow Path…",
+      category: "Layer",
+      shortcuts: [],
+      enabled: hasLayer,
+      run: () => ctx.panels.open("path"),
+    },
+    {
+      id: "layer.time",
+      label: "Layer Time…",
+      category: "Layer",
+      shortcuts: [],
+      enabled: hasLayer,
+      run: () => ctx.panels.open("time"),
+    },
+    {
+      id: "layer.depth",
+      label: "Depth (Parallax)…",
+      category: "Layer",
+      shortcuts: [],
+      enabled: hasLayer,
+      run: () => ctx.panels.open("depth"),
+    },
+    {
+      id: "layer.effects",
+      label: "Blend & Effects…",
+      category: "Layer",
+      shortcuts: [],
+      enabled: hasLayer,
+      run: () => ctx.panels.open("effects"),
+    },
+    {
+      id: "layer.comps",
+      label: "Layer Comps…",
+      category: "Layer",
+      shortcuts: [],
+      run: () => ctx.panels.open("comps"),
+    },
+
     // Görünüm
     {
       id: "view.fit",
@@ -467,6 +526,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "edit.selectAll",
     "edit.deselect",
   ],
+  Layer: ["layer.effects", "layer.time", "layer.path", "layer.depth", "-", "layer.comps"],
   Animation: [
     "playback.toggle",
     "-",
@@ -483,6 +543,9 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "animation.nextMarker",
     "-",
     "animation.onionSkin",
+    "-",
+    "animation.actions",
+    "animation.poses",
   ],
   View: [
     "view.commandPalette",

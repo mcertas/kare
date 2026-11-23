@@ -66,7 +66,7 @@ Layers inside a hidden or locked group cannot be edited either.
 
 A layer comp remembers which layers are visible, under a name: for example "Background" (only
 the scenery) and "Characters" (only the characters), to export them separately or to switch
-quickly between versions of a scene. The **Layer Comps** section is below the layer settings.
+quickly between versions of a scene. Open them with **Layer → Layer Comps…**.
 
 1. Show the layers you want in the comp and hide the others (the eye buttons).
 2. Click **Save visible layers as comp** and type a name (double-click a comp to rename it).
@@ -146,7 +146,7 @@ and animation, and when you change the symbol, all instances change.
    the **Symbol** section, and click **Done** to go back.
 
 Each instance is a layer of its own: move, turn, scale and fade it, give it effects, and use its
-**Time** section (offset and speed) so instances don't move in step. **Loop** (on by default)
+**Layer → Layer Time…** (offset and speed) so instances don't move in step. **Loop** (on by default)
 starts the symbol again when it reaches its end; turn it off to stop on the last frame.
 **Delete** in the Symbols list removes the symbol and all its instances. A layer with symbols
 added to the **Library** takes its symbols along.
@@ -222,7 +222,7 @@ ball thrown in an arc.
 
 1. On a separate vector layer, draw the path (any open or closed shape; hide the layer if the
    path should not show).
-2. Select the layer that should move. In its settings, open **Path** and choose the shape in
+2. Select the layer that should move, open **Layer → Follow Path…** and choose the shape in
    **Follow**.
 3. Animate **Progress**: 0% is the first point of the path, 100% the end. At frame 0 set it to
    0%, at a later frame to 100% (any interpolation works; a closed path loops, 150% is one and
@@ -238,7 +238,7 @@ stop following.
 
 ## Layer time
 
-The collapsed **Time** section in a layer's settings changes when and how fast the layer's
+**Layer → Layer Time…** changes when and how fast the active layer's
 animation plays, with everything inside it:
 
 - **Offset** — starts the animation this many frames later (negative: earlier). Copy a
@@ -252,8 +252,7 @@ whole frame when the speed is not 100%). Offset and speed of nested groups add u
 
 ## Blend modes and effects
 
-Every layer's settings end with a collapsed **Effects** section (it opens by itself when the
-layer has an effect):
+**Layer → Blend & Effects…** sets the active layer's blend mode and effects:
 
 - **Blend** — how the layer mixes with what is below it: _Multiply_ darkens (shading),
   _Screen_ and _Add_ lighten (light, glow), _Overlay_ adds contrast, _Darken_ and _Lighten_

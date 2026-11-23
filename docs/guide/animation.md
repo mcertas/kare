@@ -225,8 +225,8 @@ moving the layers; the player and every export show the same view.
 
 ### Depth (parallax)
 
-Far things seem to move slower than near things when the camera moves. Each layer's settings
-have a **Depth** section with **Parallax**:
+Far things seem to move slower than near things when the camera moves. Select a layer and open
+**Layer → Depth (Parallax)…** to set its **Parallax**:
 
 - **100%** (the default): the layer moves with the camera.
 - **50%**: half as much, for a far background; **30%** for very far hills.

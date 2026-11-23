@@ -94,6 +94,18 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Next Marker | <kbd>Alt+.</kbd> |
 | Previous Marker | <kbd>Alt+,</kbd> |
 | Toggle Onion Skin | <kbd>Shift+O</kbd> |
+| Actions… | — |
+| Poses… | — |
+
+## Layer
+
+| Command | Shortcut |
+| ------- | -------- |
+| Follow Path… | — |
+| Layer Time… | — |
+| Depth (Parallax)… | — |
+| Blend & Effects… | — |
+| Layer Comps… | — |
 
 ## View
 

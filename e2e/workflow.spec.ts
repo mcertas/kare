@@ -211,6 +211,9 @@ test("export a frame range, and each layer comp as its own file", async ({ page 
   await openApp(page);
   // İki katman, iki düzen: "Back" yalnız alttaki, "All" ikisi.
   await page.getByRole("button", { name: "New vector layer" }).click();
+  // Katman düzenleri Layer menüsünden açılan yüzen panelde (v2.2).
+  await page.getByRole("menuitem", { name: "Layer", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Layer Comps…/ }).click();
   await page.getByRole("button", { name: "Save visible layers as comp" }).click();
   await page.keyboard.press("Enter");
   const top = page.locator(".layer-panel .layer-row").first();

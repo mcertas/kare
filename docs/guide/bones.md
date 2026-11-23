@@ -101,7 +101,7 @@ frames, so it looks the same every time you play.
 
 ## Pose library
 
-A bone layer's **Poses** section keeps poses you use again and again: a sitting pose, a hand
+With a bone layer selected, **Animation → Poses…** keeps poses you use again and again: a sitting pose, a hand
 up, a fist.
 
 1. Pose the bones on any frame and click **Save pose**. Type a name (double-click a pose to

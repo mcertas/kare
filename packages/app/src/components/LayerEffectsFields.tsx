@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { InFloatingPanel } from "./FloatingPanel";
 import {
   BLEND_MODES,
   findLayer,
@@ -33,6 +35,7 @@ const DEFAULT_SHADOW: LayerShadow = { x: 4, y: 4, blur: 6, color: "#000000", opa
  * bulanıklığı. Bir efekt açıksa bölüm açık başlar.
  */
 export function LayerEffectsFields({ store, layer }: LayerEffectsFieldsProps) {
+  const floating = useContext(InFloatingPanel);
   const effects: LayerEffects = layer.effects ?? {};
   const blend = layer.blend ?? "normal";
   const active = blend !== "normal" || layer.effects !== undefined;
@@ -52,7 +55,7 @@ export function LayerEffectsFields({ store, layer }: LayerEffectsFieldsProps) {
   };
 
   return (
-    <details className="effects-section" open={active}>
+    <details className="effects-section" open={floating || active}>
       <summary>Effects</summary>
       <div className="prop-row">
         <span className="prop-label">Blend</span>

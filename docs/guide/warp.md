@@ -57,7 +57,7 @@ kept, but the mesh's keys (also those in actions) are removed, so kare asks firs
 1. Draw the face (eyes, nose, mouth, outline) on one layer or in a group.
 2. Wrap it with **More layer types (+ ▾) → Warp**.
 3. On a bone layer, draw a bone to use as the dial, select it with **Manipulate Bones** (M)
-   and click **New action** in the Actions section. Double-click the action to name it
+   and click **New action** in **Animation → Actions…**. Double-click the action to name it
    "Turn Right", and set its **From°** / **To°** to 0 and 45.
 4. Make the warp layer active. On the action's last frame, use **Warp Mesh** (G), with soft
    selection if you like, to push the features to the right and squeeze that side of the

@@ -45,6 +45,18 @@ groups. Hover a tool to see its name, shortcut letter and a short hint.
 Each tool is explained on the page where you use it: [Drawing](drawing.md),
 [Layers](layers.md), [Bones](bones.md) and [Smart Warp](warp.md).
 
+## Layer menu and floating panels
+
+The **Layer** menu opens the active layer's less used settings in floating panels: **Blend &
+Effects…**, **Layer Time…**, **Follow Path…**, **Depth (Parallax)…**, and **Layer Comps…** for
+the whole document. **Animation → Actions…** and **Animation → Poses…** open the actions and
+the selected bone layer's poses the same way.
+
+A floating panel stays open while you work: drag it by its title, close it with × or Esc. It
+always shows the active layer, so you can pick another layer and keep editing. Panels remember
+where you put them. A layer that uses any of these settings shows a small **fx** mark in the
+layer list; click it to open the setting.
+
 ## Options bar
 
 The bar above the canvas belongs to the active tool. On the left it shows the tool's name and

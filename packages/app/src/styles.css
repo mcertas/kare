@@ -2584,3 +2584,71 @@ kbd {
   width: 100%;
   min-width: 0;
 }
+
+/* Yüzen paneller (v2.2): Layer ve Animation menülerinden açılan, taşınabilir ayar panelleri. */
+.floating-panel {
+  position: fixed;
+  width: 300px;
+  max-height: min(70vh, 560px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 28%);
+  font-size: 12px;
+}
+
+.floating-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-raised);
+  border-radius: var(--radius) var(--radius) 0 0;
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+
+.floating-panel-title {
+  font-weight: 600;
+}
+
+.floating-panel-body {
+  overflow: auto;
+  padding: 8px 12px 12px;
+}
+
+/* Panelin başlığı pencerede: içteki katlanır başlıklar gizli. */
+.floating-panel-body .effects-section > summary {
+  display: none;
+}
+
+.floating-panel-body .effects-section {
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+.floating-panel-layer {
+  margin: 0 0 6px;
+  color: var(--text-muted);
+}
+
+/* Katman satırında: katmanın efekt, zaman, yol ya da derinlik ayarı var. */
+.layer-fx {
+  flex: none;
+  padding: 0 3px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-style: italic;
+  font-weight: 600;
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  cursor: pointer;
+  background: transparent;
+  line-height: 14px;
+}

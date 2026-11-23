@@ -1,0 +1,185 @@
+import {
+  findLayer,
+  getChannel,
+  layerKeyFrame,
+  setLayerValues,
+  type AnimatableLayerProperty,
+  type DocumentStore,
+  type KareDocument,
+} from "@kare/core";
+import type { Editor, EditorState } from "@kare/tools";
+import { ActionsPanel } from "./ActionsPanel";
+import { CompsPanel } from "./CompsPanel";
+import { FloatingPanel, type PanelPosition } from "./FloatingPanel";
+import { LayerDepthFields } from "./LayerDepthFields";
+import { LayerEffectsFields } from "./LayerEffectsFields";
+import { LayerPathFields } from "./LayerPathFields";
+import { LayerTimeFields } from "./LayerTimeFields";
+import { PosesPanel } from "./PosesPanel";
+
+/** Menüden açılan paneller (v2.2): Layer menüsünde katman ayarları, Animation'da aksiyonlar. */
+export type FloatingPanelId = "path" | "time" | "depth" | "effects" | "comps" | "actions" | "poses";
+
+export const FLOATING_PANEL_TITLES: Readonly<Record<FloatingPanelId, string>> = {
+  path: "Follow Path",
+  time: "Layer Time",
+  depth: "Depth (Parallax)",
+  effects: "Blend & Effects",
+  comps: "Layer Comps",
+  actions: "Actions",
+  poses: "Poses",
+};
+
+interface LayerPanelsProps {
+  /** Açık paneller; sonuncusu en üstte. */
+  open: readonly FloatingPanelId[];
+  positions: Readonly<Partial<Record<FloatingPanelId, PanelPosition>>>;
+  onMove: (id: FloatingPanelId, position: PanelPosition) => void;
+  onFocus: (id: FloatingPanelId) => void;
+  onClose: (id: FloatingPanelId) => void;
+  /** Düzenlenen doküman ve depo (aksiyon ya da sembol düzenlenirken onun görünümü). */
+  doc: KareDocument;
+  store: DocumentStore;
+  /** Asıl doküman ve depo: katman düzenleri ve aksiyonlar ana dokümana aittir. */
+  mainDoc: KareDocument;
+  mainStore: DocumentStore;
+  editor: Editor;
+  editorState: EditorState;
+}
+
+/** Varsayılan konum: tuvalin sağ üstüne yakın, açılan her panel biraz kaymış. */
+function defaultPosition(index: number): PanelPosition {
+  const width = typeof window === "undefined" ? 1200 : window.innerWidth;
+  return { x: Math.max(100, width - 680) + index * 24, y: 110 + index * 24 };
+}
+
+/** Menüden açılan yüzen paneller; her biri etkin katmanı (ya da dokümanı) izler. */
+export function LayerPanels(props: LayerPanelsProps) {
+  const { open, positions, onMove, onFocus, onClose } = props;
+  return (
+    <>
+      {open.map((id, index) => (
+        <FloatingPanel
+          key={id}
+          id={id}
+          title={FLOATING_PANEL_TITLES[id]}
+          position={positions[id] ?? defaultPosition(index)}
+          z={index}
+          onMove={(p) => onMove(id, p)}
+          onFocus={() => onFocus(id)}
+          onClose={() => onClose(id)}
+        >
+          <PanelContent id={id} {...props} />
+        </FloatingPanel>
+      ))}
+    </>
+  );
+}
+
+function PanelContent({
+  id,
+  doc,
+  store,
+  mainDoc,
+  mainStore,
+  editor,
+  editorState,
+}: LayerPanelsProps & { id: FloatingPanelId }) {
+  const { activeLayerId, actionId, symbolId } = editorState;
+  const layer = activeLayerId === null ? undefined : findLayer(doc, activeLayerId);
+  // Katman zamanı kaydırılmışsa anahtarlar etkin katmanın kendi karesine yazılır.
+  const frame =
+    actionId === null ? layerKeyFrame(doc, activeLayerId, editorState.frame) : editorState.frame;
+  const hint = (text: string) => <p className="hint">{text}</p>;
+
+  switch (id) {
+    case "comps":
+      return actionId === null ? (
+        <CompsPanel doc={mainDoc} store={mainStore} />
+      ) : (
+        hint("Layer comps belong to the main animation. Click Done in Actions first.")
+      );
+    case "actions":
+      return symbolId === null ? (
+        <ActionsPanel doc={mainDoc} store={mainStore} editor={editor} editorState={editorState} />
+      ) : (
+        hint("Actions belong to the main document. Click Done to leave the symbol first.")
+      );
+    case "poses": {
+      if (layer?.type !== "bone") return hint("Select a bone layer to save and apply its poses.");
+      const resolved = editor.getScene().layers.find((l) => l.id === layer.id);
+      return (
+        <PosesPanel
+          key={layer.id}
+          doc={doc}
+          store={store}
+          layer={layer}
+          resolved={resolved?.kind === "bone" ? resolved : undefined}
+          frame={frame}
+          interpolation={editorState.interpolation}
+        />
+      );
+    }
+    default:
+      break;
+  }
+
+  if (!layer) return hint("Select a layer.");
+  const title = <p className="floating-panel-layer">{layer.name}</p>;
+  switch (id) {
+    case "path": {
+      const keyMark = (property: AnimatableLayerProperty) => {
+        const channel = getChannel(doc.animation, { kind: "layer", layerId: layer.id, property });
+        if (!channel) return "";
+        return channel.keys.some((k) => k.frame === frame) ? "◆" : "◇";
+      };
+      return (
+        <>
+          {title}
+          <LayerPathFields
+            key={`path-${layer.id}`}
+            doc={doc}
+            store={store}
+            layer={layer}
+            frame={frame}
+            keyMark={keyMark("path")}
+            onProgress={(path, tx) =>
+              store.execute(
+                setLayerValues(
+                  store.getState().doc,
+                  layer.id,
+                  { path },
+                  frame,
+                  "Transform layer",
+                  editorState.interpolation,
+                ),
+                tx,
+              )
+            }
+          />
+        </>
+      );
+    }
+    case "time":
+      return (
+        <>
+          {title}
+          <LayerTimeFields key={`time-${layer.id}`} store={store} layer={layer} />
+        </>
+      );
+    case "depth":
+      return (
+        <>
+          {title}
+          <LayerDepthFields key={`depth-${layer.id}`} store={store} layer={layer} />
+        </>
+      );
+    case "effects":
+      return (
+        <>
+          {title}
+          <LayerEffectsFields key={layer.id} store={store} layer={layer} />
+        </>
+      );
+  }
+}

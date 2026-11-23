@@ -23,16 +23,16 @@ slider turns the face left, center and right.
 1. On a bone layer, draw a bone to use as the dial. Keep it out of the way and don't bind any
    drawing to it, so turning it moves nothing by itself.
 2. Select that bone with **Manipulate Bones** (M).
-3. In the **Actions** section, click **New action**. The selected bone becomes its smart bone,
+3. Open **Animation → Actions…** and click **New action**. The selected bone becomes its smart bone,
    and editing starts right away. The top of the canvas says which action you are editing.
    (If no bone was selected, choose one later under **Smart bone**.)
 4. You are now on frame 1 of the action. Go to its last frame (set by **Length** in the
-   Actions section) and make the pose: turn bones, move points, move the warp mesh. Keys are
+   Actions panel) and make the pose: turn bones, move points, move the warp mesh. Keys are
    written into the action, not the main animation.
 5. Add in-between keys on other frames if you like. The timeline, the curve editor and the
    **Duration** field all work on the action while you edit it (Duration changes the action's
    length). Audio and markers are not shown.
-6. Click **Done** in the Actions section to go back to the main animation.
+6. Click **Done** in the Actions panel to go back to the main animation.
 
 ## Use the dial
 
