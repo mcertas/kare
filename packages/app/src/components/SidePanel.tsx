@@ -1,6 +1,4 @@
 import {
-  addTexture,
-  defaultGradient,
   findLayer,
   layerKeyFrame,
   parentSwitch,
@@ -14,15 +12,9 @@ import type { FillRule } from "@kare/geometry";
 import { selectedShapes, type Editor, type EditorState } from "@kare/tools";
 
 import { BindingPanel } from "./BindingPanel";
-import { BrushFields } from "./BrushFields";
 import { BonePanel } from "./BonePanel";
-import { ColorSwatch } from "./ColorPicker";
-import type { FillOptions } from "./FillEditor";
-import { readTextureFile } from "../brushImport";
-import { useRef } from "react";
 import { DialsPanel } from "./DialsPanel";
 import { CameraPanel } from "./CameraPanel";
-import { showAlert } from "./ConfirmDialog";
 import { LayerPanel } from "./LayerPanel";
 import type { FloatingPanelId } from "./LayerPanels";
 import { LayerProperties } from "./LayerProperties";
@@ -77,13 +69,11 @@ export function SidePanel({
       : editorState.frame;
   const layer = activeLayerId === null ? undefined : findLayer(doc, activeLayerId);
   const shapes = layer?.type === "vector" ? selectedShapes(layer, editorState.selection) : [];
-  // Tek şekil seçiliyse onun renkleri, değilse yeni şekillerin renkleri gösterilir.
+  // Renkler (Fill, Stroke, Width, Brush) v2.5'ten beri seçenek çubuğunda (StyleFields).
   const only = shapes.length === 1 ? shapes[0] : undefined;
-  // Canlanan renkler ve kalınlık bu karedeki halleriyle gösterilir.
   const shown = only && editor.getScene().layers.find((l) => l.id === activeLayerId);
   const animated =
     shown?.kind === "vector" ? shown.shapes.find((s) => s.id === only?.id)?.style : undefined;
-  const style = animated ?? only?.style ?? editorState.style;
   const fillRule = shapes[0]?.style.fillRule;
   const wobble = shapes[0]?.style.wobble;
   // Çizgi açılması bu karedeki (canlanmış) haliyle.
@@ -91,40 +81,6 @@ export function SidePanel({
 
   const setStyle = (patch: Partial<ShapeStyle>, transaction?: string) =>
     editor.perform({ type: "style", patch, transaction });
-
-  // Gradyan ve doku: seçili şekiller için (yeni şekillerin rengi yalnızca düz renk).
-  const textureInput = useRef<HTMLInputElement>(null);
-  const first = shapes[0];
-  const shapeStyle = animated ?? first?.style;
-  /** Gradyan/doku verilen şeklin dolgusu yoksa ilk durağın rengi yedek dolgu olur. */
-  const withFallback = (color: string | undefined) =>
-    style.fill === null && color ? { fill: color } : {};
-  const fillOptions: FillOptions = {
-    gradient: shapeStyle?.fillGradient,
-    texture: shapeStyle?.fillTexture,
-    textures: mainDoc.textures ?? [],
-    enabled: shapes.length > 0,
-    makeGradient: (type) =>
-      first
-        ? defaultGradient(first, type, style.fill ?? editorState.style.fill ?? "#000000")
-        : { type, from: { x: 0, y: 0 }, to: { x: 100, y: 0 }, stops: [] },
-    onGradient: (fillGradient, tx) =>
-      setStyle({ fillGradient, ...withFallback(fillGradient?.stops[0]?.color) }, tx),
-    onTexture: (fillTexture, tx) => setStyle({ fillTexture, ...withFallback("#ffffff") }, tx),
-    onImportTexture: () => textureInput.current?.click(),
-  };
-  const importTexture = async (file: File) => {
-    try {
-      const texture = await readTextureFile(file);
-      mainStore.execute(addTexture(mainStore.getState().doc, texture));
-      setStyle({
-        fillTexture: { textureId: texture.id, scale: 1, angle: 0 },
-        ...withFallback("#ffffff"),
-      });
-    } catch {
-      void showAlert("Couldn't open the image. Choose a PNG, JPEG, WebP or GIF file.");
-    }
-  };
 
   return (
     <aside className="side-panel">
@@ -140,57 +96,6 @@ export function SidePanel({
           editingAction={editorState.actionId !== null}
         />
       )}
-      <PanelSection
-        id="color"
-        title={
-          shapes.length > 0
-            ? `Color · ${shapes.length} ${shapes.length === 1 ? "shape" : "shapes"}`
-            : "Color · new shapes"
-        }
-      >
-        <div className="color-row">
-          <ColorSwatch
-            label="Fill"
-            value={style.fill}
-            onChange={(fill, tx) => setStyle({ fill }, tx)}
-            fill={fillOptions}
-          />
-          <input
-            ref={textureInput}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            hidden
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = "";
-              if (file) void importTexture(file);
-            }}
-          />
-          <ColorSwatch
-            label="Stroke"
-            value={style.stroke}
-            onChange={(stroke, tx) => setStyle({ stroke }, tx)}
-          />
-        </div>
-        <div className="style-rows">
-          <NumberField
-            label="Width"
-            value={style.strokeWidth}
-            min={0}
-            max={500}
-            onCommit={(strokeWidth, tx) => setStyle({ strokeWidth }, tx)}
-          />
-        </div>
-        <BrushFields
-          doc={mainDoc}
-          store={mainStore}
-          brush={style.brush}
-          color={style.stroke}
-          width={style.strokeWidth}
-          onChange={(patch, tx) => setStyle(patch, tx)}
-        />
-      </PanelSection>
-
       <LayerPanel
         doc={doc}
         store={store}

@@ -237,7 +237,7 @@ function BrushSettingsForm({
       <h3 className="brush-library-title">Settings · {definition?.name ?? "Missing brush"}</h3>
 
       <BrushPreview doc={doc} brush={draft} color={color ?? "#16171b"} width={width} />
-      <p className="hint">The stroke width is set in the Color section.</p>
+      <p className="hint">The stroke width is set with Width in the options bar.</p>
 
       {own && (
         <div className="prop-row" title="Brushes you import are saved inside the project file">

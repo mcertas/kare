@@ -12,6 +12,11 @@ follows [Semantic Versioning](https://semver.org/).
   value to move them there); **Rotate** shows Angle; **Pivot** shows Pivot and Center pivot.
   These fields left the side panel's layer settings, which keep Opacity, Guide, Patch and Mask.
   When a tool shows fields, its hint appears when you hover its name.
+- **Colors in the options bar:** **Fill**, **Stroke**, **Width** and **Brush** moved from the
+  side panel's Color section to the options bar. Drawing tools show them for new shapes,
+  **Select** and **Lasso** when shapes are selected (with the number of shapes), and **Paint
+  Brush** on a raster layer. The Color section is gone; the bar wraps onto a second row in a
+  narrow window.
 
 ## [2.4.0] — 2026-11-23 · Nested symbols
 

@@ -30,7 +30,7 @@ araçları yalnızca vektör katmanında çalışır; başka türde bir katman e
   renklerini alır. Çizgilerle çevrili boş bir alana tıklarsanız alan yeni bir şekille dolar
   (bkz. [Kapalı alanları doldurma](#kapalı-alanları-doldurma)).
 
-Yeni şekiller **Color** bölümündeki geçerli renkleri alır. Dikdörtgen ve elipsler noktaları
+Yeni şekiller geçerli renkleri alır (tuvalin üstündeki seçenek çubuğunda **Fill**, **Stroke**, **Width** ve **Brush**). Dikdörtgen ve elipsler noktaları
 seçili olarak çizilir; böylece hemen taşıyabilir ya da boyayabilirsiniz.
 
 ### Kapalı alanları doldurma
@@ -39,7 +39,7 @@ Pencil ya da serbest elle çizilen çizgiler çoğu zaman birbirini keser ya da 
 şekil oluşturmadan birbirine çok yaklaşır. **Paint Bucket** (B) yine de aralarındaki alanı
 doldurabilir:
 
-1. **Color** bölümünde dolgu rengini seçin.
+1. Seçenek çubuğunda **Fill** ile dolgu rengini seçin.
 2. Alanın içine tıklayın. Alanı dolgu renginde, çizgisiz yeni bir şekil doldurur. Bu şekil
    çevresindeki çizgilerin altına yerleşir; çizgiler üstte kalır.
 
@@ -137,8 +137,9 @@ Yan paneldeki **Points** bölümünde:
 
 ## Dolgu ve çizgi
 
-**Color** bölümü seçili şekillerin renklerini, hiçbir şey seçili değilse yeni şekillerin
-renklerini gösterir (başlığı hangisi olduğunu söyler).
+Renkler tuvalin üstündeki seçenek çubuğundadır: **Fill**, **Stroke**, **Width** ve **Brush**.
+Çizim araçları onları yeni şekiller için gösterir; **Select** ve **Lasso** şekil seçiliyken
+gösterir (o zaman çubuk kaç şekil seçili olduğunu yazar) ve değiştirmek o şekilleri değiştirir.
 
 1. **Fill** (dolgu) ya da **Stroke** (çizgi) kutusuna tıklayın. Bir renk seçici açılır.
 2. Doygunluğu ve parlaklığı seçmek için karede, renk tonunu seçmek için çubukta sürükleyin.
@@ -228,7 +229,7 @@ da geleneksel kare kare animasyon.
 
 1. Katman listesinin altında **More layer types (+ ▾) → Raster layer**'ı seçin. Yeni katman
    sayfayı kaplar ve **Paint Brush** sizin için seçilir.
-2. **Paint Brush** (5) ile boyayın: **Color** bölümündeki çizgi rengini kullanır. Kalemle daha
+2. **Paint Brush** (5) ile boyayın: çizgi rengini (seçenek çubuğunda **Stroke**) kullanır. Kalemle daha
    sert bastıkça daha kalın boyar. **Raster Eraser** (6) siler. `[` ve `]` ikisinin de boyutunu
    değiştirir.
 3. Her fırça darbesi tek bir geri alma adımıdır.
@@ -254,7 +255,7 @@ için bunun yerine çizgi boyunca bir fırça görüntüsü basar. Dolgu değiş
 
 1. Değiştirmek istediğiniz şekilleri seçin (yeni şekillerin fırçasını ayarlamak için hiçbir
    şey seçmeyin).
-2. **Color** bölümünde **Brush** altındaki bir fırçaya tıklayın: ilk düğme (kısa bir çizgi)
+2. Seçenek çubuğunda **Brush**'ın yanındaki bir fırçaya tıklayın: ilk düğme (kısa bir çizgi)
    **Plain line**'dır (normal çizgi), ardından **Soft Round**, **Pencil** ve **Ink** (sivri
    uçlu) gelir; her biri ucuyla, yani çizgi boyunca bastığı şekille gösterilir.
 3. Dişli düğmesi **Brushes** penceresini açar. Pencere her fırçayı bir düğme olarak gösterir:
@@ -272,7 +273,7 @@ için bunun yerine çizgi boyunca bir fırça görüntüsü basar. Dolgu değiş
 4. **Apply**'a (tek geri alma adımı), vazgeçmek için **Cancel**'a (ya da Esc) ya da fırçanın
    kendi ayarlarına dönmek için **Reset**'e tıklayın.
 
-Çizgi kalınlığı yine Color bölümündeki **Width** ile ayarlanır. Fırçalı bir çizgi editörde,
+Çizgi kalınlığı yine seçenek çubuğundaki **Width** ile ayarlanır. Fırçalı bir çizgi editörde,
 oynatıcıda ve dışa aktarılan videolarda her seferinde aynı görünür.
 
 ### Bir görüntüden kendi fırçanızı yapma

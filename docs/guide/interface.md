@@ -93,18 +93,17 @@ collapse or expand it; kare remembers which sections you closed.
 
 <img src="images/side-panel.png" alt="The side panel" width="299">
 
-| Section                   | When it appears                                                     |
-| ------------------------- | ------------------------------------------------------------------- |
-| **Color**                 | Always: fill, stroke, width and brush of the selected or new shapes |
-| **Layers**                | Always: the layer list                                              |
-| **_name_ settings**       | When a layer is active: opacity, guide, patch, mask                 |
-| **Dials**                 | When the project has smart bones (see [Actions](actions.md))        |
-| **Bones · _skeleton_**    | When the active layer is inside a bone layer (binding)              |
-| **Switch · _name_**       | When the active layer is a switch layer or inside one               |
-| **Warp · _name_**         | When the active layer is a warp layer                               |
-| **Bones**                 | When the active layer is a bone layer                               |
-| **Shape**                 | When shapes are selected: stacking order, fill rule, Combine        |
-| **Points · _n_ selected** | When points are selected: Smooth, Sharpen                           |
+| Section                   | When it appears                                              |
+| ------------------------- | ------------------------------------------------------------ |
+| **Layers**                | Always: the layer list                                       |
+| **_name_ settings**       | When a layer is active: opacity, guide, patch, mask          |
+| **Dials**                 | When the project has smart bones (see [Actions](actions.md)) |
+| **Bones · _skeleton_**    | When the active layer is inside a bone layer (binding)       |
+| **Switch · _name_**       | When the active layer is a switch layer or inside one        |
+| **Warp · _name_**         | When the active layer is a warp layer                        |
+| **Bones**                 | When the active layer is a bone layer                        |
+| **Shape**                 | When shapes are selected: stacking order, fill rule, Combine |
+| **Points · _n_ selected** | When points are selected: Smooth, Sharpen                    |
 
 ## Timeline
 

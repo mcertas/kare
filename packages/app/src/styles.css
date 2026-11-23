@@ -2695,3 +2695,44 @@ kbd {
 .options-bar .transform-row button {
   flex: none;
 }
+
+/* Seçenek çubuğundaki renk ve fırça alanları (v2.5). */
+.options-bar .style-fields {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.options-bar .style-fields .style-target {
+  color: var(--text-muted);
+}
+.options-bar .style-fields .color-swatch-field,
+.options-bar .style-fields .field {
+  margin: 0;
+}
+.options-bar .style-fields .color-swatch-field > span {
+  min-width: 0;
+}
+.options-bar .style-fields .color-swatch {
+  flex: none;
+  width: 44px;
+  height: 22px;
+}
+.options-bar .style-fields .field {
+  grid-template-columns: auto 52px;
+}
+.options-bar .style-fields .brush-button {
+  width: 30px;
+  height: 30px;
+}
+.options-bar .style-fields .brush-fields,
+.options-bar .style-fields .brush-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+/* Dar pencerede alanlar alt satıra geçer (v2.5). */
+.options-tool {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}

@@ -98,18 +98,17 @@ başlığına tıklayın; kare hangi bölümleri kapattığınızı hatırlar.
 
 <img src="../images/side-panel.png" alt="Yan panel" width="299">
 
-| Bölüm                     | Ne zaman görünür                                                               |
-| ------------------------- | ------------------------------------------------------------------------------ |
-| **Color**                 | Her zaman: seçili ya da yeni şekillerin dolgusu, çizgisi, kalınlığı ve fırçası |
-| **Layers**                | Her zaman: katman listesi                                                      |
-| **_ad_ settings**         | Bir katman etkinken: opaklık, kılavuz, yama, maske                             |
-| **Dials**                 | Projede akıllı kemik varsa (bkz. [Aksiyonlar](actions.md))                     |
-| **Bones · _iskelet_**     | Etkin katman bir kemik katmanının içindeyse (bağlama)                          |
-| **Switch · _ad_**         | Etkin katman bir switch katmanıysa ya da onun içindeyse                        |
-| **Warp · _ad_**           | Etkin katman bir warp katmanıysa                                               |
-| **Bones**                 | Etkin katman bir kemik katmanıysa                                              |
-| **Shape**                 | Şekiller seçiliyse: dizilim sırası, dolgu kuralı, Combine                      |
-| **Points · _n_ selected** | Noktalar seçiliyse: Smooth, Sharpen                                            |
+| Bölüm                     | Ne zaman görünür                                           |
+| ------------------------- | ---------------------------------------------------------- |
+| **Layers**                | Her zaman: katman listesi                                  |
+| **_ad_ settings**         | Bir katman etkinken: opaklık, kılavuz, yama, maske         |
+| **Dials**                 | Projede akıllı kemik varsa (bkz. [Aksiyonlar](actions.md)) |
+| **Bones · _iskelet_**     | Etkin katman bir kemik katmanının içindeyse (bağlama)      |
+| **Switch · _ad_**         | Etkin katman bir switch katmanıysa ya da onun içindeyse    |
+| **Warp · _ad_**           | Etkin katman bir warp katmanıysa                           |
+| **Bones**                 | Etkin katman bir kemik katmanıysa                          |
+| **Shape**                 | Şekiller seçiliyse: dizilim sırası, dolgu kuralı, Combine  |
+| **Points · _n_ selected** | Noktalar seçiliyse: Smooth, Sharpen                        |
 
 ## Zaman çizelgesi
 

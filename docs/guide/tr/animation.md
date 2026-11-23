@@ -31,7 +31,7 @@ Ayrı bir "kayıt" kipine hiç gerek yoktur. Kural şudur:
 
 Bu; katmanın konumu, açısı, ölçeği ve opaklığı, şekil noktalarının konumları, kemikler, warp
 ızgarası noktaları, switch katmanları ve bir şeklin **dolgu rengi**, **çizgi rengi** ve **çizgi
-kalınlığı** için çalışır (bunları istediğiniz karede Color bölümünden ya da Paint Bucket ile
+kalınlığı** için çalışır (bunları istediğiniz karede seçenek çubuğundan ya da Paint Bucket ile
 ayarlayın). Renkler anahtarlar arasında yumuşakça geçiş yapar; bir rengi **None** yapmak
 dolguyu ya da çizgiyi o anahtardan itibaren kapatır. Tutamaklar, fırçalar ve Line Width ile
 çizilen kalınlıklar her karede aynıdır.

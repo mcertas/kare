@@ -27,7 +27,7 @@ vector layer; if another layer type is active, the options bar above the canvas 
   Shift) to apply the stroke color. Alt+click picks up a shape's colors. Click an empty area
   surrounded by lines to fill it with a new shape (see [Fill enclosed areas](#fill-enclosed-areas)).
 
-New shapes get the current colors from the **Color** section. Rectangles and ellipses come
+New shapes get the current colors (**Fill**, **Stroke**, **Width** and **Brush** in the options bar above the canvas). Rectangles and ellipses come
 with their points selected, so you can move or color them right away.
 
 ### Fill enclosed areas
@@ -35,7 +35,7 @@ with their points selected, so you can move or color them right away.
 Lines drawn with Pencil or Freehand often cross each other or almost meet without forming one
 closed shape. **Paint Bucket** (B) can still fill the area between them:
 
-1. Choose the fill color in the **Color** section.
+1. Choose the fill color with **Fill** in the options bar.
 2. Click inside the area. A new shape in the fill color, without a line, fills it. It is placed
    under the lines around it, so they stay on top.
 
@@ -130,8 +130,9 @@ In the **Points** section of the side panel:
 
 ## Fill and stroke
 
-The **Color** section shows the colors of the selected shapes, or of new shapes when nothing
-is selected (its heading says which).
+The colors are in the options bar above the canvas: **Fill**, **Stroke**, **Width** and
+**Brush**. Drawing tools show them for new shapes; **Select** and **Lasso** show them when shapes
+are selected (then the bar says how many shapes), and changing them changes those shapes.
 
 1. Click the **Fill** or **Stroke** box. A color picker opens.
 2. Drag in the square to choose saturation and brightness, and in the bar to choose the hue.
@@ -215,7 +216,7 @@ traditional frame-by-frame animation.
 
 1. Choose **More layer types (+ ▾) → Raster layer** under the layer list. The new layer covers
    the page, and **Paint Brush** is picked for you.
-2. Paint with **Paint Brush** (5): it uses the line color from the **Color** section. With a
+2. Paint with **Paint Brush** (5): it uses the line color (**Stroke** in the options bar). With a
    pen, pressing harder paints thicker. **Raster Eraser** (6) erases. `[` and `]` change the
    size of either one.
 3. Every stroke is one undo step.
@@ -239,7 +240,7 @@ instead, for a hand-drawn look. The fill does not change.
 <img src="images/brush-dialog.png" alt="Brush settings" width="440">
 
 1. Select the shapes you want to change (or select nothing to set the brush for new shapes).
-2. In the **Color** section, click a brush under **Brush**: the first button (a short line) is **Plain
+2. In the options bar, click a brush next to **Brush**: the first button (a short line) is **Plain
    line** (a normal stroke), then **Soft Round**, **Pencil** and **Ink** (tapered ends), each
    shown by its tip: the shape each brush stamps along the stroke.
 3. The gear button opens the **Brushes** window. It shows every brush as a button: the
@@ -257,7 +258,7 @@ instead, for a hand-drawn look. The fill does not change.
 4. Click **Apply** (one undo step), **Cancel** (or Esc) to discard, or **Reset** to go back
    to the brush's own settings.
 
-The stroke width is still set with **Width** in the Color section. A brush stroke looks the
+The stroke width is still set with **Width** in the options bar. A brush stroke looks the
 same every time, in the editor, the player and exported videos.
 
 ### Make your own brush from an image

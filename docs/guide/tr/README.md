@@ -64,7 +64,7 @@ açabilirsiniz.
    kareler; varsayılan 24 FPS'de yaklaşık bir saniye).
 2. Araç çubuğunda **Ellipse** aracını (E) seçin. Shift'e basılı tutarak sayfanın üst
    kısmında sürükleyin ve bir daire çizin.
-3. Yan paneldeki **Color** bölümünde **Fill** kutusuna tıklayıp bir renk seçin.
+3. Tuvalin üstündeki seçenek çubuğunda **Fill** kutusuna tıklayıp bir renk seçin.
 4. **Transform Layer** aracını (L) seçin. Bu araç topun bulunduğu katmanın tamamını taşır.
 5. Zaman çizelgesi cetvelinde 12. kareye tıklayın, sonra topu aşağı sürükleyin. 12. karede
    kendiliğinden bir anahtar oluşur (0. kare başlangıç konumunu korur).

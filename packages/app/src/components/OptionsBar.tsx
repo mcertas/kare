@@ -20,6 +20,23 @@ import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
 import { ScenesMenu } from "./ScenesMenu";
 import { TransformFields, type TransformFieldGroup } from "./TransformFields";
+import { StyleFields, selectedStyleShapes } from "./StyleFields";
+
+/** Renk ve fırça alanlarını (v2.5) her zaman gösteren çizim araçları. */
+const STYLE_TOOLS = new Set([
+  "add-point",
+  "pencil",
+  "rectangle",
+  "ellipse",
+  "triangle",
+  "polygon",
+  "blob",
+  "paint-bucket",
+  "gradient",
+  "line-width",
+]);
+/** Şekil seçiliyken renk ve fırça alanlarını gösteren seçim araçları. */
+const SELECTION_TOOLS = new Set(["select", "lasso"]);
 
 /**
  * Araca göre seçenek çubuğundaki dönüşüm alanları (v2.5). Move aracında nokta seçiliyse
@@ -136,8 +153,18 @@ export function OptionsBar({
     editorState.actionId === null
       ? layerKeyFrame(doc, activeLayerId, editorState.frame)
       : editorState.frame;
+  // Renk ve fırça (v2.5): çizim araçlarında; seçim araçlarında şekil seçiliyken.
+  const showStyle =
+    (tool.id === "paint-brush" && layer?.type === "raster") ||
+    ((layer === undefined || layer.type === "vector") &&
+      (STYLE_TOOLS.has(tool.id) ||
+        (SELECTION_TOOLS.has(tool.id) && selectedStyleShapes(doc, editorState).length > 0)));
   const hasFields =
-    showTransform || pointsSelected || tool.id === "polygon" || tool.id === "paint-bucket";
+    showTransform ||
+    pointsSelected ||
+    showStyle ||
+    tool.id === "polygon" ||
+    tool.id === "paint-bucket";
 
   return (
     <div className="options-bar" role="toolbar" aria-label="Tool options">
@@ -191,6 +218,16 @@ export function OptionsBar({
               ))}
             </select>
           </div>
+        )}
+        {/* Aracın kendi ayarlarından sonra renk ve fırça (v2.5). */}
+        {showStyle && (
+          <StyleFields
+            doc={doc}
+            mainDoc={mainDoc}
+            mainStore={mainStore}
+            editor={editor}
+            editorState={editorState}
+          />
         )}
         {layer?.type !== "raster" && (tool.id === "paint-brush" || tool.id === "raster-eraser") && (
           <p className="hint warn">

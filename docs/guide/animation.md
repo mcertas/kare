@@ -30,7 +30,7 @@ You never need a separate "record" mode. The rule is:
 
 This works for layer position, angle, scale and opacity, the positions of shape points, bones,
 warp mesh points, switch layers, and a shape's **fill color**, **line color** and **line
-width** (set them in the Color section or with Paint Bucket on the frame you want). Colors
+width** (set them in the options bar or with Paint Bucket on the frame you want). Colors
 blend smoothly between keys; setting a color to **None** turns the fill or line off from that
 key on. Handles, brushes and the widths drawn with Line Width are the same on every frame.
 

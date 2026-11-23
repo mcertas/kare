@@ -24,9 +24,9 @@ const STEPS: readonly [TourStep, ...TourStep[]] = [
     text: "Draw a circle near the top of the page. Space + drag pans, the mouse wheel zooms and Shift+1 fits the page.",
   },
   {
-    target: ".color-row",
+    target: ".options-bar",
     title: "3 · Give it a color",
-    text: "With the ball selected, click Fill to pick a color.",
+    text: "With the ball selected, click Fill in the options bar above the canvas to pick a color.",
   },
   {
     target: ".layer-panel",

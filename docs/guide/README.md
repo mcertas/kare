@@ -59,7 +59,7 @@ is the same idea as a checklist. You can replay the tour any time with **Help â†
    FPS that is about one second).
 2. Pick the **Ellipse** tool (E) on the toolbar. Hold Shift and drag near the top of the page
    to draw a circle.
-3. In the **Color** section of the side panel, click the **Fill** box and pick a color.
+3. In the options bar above the canvas, click the **Fill** box and pick a color.
 4. Pick the **Transform Layer** tool (L). It moves the whole layer that holds the ball.
 5. Click frame 12 on the timeline ruler, then drag the ball down. A key appears on frame 12
    automatically (and frame 0 keeps the starting position).
