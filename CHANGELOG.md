@@ -3,6 +3,14 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Detach from symbol:** turns a selected symbol instance back into ordinary layers (a group
+  with its own copy of the symbol's layers and animation); the instance's place, timing,
+  effects, bindings and keys stay. One undo step.
+
 ## [2.3.0] — 2026-11-23 · PSD rigging
 
 ### Added

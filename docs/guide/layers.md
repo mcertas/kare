@@ -155,6 +155,12 @@ starts the symbol again when it reaches its end; turn it off to stop on the last
 **Delete** in the Symbols list removes the symbol and all its instances. A layer with symbols
 added to the **Library** takes its symbols along.
 
+**Detach from symbol** (with an instance selected) turns that instance back into ordinary
+layers: a group, with the instance's place, timing, effects, bindings and keys, holding its own
+copy of the symbol's layers and animation. The symbol and its other instances don't change, and
+the copy no longer follows the symbol. A looping symbol shorter than the document plays only once
+after detaching.
+
 Limits for now: a symbol can't contain another symbol, the layer must be at the top level or
 inside a group, and actions (smart bones) don't work inside a symbol.
 

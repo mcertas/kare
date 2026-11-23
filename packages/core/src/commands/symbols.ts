@@ -23,8 +23,9 @@ import {
   mapLayer,
   removeLayer,
 } from "../layers";
-import { findSymbol } from "../symbol-view";
+import { findSymbol, symbolDocument } from "../symbol-view";
 import { patchDocument } from "./animation";
+import { copyLayer, pasteLayer } from "./clipboard";
 
 // Bağlı semboller (v2.0, ADR 0044): sembol oluşturma, örnek ekleme, silme ve "Edit Symbol"
 // görünümünün dokümana yazılması.
@@ -280,4 +281,56 @@ export function commitSymbolView(
     ...(view.brushes !== doc.brushes ? { brushes: view.brushes } : {}),
     ...(view.textures !== doc.textures ? { textures: view.textures } : {}),
   });
+}
+
+/**
+ * Örneği sembolden ayırır (v2.4): örneğin yerine sembolün katmanlarının yeni kimlikli bir
+ * kopyası, örneğin ayarlarını (dönüşüm, saydamlık, efektler, zaman, bağlar, kanallar) alan bir
+ * grubun içinde gelir. Grup örneğin kimliğini korur; böylece kemik bağları, katman düzenleri ve
+ * örneğin kendi anahtarları aynen kalır. Sembol ve öteki örnekleri değişmez.
+ */
+export function detachSymbol(
+  doc: KareDocument,
+  instanceId: Id,
+): { command: Command; warnings: string[] } {
+  const location = locateLayer(doc.layers, instanceId);
+  const instance = location?.layer;
+  if (!location || instance?.type !== "symbol") throw new Error(`Symbol layer not found`);
+  const def = requireSymbol(doc, instance.symbolId);
+  // Sembolün katmanları geçici bir grupta, sembolün kendi kanallarıyla kopyalanır.
+  const holderId = "detach-holder";
+  const view = { ...symbolDocument(doc, def), layers: [createHolder(holderId, def.layers)] };
+  const clip = copyLayer(view, holderId);
+  if (!clip) throw new Error("Couldn't copy the symbol");
+  const without = { ...doc, layers: removeLayer(doc.layers, instanceId) };
+  const parentId = location.parent?.id ?? null;
+  const pasted = pasteLayer(without, clip, parentId, location.index, false);
+  const next = pasted.command.apply(without);
+  const { type: _type, symbolId: _symbolId, loop, ...base } = instance;
+  void _type;
+  void _symbolId;
+  const layers = mapLayer(next.layers, pasted.layerId, (group) =>
+    group.type === "group" ? { ...base, type: "group", children: group.children } : group,
+  );
+  const warnings =
+    loop !== false && def.duration < doc.meta.duration
+      ? ["The symbol was looping; the detached layers play once."]
+      : [];
+  return {
+    command: patchDocument(doc, "Detach symbol", { layers, animation: next.animation }),
+    warnings,
+  };
+}
+
+function createHolder(id: Id, children: readonly Layer[]): Layer {
+  return {
+    id,
+    name: "",
+    visible: true,
+    locked: false,
+    opacity: 1,
+    transform: IDENTITY_TRANSFORM,
+    type: "group",
+    children,
+  };
 }

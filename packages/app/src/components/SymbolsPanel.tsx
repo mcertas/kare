@@ -2,6 +2,7 @@ import {
   commitSymbolView,
   createId,
   deleteSymbol,
+  detachSymbol,
   findSymbol,
   insertSymbolInstance,
   renameSymbol,
@@ -14,7 +15,7 @@ import {
 } from "@kare/core";
 import type { Editor, EditorState } from "@kare/tools";
 import { useRef } from "react";
-import { askConfirm } from "./ConfirmDialog";
+import { askConfirm, showAlert } from "./ConfirmDialog";
 import { NumberField } from "./NumberField";
 import { PanelSection } from "./PanelSection";
 
@@ -140,6 +141,18 @@ export function SymbolsPanel({ doc, store, editor, editorState, layer }: Symbols
                 onClick={() => editor.setEditingSymbol(instanceOf.id)}
               >
                 Edit symbol
+              </button>
+              <button
+                type="button"
+                className="wide"
+                title="Turn this instance into ordinary layers (a copy of the symbol's layers). The symbol and its other instances don't change."
+                onClick={() => {
+                  const { command, warnings } = detachSymbol(store.getState().doc, instance.id);
+                  store.execute(command);
+                  if (warnings.length > 0) void showAlert(warnings.join(" "));
+                }}
+              >
+                Detach from symbol
               </button>
             </>
           )}

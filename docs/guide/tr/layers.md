@@ -161,6 +161,12 @@ ayarlarını kullanın. **Loop** (varsayılan olarak açık) sembol sonuna ulaş
 başlatır; son karede durması için kapatın. Symbols listesindeki **Delete** sembolü ve bütün
 örneklerini siler. **Library**'ye eklenen ve sembol içeren bir katman sembollerini de götürür.
 
+**Detach from symbol** (bir örnek seçiliyken) o örneği yeniden sıradan katmanlara çevirir:
+örneğin yerini, zamanını, efektlerini, bağlarını ve anahtarlarını alan bir grup; içinde sembolün
+katmanlarının ve animasyonunun kendine ait bir kopyası. Sembol ve öteki örnekleri değişmez; kopya
+artık sembolü izlemez. Belgeden kısa, döngülü bir sembol ayrıldıktan sonra yalnızca bir kez
+oynar.
+
 Şimdilik sınırlar: bir sembol başka bir sembol içeremez, katman en üst düzeyde ya da bir
 grubun içinde olmalıdır ve aksiyonlar (akıllı kemikler) bir sembolün içinde çalışmaz.
 
