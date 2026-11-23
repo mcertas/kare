@@ -53,7 +53,8 @@ their autosaves in the browser are separate too.
 ## Documentation
 
 - [User guide](docs/guide/README.md): start here, including "your first animation in 5
-  minutes"
+  minutes". The same guide as one printable PDF with screenshots:
+  [kare-user-manual.pdf](docs/kare-user-manual.pdf)
 - [Keyboard shortcuts](docs/shortcuts.md)
 - [Browser support](docs/browser-support.md)
 - [File format](docs/file-format.md)

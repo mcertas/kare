@@ -71,6 +71,8 @@ of the active layer as they look on the current frame.
   scales around. The layer stays where it is. (The pivot of a layer that is already animated
   can't be moved.)
 
+<img src="images/drawing-select.png" alt="A rectangle and an ellipse with all points selected" width="1012">
+
 Useful keys while points are selected:
 
 - Arrow keys nudge by 1 unit, Shift+arrow by 10.
@@ -233,6 +235,8 @@ looks soft when you zoom in a lot. Lottie export leaves raster layers out.
 
 By default a stroke is a plain line. With a brush, kare stamps a brush image along the stroke
 instead, for a hand-drawn look. The fill does not change.
+
+<img src="images/brush-dialog.png" alt="Brush settings" width="440">
 
 1. Select the shapes you want to change (or select nothing to set the brush for new shapes).
 2. In the **Color** section, click a brush under **Brush**: the first button (a short line) is **Plain

@@ -3,6 +3,20 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **User manual (PDF):** [docs/kare-user-manual.pdf](docs/kare-user-manual.pdf) collects the
+  whole user guide and the keyboard shortcuts in one printable file, with screenshots. The
+  guide pages now show the same screenshots. `pnpm manual` takes the screenshots again and
+  rebuilds the PDF.
+
+### Fixed
+
+- The guide's list of menus now includes the **Layer** menu, and **Actions…** and **Poses…**
+  under **Animation**.
+
 ## [2.2.0] — 2026-11-23 · Layer menu
 
 ### Changed

@@ -18,6 +18,8 @@ the side panel; the top of the list is drawn in front.
 
 ## Adding and deleting layers
 
+<img src="images/layers-add.png" alt="The menu of more layer types" width="299">
+
 The buttons under the layer list work like in most drawing and animation programs; hover a
 button to see its name:
 
@@ -81,6 +83,8 @@ quickly between versions of a scene. Open them with **Layer → Layer Comps…**
   added to the file name. Your layers' visibility is not changed.
 
 ## Moving, scaling and rotating a layer
+
+<img src="images/transform-layer.png" alt="The Transform Layer tool" width="1012">
 
 Pick **Transform Layer** (L) to change the whole active layer:
 

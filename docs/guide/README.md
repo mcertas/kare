@@ -5,6 +5,8 @@ points and curves, rig characters with bones, and animate with keys on a timelin
 Moho, a lot will feel familiar: kare follows Moho's behavior on purpose (frame 0 is the setup
 pose for bones, smart bones drive actions, Smart Warp bends drawings with a mesh).
 
+<img src="images/overview.png" alt="The kare window with the Waving Arm example open" width="1400">
+
 ## Pages
 
 - [The interface](interface.md) — top bar, menus, toolbar, side panel, timeline, command
@@ -22,6 +24,9 @@ pose for bones, smart bones drive actions, Smart Warp bends drawings with a mesh
 - [Files and export](files-and-export.md) — saving, autosave, export to video, GIF and PNG,
   the player, installing kare as an app
 - [Troubleshooting](troubleshooting.md) — the error report, privacy, browser differences
+
+The whole guide is also available as one printable PDF with screenshots:
+[kare-user-manual.pdf](../kare-user-manual.pdf).
 
 All keyboard shortcuts are listed in [Keyboard shortcuts](../shortcuts.md). You can change
 them in **Help → Keyboard Shortcuts…** (Ctrl+/).
@@ -46,6 +51,8 @@ changes).
 
 When you start kare for the first time, a short tour walks you through a bouncing ball. Here
 is the same idea as a checklist. You can replay the tour any time with **Help → Show Tour**.
+
+<img src="images/tour.png" alt="The welcome tour" width="1400">
 
 1. In the timeline at the bottom, set **Duration** to `25` (frames 0 to 24; at the default 24
    FPS that is about one second).

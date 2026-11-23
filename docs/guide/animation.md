@@ -115,6 +115,8 @@ orange in the timeline.
 Click **Curves** (next to **Keys**) to see the active layer's channels as colored motion
 curves. What you see here is exactly what plays.
 
+<img src="images/curves.png" alt="The Curves view of the timeline" width="1100">
+
 - Drag a key up or down to change its value, left or right to change its frame.
 - Select a Bezier key and drag its two handles to shape the speed of the motion.
 - Click a channel name on the left to show or hide its curve. Expand other layers with ▸ to
@@ -172,6 +174,8 @@ A longer film is easier to make in parts. A project can hold several **scenes** 
 with its own layers, animation, length, sound, markers, actions, layer comps and camera. The
 page size, frame rate, brushes, textures and symbols are shared.
 
+<img src="images/scenes.png" alt="The Scenes menu" width="294">
+
 - The **Scenes** menu at the right of the options bar (above the canvas) shows the scene you
   are in. Click it to see the scenes in playing order, with the current one highlighted; click
   another to go there (the canvas, layers and timeline switch to it).
@@ -189,6 +193,8 @@ Going to another scene, adding and deleting scenes are steps in the undo history
 
 Onion skin shows the frames around the current one faintly, which helps with spacing and
 frame-by-frame drawing.
+
+<img src="images/onion-skin.png" alt="Onion skin shows the frames before and after" width="1012">
 
 1. Click **Onion** in the timeline (or press Shift+O, **Animation → Toggle Onion Skin**).
 2. Choose how many frames to show before and after: ±1 to ±5.
@@ -209,6 +215,8 @@ Markers are labeled flags above the frames, useful for timing notes and lip sync
 
 The page is what the camera sees. Move, zoom and turn the camera to frame the scene without
 moving the layers; the player and every export show the same view.
+
+<img src="images/camera.png" alt="The Camera Pan example" width="1400">
 
 - Pick the **Camera** tool (4):
   - drag to move the camera (the scene follows the mouse);

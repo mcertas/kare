@@ -39,6 +39,8 @@ slider turns the face left, center and right.
 When the project has smart bones, a **Dials** section appears with a slider for each of them.
 It shows the bone's current angle.
 
+<img src="images/actions.png" alt="The Head Turn example: the Actions panel and the dial" width="1400">
+
 1. On the main timeline, go to the frame where the pose should happen.
 2. Drag the dial's slider. The bone's angle is written to this frame (an automatic key), and
    the action plays.

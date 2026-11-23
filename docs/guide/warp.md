@@ -22,6 +22,8 @@ mesh and one dial.
    box-select; Ctrl+A selects all points.
 3. Drag the selected points. Arrow keys nudge them by 1 unit (10 with Shift).
 
+<img src="images/warp.png" alt="The warp mesh around a face" width="1012">
+
 The bend is smooth across the whole mesh; it does not break at cell borders, and outside the
 mesh the drawing follows the nearest edge without tearing.
 

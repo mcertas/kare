@@ -77,6 +77,8 @@ Photoshop (or Krita, Procreate, GIMP… saved as .psd) can be rigged in kare.
 
 ## Export
 
+<img src="images/export.png" alt="The Export window" width="440">
+
 Choose **File → Export…** (Ctrl+E) and pick a format:
 
 | Format                            | Result                                                          |

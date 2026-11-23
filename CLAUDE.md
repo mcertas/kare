@@ -16,6 +16,8 @@ pnpm 9 global olarak kurulu (`npm install -g pnpm@9`); kök betikler iç içe `p
 - `pnpm test` — tüm paketlerin birim testleri (Vitest)
 - `pnpm typecheck` / `pnpm lint` / `pnpm format`
 - `pnpm build` — tip kontrolü + üretim derlemesi
+- `pnpm manual` — kılavuz ekran görüntüleri (`docs/guide/images`) + PDF
+  (`docs/kare-user-manual.pdf`); arayüz değişince yeniden çalıştır
 
 ## Paketler
 

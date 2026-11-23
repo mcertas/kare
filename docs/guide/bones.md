@@ -38,6 +38,8 @@ While you work on a layer inside a skeleton, the bones are shown faded for refer
 
 ## Pose and animate bones
 
+<img src="images/bones.png" alt="Posing the arm with Manipulate Bones" width="1012">
+
 Pick **Manipulate Bones** (M) with the bone layer active:
 
 - Click a bone to select it.
@@ -124,6 +126,8 @@ Choose a bone in the **Layer** list. The whole layer moves with that bone, like 
 on its own layer. This works for any layer type, including images and other bone layers.
 
 ### Points follow bones (rigid)
+
+<img src="images/bind-bar.png" alt="Points selected with Lasso, ready to bind to the Hand bone" width="1400">
 
 Like in Moho, you select points and then a bone:
 

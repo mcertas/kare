@@ -5,9 +5,11 @@ canvas, the canvas in the middle, the side panel on the right and the timeline a
 
 ## Top bar
 
+<img src="images/menu-file.png" alt="The File menu" width="334">
+
 From left to right:
 
-- The **menus**: File, Edit, Animation, View, Window and Help.
+- The **menus**: File, Edit, Layer, Animation, View, Window and Help.
 - The **project name** in the middle. Click it to rename the project; press Enter to confirm
   or Esc to cancel.
 - The **file name** of the saved file ("Not saved" if you have never saved). A `•` after it
@@ -18,14 +20,15 @@ From left to right:
 The menus can be used with the keyboard too: ↑ ↓ ← → to move, Enter to choose, Esc to close.
 Each menu entry shows its shortcut.
 
-| Menu      | What is in it                                                                     |
-| --------- | --------------------------------------------------------------------------------- |
-| File      | New, Open…, Save, Save As…, Document Settings…, Import Audio…, Export…, Preview   |
-| Edit      | Undo, Redo, Cut, Copy, Paste, Duplicate, Delete, Select All, Deselect             |
-| Animation | Play / Pause, frame stepping, New/Duplicate Drawing at Frame, markers, onion skin |
-| View      | Command Palette…, Fit to Screen, light/dark theme, Show Performance Stats         |
-| Window    | Toggle Side Panel, Toggle Timeline, Toggle History, Toggle Library, Reset Layout  |
-| Help      | Keyboard Shortcuts…, Show Tour, the example projects                              |
+| Menu      | What is in it                                                                                       |
+| --------- | --------------------------------------------------------------------------------------------------- |
+| File      | New, Open…, Save, Save As…, Document Settings…, Import SVG/PSD/Audio…, Export…, Preview             |
+| Edit      | Undo, Redo, Cut, Copy, Paste, Duplicate, Delete, Select All, Deselect                               |
+| Layer     | Blend & Effects…, Layer Time…, Follow Path…, Depth (Parallax)…, Layer Comps…                        |
+| Animation | Play / Pause, frame stepping, New/Duplicate Drawing at Frame, markers, onion skin, Actions…, Poses… |
+| View      | Command Palette…, Fit to Screen, light/dark theme, Show Performance Stats                           |
+| Window    | Toggle Side Panel, Toggle Timeline, Toggle History, Toggle Library, Reset Layout                    |
+| Help      | Keyboard Shortcuts…, Show Tour, the example projects                                                |
 
 **Document Settings…** sets the project's name, width and height (in pixels), frame rate and
 duration, and shows how many layers, shapes, points and keys the project has.
@@ -34,6 +37,8 @@ duration, and shows how many layers, shapes, points and keys the project has.
 
 The toolbar has two columns. Related tools sit side by side, and a faint line separates the
 groups. Hover a tool to see its name, shortcut letter and a short hint.
+
+<img src="images/toolbar.png" alt="The toolbar" width="88">
 
 1. **Select** (V) and **Lasso** (3); **Move** (T) and **Rotate** (2)
 2. **Add Point** (A) and **Curve** (C); **Pencil** (P) and **Paint Bucket** (B)
@@ -52,6 +57,8 @@ Effects…**, **Layer Time…**, **Follow Path…**, **Depth (Parallax)…**, an
 the whole document. **Animation → Actions…** and **Animation → Poses…** open the actions and
 the selected bone layer's poses the same way.
 
+<img src="images/floating-panel.png" alt="The Blend & Effects panel, opened from the Layer menu" width="1400">
+
 A floating panel stays open while you work: drag it by its title, close it with × or Esc. It
 always shows the active layer, so you can pick another layer and keep editing. Panels remember
 where you put them. A layer that uses any of these settings shows a small **fx** mark in the
@@ -63,6 +70,8 @@ The bar above the canvas belongs to the active tool. On the left it shows the to
 its settings (for example **Sides** for Polygon, **Close gaps** for Paint Bucket), or a short
 hint about how to use it. When the tool can't work on the active layer, it says so in orange
 and tells you what to select.
+
+<img src="images/options-bar.png" alt="The options bar with the Select tool" width="1012">
 
 On the right, the **Scenes** menu shows the scene you are in. Click it to go to another scene
 or to add, rename, reorder and delete scenes (see [Scenes](animation.md#scenes)).
@@ -81,6 +90,8 @@ frame 0 of a rig (the setup pose) or editing an action.
 The side panel shows the sections that fit what you have selected. Click a section heading to
 collapse or expand it; kare remembers which sections you closed.
 
+<img src="images/side-panel.png" alt="The side panel" width="299">
+
 | Section                   | When it appears                                                     |
 | ------------------------- | ------------------------------------------------------------------- |
 | **Color**                 | Always: fill, stroke, width and brush of the selected or new shapes |
@@ -96,6 +107,8 @@ collapse or expand it; kare remembers which sections you closed.
 | **Points · _n_ selected** | When points are selected: Smooth, Sharpen                           |
 
 ## Timeline
+
+<img src="images/timeline-keys.png" alt="The timeline with the keys of the Bouncing Ball example" width="1100">
 
 The timeline at the bottom shows frames from left to right and your layers from top to
 bottom. Its controls, from left to right:
@@ -118,12 +131,16 @@ one row per audio track, and the layer tree. All of this is explained in
 Press **Ctrl+Space** to search every command by name. Type a few letters, move with ↑ ↓,
 press Enter to run the command, or Esc to close the palette.
 
+<img src="images/command-palette.png" alt="The command palette" width="584">
+
 ## Keyboard shortcuts
 
 **Help → Keyboard Shortcuts…** (Ctrl+/) lists every command by category. Click **Change** and
 press the new keys to give a command a different shortcut; kare warns you about conflicts. You
 can reset one shortcut or all of them to the defaults. The default shortcuts are listed in
 [Keyboard shortcuts](../shortcuts.md).
+
+<img src="images/shortcuts.png" alt="The Keyboard Shortcuts window" width="560">
 
 ## History
 
