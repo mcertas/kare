@@ -148,10 +148,15 @@ they would move twice, and kare warns you if they do.
 
 ### The shape bends with the bones (flexible)
 
-For a vector layer, choose **Flexible (bends)** in the **Layer** list. Each point now follows
-the nearby bones, weighted by distance, so the shape bends smoothly at a joint like an elbow
-instead of breaking. Under **Bones that bend this layer**, untick bones that should not
-affect it.
+For a vector, image or raster layer, choose **Flexible (bends)** in the **Layer** list. Each
+point now follows the nearby bones, weighted by distance, so the shape bends smoothly at a joint
+like an elbow instead of breaking. Under **Bones that bend this layer**, untick bones that
+should not affect it.
+
+A picture (for example a painted arm from a PSD file) bends the same way: kare lays a fine grid
+over it and every grid point follows the bones. **Bone Strength** (S) changes how far each bone
+reaches; **Paint Weights** does not work on pictures yet. Put each limb on its own image layer
+for the smoothest bend.
 
 Binding a layer rigidly removes its flexible binding, and the other way around.
 

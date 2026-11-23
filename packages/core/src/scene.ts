@@ -680,26 +680,115 @@ function warped(spaces: readonly WarpSpace[], m: Mat2D, p: Vec2): Mat2D {
   return out;
 }
 
-/** Üstünde warp olan resmin bükülmüş ızgarası. */
+/** Resmin ızgara boyutu: uzun kenarda `IMAGE_WARP_CELLS` hücre, kısa kenar orantılı. */
+function imageGrid(width: number, height: number): { cols: number; rows: number } {
+  const longest = Math.max(width, height);
+  return {
+    cols: Math.max(1, Math.round((IMAGE_WARP_CELLS * width) / longest)),
+    rows: Math.max(1, Math.round((IMAGE_WARP_CELLS * height) / longest)),
+  };
+}
+
+/** Izgaranın `k`. noktasının resimdeki (katman koordinatındaki) dinlenme yeri. */
+function imageGridPoint(width: number, height: number, cols: number, rows: number, k: number) {
+  const i = k % (cols + 1);
+  const j = Math.floor(k / (cols + 1));
+  return { x: (width * i) / cols, y: (height * j) / rows };
+}
+
+/**
+ * Resmin bükülmüş ızgarası: esnek bağlıysa (v2.3) her ızgara noktası kemiklerin ağırlıklı
+ * dönüşümünü izler, üstünde warp varsa ardından bükülür. İkisi de yoksa `null` (düz çizilir).
+ */
 function imageMesh(
   width: number,
   height: number,
   matrix: Mat2D,
   warps: readonly ActiveWarp[],
+  bones: ImageBoneDeforms | null,
 ): ImageMesh | null {
   const spaces = warpSpaces(matrix, warps);
-  if (!spaces) return null;
-  const longest = Math.max(width, height);
-  const cols = Math.max(1, Math.round((IMAGE_WARP_CELLS * width) / longest));
-  const rows = Math.max(1, Math.round((IMAGE_WARP_CELLS * height) / longest));
+  if (!spaces && !bones) return null;
+  const { cols, rows } = bones ?? imageGrid(width, height);
   const points: Vec2[] = [];
-  for (let j = 0; j <= rows; j++) {
-    for (let i = 0; i <= cols; i++) {
-      const p = { x: (width * i) / cols, y: (height * j) / rows };
-      points.push(transformPoint(warped(spaces, IDENTITY, p), p));
-    }
+  const count = (cols + 1) * (rows + 1);
+  for (let k = 0; k < count; k++) {
+    const p = imageGridPoint(width, height, cols, rows, k);
+    const deform = bones?.deforms[k] ?? IDENTITY;
+    points.push(transformPoint(spaces ? warped(spaces, deform, p) : deform, p));
   }
   return { cols, rows, points };
+}
+
+/** Esnek bağlı resmin ızgara noktalarının kemik dönüşümleri, katman koordinatında. */
+interface ImageBoneDeforms {
+  readonly cols: number;
+  readonly rows: number;
+  /** Izgara sırasıyla (satır satır); etkilenmeyen nokta için `null`. */
+  readonly deforms: readonly (Mat2D | null)[];
+}
+
+interface ImageWeightCache {
+  readonly bones: readonly Bone[];
+  readonly ids: readonly Id[] | null;
+  readonly rigRest: Mat2D;
+  readonly weights: readonly BoneWeights[];
+}
+
+/** Esnek bağlı resmin ızgara ağırlıkları dinlenme duruşuna bağlıdır; kareyle değişmez. */
+const imageWeightCache = new WeakMap<Layer, ImageWeightCache>();
+
+function imageGridWeights(
+  layer: Layer & { width: number; height: number },
+  cols: number,
+  rows: number,
+  rig: Rig,
+  ids: readonly Id[] | null,
+  rigRest: Mat2D,
+): readonly BoneWeights[] {
+  const cached = imageWeightCache.get(layer);
+  if (
+    cached &&
+    cached.bones === rig.bones &&
+    cached.ids === ids &&
+    sameMatrix(cached.rigRest, rigRest)
+  ) {
+    return cached.weights;
+  }
+  const segments = weightSegments(rig.bones, rig.rest, ids);
+  const weights: BoneWeights[] = [];
+  const count = (cols + 1) * (rows + 1);
+  for (let k = 0; k < count; k++) {
+    const p = imageGridPoint(layer.width, layer.height, cols, rows, k);
+    weights.push(autoWeights(transformPoint(rigRest, p), segments));
+  }
+  imageWeightCache.set(layer, { bones: rig.bones, ids, rigRest, weights });
+  return weights;
+}
+
+/**
+ * Esnek bağlı resim ya da raster katmanının (v2.3) ızgara noktalarının kemik dönüşümleri;
+ * vektör noktaları gibi yakındaki kemiklerin uzaklığa göre ağırlıklı karışımı. Bağlı değilse
+ * `null`.
+ */
+function imageBoneDeforms(
+  layer: Layer & { width: number; height: number },
+  matrix: Mat2D,
+  rigRest: Mat2D,
+  rig: Rig | null,
+): ImageBoneDeforms | null {
+  const ids = rig?.flexiBindings[layer.id];
+  if (!rig || ids === undefined) return null;
+  const inverse = invert(matrix);
+  if (!inverse) return null;
+  const { cols, rows } = imageGrid(layer.width, layer.height);
+  const weights = imageGridWeights(layer, cols, rows, rig, ids, rigRest);
+  const perBone = new Map<Id, Mat2D>();
+  for (const id of rig.deforms.keys()) {
+    const world = worldDeform(rig, id);
+    if (world) perBone.set(id, multiply(inverse, multiply(world, matrix)));
+  }
+  return { cols, rows, deforms: weights.map((w) => blendDeforms(w, perBone)) };
 }
 
 /** Kemik katmanı koordinatındaki dönüşümü dünya koordinatına taşır: W · D · W⁻¹. */
@@ -1105,7 +1194,8 @@ function resolveLayers(
       }
       case "image": {
         const { src, width, height } = layer;
-        const mesh = imageMesh(width, height, matrix, parent.warps);
+        const bones = imageBoneDeforms(layer, matrix, rigRest, parent.rig);
+        const mesh = imageMesh(width, height, matrix, parent.warps, bones);
         out.push({ ...base, kind: "image", src, width, height, mesh });
         break;
       }
@@ -1115,7 +1205,8 @@ function resolveLayers(
         const drawingId = activeRasterDrawing(layer, animation, frame);
         const src = layer.drawings.find((d) => d.id === drawingId)?.src ?? "";
         const { width, height } = layer;
-        const mesh = imageMesh(width, height, matrix, parent.warps);
+        const bones = imageBoneDeforms(layer, matrix, rigRest, parent.rig);
+        const mesh = imageMesh(width, height, matrix, parent.warps, bones);
         out.push({ ...base, kind: "image", src, width, height, mesh, drawingId });
         break;
       }

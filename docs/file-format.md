@@ -369,12 +369,16 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   moved by the bone's transformation from its rest pose to that frame
   (`bone(frame) × bone(rest)⁻¹`, in bone layer coordinates). If the bone or the target no
   longer exists, the binding is ignored. A layer is bound to the nearest bone layer above it.
-- Optional `flexiBindings` on a bone layer (`{ "<vectorLayerId>": ["<boneId>", ...] |
+- Optional `flexiBindings` on a bone layer (`{ "<layerId>": ["<boneId>", ...] |
 null }`, the list cannot be empty, `null` means all bones) is flexi-binding, and `pointWeights`
   (`{ "<pointId>": { "<boneId>": 0–1 } }`) are painted weights. A point's transformation is
   the weighted sum: `Σ wᵢ·Dᵢ + (1 − Σ wᵢ)·I` (if the sum exceeds 1, the weights are divided
   to sum to 1; the missing share keeps the point in place). Priority: `pointBindings` >
   `pointWeights` > `flexiBindings`. For an unpainted point in a flexi-bound layer, the weights
+  are computed in the rest pose. Since 2.3 the layer may also be an image or raster layer
+  (format unchanged): its grid points (the image divided into 24 cells along its longer side,
+  the other side in proportion, points row by row) are weighted like unpainted points and
+  bend the image; older readers draw it unbent. For vector layers, the weights
   are computed in the rest pose (with the layer transformations and stored point positions on
   frame 0): for distance `d` to the bone segment and radius
   `r = strength × the bone's rest scale`, `1 / (1 + (d/r)⁸)`; then they are divided so the sum

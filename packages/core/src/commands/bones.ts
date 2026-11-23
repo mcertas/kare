@@ -23,6 +23,7 @@ import type {
   BoneConstraints,
   BoneLayer,
   KareDocument,
+  Layer,
 } from "../document";
 import type { Id } from "../ids";
 import { DEFAULT_INTERPOLATION } from "../interpolation";
@@ -339,17 +340,22 @@ export function bindLayer(doc: KareDocument, layerId: Id, boneId: Id | null): Co
 }
 
 /**
- * Vektör katmanını esnek bağlar: noktaları `boneIds` kemiklerinden (`null`: tüm kemikler)
+ * Vektör, resim ya da raster (v2.3) katmanını esnek bağlar: noktaları (resimde ızgara noktaları) `boneIds` kemiklerinden (`null`: tüm kemikler)
  * ağırlıklı etkilenir. `undefined`: esnek bağı kaldırır. Katmanın katı bağı varsa kalkar.
  */
+/** Esnek bağlanabilen katman türleri: vektör, resim ve raster (v2.3). */
+export function canFlexiBind(layer: Layer | undefined): boolean {
+  return layer?.type === "vector" || layer?.type === "image" || layer?.type === "raster";
+}
+
 export function flexiBindLayer(
   doc: KareDocument,
   layerId: Id,
   boneIds: readonly Id[] | null | undefined,
 ): Command {
   const rig = requireRig(doc, layerId, null);
-  if (findLayer(doc, layerId)?.type !== "vector") {
-    throw new Error(`Only vector layers can be flexi-bound: ${layerId}`);
+  if (!canFlexiBind(findLayer(doc, layerId))) {
+    throw new Error(`Only vector, image and raster layers can be flexi-bound: ${layerId}`);
   }
   for (const boneId of boneIds ?? []) requireBone(rig, boneId);
   if (boneIds && boneIds.length === 0) throw new Error("Flexi-binding needs at least one bone");

@@ -7,6 +7,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Bending pictures with bones:** image and raster layers can now be **Flexible (bends)**
+  bound in the Bones section, like vector layers. A painted arm bends smoothly at the elbow
+  instead of turning as one piece; Bone Strength sets each bone's reach. Painted weights don't
+  work on pictures yet.
+
 - **User manual (PDF):** [docs/kare-user-manual.pdf](docs/kare-user-manual.pdf) collects the
   whole user guide and the keyboard shortcuts in one printable file, with screenshots. The
   guide pages now show the same screenshots. `pnpm manual` takes the screenshots again and

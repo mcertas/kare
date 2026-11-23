@@ -154,10 +154,15 @@ iki kez hareket ederler; böyle olursa kare sizi uyarır.
 
 ### Şekil kemiklerle bükülür (esnek)
 
-Bir vektör katmanında **Layer** listesinden **Flexible (bends)**'i seçin. Her nokta artık
-yakındaki kemikleri uzaklığa göre ağırlıklı olarak izler; böylece şekil dirsek gibi bir
-eklemde kırılmak yerine yumuşakça bükülür. **Bones that bend this layer** altında onu
-etkilememesi gereken kemiklerin işaretini kaldırın.
+Bir vektör, görüntü ya da raster katmanında **Layer** listesinden **Flexible (bends)**'i
+seçin. Her nokta artık yakındaki kemikleri uzaklığa göre ağırlıklı olarak izler; böylece şekil
+dirsek gibi bir eklemde kırılmak yerine yumuşakça bükülür. **Bones that bend this layer**
+altında onu etkilememesi gereken kemiklerin işaretini kaldırın.
+
+Bir resim de (örneğin bir PSD dosyasından gelen boyanmış bir kol) aynı biçimde bükülür: kare
+resmin üstüne ince bir ızgara koyar ve her ızgara noktası kemikleri izler. **Bone Strength** (S)
+her kemiğin ne kadar uzağa eriştiğini değiştirir; **Paint Weights** resimlerde henüz çalışmaz.
+En yumuşak bükülme için her uzvu kendi görüntü katmanına koyun.
 
 Bir katmanı katı bağlamak esnek bağını kaldırır; tersi de geçerlidir.
 

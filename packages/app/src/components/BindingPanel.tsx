@@ -1,6 +1,7 @@
 import {
   autoBindPoints,
   bindLayer,
+  canFlexiBind,
   clearPointWeights,
   flexiBindLayer,
   type BoneLayer,
@@ -92,7 +93,7 @@ export function BindingPanel({
               onChange={(e) => setLayerBinding(e.target.value)}
             >
               <option value="">Not bound</option>
-              {layer.type === "vector" && <option value={FLEXIBLE}>Flexible (bends)</option>}
+              {canFlexiBind(layer) && <option value={FLEXIBLE}>Flexible (bends)</option>}
               {boneOptions}
             </select>
           </label>
