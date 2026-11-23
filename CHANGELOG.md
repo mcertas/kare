@@ -7,6 +7,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Rig PSD characters with layer tags:** tags in Photoshop layer and group names build the
+  rig while importing: `[bone]` (a bone, chains from nested groups), `[origin]` (the joint
+  where a bone starts), `[flex]` (the picture bends with the bones), `[switch]`, `[merge]`,
+  `[mask]` and `[ignore]`. A tagged file comes in as a bone layer with its pictures bound.
+- **Import PSD window:** before importing, kare shows what it will add (pictures, bones,
+  switch layers…), with **Skip hidden layers**.
+
 - **Bending pictures with bones:** image and raster layers can now be **Flexible (bends)**
   bound in the Bones section, like vector layers. A painted arm bends smoothly at the elbow
   instead of turning as one piece; Bone Strength sets each bone's reach. Painted weights don't

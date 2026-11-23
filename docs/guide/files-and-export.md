@@ -64,16 +64,58 @@ other program into the project as editable shapes.
 **File → Import PSD…** brings a Photoshop file in with its layers, so a character painted in
 Photoshop (or Krita, Procreate, GIMP… saved as .psd) can be rigged in kare.
 
+<img src="images/psd-import.png" alt="The Import PSD window" width="440">
+
+- A window shows what kare will add (pictures, bones, switch layers…) before anything
+  changes. **Skip hidden layers** leaves hidden layers and groups out.
 - Each picture layer becomes an image layer at its place; Photoshop groups become groups. All
-  of it arrives in a group named after the file, above the active layer, fitted and centered on
-  the page.
+  of it arrives in a group named after the file (a bone layer if the file has `[bone]` tags,
+  see below), above the active layer, fitted and centered on the page.
 - Kept: layer names, order, position, opacity, hidden layers and the blend modes kare has
   (Multiply, Screen, Overlay, Darken, Lighten, Linear Dodge → Add). Other blend modes become
   Normal.
 - Text layers come in as pictures. Adjustment and fill layers, layer masks, clipping masks and
   layer styles (shadows, strokes) are not imported; kare tells you.
-- Tip: put each body part on its own layer in Photoshop, then bind the image layers to bones.
 - The import is one undo step.
+
+### Rig a character with layer tags
+
+Write tags in square brackets in the names of layers and groups in Photoshop, and kare builds
+the rig while importing. The tags are removed from the names.
+
+<img src="images/psd-rig.png" alt="A tagged PSD imported as a bone layer with two bones in the arm" width="1324">
+
+| Tag        | On               | What it does                                                                                                                                                 |
+| ---------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `[bone]`   | a group or layer | Makes a bone for it and binds its pictures to that bone. A `[bone]` group inside another one makes a child bone, so groups make a chain.                     |
+| `[origin]` | a small layer    | Inside a `[bone]` group: where the bone starts (the joint, like a shoulder or an elbow). The bone points to the middle of the group's drawing. Not imported. |
+| `[flex]`   | a group or layer | Its pictures bend with the bones (**Flexible (bends)**) instead of following one bone. Needs a `[bone]` above it.                                            |
+| `[switch]` | a group          | Becomes a switch layer: mouth shapes, hand poses. The top layer shows first.                                                                                 |
+| `[merge]`  | a group          | Its layers are merged into one picture.                                                                                                                      |
+| `[mask]`   | a group          | Its bottom layer masks the layers above it (like an eye white and its pupil).                                                                                |
+| `[ignore]` | a group or layer | Not imported: sketches, notes, guides.                                                                                                                       |
+
+For example, an arm in Photoshop:
+
+```
+Arm [bone]
+├─ shoulder [origin]      (a dot on the shoulder joint)
+├─ Upper arm [flex]
+└─ Forearm [bone]
+   ├─ elbow [origin]      (a dot on the elbow)
+   └─ Forearm
+```
+
+This makes two bones, shoulder → elbow and elbow → hand. The upper arm bends with both bones
+and the forearm turns with its own bone.
+
+- Without `[origin]`, a bone starts in the middle of its drawing and runs along its longer
+  side.
+- If a bone is not quite where you want it, move it on frame 0 (the setup pose) with
+  **Manipulate Bones**: the pictures stay where they are. Then pose it on later frames.
+- If the file has no `[bone]` tags, it is imported as a group, as before.
+- Put each body part on its own layer (or `[merge]` group), so each part can follow its own
+  bone.
 
 ## Export
 

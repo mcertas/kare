@@ -64,21 +64,62 @@ vektör çizimi projeye düzenlenebilir şekiller olarak getirir.
 
 ## PSD içe aktarma
 
+<img src="../images/psd-import.png" alt="Import PSD penceresi" width="440">
+
 **File → Import PSD…** bir Photoshop dosyasını katmanlarıyla getirir; böylece Photoshop'ta (ya
 da Krita, Procreate, GIMP… ile .psd olarak kaydedilmiş) boyanmış bir karakter kare'de
 iskeletlendirilebilir.
 
+- Hiçbir şey değişmeden önce bir pencere kare'nin ne ekleyeceğini gösterir (resimler,
+  kemikler, switch katmanları…). **Skip hidden layers** gizli katman ve grupları dışarıda
+  bırakır.
 - Her resim katmanı yerinde bir görüntü katmanı olur; Photoshop grupları grup olur. Hepsi etkin
-  katmanın üstüne, dosyanın adını taşıyan bir grup içinde, sayfaya sığdırılmış ve ortalanmış
-  olarak gelir.
+  katmanın üstüne, dosyanın adını taşıyan bir grup içinde (dosyada `[bone]` etiketi varsa bir
+  kemik katmanında, aşağıya bakın), sayfaya sığdırılmış ve ortalanmış olarak gelir.
 - Korunanlar: katman adları, sıra, konum, opaklık, gizli katmanlar ve kare'de olan karışım
   kipleri (Multiply, Screen, Overlay, Darken, Lighten, Linear Dodge → Add). Öteki karışım
   kipleri Normal olur.
 - Metin katmanları resim olarak gelir. Ayar ve dolgu katmanları, katman maskeleri, kırpma
   maskeleri ve katman stilleri (gölgeler, çizgiler) içe aktarılmaz; kare size söyler.
-- İpucu: Photoshop'ta her vücut parçasını kendi katmanına koyun, sonra görüntü katmanlarını
-  kemiklere bağlayın.
 - İçe aktarma tek bir geri alma adımıdır.
+
+### Katman etiketleriyle karakter iskeletlendirme
+
+<img src="../images/psd-rig.png" alt="Kolunda iki kemik olan, kemik katmanı olarak içe aktarılmış etiketli bir PSD" width="1324">
+
+Photoshop'ta katman ve grup adlarına köşeli parantez içinde etiketler yazın; kare içe aktarırken
+iskeleti kurar. Etiketler adlardan silinir.
+
+| Etiket     | Nerede            | Ne yapar                                                                                                                                                          |
+| ---------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `[bone]`   | grup ya da katman | Onun için bir kemik kurar ve resimlerini o kemiğe bağlar. Başka bir `[bone]` grubunun içindeki `[bone]` grubu çocuk kemik olur; böylece gruplar zincir oluşturur. |
+| `[origin]` | küçük bir katman  | Bir `[bone]` grubunun içinde: kemiğin başladığı yer (omuz ya da dirsek gibi eklem). Kemik grubun çiziminin ortasına doğru uzanır. İçe aktarılmaz.                 |
+| `[flex]`   | grup ya da katman | Resimleri tek bir kemiği izlemek yerine kemiklerle bükülür (**Flexible (bends)**). Üstünde bir `[bone]` olmalıdır.                                                |
+| `[switch]` | grup              | Switch katmanı olur: ağız şekilleri, el pozları. Önce en üstteki katman görünür.                                                                                  |
+| `[merge]`  | grup              | Katmanları tek bir resimde birleşir.                                                                                                                              |
+| `[mask]`   | grup              | En alttaki katmanı üstündekileri maskeler (gözün beyazı ve göz bebeği gibi).                                                                                      |
+| `[ignore]` | grup ya da katman | İçe aktarılmaz: eskizler, notlar, kılavuzlar.                                                                                                                     |
+
+Örneğin Photoshop'ta bir kol:
+
+```
+Arm [bone]
+├─ shoulder [origin]      (omuz ekleminde bir nokta)
+├─ Upper arm [flex]
+└─ Forearm [bone]
+   ├─ elbow [origin]      (dirsekte bir nokta)
+   └─ Forearm
+```
+
+Bu iki kemik kurar: omuz → dirsek ve dirsek → el. Üst kol iki kemikle birlikte bükülür, ön kol
+kendi kemiğiyle döner.
+
+- `[origin]` yoksa kemik çiziminin ortasından başlar ve uzun kenarı boyunca uzanır.
+- Bir kemik tam istediğiniz yerde değilse onu 0. karede (kurulum pozu) **Manipulate Bones** ile
+  taşıyın: resimler oldukları yerde kalır. Sonra sonraki karelerde poz verin.
+- Dosyada `[bone]` etiketi yoksa eskisi gibi bir grup olarak içe aktarılır.
+- Her vücut parçasını kendi katmanına (ya da `[merge]` grubuna) koyun; böylece her parça kendi
+  kemiğini izleyebilir.
 
 ## Dışa aktarma
 

@@ -379,10 +379,22 @@ export function App({
         );
         if (!file) return;
         const name = file.name.replace(/.(svg|psd)$/i, "");
-        const result =
-          kind === "svg"
-            ? importSvg(await file.text(), name)
-            : (await import("./import/psd")).importPsd(await file.arrayBuffer(), name);
+        let result;
+        if (kind === "svg") {
+          result = importSvg(await file.text(), name);
+        } else {
+          // PSD (v2.3): önce okunur, pencere neyin kurulacağını gösterir, sonra kurulur.
+          const psd = await import("./import/psd");
+          const read = psd.readPsdFile(await file.arrayBuffer());
+          if (!read.ok) {
+            setNotice({ kind: "error", text: `Couldn't import ${file.name}. ${read.error}` });
+            return;
+          }
+          const { askPsdImport } = await import("./components/PsdImportDialog");
+          const options = await askPsdImport(file.name, name, read.file);
+          if (!options) return;
+          result = psd.buildPsdImport(read.file, name, options);
+        }
         if (!result.ok) {
           setNotice({ kind: "error", text: `Couldn't import ${file.name}. ${result.error}` });
           return;
@@ -398,9 +410,14 @@ export function App({
           addLayer(current, placed, parentId, index, kind === "svg" ? "Import SVG" : "Import PSD"),
         );
         editor.setActiveLayer(placed.id);
+        // Etiketlerden iskelet kurulduysa (v2.3): kemiklerin yeri 0. karede düzeltilebilir.
+        const rig =
+          placed.type === "bone"
+            ? `It has ${placed.bones.length} bone${placed.bones.length === 1 ? "" : "s"}: fix their places on frame 0, pose them on later frames.`
+            : null;
         setNotice({
           kind: "info",
-          text: [`Imported ${file.name}.`, ...warnings].join(" "),
+          text: [`Imported ${file.name}.`, ...(rig ? [rig] : []), ...warnings].join(" "),
         });
       }),
     [store, editor, runFileTask],

@@ -2664,3 +2664,17 @@ kbd {
 .bind-count {
   white-space: nowrap;
 }
+
+/* PSD içe aktarma penceresi (v2.3): kurulacakların özeti. */
+.psd-import h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.psd-summary {
+  margin: 4px 0 12px;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+.psd-import .check-row {
+  margin: 8px 0 4px;
+}

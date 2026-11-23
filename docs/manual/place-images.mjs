@@ -66,6 +66,13 @@ const PLACES = [
     "The Head Turn example: the Actions panel and the dial",
   ],
   ["warp.md", "## Bend with the Warp Mesh tool (G)", "warp", "The warp mesh around a face"],
+  ["files-and-export.md", "## Import PSD", "psd-import", "The Import PSD window"],
+  [
+    "files-and-export.md",
+    "### Rig a character with layer tags",
+    "psd-rig",
+    "A tagged PSD imported as a bone layer with two bones in the arm",
+  ],
   ["files-and-export.md", "## Export", "export", "The Export window"],
 ];
 

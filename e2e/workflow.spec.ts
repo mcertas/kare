@@ -170,7 +170,9 @@ test("Import SVG adds its groups as layers in a group", async ({ page }) => {
   expect(await undoTitle(page)).toContain("Import SVG");
 });
 
-test("Import PSD adds its layers as pictures in a group", async ({ page }) => {
+test("Import PSD shows what it will add, builds bones from tags and adds the layers", async ({
+  page,
+}) => {
   await openApp(page);
   const px = (w: number, h: number) =>
     ({
@@ -184,7 +186,10 @@ test("Import PSD adds its layers as pictures in a group", async ({ page }) => {
       height: 100,
       children: [
         { name: "Sky", left: 0, top: 0, imageData: px(200, 100) },
-        { name: "Hero", children: [{ name: "Arm", left: 20, top: 30, imageData: px(40, 10) }] },
+        {
+          name: "Hero [bone]",
+          children: [{ name: "Arm", left: 20, top: 30, imageData: px(40, 10) }],
+        },
       ],
     },
     { generateThumbnail: false },
@@ -199,7 +204,12 @@ test("Import PSD adds its layers as pictures in a group", async ({ page }) => {
     mimeType: "image/vnd.adobe.photoshop",
     buffer: Buffer.from(psd),
   });
-  await expect(page.getByText("Imported scene.psd.")).toBeVisible();
+  // Pencere neyin kurulacağını gösterir (v2.3).
+  const dialog = page.getByRole("dialog", { name: "Import scene.psd" });
+  await expect(dialog.getByText("2 pictures")).toBeVisible();
+  await expect(dialog.getByText("1 bone")).toBeVisible();
+  await dialog.getByRole("button", { name: "Import" }).click();
+  await expect(page.getByText(/Imported scene.psd. It has 1 bone/)).toBeVisible();
   const rows = page.locator(".layer-panel .layer-row");
   for (const name of ["scene", "Sky", "Hero", "Arm"]) {
     await expect(rows.filter({ hasText: name })).not.toHaveCount(0);
