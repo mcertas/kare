@@ -1012,12 +1012,7 @@
               "frame": 0,
               "value": 0,
               "interpolation": "bezier",
-              "params": [
-                0.2,
-                0,
-                0.8,
-                1
-              ]
+              "params": [0.2, 0, 0.8, 1]
             },
             {
               "frame": 24,
