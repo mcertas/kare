@@ -1,0 +1,292 @@
+# Çizim
+
+kare'deki çizimler vektör şekillerdir: eğrilerle birbirine bağlanan noktalar, bir dolgu ve
+bir çizgi. Şekiller **vektör katmanlarında** durur (bkz. [Katmanlar](layers.md)). Çizim
+araçları yalnızca vektör katmanında çalışır; başka türde bir katman etkinse tuvalin
+üstündeki seçenek çubuğu bunu söyler.
+
+## Çizim araçları
+
+- **Add Point (A):** noktaları birbiri ardına eklemek için tıklayın. Şekli kapatıp doldurmak
+  için ilk noktaya tıklayın. Araya nokta eklemek için bir çizgiye tıklayın. Esc şekli bitirir.
+- **Pencil (P):** serbest çizmek için sürükleyin. Bıraktığınızda çizgi yumuşak bir eğriye
+  dönüşür. Şekli kapatıp doldurmak için başladığınız yerde bitirin. Esc vazgeçer. Kalem ya da
+  tabletle daha sert bastıkça çizgi kalınlaşır (fareyle çizgi tek kalınlıkta kalır).
+- **Blob (O):** yuvarlak bir fırçayla boyayın; fırça darbesi dolgu renginde, çizgisiz dolu bir
+  şekle dönüşür. Aynı renkte çizgisiz bir şeklin üstüne boyarsanız onunla birleşir; böylece
+  keçeli kalemle boyar gibi şekil oluşturabilirsiniz. **[** ve **]** fırça boyutunu değiştirir.
+- **Erase (X):** silmek için şekillerin üzerinde sürükleyin. Dolu alanlar kesilip çıkarılır
+  (bir şekil ikiye bölünebilir), çizgiler sildiğiniz yerden bölünür. Kesik boyunca oluşan yeni
+  kenarlar şeklin çizgisini alır; istemiyorsanız Hide Edge ile gizleyin. **[** ve **]** silgi
+  boyutunu değiştirir.
+- **Rectangle (R)** ve **Ellipse (E):** çizmek için sürükleyin. Shift: kare ya da daire. Alt:
+  merkezden çizer.
+- **Triangle (Z)** ve **Polygon (Y):** sürüklediğiniz kutuyu dolduran bir üçgen ya da düzgün
+  çokgen çizer. Polygon etkinken tuvalin üstündeki seçenek çubuğunda **Sides** köşe sayısını
+  belirler (3–32: beşgen için 5, altıgen için 6…). Shift ve Alt, Rectangle'daki gibi çalışır.
+- **Curve (C):** seçili noktaların eğrilerini biçimlendirir (aşağıya bakın).
+- **Paint Bucket (B):** dolgu rengini uygulamak için şeklin içine tıklayın; çizgi rengini
+  uygulamak için çizgiye tıklayın (ya da Shift'e basılı tutun). Alt+tıklama bir şeklin
+  renklerini alır. Çizgilerle çevrili boş bir alana tıklarsanız alan yeni bir şekille dolar
+  (bkz. [Kapalı alanları doldurma](#kapalı-alanları-doldurma)).
+
+Yeni şekiller **Color** bölümündeki geçerli renkleri alır. Dikdörtgen ve elipsler noktaları
+seçili olarak çizilir; böylece hemen taşıyabilir ya da boyayabilirsiniz.
+
+### Kapalı alanları doldurma
+
+Pencil ya da serbest elle çizilen çizgiler çoğu zaman birbirini keser ya da tek bir kapalı
+şekil oluşturmadan birbirine çok yaklaşır. **Paint Bucket** (B) yine de aralarındaki alanı
+doldurabilir:
+
+1. **Color** bölümünde dolgu rengini seçin.
+2. Alanın içine tıklayın. Alanı dolgu renginde, çizgisiz yeni bir şekil doldurur. Bu şekil
+   çevresindeki çizgilerin altına yerleşir; çizgiler üstte kalır.
+
+Çizgiler arasındaki küçük boşluklar sizin için kapatılır. Ne kadar büyük boşlukların
+kapatılacağını seçenek çubuğundaki **Close gaps** ile seçin: **Off**, **Small**, **Medium** ya
+da **Large**. Boyut ekranda ölçülür: yalnızca çok küçük boşlukları kapatmak için yakınlaştırın,
+daha geniş boşlukları kapatmak için uzaklaştırın. Dolgu açık bir alandan taşacaksa hiçbir şey
+doldurulmaz ve bir ileti boşluğu kapatmanızı ya da daha büyük bir boyut seçmenizi söyler.
+Alanın içindeki şekiller (bir yüzün içindeki göz) delik olarak dışarıda bırakılır. Kova, etkin
+katmanın çizgilerini geçerli karede göründükleri haliyle kullanır.
+
+### Noktadan noktaya şekil çizme
+
+1. **Add Point** (A) aracını seçin.
+2. İlk noktayı koymak için tuvale tıklayın, sonra yeni noktalar eklemek için tıklamayı sürdürün.
+   Bir önizleme çizgisi sonraki parçanın nereye gideceğini gösterir.
+3. Şekli kapatmak için yeniden ilk noktaya tıklayın. Şekil geçerli dolgu rengiyle dolar.
+   Şekli açık bırakmak için bunun yerine Esc'ye basın.
+
+## Seçme ve taşıma
+
+- **Select (V):** bir noktayı seçmek için ona, şeklin tamamını seçmek için dolgusuna
+  tıklayın. Shift seçime ekler ya da seçimden çıkarır. Kutuyla seçmek için boş alanda
+  sürükleyin. Taşımak için seçimi sürükleyin.
+- **Lasso (3):** noktaları serbest bir çizgiyle seçmek için çevrelerinde sürükleyin. Shift
+  seçime ekler, Alt seçimden çıkarır. Bir kemik katmanının içindeki çizimde noktaları
+  kemiklere bağlamak da bununla yapılır (bkz.
+  [Kemikler](bones.md#noktalar-kemikleri-izler-katı)).
+- **Move (T):** seçili noktaları taşımak için herhangi bir yerde sürükleyin. Hiçbir şey seçili
+  değilse tıkladığınız nokta ya da şekil taşınır.
+- **Rotate (2):** seçili noktaları merkezlerinin çevresinde döndürmek için sürükleyin; Shift
+  15°'lik adımlarla döndürür. Hiçbir şey seçili değilse bir şekle tıklayıp seçin ve döndürün
+  ya da etkin katmanın tamamını pivotunun çevresinde döndürmek için boş alanda sürükleyin.
+- **Pivot (1):** etkin katmanın pivotunu, yani katmanın çevresinde döndüğü ve ölçeklendiği
+  noktayı yerleştirmek için tıklayın ya da sürükleyin. Katman olduğu yerde kalır. (Zaten
+  canlandırılmış bir katmanın pivotu taşınamaz.)
+
+<img src="../images/drawing-select.png" alt="Bütün noktaları seçili bir dikdörtgen ve bir elips" width="1012">
+
+Noktalar seçiliyken işe yarayan tuşlar:
+
+- Ok tuşları 1 birim, Shift+ok 10 birim kaydırır.
+- Delete (ya da Backspace) seçili noktaları siler.
+- Ctrl+A katmandaki her şeyi seçer; Esc seçimi temizler. Sürüklerken Esc'ye basmak
+  sürüklemeyi iptal eder: her şey eski yerine döner.
+- Ctrl+C, Ctrl+X, Ctrl+V ve Ctrl+D seçili şekilleri kopyalar, keser, yapıştırır ve çoğaltır.
+  Hiçbir şey seçili değilse bunun yerine etkin katmanın tamamına uygulanır.
+
+## Izgara ve yapıştırma
+
+Sayfanın üstünde soluk bir ızgara göstermek için **View → Toggle Grid**'i (**'**) açın. Izgara
+açıkken noktalar ızgaraya yapışır:
+
+- **Add Point** ile eklenen yeni noktalar, **Rectangle** ve **Ellipse** köşeleri ve **Add
+  Bone** ile çizilen yeni kemiklerin uçları;
+- **Select**, **Move** ya da **Curve** ile sürüklediğiniz noktalar: tuttuğunuz yere en yakın
+  nokta ızgaraya oturur, seçili öteki noktalar onunla birlikte hareket eder;
+- **Transform Layer** ile taşınan katmanların tamamı; ızgara adımlarıyla hareket ederler.
+
+Serbestçe yerleştirmek için sürüklerken **Alt**'a basılı tutun (Rectangle ve Ellipse hariç;
+onlarda Alt merkezden çizer). Ok tuşları her zaman 1 birim kaydırır. **View → Toggle Snap to
+Grid** (**Shift+'**) ızgarayı gösterirken yapışmayı kapatır; ızgarayı gizlemek de yapışmayı
+kapatır. Izgara aralığını **File → Document Settings… → Grid** bölümünde ayarlayın; bu ayar
+proje dosyasında değil, bu tarayıcıda saklanır.
+
+## Noktalar ve eğriler
+
+Her noktanın, eğrinin o noktadan nasıl büküleceğini belirleyen iki tutamağı vardır.
+
+1. **Select** (V) ile bir ya da daha çok nokta seçin.
+2. **Curve** (C) aracını seçin. Seçili noktaların tutamakları görünür.
+3. Eğriyi bükmek için bir tutamağın ucunu sürükleyin.
+4. İki yanın birbirinden bağımsız bükülmesi için bir tutamağı Alt+sürükleyerek çifti ayırın.
+5. Tutamağı olmayan bir noktadan yeni bir tutamak çekmek için noktadan Alt+sürükleyin.
+
+Yan paneldeki **Points** bölümünde:
+
+- **Smooth** tutamakları komşu noktalardan kendiliğinden hesaplar.
+- **Sharpen** tutamakları kaldırır ve keskin bir köşe yapar.
+
+### Noktaları birleştirme, çekme ve temizleme
+
+- **Weld (J):** bir noktayı başka bir noktanın üstüne sürükleyin; yaklaştıkça hedefe yapışır
+  (bir daire hedefi gösterir). Birleştirmek için bırakın. Bir çizginin iki ucunu
+  birleştirmek şekli kapatır ve doldurur; iki çizginin uçlarını birleştirmek onları tek çizgi
+  yapar. Çizgi ucu olmayan noktalar yalnızca hedefin üstüne konur.
+- **Magnet (Q):** çizimin herhangi bir yerinde sürükleyin. Dairenin altındaki noktalar,
+  tuttuğunuz yerden uzaklaştıkça daha az olmak üzere, sizi izler; böylece bir çizgiyi yumuşakça
+  yeniden biçimlendirebilirsiniz. **[** ve **]** daire boyutunu değiştirir.
+- **Simplify (K):** görünüşünü koruyarak şeklin gereksiz noktalarını kaldırmak için şekle
+  tıklayın; Pencil ile çizdikten sonra işe yarar. Daha da sadeleştirmek için yeniden tıklayın.
+  Şekil seçiliyse seçili bütün şekiller sadeleşir. **[** etkiyi yumuşatır, **]** güçlendirir.
+  Elle bükülmüş noktalar (tutamaklı köşe ya da yumuşak noktalar) ve açık çizgilerin uçları
+  korunur.
+
+## Dolgu ve çizgi
+
+**Color** bölümü seçili şekillerin renklerini, hiçbir şey seçili değilse yeni şekillerin
+renklerini gösterir (başlığı hangisi olduğunu söyler).
+
+1. **Fill** (dolgu) ya da **Stroke** (çizgi) kutusuna tıklayın. Bir renk seçici açılır.
+2. Doygunluğu ve parlaklığı seçmek için karede, renk tonunu seçmek için çubukta sürükleyin.
+   Alta bir onaltılık (hex) kod da yazabilir ya da dolgu ya da çizgi olmasın diye **None**'ı
+   seçebilirsiniz.
+3. Değişiklik siz sürüklerken canlı görünür; bir sürükleme tek bir geri alma adımıdır.
+
+**Width** çizgi kalınlığını belirler.
+
+### Gradyanlar ve dokular
+
+Bir şekil seçiliyken **Fill** kutusunun üstünde dört sekme vardır:
+
+- **Solid:** tek renk (alışılmış seçici).
+- **Linear** ve **Radial:** gradyan (renk geçişi). Şerit renkleri gösterir: rengini
+  düzenlemek için şeridin altındaki bir durağa tıklayın, taşımak için sürükleyin, durak eklemek
+  için şeride tıklayın, silmek için bir durağı şeritten uzağa sürükleyin (en az iki tane
+  kalır).
+- **Texture:** tekrarlanan bir görüntüyle doldurur. **Import image…** bir resim ekler (PNG,
+  JPEG, WebP ya da GIF; büyük görüntüler 1024 piksele küçültülür); resim projenin içine
+  kaydedilir. Listeden seçin ve **Scale %**, **Angle °** ve **Move X** / **Y** değerlerini
+  ayarlayın (resmi şeklin içinde sağa/sola ve yukarı/aşağı kaydırır).
+
+Bir gradyanın yönünü ayarlamak için **Gradient (U)** aracını kullanın: şeklin üzerinde, ilk
+rengin başlaması gereken yerden son rengin bitmesi gereken yere sürükleyin (Radial'da
+merkezden dışarı). Sonradan ayarlamak için çizginin yuvarlak uçlarını sürükleyin; 15°'lik
+adımlar için **Shift**'e basılı tutun. Gradyanı olmayan bir şekil, dolgu renginden beyaza
+giden bir gradyan alır. Gradyanlar ve dokular katmanla birlikte hareket eder; canlandırılmazlar
+(düz dolgu rengi canlandırılabilir).
+
+### Kalın ve ince çizgiler
+
+Bir çizgi, mürekkep çizimi gibi bazı yerlerde kalın, bazı yerlerde ince olabilir.
+
+1. Araç çubuğunda **Line Width (I)** aracını seçin.
+2. Çizgiyi orada kalınlaştırmak için bir noktayı sağa, inceltmek için sola sürükleyin.
+   Kalınlık noktalar arasında yumuşakça değişir; en sola kadar sürüklemek çizgiyi o noktada
+   yok eder.
+3. Birlikte değiştirmek için önce birkaç nokta seçin (Shift+tıklama). Yumuşak seçimi açmak için
+   **]**'ye basın: yakındaki noktalar, uzaklaştıkça daha az olmak üzere, izler. Tuvaldeki daire
+   erişimini gösterir; **]** büyütür, **[** küçültür ve kapatır.
+
+Nokta kalınlıkları şeklin **Width** değeriyle çarpılır; bu yüzden **Width**'i sonradan
+değiştirmek kalın ve ince kısımları korur. Fırçalı çizgiler de nokta kalınlıklarını izler.
+
+### Kenarları gizleme ve silme
+
+- **Hide Edge (H):** gizlemek için iki nokta arasındaki çizgiye tıklayın. Dolgu kalır;
+  böylece bir yanı açık kenarlı şekiller çizebilirsiniz (bir yanak, kumaştaki bir kıvrım).
+  Göstermek için gizli kenara yeniden tıklayın.
+- **Delete Edge (D):** kaldırmak için iki nokta arasındaki çizgiye tıklayın. Kapalı bir şekil
+  orada açılır ve dolgusunu kaybeder; açık bir çizgi ikiye bölünür.
+
+İmlecin altındaki kenar, tıklamadan önce vurgulanır.
+
+### Titreme (Wobble)
+
+Shape bölümündeki **Wobble**, şeklin noktalarının her karede biraz titremesini sağlar; elle
+çizilmiş ve "kaynayan" bir çizgi gibi. **Amount** noktaların ne kadar oynayacağıdır (0
+kapatır); **Every** her titremenin kaç kare süreceğini belirler ("ikişerli" çizilen animasyon
+için genellikle 2). Aynı kare editörde, oynatıcıda ve dışa aktarımlarda her zaman aynı
+görünür.
+
+### Çizginin görünen kısmı (Exposure)
+
+Shape bölümündeki **Exposure**, çizginin uzunluğu boyunca ölçülen bir kısmını çizer:
+**Start %** ve **End %**. Bir karede End'i %0, daha sonraki bir karede %100 yapın; çizgi el
+yazısı ya da imza gibi kendini çizer. Start'ı da canlandırırsanız kısa bir parça çizgi boyunca
+ilerler. İkisi de renkler gibi anahtarlanır (zaman çizelgesinde **Line start** ve **Line end**
+satırları). Dolgu etkilenmez; fırçalar ve değişken kalınlıklı çizgiler de çalışır.
+
+### Dizilim, delikler ve birleştirme
+
+Şekiller seçiliyken **Shape** bölümü şunları sunar:
+
+- **To front**, **Forward**, **Backward**, **To back**: hangi şeklin üstte çizileceğini
+  değiştirir.
+- **Fill rule** (dolgu kuralı): **Even-odd (nested = hole)** (iç içe olan delik olur) ya da
+  **Nonzero (direction-based)** (yöne göre).
+- **Combine (cut holes)**: seçili şekilleri tek şekilde birleştirir. Başka şekillerin içindeki
+  şekiller delik olur (örneğin simidin deliği ya da O harfi).
+
+## Raster katmanlar
+
+Raster katman şekiller yerine piksel tutar: kaba eskizler, boyanmış arka planlar, dokular ya
+da geleneksel kare kare animasyon.
+
+1. Katman listesinin altında **More layer types (+ ▾) → Raster layer**'ı seçin. Yeni katman
+   sayfayı kaplar ve **Paint Brush** sizin için seçilir.
+2. **Paint Brush** (5) ile boyayın: **Color** bölümündeki çizgi rengini kullanır. Kalemle daha
+   sert bastıkça daha kalın boyar. **Raster Eraser** (6) siler. `[` ve `]` ikisinin de boyutunu
+   değiştirir.
+3. Her fırça darbesi tek bir geri alma adımıdır.
+
+**Kare kare:** bir raster katman birçok çizim tutabilir. **Raster** bölümünde **New drawing**
+geçerli karede boş bir çizim başlatır, **Duplicate drawing** ise biraz değiştirmek için
+gördüğünüz çizimin bir kopyasını başlatır. Her çizim bir sonrakine kadar ekranda kalır;
+zaman çizelgesindeki **Drawing** satırı her birinin nerede başladığını gösterir ve bu
+anahtarları ötekiler gibi taşıyabilir, kopyalayabilir ve silebilirsiniz. Önceki ve sonraki
+çizimleri görmek için soğan kabuğunu açın. **Delete drawing** gördüğünüz çizimi siler.
+
+Raster katman her katman gibi taşınır, döner, ölçeklenir ve soldurulur; bir kemiğe
+bağlanabilir, bükülebilir, maskelenebilir ve efekt alabilir. Sayfa kadar pikseldir (örneğin
+1920 × 1080); bu yüzden çok yakınlaştırınca yumuşak görünür. Lottie dışa aktarımı raster
+katmanları dışarıda bırakır.
+
+## Fırçalar
+
+Varsayılan olarak çizgi düz bir çizgidir. Fırça kullanıldığında kare, elle çizilmiş bir görünüm
+için bunun yerine çizgi boyunca bir fırça görüntüsü basar. Dolgu değişmez.
+
+<img src="../images/brush-dialog.png" alt="Fırça ayarları" width="440">
+
+1. Değiştirmek istediğiniz şekilleri seçin (yeni şekillerin fırçasını ayarlamak için hiçbir
+   şey seçmeyin).
+2. **Color** bölümünde **Brush** altındaki bir fırçaya tıklayın: ilk düğme (kısa bir çizgi)
+   **Plain line**'dır (normal çizgi), ardından **Soft Round**, **Pencil** ve **Ink** (sivri
+   uçlu) gelir; her biri ucuyla, yani çizgi boyunca bastığı şekille gösterilir.
+3. Dişli düğmesi **Brushes** penceresini açar. Pencere her fırçayı bir düğme olarak gösterir:
+   yerleşik olanlar (**Chalk** ve **Dots** de) ve **Loaded brushes** altında bu projeye
+   yüklenenler. Kullanmak için birine tıklayın; ayarları altta görünür, önizleme şeridi siz
+   değiştirdikçe sonucu gösterir:
+   - **Spacing**: baskılar arasındaki boşluk, çizgi kalınlığının yüzdesi olarak.
+   - **Jitter**: her baskıda **Angle°**, **Size%**, **Opacity%** ve **Scatter%** için rastgele
+     değişim.
+   - **Taper**: açık çizgilerin incelen **Start%** ve **End%** kısımları.
+   - **Follow stroke direction**: her baskıyı çizgi boyunca döndürür.
+   - **Tint with stroke color**: fırçayı çizgi renginde boyar.
+   - **Same on every frame**: kapalıyken rastgele değişim her karede değişir ve "kaynayan",
+     elle çizilmiş bir çizgi verir.
+4. **Apply**'a (tek geri alma adımı), vazgeçmek için **Cancel**'a (ya da Esc) ya da fırçanın
+   kendi ayarlarına dönmek için **Reset**'e tıklayın.
+
+Çizgi kalınlığı yine Color bölümündeki **Width** ile ayarlanır. Fırçalı bir çizgi editörde,
+oynatıcıda ve dışa aktarılan videolarda her seferinde aynı görünür.
+
+### Bir görüntüden kendi fırçanızı yapma
+
+1. **Brushes** penceresini açmak için **Brush** altındaki dişli düğmesine tıklayın.
+2. **Load brush from image…**'a tıklayıp bir PNG, WebP, GIF ya da JPEG seçin. Saydam arka
+   plan üstünde siyah bir şekil en iyi sonucu verir. 256 pikselden büyük görüntüler küçültülür.
+3. Yeni fırça hemen seçilir ve ayarları aynı pencerede açılır.
+4. **Tint with stroke color** açıkken görüntünün koyu ve opak kısımları çizgi rengini alır,
+   açık ya da saydam kısımları kaybolur (Moho'daki gibi). Kapalıyken görüntü kendi
+   renkleriyle basılır.
+
+Yüklenen fırçalar **Brushes** penceresinde **Loaded brushes** altında görünür. Proje
+dosyasının içine kaydedilirler; dosyayı başka bir bilgisayarda açtığınızda onlar da gelir.
+Yüklenen bir fırçayı yeniden adlandırabilir ya da **Brushes** penceresindeki **Delete brush**
+ile kaldırabilirsiniz; silinen fırçayı kullanan çizgiler yeniden düz çizgi olur (bunu geri
+alabilirsiniz).

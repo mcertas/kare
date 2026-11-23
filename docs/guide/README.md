@@ -26,7 +26,8 @@ pose for bones, smart bones drive actions, Smart Warp bends drawings with a mesh
 - [Troubleshooting](troubleshooting.md) — the error report, privacy, browser differences
 
 The whole guide is also available as one printable PDF with screenshots:
-[kare-user-manual.pdf](../kare-user-manual.pdf).
+[kare-user-manual.pdf](../kare-user-manual.pdf). A Turkish translation is in
+[tr/](tr/README.md) ([PDF](../kare-kullanim-kilavuzu.pdf)).
 
 All keyboard shortcuts are listed in [Keyboard shortcuts](../shortcuts.md). You can change
 them in **Help → Keyboard Shortcuts…** (Ctrl+/).

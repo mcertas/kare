@@ -1,7 +1,8 @@
 // Kullanım kılavuzu PDF'i: docs/guide sayfalarını (görüntüleriyle) ve kısayol listesini tek
-// bir HTML belgesinde birleştirir, Chromium ile docs/kare-user-manual.pdf olarak basar.
+// bir HTML belgesinde birleştirir, Chromium ile basar.
 //
-//   node docs/manual/build-pdf.mjs
+//   node docs/manual/build-pdf.mjs        → docs/kare-user-manual.pdf (İngilizce)
+//   node docs/manual/build-pdf.mjs tr     → docs/kare-kullanim-kilavuzu.pdf (docs/guide/tr)
 //
 // Ekran görüntüleri önceden alınmış olmalı (docs/manual/screenshots.mjs).
 import { chromium } from "@playwright/test";
@@ -10,24 +11,55 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DOCS = fileURLToPath(new URL("../", import.meta.url));
-const OUT_PDF = `${DOCS}kare-user-manual.pdf`;
-const OUT_HTML = fileURLToPath(new URL("./manual.html", import.meta.url));
 const { version } = JSON.parse(readFileSync(`${DOCS}../package.json`, "utf8"));
+
+/** Dile göre kaynak klasör, çıktı ve sabit metinler. */
+const LANGUAGES = {
+  en: {
+    guide: "guide/",
+    shortcuts: "shortcuts.md",
+    pdf: "kare-user-manual.pdf",
+    pagesHeading: "Pages",
+    title: "kare User Manual",
+    subtitle: "User Manual · 2D vector and bone animation in your browser",
+    contents: "Contents",
+    footer: "User Manual",
+    versionLabel: "Version",
+  },
+  tr: {
+    guide: "guide/tr/",
+    shortcuts: "guide/tr/shortcuts.md",
+    pdf: "kare-kullanim-kilavuzu.pdf",
+    pagesHeading: "Sayfalar",
+    title: "kare Kullanım Kılavuzu",
+    subtitle: "Kullanım Kılavuzu · Tarayıcıda 2B vektör ve kemik animasyonu",
+    contents: "İçindekiler",
+    footer: "Kullanım Kılavuzu",
+    versionLabel: "Sürüm",
+  },
+};
+const LANG = process.argv[2] ?? "en";
+const L = LANGUAGES[LANG];
+if (!L) throw new Error(`Unknown language: ${LANG} (en, tr)`);
+const OUT_PDF = `${DOCS}${L.pdf}`;
+const OUT_HTML = fileURLToPath(new URL(`./manual-${LANG}.html`, import.meta.url));
 
 /** Bölümler, sırayla: [dosya (docs/ altında), kimlik]. */
 const CHAPTERS = [
-  ["guide/README.md", "README"],
-  ["guide/interface.md", "interface"],
-  ["guide/drawing.md", "drawing"],
-  ["guide/layers.md", "layers"],
-  ["guide/animation.md", "animation"],
-  ["guide/bones.md", "bones"],
-  ["guide/actions.md", "actions"],
-  ["guide/warp.md", "warp"],
-  ["guide/switch-and-audio.md", "switch-and-audio"],
-  ["guide/files-and-export.md", "files-and-export"],
-  ["guide/troubleshooting.md", "troubleshooting"],
-  ["shortcuts.md", "shortcuts"],
+  ...[
+    "README",
+    "interface",
+    "drawing",
+    "layers",
+    "animation",
+    "bones",
+    "actions",
+    "warp",
+    "switch-and-audio",
+    "files-and-export",
+    "troubleshooting",
+  ].map((id) => [`${L.guide}${id}.md`, id]),
+  [L.shortcuts, "shortcuts"],
 ];
 const CHAPTER_IDS = new Set(CHAPTERS.map(([, id]) => id));
 
@@ -43,8 +75,10 @@ function slug(text) {
 }
 
 /** Sayfalar arası bağlantı → belge içi bağlantı; belge dışındakiler düz metin. */
-function rewriteLink(href, chapter) {
-  if (/^[a-z]+:/i.test(href)) return href;
+function rewriteLink(rawHref, chapter) {
+  if (/^[a-z]+:/i.test(rawHref)) return rawHref;
+  // marked ASCII dışı harfleri (ı, ş…) %-kodlar; başlık kimlikleri kodlanmamış.
+  const href = decodeURIComponent(rawHref);
   if (href.startsWith("#")) return `#${chapter}-${href.slice(1)}`;
   const match = /^(?:\.\.\/)?([\w-]+)\.md(?:#(.*))?$/.exec(href);
   if (match && CHAPTER_IDS.has(match[1])) {
@@ -56,7 +90,8 @@ function rewriteLink(href, chapter) {
 function renderChapter(file, id) {
   let markdown = readFileSync(`${DOCS}${file}`, "utf8").replace(/<!--[\s\S]*?-->/g, "");
   // Giriş sayfasındaki sayfa listesinin yerini içindekiler alır.
-  if (id === "README") markdown = markdown.replace(/## Pages\n[\s\S]*?(?=\n## )/, "");
+  if (id === "README")
+    markdown = markdown.replace(new RegExp(`## ${L.pagesHeading}\\n[\\s\\S]*?(?=\\n## )`), "");
   const marked = new Marked({
     renderer: {
       heading({ tokens, depth }) {
@@ -93,7 +128,7 @@ function tableOfContents(chapters) {
     const subs = h2s.map(([, a, t]) => `<li><a href="#${a}">${t}</a></li>`).join("");
     return `<li><a href="#${h1[1]}">${h1[2]}</a><ul>${subs}</ul></li>`;
   });
-  return `<nav class="toc"><h1>Contents</h1><ol>${items.join("")}</ol></nav>`;
+  return `<nav class="toc"><h1>${L.contents}</h1><ol>${items.join("")}</ol></nav>`;
 }
 
 const STYLE = `
@@ -140,17 +175,23 @@ const icon = pathToFileURL(`${DOCS}../packages/app/public/icon-192.png`).href;
 const overview = pathToFileURL(`${DOCS}guide/images/overview.png`).href;
 const date = new Date().toISOString().slice(0, 10);
 const html = `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>kare User Manual</title><style>${STYLE}</style></head>
+<html lang="${LANG}"><head><meta charset="utf-8"><title>${L.title}</title><style>${STYLE}</style></head>
 <body>
 <section class="cover">
   <div class="brand"><img src="${icon}" alt=""><h1>kare</h1></div>
-  <p class="subtitle">User Manual · 2D vector and bone animation in your browser</p>
+  <p class="subtitle">${L.subtitle}</p>
   <img class="shot" src="${overview}" alt="">
-  <p class="meta">Version ${version} · ${date}</p>
+  <p class="meta">${L.versionLabel} ${version} · ${date}</p>
 </section>
 ${tableOfContents(chapters)}
 ${chapters.join("\n")}
 </body></html>`;
+const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
+const broken = [...html.matchAll(/ href="#([^"]+)"/g)]
+  .map((m) => m[1])
+  .filter((id) => !ids.has(id));
+if (broken.length > 0)
+  throw new Error(`Links to missing headings: ${[...new Set(broken)].join(", ")}`);
 writeFileSync(OUT_HTML, html);
 
 const browser = await chromium.launch();
@@ -164,7 +205,7 @@ try {
     displayHeaderFooter: true,
     headerTemplate: "<span></span>",
     footerTemplate: `<div style="font-size:8pt;color:#8a8f9c;width:100%;padding:0 16mm;display:flex;justify-content:space-between;font-family:Segoe UI,Arial,sans-serif">
-      <span>kare ${version} · User Manual</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+      <span>kare ${version} · ${L.footer}</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
     margin: { top: "18mm", bottom: "20mm", left: "16mm", right: "16mm" },
     outline: true,
     tagged: true,

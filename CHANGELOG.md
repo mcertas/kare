@@ -12,8 +12,15 @@ follows [Semantic Versioning](https://semver.org/).
   guide pages now show the same screenshots. `pnpm manual` takes the screenshots again and
   rebuilds the PDF.
 
+- **Turkish user guide:** [docs/guide/tr](docs/guide/tr/README.md) is the whole guide and the
+  keyboard shortcuts in Turkish (menu and button names stay in English, as on screen), also as
+  one PDF: [docs/kare-kullanim-kilavuzu.pdf](docs/kare-kullanim-kilavuzu.pdf). A test checks
+  that the Turkish shortcut list matches the English one.
+
 ### Fixed
 
+- The guide's side panel table no longer lists **Actions**, which moved to the Animation menu
+  in 2.2.
 - The guide's list of menus now includes the **Layer** menu, and **Actions…** and **Poses…**
   under **Animation**.
 

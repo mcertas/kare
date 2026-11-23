@@ -2,7 +2,7 @@
 // yalnızca genişliğini günceller). Her görüntü verilen başlığın altındaki ilk paragraftan sonra gelir
 // (paragraf bir listeyi tanıtıyorsa başlığın hemen altına).
 // Genişlik, 2x alınan görüntünün CSS pikseli kadardır: GitHub'da da PDF'te de net görünür.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const GUIDE = fileURLToPath(new URL("../guide/", import.meta.url));
@@ -99,3 +99,18 @@ for (const [page, heading, image, alt] of PLACES) {
   lines.splice(i, 0, "", tag());
 }
 for (const [page, lines] of pages) writeFileSync(`${GUIDE}${page}`, lines.join("\n"));
+
+// Çeviriler (docs/guide/tr) görüntüleri elle yerleştirir; yalnızca genişlikleri güncellenir.
+const TRANSLATIONS = ["tr/"];
+for (const dir of TRANSLATIONS) {
+  for (const name of readdirSync(`${GUIDE}${dir}`).filter((n) => n.endsWith(".md"))) {
+    const file = `${GUIDE}${dir}${name}`;
+    const text = readFileSync(file, "utf8");
+    const next = text.replace(
+      /<img src="\.\.\/images\/([\w-]+)\.png"([^>]*?) width="\d+">/g,
+      (_, image, rest) =>
+        `<img src="../images/${image}.png"${rest} width="${Math.round(pngWidth(`${GUIDE}images/${image}.png`) / 2)}">`,
+    );
+    if (next !== text) writeFileSync(file, next);
+  }
+}

@@ -1,0 +1,114 @@
+# Switch katmanları ve ses
+
+## Switch katmanları
+
+**Switch katmanı** alt katmanlarından yalnızca birini gösterir. Hareket etmek yerine yer
+değiştiren şeyler için kullanın: ağız şekilleri, el pozları, açık ve kapalı gözler ya da elle
+çizilmiş kare kare animasyon.
+
+1. Katman listesinin altında **More layer types (+ ▾) → Switch layer**'ı seçin.
+2. Katmanları switch katmanının içine sürükleyin ya da yeni çizimler ekleyin (aşağıya bakın).
+3. **Switch · _ad_** bölümü alt katmanları listeler. Geçerli karede gösterilen ● ile
+   işaretlidir.
+4. Bir kareye gidin ve o listede bir alt katmana tıklayın: bu kareden itibaren o gösterilir.
+   Kendiliğinden bir anahtar oluşur.
+5. Düzenlemek için listede bir alt katmana çift tıklayın.
+
+Switch anahtarları zaman çizelgesinde bir "Switch" satırında görünür. Her zaman bir çizimden
+ötekine sıçrarlar (ara kare yoktur).
+
+## Bir switch'i kemikle yönetme
+
+Bir switch katmanı anahtarlar yerine bir kemiğin açısını izleyebilir: switch'in bölümünde
+**Driven by** içinde kemiği seçin ve **Angle From° / To°** değerlerini ayarlayın. Kemiği ilk
+açıdan ikinciye döndürmek switch'in katmanlarını listenin üstünden altına doğru geçer
+(örneğin tek bir kadranda A, E, O ağız şekilleri). Kemik **Dials** bölümünde bir kaydırıcı alır.
+Bir switch kemikle yönetilirken katmanlarına tıklamak anahtar oluşturmaz; anahtarlara dönmek
+için **None (keys)**'i seçin.
+
+## Kare kare çizim
+
+1. Bir switch katmanı ekleyin ve seçin.
+2. Çizimin başlaması gereken kareye gidin ve **Shift+N**'ye basın (**Animation → New Drawing at
+   Frame** ya da Switch bölümünde **New drawing**). Boş bir çizim eklenir ve bu kareden itibaren
+   gösterilir.
+3. Çizin.
+4. Birkaç kare ileri gidip tekrarlayın. Gördüğünüz çizimin bir kopyasından başlamak için
+   bunun yerine **Alt+Shift+N**'ye basın (**Duplicate Drawing at Frame** ya da **Duplicate
+   drawing**).
+5. Komşu çizimleri soluk görmek için **Shift+O** ile soğan kabuğunu açın: önceki kareler yeşil,
+   sonrakiler gri. Zaman çizelgesindeki **Onion** ve ±1–±5 kaç tane gösterileceğini belirler.
+
+Bu komutlar, etkin katman bir switch katmanıysa ya da onun içindeki bir katmansa çalışır.
+
+## Ses
+
+1. **File → Import Audio…**'yu seçin ve bir ses dosyası seçin (MP3, WAV, OGG ve tarayıcınızın
+   çalabildiği başka biçimler).
+2. Ses zaman çizelgesinde bir dalga biçimi satırı olarak görünür. Animasyondan uzunsa kare
+   animasyonu o uzunluğa getirmeyi önerir.
+3. Başladığı kareyi değiştirmek için dalga biçimini sola ya da sağa sürükleyin.
+
+Çalışırken:
+
+- Oynatma sesi izler; böylece görüntü ve ses uyumlu kalır.
+- `,` ve `.` ile kare kare ilerlemek o karenin sesinden kısa bir parça çalar; bu, heceleri
+  bulmayı kolaylaştırır.
+- Kanalın yanındaki düğmeler onu susturur ya da kaldırır. Ayarlarını açmak için kanalın adına
+  tıklayın: **Name**, **Start frame**, **Volume** ve susturma.
+
+Birden çok ses kanalı içe aktarabilirsiniz. Dışa aktarılan MP4 ve WebM videoları hepsini
+karıştırılmış olarak içerir; GIF ve PNG'de ses yoktur.
+
+## Dudak senkronu (Lip sync)
+
+Önce ağız şekillerini her şekil için bir çizim olacak biçimde bir switch katmanına koyun. Sesleri
+(fonemleri) kullanan yollar için katmanları Moho ve Papagayo'daki gibi **Preston Blair** ağız
+takımına göre adlandırın: **AI**, **E**, **O**, **U**, **etc**, **FV**, **L**, **MBP**, **WQ** ve
+**rest** (büyük ya da küçük harf fark etmez; "closed" ve "silence" de çalışır). Eksik bir
+şeklin yerine benzer biri kullanılır ve kare hangilerinin eksik olduğunu söyler.
+
+### İşaretçilerden (doğru)
+
+1. Ağız katmanlarını seslere göre adlandırın; örneğin "AI", "E", "O", "MBP" ve "rest".
+2. `,` ve `.` ile ses boyunca ilerleyin. Bir sesin başladığı yerde işaretçi eklemek için
+   **Shift+M**'ye basın.
+3. Her işaretçiye çift tıklayın ve **Label**'ını ağız şeklinin adı yapın.
+4. Switch katmanını seçin ve Switch bölümünde **Key from markers**'a tıklayın. Etiketi
+   switch'teki bir katman adına uyan her işaretçi, kendi karesinden itibaren o katmanı
+   gösterir.
+
+### Metinden (fonemler)
+
+1. Switch katmanını seçin ve Switch bölümünde **From text…**'e tıklayın.
+2. Söyleneni İngilizce yazın ve **Lip-sync with** _ses kanalı_'na tıklayın.
+3. kare sesin konuşulan kısımlarını bulur, sözcükleri bunlara yayar ve her sözcüğü ağız
+   şekillerine çevirir (yazım kurallarıyla; bu yüzden yakın ama kusursuz değildir); sessizlikler
+   **rest** alır. Ses yoksa şekiller geçerli kareden başlayarak eşit aralıklarla yerleşir.
+
+Tek tek ağızları sonradan zaman çizelgesinde anahtarlarını taşıyarak ya da değiştirerek
+düzeltin.
+
+### Bir dudak senkronu dosyasından (en doğru)
+
+**Papagayo** (Moho için dışa aktarma, `.dat`) ve **Rhubarb Lip Sync** (`.tsv` ya da `.json`)
+gibi programlar ağız şekillerini sesten sizin için zamanlar. Switch bölümünde **Import file…**'a
+tıklayıp dosyayı seçin: şekiller sesin başladığı yerden itibaren anahtarlanır (ses yoksa 0.
+kare). Rhubarb'ın A–H ve X harfleri Preston Blair takımına çevrilir.
+
+Metin ve dosya yolları switch'in anahtarlarını yalnızca ilk ve son ağızları arasında
+değiştirir.
+
+### Sesin yüksekliğinden (hızlı)
+
+1. Switch katmanında ağız şekillerini kapalıdan açığa, **aşağıdan yukarıya** sıralayın. En
+   alttaki sessizlik için kullanılır.
+2. Switch katmanını seçin ve Switch bölümünde **Lip-sync from audio**'ya tıklayın. Birden çok ses
+   kanalı varsa önce yanındaki listeden kanalı seçin.
+3. kare her karede sesin ne kadar yüksek olduğuna göre bir ağız şekli seçer: sessiz kareler en
+   alttaki şekli, daha yüksek kareler daha yukarıdaki şekilleri alır. Çok kısa titremeler
+   yumuşatılır.
+
+Sesten dudak senkronu switch'in anahtarlarını yalnızca sesin çaldığı yerde değiştirir; onun
+dışındaki anahtarlar korunur. Gerçek heceleri değil yüksekliği izler; tam ağız şekilleri için
+işaretçileri kullanın.

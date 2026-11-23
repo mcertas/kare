@@ -1,0 +1,168 @@
+# Dosyalar ve dışa aktarma
+
+## Otomatik kayıt
+
+kare geçerli projenizi sürekli tarayıcının kendi deposunda tutar. Sayfayı yeniden yüklerseniz,
+sekmeyi kapatırsanız ya da tarayıcı çökerse kare'yi bir sonraki açışınızda çalışmanız yerindedir.
+Üst çubuk en son ne zaman saklandığını gösterir; örneğin "Saved in browser · 14:05".
+
+Otomatik kayıt bir güvenlik ağıdır, dosya değildir. Bir projeyi kalıcı olarak saklamak, başka
+bir bilgisayara taşımak ya da paylaşmak için dosya olarak kaydedin. **File → New** baştan başlar
+(kaydedilmemiş değişiklik varsa kare önce sorar).
+
+Geliştirme adresi (5173 portu) ve yüklenmiş uygulama (4173 portu) tarayıcı için ayrı sitelerdir;
+bu yüzden her birinin kendi otomatik kaydı vardır.
+
+## Proje dosyaları: .kare ve .json
+
+- **.kare** normal proje dosyasıdır: projeyi görüntüleri, sesi ve içe aktarılan fırçalarıyla
+  birlikte tutan tek bir paket.
+- **.json** aynı projenin, görüntüleri, sesi ve fırçaları içine gömülü tek bir metin dosyası
+  halidir.
+
+Günlük iş için `.kare` kullanın. Projeyi başka araçlarla okumak ya da işlemek isterseniz `.json`
+işe yarar. İkisi de kare'de ve oynatıcıda açılır.
+
+## Açma ve kaydetme
+
+- **File → Open…** (Ctrl+O) bir `.kare` ya da `.json` dosyası açar.
+- **File → Save** (Ctrl+S) projeyi kaydeder.
+- **File → Save As…** (Ctrl+Shift+S) yeni bir adla kaydeder.
+
+Üst çubuk dosya adını gösterir; ardından gelen `•` kaydedilmemiş değişiklik olduğunu gösterir.
+
+Kaydetmenin nasıl çalıştığı tarayıcınıza bağlıdır:
+
+- **Chrome** ve **Edge**'de ilk seferde nereye kaydedeceğinizi seçersiniz (`.kare` ya da `.json`
+  olarak); sonra Ctrl+S, sayfayı yeniden yükledikten ya da kare'yi yeniden açtıktan sonra da
+  aynı dosyanın üstüne kaydeder (tarayıcı, kare'nin o dosyaya kaydetmesine izin vermeniz için
+  bir kez sorabilir).
+- Öteki tarayıcılarda kaydetme her seferinde projenin adını taşıyan yeni bir `.kare` dosyası
+  indirir. Orada bir `.json` dosyası almak için **Export…**'u kullanıp **Project (.json)**'u
+  seçin.
+
+Önceki bütün kare sürümlerinin dosyaları açılır ve kendiliğinden güncellenir. Bir dosya
+bozuksa kare bozuk bir proje açmak yerine dosyada neyin yanlış olduğunu söyler.
+
+## SVG içe aktarma
+
+**File → Import SVG…**, Illustrator, Inkscape, Affinity ya da başka herhangi bir programdan bir
+vektör çizimi projeye düzenlenebilir şekiller olarak getirir.
+
+- Çizim etkin katmanın üstüne, dosyanın adını taşıyan bir grup olarak gelir. SVG'nin her üst
+  düzey grubu (Inkscape'te her katman) bu grubun içinde kendi vektör katmanı olur; böylece bir
+  karakterin parçaları kemiklere bağlanabilir ya da ayrı ayrı canlandırılabilir. Grupların
+  dışındaki şekiller "Shapes" katmanlarına gider.
+- Sayfadan büyük bir çizim sığacak biçimde küçültülür; sayfada ortalanır.
+- Yollar, dikdörtgenler (yuvarlatılmış olanlar da), daireler, elipsler, çizgiler, kırık
+  çizgiler ve çokgenler düzenlenebilir noktalı şekiller olur. Dolgu ve çizgi renkleri, çizgi
+  kalınlığı, dolgu kuralı, dönüşümler ve doğrusal ve dairesel gradyanlar korunur; `<style>`
+  sınıflarındaki stiller de çalışır.
+- İçe aktarılmayanlar (kare size söyler): metin (önce yola çevirin), gömülü görüntüler, yeniden
+  kullanılan öğeler (`<use>`), kırpma yolları ve maskeler ve tek tek şekillerin saydamlığı.
+- İçe aktarma tek bir geri alma adımıdır.
+
+## PSD içe aktarma
+
+**File → Import PSD…** bir Photoshop dosyasını katmanlarıyla getirir; böylece Photoshop'ta (ya
+da Krita, Procreate, GIMP… ile .psd olarak kaydedilmiş) boyanmış bir karakter kare'de
+iskeletlendirilebilir.
+
+- Her resim katmanı yerinde bir görüntü katmanı olur; Photoshop grupları grup olur. Hepsi etkin
+  katmanın üstüne, dosyanın adını taşıyan bir grup içinde, sayfaya sığdırılmış ve ortalanmış
+  olarak gelir.
+- Korunanlar: katman adları, sıra, konum, opaklık, gizli katmanlar ve kare'de olan karışım
+  kipleri (Multiply, Screen, Overlay, Darken, Lighten, Linear Dodge → Add). Öteki karışım
+  kipleri Normal olur.
+- Metin katmanları resim olarak gelir. Ayar ve dolgu katmanları, katman maskeleri, kırpma
+  maskeleri ve katman stilleri (gölgeler, çizgiler) içe aktarılmaz; kare size söyler.
+- İpucu: Photoshop'ta her vücut parçasını kendi katmanına koyun, sonra görüntü katmanlarını
+  kemiklere bağlayın.
+- İçe aktarma tek bir geri alma adımıdır.
+
+## Dışa aktarma
+
+<img src="../images/export.png" alt="Export penceresi" width="440">
+
+**File → Export…** (Ctrl+E) seçin ve bir biçim seçin:
+
+| Biçim                             | Sonuç                                                                |
+| --------------------------------- | -------------------------------------------------------------------- |
+| **Video (MP4, H.264)**            | Bir video dosyası; projede ses varsa sesli.                          |
+| **Video (WebM)**                  | Bir video dosyası; projede ses varsa sesli.                          |
+| **GIF**                           | Hareketli bir GIF, sessiz.                                           |
+| **PNG sequence (.zip)**           | Bir zip içinde her kare için bir PNG; arka plan saydam olabilir.     |
+| **Web page (.html, with player)** | Animasyonu ve bir oynatıcıyı içeren tek dosya; her tarayıcıda oynar. |
+| **Lottie (.json)**                | Lottie animasyonları oynatan web ve mobil uygulamalar için.          |
+| **Project (.json)**               | Projenin `.json` dosyası hali.                                       |
+
+1. Bir biçim seçin.
+2. Görüntü ve video için bir **Size** seçin: doküman boyutunun %100'ü, %50'si ya da %25'i.
+   Pencere ortaya çıkacak boyutu, kare sayısını ve uzunluğu gösterir. Projede
+   [katman düzenleri](layers.md#katman-düzenleri-layer-comps) varsa **Layers** hangi
+   katmanların çizileceğini seçer: görünen katmanlar ya da bir düzenin katmanları (adı dosya
+   adına eklenir). İki ya da daha çok düzen varsa **Each comp (one file each)** bunları her
+   düzen için bir dosya olmak üzere art arda dışa aktarır. Projede birden çok
+   [sahne](animation.md#sahneler) varsa **Scenes**, **This scene** (bu sahne) ya da **All
+   scenes (one file)** (bütün sahneler tek dosyada) seçer: her sahne sırayla tek bir PNG
+   dizisinde, GIF'te ya da videoda, her sahnenin sesi kendi yerinde (dosya adı `-all-scenes`
+   ile biter).
+3. **Frames**: **All** (hepsi) ya da animasyonun yalnızca bir kısmını dışa aktarmak için
+   **From** ve **To** ile (ikisi de dahil, 0'dan sayılarak) **Range**. Video bu durumda
+   **From**'dan, o andaki sesle başlar; PNG dosyaları kare numaralarını korur
+   (`kare_0010.png`…) ve dosya adı hangi kareleri içerdiğini söyler (`…-frames-10-49`).
+4. **Export**'a tıklayın. Bir ilerleme çubuğu kareleri (ve her düzeni dışa aktarırken hangi
+   düzende olduğunu) gösterir; **Cancel** dışa aktarmayı durdurur.
+5. Dosyalar bitince indirilir. Tarayıcınız kare'nin birden çok dosya indirip
+   indiremeyeceğini bir kez sorabilir.
+
+Notlar:
+
+- Video biçimleri video kodlayabilen bir tarayıcı gerektirir. Sizinki kodlayamıyorsa "not
+  available in this browser" olarak işaretlenirler.
+- Tarayıcı ses kodlayamıyorsa video sessiz dışa aktarılır ve kare bunu size söyler.
+- GIF kare gecikmeleri 10 ms'lik adımlar kullanır; bu yüzden hız projenin FPS'inden biraz
+  farklı olabilir.
+- **Web page:** animasyonu, sesini ve küçük bir oynatıcıyı (oynat/duraklat, kare kaydırıcısı,
+  duraklatmak için tıklama) içeren tek bir `.html` dosyası. Çift tıklayarak açın, birine
+  gönderin ya da herhangi bir web sitesine yükleyin: sunucu ya da internet bağlantısı
+  gerekmez. Her zaman animasyonun tamamını tutar; **Layers** yine bir düzen seçebilir.
+  Tarayıcı sesi ancak oynatıcıya tıklandıktan sonra başlatır.
+- **Lottie:** Lottie oynatıcı kullanan uygulamalar ve web siteleri için bir `.json` dosyası.
+  Hareket "pişirilir": her kare, kemikler, warp'lar, kamera ve derinlik uygulandıktan sonra
+  her şeklin nerede olduğunu saklar; böylece kare'deki ile aynı görünür. Yalnızca vektör
+  katmanlar girer (dolgu ve çizgi renkleri, çizgi kalınlığı ve opaklığıyla); görüntüler, metin,
+  gradyan ve doku dolguları, fırçalar, efektler ve maskeler dışarıda kalır ve kare dışarıda
+  kalanları listeler. Lottie'de ses yoktur. Uzun ya da ayrıntılı animasyonlar büyük dosyalar
+  oluşturur.
+- Sayfa boyutu, kare hızı ve uzunluk **File → Document Settings…**'den gelir.
+
+## Önizleme ve oynatıcı
+
+**File → Preview** animasyonunuzu editör olmadan, yeni bir sekmede kare oynatıcısında açar.
+Birkaç sahnesi olan bir projede oynatıcı ve dışa aktarılan web sayfaları bütün sahneleri tek bir
+film olarak, her sahne kendi sesiyle art arda oynatır; sayaç sahnenin adını gösterir. Oynatmak
+ve duraklatmak için resme tıklayın ya da Space veya Enter'a basın; ileri geri sarmak için
+kaydırıcıyı sürükleyin. Oynatmak için oynatıcıya bir `.kare` ya da `.json` dosyası da
+bırakabilirsiniz.
+
+Tarayıcılar tıklama olmadan ses başlatmaz; bu yüzden oynatıcı sessiz başlar; sesi duymak için
+oynata basın.
+
+Oynatıcı başka bir web sayfasına bir `iframe` ile gömülebilir. `src`'yi proje dosyanıza
+yönlendirin:
+
+```html
+<iframe src="https://<siteniz>/player.html?src=animation.kare" width="640" height="400"></iframe>
+```
+
+## kare'yi uygulama olarak yükleme
+
+**Chrome** ya da **Edge**'de kare'yi kendi penceresinde çalışacak ve çevrimdışı da çalışacak
+biçimde yükleyebilirsiniz.
+
+1. Kararlı sürümü `pnpm app` ile başlatın (bkz. ana [README](../../../README.md)) ve
+   http://localhost:4173 adresini açın.
+2. Adres çubuğundaki **Install** simgesine tıklayın.
+3. Yüklenen kare kendi penceresinde açılır. Bir `.kare` dosyasına çift tıklamak onu kare'de açar
+   ve sunucu kapalıyken de çalışmaya devam eder.
