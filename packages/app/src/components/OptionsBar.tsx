@@ -14,6 +14,7 @@ import {
   type Editor,
   type EditorState,
   type FillGap,
+  type LassoShape,
 } from "@kare/tools";
 import { BindBar } from "./BindBar";
 import { Icon } from "./Icon";
@@ -107,6 +108,35 @@ function SelectionPosition({ editor, editorState }: { editor: Editor; editorStat
   );
 }
 
+/** Lasso'nun seçim biçimleri (v2.5): ikon, ad ve kısa açıklama. */
+const LASSO_SHAPE_BUTTONS: { shape: LassoShape; icon: string; label: string; title: string }[] = [
+  {
+    shape: "freehand",
+    icon: "lasso",
+    label: "Lasso",
+    title: "Lasso: drag a free-hand line around points",
+  },
+  {
+    shape: "rectangle",
+    icon: "select-rectangle",
+    label: "Rectangular",
+    title: "Rectangular: drag a box around points",
+  },
+  {
+    shape: "ellipse",
+    icon: "select-ellipse",
+    label: "Elliptical",
+    title: "Elliptical: drag an ellipse around points",
+  },
+  {
+    shape: "polygon",
+    icon: "select-polygon",
+    label: "Polygonal",
+    title:
+      "Polygonal: click the corners; click the first corner or press Enter to close, Backspace removes the last corner",
+  },
+];
+
 const FILL_GAP_LABELS: Record<FillGap, string> = {
   off: "Off",
   small: "Small",
@@ -164,7 +194,8 @@ export function OptionsBar({
     pointsSelected ||
     showStyle ||
     tool.id === "polygon" ||
-    tool.id === "paint-bucket";
+    tool.id === "paint-bucket" ||
+    tool.id === "lasso";
 
   return (
     <div className="options-bar" role="toolbar" aria-label="Tool options">
@@ -190,6 +221,23 @@ export function OptionsBar({
           </div>
         )}
         {pointsSelected && <SelectionPosition editor={editor} editorState={editorState} />}
+        {tool.id === "lasso" && (
+          <div className="tool-options lasso-shapes" role="group" aria-label="Selection shape">
+            {LASSO_SHAPE_BUTTONS.map((b) => (
+              <button
+                key={b.shape}
+                type="button"
+                className={`icon-button ${editorState.lassoShape === b.shape ? "active" : ""}`}
+                aria-label={b.label}
+                aria-pressed={editorState.lassoShape === b.shape}
+                title={b.title}
+                onClick={() => editor.setLassoShape(b.shape)}
+              >
+                <Icon name={b.icon} size={18} />
+              </button>
+            ))}
+          </div>
+        )}
         {tool.id === "polygon" && (
           <div className="tool-options">
             <NumberField

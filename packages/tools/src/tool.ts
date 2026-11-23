@@ -21,6 +21,10 @@ import type {
 } from "@kare/core";
 import type { Mat2D, Rect, Segment, Vec2 } from "@kare/geometry";
 
+/** Lasso aracının seçim biçimleri (v2.5): serbest el, dikdörtgen, elips, tıklanan çokgen. */
+export type LassoShape = "freehand" | "rectangle" | "ellipse" | "polygon";
+export const LASSO_SHAPES: readonly LassoShape[] = ["freehand", "rectangle", "ellipse", "polygon"];
+
 /** Arayüzün editöre ilettiği, tarayıcıdan bağımsız işaretçi olayı (dünya koordinatı). */
 export interface EditorPointerEvent {
   readonly point: Vec2;
@@ -124,6 +128,8 @@ export interface ToolContext {
   snap(p: Vec2, e?: { readonly altKey: boolean }): Vec2;
   /** Polygon aracının köşe sayısı (editör durumu). */
   polygonSides(): number;
+  /** Lasso aracının seçim biçimi (v2.5, editör durumu). */
+  lassoShape(): LassoShape;
   /** Paint Bucket'ın kapattığı en geniş boşluk, ekran pikseli. */
   fillGap(): number;
   /** Kullanıcıya kısa bir ileti gösterir (arayüz bildirim olarak). */

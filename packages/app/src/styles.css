@@ -2736,3 +2736,20 @@ kbd {
   flex-wrap: wrap;
   row-gap: 4px;
 }
+
+/* Lasso seçim biçimleri (v2.5): bitişik ikon düğmeleri; seçili olan vurgulu. */
+.options-bar .lasso-shapes {
+  display: inline-flex;
+  gap: 2px;
+}
+.options-bar .lasso-shapes .icon-button {
+  width: 28px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.options-bar .lasso-shapes .icon-button.active {
+  background: var(--accent-soft, rgba(47, 107, 255, 0.15));
+  outline: 1px solid var(--accent);
+}

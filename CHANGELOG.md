@@ -5,6 +5,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Selection shapes for Lasso:** the options bar offers **Lasso** (free-hand),
+  **Rectangular**, **Elliptical** and **Polygonal** (click the corners; click the first corner
+  or press Enter to close, Backspace removes the last corner). Shift adds, Alt removes, and
+  binding points to bones works the same with every shape.
+
 ### Changed
 
 - **Space plays and pauses** the animation, like Enter. The canvas now pans only with the

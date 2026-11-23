@@ -85,7 +85,9 @@ import type {
   ToolContext,
   ToolKeyEvent,
   ToolPointerEvent,
+  LassoShape,
 } from "./tool";
+import { LASSO_SHAPES } from "./tool";
 
 /** Tıklama toleransı, ekran pikseli cinsinden (zoom'dan bağımsız). */
 export const HIT_RADIUS_PX = 6;
@@ -137,6 +139,8 @@ export interface EditorState {
   readonly grid: GridSettings;
   /** Polygon aracının köşe sayısı (3–32). */
   readonly polygonSides: number;
+  /** Lasso aracının seçim biçimi (v2.5): serbest, dikdörtgen, elips ya da çokgen. */
+  readonly lassoShape: LassoShape;
   /** Paint Bucket'ın kapattığı boşluk boyu (v1.14; arayüz tercihi). */
   readonly fillGap: FillGap;
   /** Hareket yolu gösterilsin mi (View → Motion Path; arayüz tercihi). */
@@ -201,6 +205,8 @@ export interface Editor {
   setGrid(grid: GridSettings): void;
   /** Polygon aracının köşe sayısı; 3–32 arasına yuvarlanır. */
   setPolygonSides(sides: number): void;
+  /** Lasso aracının seçim biçimi. */
+  setLassoShape(shape: LassoShape): void;
   /** Paint Bucket'ın boşluk kapatma payı. */
   setFillGap(gap: FillGap): void;
   /** Araçların kullanıcıya kısa iletisi (ör. "No closed area here"). */
@@ -302,6 +308,7 @@ export function createEditor(
     symbolId: null,
     grid: DEFAULT_GRID,
     polygonSides: 5,
+    lassoShape: "freehand",
     fillGap: "small",
     showMotionPath: false,
   };
@@ -547,6 +554,7 @@ export function createEditor(
     tolerance,
     snap,
     polygonSides: () => state.polygonSides,
+    lassoShape: () => state.lassoShape,
     fillGap: () => FILL_GAP_PX[state.fillGap],
     notify: (text) => {
       for (const listener of noticeListeners) listener(text);
@@ -1134,6 +1142,13 @@ export function createEditor(
 
     setFillGap(gap) {
       if (FILL_GAPS.includes(gap) && gap !== state.fillGap) setState({ ...state, fillGap: gap });
+    },
+
+    setLassoShape(shape) {
+      if (!LASSO_SHAPES.includes(shape) || shape === state.lassoShape) return;
+      activeTool().deactivate?.(ctx);
+      setState({ ...state, lassoShape: shape });
+      invalidate();
     },
 
     setPolygonSides(sides) {

@@ -64,10 +64,16 @@ katmanın çizgilerini geçerli karede göründükleri haliyle kullanır.
 - **Select (V):** bir noktayı seçmek için ona, şeklin tamamını seçmek için dolgusuna
   tıklayın. Shift seçime ekler ya da seçimden çıkarır. Kutuyla seçmek için boş alanda
   sürükleyin. Taşımak için seçimi sürükleyin.
-- **Lasso (3):** noktaları serbest bir çizgiyle seçmek için çevrelerinde sürükleyin. Shift
-  seçime ekler, Alt seçimden çıkarır. Bir kemik katmanının içindeki çizimde noktaları
+- **Lasso (3):** bir alanın içindeki noktaları seçer. Alanın biçimini seçenek çubuğunda seçin:
+  - **Lasso**: noktaların çevresinde serbest bir çizgiyle sürükleyin;
+  - **Rectangular** ve **Elliptical**: bir kutunun bir köşesinden ötekine sürükleyin;
+  - **Polygonal**: köşelere tek tek tıklayın, kapatmak için yeniden ilk köşeye tıklayın (ya da
+    Enter'a basın); Backspace son köşeyi siler, Esc vazgeçer.
+
+  Shift seçime ekler, Alt seçimden çıkarır. Bir kemik katmanının içindeki çizimde noktaları
   kemiklere bağlamak da bununla yapılır (bkz.
   [Kemikler](bones.md#noktalar-kemikleri-izler-katı)).
+
 - **Move (T):** seçili noktaları taşımak için herhangi bir yerde sürükleyin. Hiçbir şey seçili
   değilse tıkladığınız nokta ya da şekil taşınır.
 - **Rotate (2):** seçili noktaları merkezlerinin çevresinde döndürmek için sürükleyin; Shift

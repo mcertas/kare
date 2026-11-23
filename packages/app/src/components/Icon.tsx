@@ -54,6 +54,17 @@ const ICONS: Record<string, IconDef> = {
     f(circle(8, 16.4, 2)),
     s("M7.4 18.2 C 6.6 20 5 21 3.5 21.5"),
   ],
+  // Lasso seçim biçimleri (v2.5): kesik çizgili dikdörtgen, elips ve köşeleri işaretli çokgen.
+  "select-rectangle": [soft("M4 6h16v12H4z", 0.15), s("M4 6h16v12H4z", { dash: "2.6 2" })],
+  "select-ellipse": [soft(circle(12, 12, 8.5), 0.15), s(circle(12, 12, 8.5), { dash: "2.6 2" })],
+  "select-polygon": [
+    soft("M5 5 L19 8 L16 19 L4 15 Z", 0.15),
+    s("M5 5 L19 8 L16 19 L4 15 Z", { dash: "2.6 2" }),
+    f(point(5, 5)),
+    f(point(19, 8)),
+    f(point(16, 19)),
+    f(point(4, 15)),
+  ],
   // Pivot: hedef işareti ve dolu merkez.
   pivot: [
     s(circle(12, 12, 6)),

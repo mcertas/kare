@@ -120,3 +120,66 @@ describe("Lasso aracı (v2.2)", () => {
     expect(h.rig().pointBindings).toEqual({ a: "arm", b: "arm" });
   });
 });
+
+describe("Lasso seçim biçimleri (v2.5)", () => {
+  it("dikdörtgen: köşeden köşeye sürüklenen kutunun içindekiler", () => {
+    const h = rigged();
+    h.editor.setTool("lasso");
+    h.editor.setLassoShape("rectangle");
+    expect(h.editor.getState().lassoShape).toBe("rectangle");
+    h.drag([0, 0], [70, 30]);
+    expect([...h.editor.getState().selection].sort()).toEqual(["a", "b"]);
+    // Sürüklemeden tıklama seçimi temizler.
+    h.click(300, 300);
+    expect(h.editor.getState().selection.size).toBe(0);
+  });
+
+  it("elips: kutuya çizilen elipsin içindekiler (köşedeki nokta dışarıda kalır)", () => {
+    const h = rigged();
+    h.editor.setTool("lasso");
+    h.editor.setLassoShape("ellipse");
+    // Kutu (0,-20)–(100,40): elipsin merkezi (50,10). (10,10) içeride, (50,10) içeride.
+    h.drag([0, -20], [100, 40]);
+    expect([...h.editor.getState().selection].sort()).toEqual(["a", "b"]);
+    // Kutu (8,8)–(40,60): (10,10) kutunun içinde ama köşesine yakın, elipsin dışında.
+    h.drag([8, 8], [40, 60]);
+    expect(h.editor.getState().selection.size).toBe(0);
+  });
+
+  it("çokgen: köşelere tıklanır; ilk köşeye tıklamak ya da Enter kapatır; Esc vazgeçer", () => {
+    const h = rigged();
+    h.editor.setTool("lasso");
+    h.editor.setLassoShape("polygon");
+    h.click(0, 0);
+    h.click(70, 0);
+    h.click(70, 30);
+    h.click(0, 30);
+    // Henüz kapanmadı: seçim yok, önizleme çizgisi var.
+    expect(h.editor.getState().selection.size).toBe(0);
+    expect(h.editor.getOverlay().previewPolyline?.length).toBeGreaterThan(3);
+    h.click(1, 1);
+    expect([...h.editor.getState().selection].sort()).toEqual(["a", "b"]);
+    // Enter ile kapatma, Shift ile ekleme.
+    h.click(180, 0, { shiftKey: true });
+    h.click(220, 0);
+    h.click(220, 30);
+    expect(h.key("Enter")).toBe(true);
+    expect([...h.editor.getState().selection].sort()).toEqual(["a", "b", "c"]);
+    // Esc vazgeçer; seçim değişmez.
+    h.click(0, 0, { altKey: true });
+    h.click(70, 0);
+    expect(h.key("Escape")).toBe(true);
+    expect([...h.editor.getState().selection].sort()).toEqual(["a", "b", "c"]);
+    expect(h.editor.getOverlay().previewPolyline ?? null).toBeNull();
+  });
+
+  it("biçim değişince yarım kalan seçim bırakılır", () => {
+    const h = rigged();
+    h.editor.setTool("lasso");
+    h.editor.setLassoShape("polygon");
+    h.click(0, 0);
+    h.click(70, 0);
+    h.editor.setLassoShape("freehand");
+    expect(h.editor.getOverlay().previewPolyline ?? null).toBeNull();
+  });
+});
