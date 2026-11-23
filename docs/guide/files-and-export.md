@@ -117,6 +117,25 @@ and the forearm turns with its own bone.
 - Put each body part on its own layer (or `[merge]` group), so each part can follow its own
   bone.
 
+### Update from an edited PSD
+
+Changed the drawing in Photoshop after rigging and animating it? **File → Reimport PSD…**
+brings the changes in without losing your work.
+
+1. Select the imported group (the one named after the file) or any layer inside it.
+2. Choose **File → Reimport PSD…** and pick the edited PSD file.
+3. The window lists what will change: pictures updated, layers added, and layers that are no
+   longer in the file. Click **Update**.
+
+- Layers are matched by name and by the group they are in. A matched picture gets its new
+  pixels, size and place from the file; its bones, bindings, keys and effects stay.
+- New layers are added in their group. If the file has tags, a new layer is bound to the bone
+  with the same name.
+- Layers that are no longer in the file are **not** deleted; kare lists them so you can
+  delete them yourself.
+- Renaming a layer in Photoshop makes it a new layer (and the old one "no longer in the file").
+- The whole update is one undo step.
+
 ## Export
 
 <img src="images/export.png" alt="The Export window" width="440">

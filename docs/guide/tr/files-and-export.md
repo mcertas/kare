@@ -121,6 +121,26 @@ kendi kemiğiyle döner.
 - Her vücut parçasını kendi katmanına (ya da `[merge]` grubuna) koyun; böylece her parça kendi
   kemiğini izleyebilir.
 
+### Düzenlenmiş bir PSD'den güncelleme
+
+İskeletlendirip canlandırdıktan sonra çizimi Photoshop'ta mı değiştirdiniz? **File → Reimport
+PSD…** değişiklikleri çalışmanızı kaybetmeden getirir.
+
+1. İçe aktarılmış grubu (dosyanın adını taşıyanı) ya da içindeki herhangi bir katmanı seçin.
+2. **File → Reimport PSD…**'yi seçip düzenlenmiş PSD dosyasını seçin.
+3. Pencere neyin değişeceğini listeler: güncellenen resimler, eklenen katmanlar ve artık dosyada
+   olmayan katmanlar. **Update**'e tıklayın.
+
+- Katmanlar adlarına ve bulundukları gruba göre eşleşir. Eşleşen bir resim yeni piksellerini,
+  boyutunu ve yerini dosyadan alır; kemikleri, bağları, anahtarları ve efektleri kalır.
+- Yeni katmanlar kendi gruplarına eklenir. Dosyada etiket varsa yeni katman aynı adlı kemiğe
+  bağlanır.
+- Artık dosyada olmayan katmanlar **silinmez**; kare onları listeler, isterseniz kendiniz
+  silersiniz.
+- Photoshop'ta bir katmanı yeniden adlandırmak onu yeni bir katman yapar (eskisi de "artık
+  dosyada yok" olur).
+- Güncellemenin tamamı tek bir geri alma adımıdır.
+
 ## Dışa aktarma
 
 <img src="../images/export.png" alt="Export penceresi" width="440">

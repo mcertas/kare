@@ -35,17 +35,26 @@ interface DialogProps {
   /** Kök katmanın adı (dosya adı, uzantısız). */
   readonly name: string;
   readonly file: PsdFile;
+  /** Yeniden içe aktarma (v2.3): güncellenecek katman ve seçeneklere göre değişiklik özeti. */
+  readonly update?: PsdUpdatePreview;
   readonly onClose: (options: PsdImportOptions | null) => void;
 }
 
-function Dialog({ fileName, name, file, onClose }: DialogProps) {
+/** Yeniden içe aktarmada pencerenin gösterdiği: hedefin adı ve değişikliklerin satırları. */
+export interface PsdUpdatePreview {
+  readonly targetName: string;
+  readonly describe: (options: PsdImportOptions) => { lines: string[] } | { error: string };
+}
+
+function Dialog({ fileName, name, file, update, onClose }: DialogProps) {
   const [skipHidden, setSkipHidden] = useState(false);
   const okRef = useRef<HTMLButtonElement>(null);
   const tagged = useMemo(() => psdHasTags(file), [file]);
-  const result = useMemo(
-    () => buildPsdImport(file, name, { skipHidden }),
-    [file, name, skipHidden],
-  );
+  const preview = useMemo((): { lines: string[] } | { error: string } => {
+    if (update) return update.describe({ skipHidden });
+    const built = buildPsdImport(file, name, { skipHidden });
+    return built.ok ? { lines: summaryLines(built.result.summary) } : { error: built.error };
+  }, [file, name, skipHidden, update]);
 
   useEffect(() => {
     okRef.current?.focus();
@@ -66,16 +75,24 @@ function Dialog({ fileName, name, file, onClose }: DialogProps) {
       onPointerDown={(e) => e.target === e.currentTarget && onClose(null)}
     >
       <div className="modal psd-import" role="dialog" aria-modal="true" aria-labelledby="psd-title">
-        <h2 id="psd-title">Import {fileName}</h2>
-        {result.ok ? (
+        <h2 id="psd-title">
+          {update ? `Update ${update.targetName} from ${fileName}` : `Import ${fileName}`}
+        </h2>
+        {"lines" in preview ? (
           <>
-            <p className="hint">kare will add:</p>
+            <p className="hint">{update ? "kare will change:" : "kare will add:"}</p>
             <ul className="psd-summary">
-              {summaryLines(result.result.summary).map((line) => (
+              {preview.lines.map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ul>
-            {!tagged && (
+            {update && (
+              <p className="hint">
+                Bones, bindings and animation are kept. Layers no longer in the file are not
+                deleted.
+              </p>
+            )}
+            {!update && !tagged && (
               <p className="hint">
                 Tip: tags in layer names, like <code>arm [bone]</code>, build a rig while importing.
                 See the user guide (Files and export → Import PSD).
@@ -83,7 +100,7 @@ function Dialog({ fileName, name, file, onClose }: DialogProps) {
             )}
           </>
         ) : (
-          <p className="hint warn">{result.error}</p>
+          <p className="hint warn">{preview.error}</p>
         )}
         <label className="check-row">
           <input
@@ -101,10 +118,10 @@ function Dialog({ fileName, name, file, onClose }: DialogProps) {
             ref={okRef}
             type="button"
             className="primary"
-            disabled={!result.ok}
+            disabled={!("lines" in preview)}
             onClick={() => onClose({ skipHidden })}
           >
-            Import
+            {update ? "Update" : "Import"}
           </button>
         </div>
       </div>
@@ -117,6 +134,7 @@ export function askPsdImport(
   fileName: string,
   name: string,
   file: PsdFile,
+  update?: PsdUpdatePreview,
 ): Promise<PsdImportOptions | null> {
   return new Promise((resolve) => {
     const host = document.createElement("div");
@@ -129,6 +147,8 @@ export function askPsdImport(
       previous?.focus();
       resolve(options);
     };
-    root.render(<Dialog fileName={fileName} name={name} file={file} onClose={close} />);
+    root.render(
+      <Dialog fileName={fileName} name={name} file={file} update={update} onClose={close} />,
+    );
   });
 }

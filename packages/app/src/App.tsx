@@ -16,6 +16,7 @@ import {
   parentSwitch,
   type Id,
   type KareDocument,
+  type Layer,
 } from "@kare/core";
 import {
   createDefaultTools,
@@ -68,6 +69,7 @@ import { pickAudioFile, readAsDataUrl } from "./audio/importAudio";
 import { MarkerDialog } from "./components/TimelineTracks";
 import { usePlayback } from "./usePlayback";
 import { EXAMPLES } from "./examples";
+import type { Reimport } from "./import/reimport";
 
 export type SaveStatus =
   { kind: "restored" } | { kind: "saved"; at: Date } | { kind: "error" } | null;
@@ -371,6 +373,71 @@ export function App({
    * katmanları, PSD'de katmanları resim katmanları), sayfaya sığdırılıp ortalanır ve etkin
    * katmanın üstüne eklenir (tek undo adımı).
    */
+  /** Yeniden içe aktarmanın hedefi: etkin katmanın en üstteki kapsayıcısı (içe aktarılan kök). */
+  const reimportTarget = useCallback((): Layer | null => {
+    const activeId = editor.getState().activeLayerId;
+    if (activeId === null) return null;
+    const location = locateLayer(store.getState().doc.layers, activeId);
+    if (!location) return null;
+    const root = location.ancestors[0] ?? location.layer;
+    return "children" in root ? root : null;
+  }, [store, editor]);
+
+  /**
+   * PSD'yi yeniden içe aktarır (v2.3): seçili içe aktarmayı güncel dosyadan günceller; kemikler,
+   * bağlar ve animasyon korunur. Pencere değişiklikleri önceden gösterir.
+   */
+  const reimportPsd = useCallback(
+    () =>
+      runFileTask(async () => {
+        const target = reimportTarget();
+        if (!target) {
+          setNotice({
+            kind: "error",
+            text: "Select the imported PSD group (or a layer inside it) first.",
+          });
+          return;
+        }
+        const file = await pickFile(".psd,image/vnd.adobe.photoshop");
+        if (!file) return;
+        const name = file.name.replace(/.psd$/i, "");
+        const psd = await import("./import/psd");
+        const { reimportPsd: merge, reportText } = await import("./import/reimport");
+        const read = psd.readPsdFile(await file.arrayBuffer());
+        if (!read.ok) {
+          setNotice({ kind: "error", text: `Couldn't read ${file.name}. ${read.error}` });
+          return;
+        }
+        type Plan = { result: Reimport } | { error: string };
+        const plan = (options: { skipHidden?: boolean }): Plan => {
+          const built = psd.buildPsdImport(read.file, name, options);
+          if (!built.ok) return { error: built.error };
+          const result = merge(store.getState().doc, target.id, built.result, file.name);
+          return result ? { result } : { error: "Nothing to update." };
+        };
+        const { askPsdImport } = await import("./components/PsdImportDialog");
+        const options = await askPsdImport(file.name, name, read.file, {
+          targetName: target.name,
+          describe: (o) => {
+            const p = plan(o);
+            return "result" in p ? { lines: reportText(p.result.report) } : p;
+          },
+        });
+        if (!options) return;
+        const p = plan(options);
+        if (!("result" in p)) {
+          setNotice({ kind: "error", text: `Couldn't update from ${file.name}. ${p.error}` });
+          return;
+        }
+        store.execute(p.result.command);
+        setNotice({
+          kind: "info",
+          text: `Updated ${target.name} from ${file.name}: ${reportText(p.result.report).join("; ")}.`,
+        });
+      }),
+    [store, runFileTask, reimportTarget],
+  );
+
   const importArt = useCallback(
     (kind: "svg" | "psd") =>
       runFileTask(async () => {
@@ -469,6 +536,8 @@ export function App({
           importAudio: () => void importAudio(),
           importSvg: () => void importArt("svg"),
           importPsd: () => void importArt("psd"),
+          reimportPsd: () => void reimportPsd(),
+          canReimportPsd: () => reimportTarget() !== null,
           export: () => {
             stopPlayback();
             setDialog("export");

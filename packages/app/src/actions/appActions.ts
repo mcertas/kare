@@ -22,6 +22,10 @@ export interface ActionContext {
     importSvg(): void;
     /** PSD dosyasının katmanlarını resim katmanları olarak içe aktarır. */
     importPsd(): void;
+    /** Daha önce içe aktarılmış PSD katmanını güncel dosyadan günceller (v2.3). */
+    reimportPsd(): void;
+    /** Yeniden içe aktarılacak bir katman var mı (etkin katman bir kapsayıcının içinde)? */
+    canReimportPsd(): boolean;
     export(): void;
     preview(): void;
   };
@@ -125,6 +129,14 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "File",
       shortcuts: [],
       run: ctx.file.importPsd,
+    },
+    {
+      id: "file.reimportPsd",
+      label: "Reimport PSD…",
+      category: "File",
+      shortcuts: [],
+      run: ctx.file.reimportPsd,
+      enabled: ctx.file.canReimportPsd,
     },
     {
       id: "file.importAudio",
@@ -509,6 +521,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "file.importSvg",
     "file.importPsd",
+    "file.reimportPsd",
     "file.importAudio",
     "file.export",
     "file.preview",

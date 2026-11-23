@@ -11,6 +11,10 @@ follows [Semantic Versioning](https://semver.org/).
   rig while importing: `[bone]` (a bone, chains from nested groups), `[origin]` (the joint
   where a bone starts), `[flex]` (the picture bends with the bones), `[switch]`, `[merge]`,
   `[mask]` and `[ignore]`. A tagged file comes in as a bone layer with its pictures bound.
+- **Reimport PSD:** **File → Reimport PSD…** updates an imported PSD from the edited file:
+  matched pictures get their new pixels and place, bones, bindings and animation stay, new
+  layers are added (and bound to the bone with the same name), and layers no longer in the file
+  are listed but kept. One undo step.
 - **Import PSD window:** before importing, kare shows what it will add (pictures, bones,
   switch layers…), with **Skip hidden layers**.
 
