@@ -1,6 +1,7 @@
 import {
   findLayer,
   isContainer,
+  layerKeyFrame,
   rigOf,
   type DocumentStore,
   type KareDocument,
@@ -18,6 +19,76 @@ import { BindBar } from "./BindBar";
 import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
 import { ScenesMenu } from "./ScenesMenu";
+import { TransformFields, type TransformFieldGroup } from "./TransformFields";
+
+/**
+ * Araca göre seçenek çubuğundaki dönüşüm alanları (v2.5). Move aracında nokta seçiliyse
+ * bunun yerine seçimin konumu gösterilir.
+ */
+const TOOL_TRANSFORM: Partial<
+  Record<string, { groups: TransformFieldGroup[]; reset?: boolean; centerPivot?: boolean }>
+> = {
+  "transform-layer": { groups: ["move", "scale", "angle"], reset: true },
+  move: { groups: ["move"] },
+  rotate: { groups: ["angle"] },
+  pivot: { groups: ["pivot"], centerPivot: true },
+};
+
+const round = (n: number) => Math.round(n * 1000) / 1000;
+
+/**
+ * Seçili noktaların (görünen konumlarının) kutusunun ortası, katman koordinatında; seçim yoksa
+ * `null`. Move aracı bu konumu X/Y olarak gösterir; yazılan değer seçimi oraya taşır.
+ */
+function SelectionPosition({ editor, editorState }: { editor: Editor; editorState: EditorState }) {
+  const layer = editor.getScene().layers.find((l) => l.id === editorState.activeLayerId);
+  if (layer?.kind !== "vector" || editorState.selection.size === 0) return null;
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const shape of layer.shapes) {
+    for (const contour of shape.contours) {
+      for (const p of contour.points) {
+        if (!editorState.selection.has(p.id)) continue;
+        xs.push(p.x);
+        ys.push(p.y);
+      }
+    }
+  }
+  if (xs.length === 0) return null;
+  const center = {
+    x: (Math.min(...xs) + Math.max(...xs)) / 2,
+    y: (Math.min(...ys) + Math.max(...ys)) / 2,
+  };
+  const count = editorState.selection.size;
+  return (
+    <div
+      className="prop-row transform-row"
+      title="Where the middle of the selected points is, in the layer's coordinates. Type a value to move them there."
+    >
+      <span className="prop-label">
+        {count} point{count === 1 ? "" : "s"}
+      </span>
+      <NumberField
+        className="axis-field"
+        label="X"
+        value={round(center.x)}
+        min={-100000}
+        max={100000}
+        live={false}
+        onCommit={(x) => editor.perform({ type: "translate", dx: x - center.x, dy: 0 })}
+      />
+      <NumberField
+        className="axis-field"
+        label="Y"
+        value={round(center.y)}
+        min={-100000}
+        max={100000}
+        live={false}
+        onCommit={(y) => editor.perform({ type: "translate", dx: 0, dy: y - center.y })}
+      />
+    </div>
+  );
+}
 
 const FILL_GAP_LABELS: Record<FillGap, string> = {
   off: "Off",
@@ -57,14 +128,41 @@ export function OptionsBar({
   const tool = editor.activeTool();
   const { activeLayerId } = editorState;
   const layer = activeLayerId === null ? undefined : findLayer(doc, activeLayerId);
+  // Dönüşüm alanları (v2.5): Move aracında nokta seçiliyse seçimin konumu.
+  const pointsSelected = tool.id === "move" && editorState.selection.size > 0;
+  const transformTool = TOOL_TRANSFORM[tool.id];
+  const showTransform = layer !== undefined && transformTool !== undefined && !pointsSelected;
+  const keyFrame =
+    editorState.actionId === null
+      ? layerKeyFrame(doc, activeLayerId, editorState.frame)
+      : editorState.frame;
+  const hasFields =
+    showTransform || pointsSelected || tool.id === "polygon" || tool.id === "paint-bucket";
 
   return (
     <div className="options-bar" role="toolbar" aria-label="Tool options">
       <div className="options-tool">
-        <span className="options-tool-name">
+        <span className="options-tool-name" title={tool.hint}>
           <Icon name={tool.id} size={16} />
           {tool.label}
         </span>
+        {showTransform && (
+          <div className="tool-options transform-fields">
+            <TransformFields
+              key={layer.id}
+              doc={doc}
+              store={store}
+              layer={layer}
+              resolved={editor.getScene().layers.find((l) => l.id === layer.id)}
+              frame={keyFrame}
+              interpolation={editorState.interpolation}
+              groups={transformTool.groups}
+              reset={transformTool.reset}
+              centerPivot={transformTool.centerPivot}
+            />
+          </div>
+        )}
+        {pointsSelected && <SelectionPosition editor={editor} editorState={editorState} />}
         {tool.id === "polygon" && (
           <div className="tool-options">
             <NumberField
@@ -188,9 +286,12 @@ export function OptionsBar({
               />
             ) : null;
           })()}
-        <span className="options-hint" title={tool.hint}>
-          {tool.hint}
-        </span>
+        {/* Alanlar varken ipucu yer kaplamasın: aracın adının üzerine gelince görünür. */}
+        {!hasFields && (
+          <span className="options-hint" title={tool.hint}>
+            {tool.hint}
+          </span>
+        )}
       </div>
       <ScenesMenu doc={mainDoc} store={mainStore} editor={editor} />
     </div>

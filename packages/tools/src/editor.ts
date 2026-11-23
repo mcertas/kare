@@ -172,7 +172,12 @@ export type EditorAction =
     }
   | { readonly type: "order"; readonly direction: OrderDirection }
   /** Seçili şekilleri tek şekilde birleştir (iç içe olanlar delik olur). */
-  | { readonly type: "combine" };
+  | { readonly type: "combine" }
+  /**
+   * Seçili noktaları katman koordinatında kaydırır (v2.5, seçenek çubuğundaki X/Y). Sürükleme
+   * gibi çalışır: bağlı ve canlandırılmış noktalarda geçerli kareye anahtar yazar.
+   */
+  | { readonly type: "translate"; readonly dx: number; readonly dy: number };
 
 export interface Editor {
   readonly tools: ToolRegistry;
@@ -885,6 +890,11 @@ export function createEditor(
       case "combine":
         if (layer && shapeIds.size > 1) run(combineShapes(doc, layer.id, shapeIds));
         return;
+      case "translate": {
+        if (state.selection.size === 0 || (action.dx === 0 && action.dy === 0)) return;
+        beginPointDrag(ctx, { x: 0, y: 0 })?.update({ x: action.dx, y: action.dy });
+        return;
+      }
     }
   };
 

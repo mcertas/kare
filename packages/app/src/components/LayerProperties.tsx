@@ -1,25 +1,21 @@
+// Katman ayarları (yan panel): maske, yama, kılavuz ve saydamlık. Dönüşüm alanları (Move,
+// Scale, Pivot, Angle) v2.5'ten beri seçenek çubuğunda, araca göre (TransformFields).
 import {
-  centerLayerPivot,
   createId,
-  isLayerTransformAnimated,
-  layerLocalBounds,
   getChannel,
   setGroupMask,
   setLayerValues,
   setLayerGuide,
   setPatchLayer,
-  updateLayer,
   type AnimatableLayerProperty,
   type DocumentStore,
   type KareDocument,
   type Layer,
-  type LayerTransform,
   type LayerValues,
   type ResolvedLayer,
 } from "@kare/core";
 import { useRef } from "react";
 import { PanelSection } from "./PanelSection";
-import { NumberField } from "./NumberField";
 
 interface LayerPropertiesProps {
   doc: KareDocument;
@@ -31,47 +27,6 @@ interface LayerPropertiesProps {
   interpolation: string;
 }
 
-type Axis = { key: keyof LayerTransform; label: string };
-
-/** Her satır bir işlev ve onun X/Y (veya tek) değerleri. */
-const ROWS: { label: string; min: number; max: number; axes: Axis[] }[] = [
-  {
-    label: "Move",
-    min: -100000,
-    max: 100000,
-    axes: [
-      { key: "x", label: "X" },
-      { key: "y", label: "Y" },
-    ],
-  },
-  {
-    label: "Scale",
-    min: -100,
-    max: 100,
-    axes: [
-      { key: "scaleX", label: "X" },
-      { key: "scaleY", label: "Y" },
-    ],
-  },
-  {
-    label: "Pivot",
-    min: -100000,
-    max: 100000,
-    axes: [
-      { key: "pivotX", label: "X" },
-      { key: "pivotY", label: "Y" },
-    ],
-  },
-  { label: "Angle", min: -36000, max: 36000, axes: [{ key: "rotation", label: "°" }] },
-];
-
-const round = (n: number) => Math.round(n * 1000) / 1000;
-
-const isAnimatable = (
-  key: keyof LayerTransform,
-): key is Exclude<keyof LayerTransform, "pivotX" | "pivotY"> =>
-  key !== "pivotX" && key !== "pivotY";
-
 export function LayerProperties({
   doc,
   store,
@@ -82,26 +37,12 @@ export function LayerProperties({
 }: LayerPropertiesProps) {
   // Kaydırıcıyı sürüklerken gelen tüm değişiklikler tek undo adımı olsun.
   const opacityTransaction = useRef<string | undefined>(undefined);
-  const transform = resolved?.transform ?? layer.transform;
   const opacity = resolved?.ownOpacity ?? layer.opacity;
-  const canCenterPivot =
-    !isLayerTransformAnimated(doc, layer.id) && layerLocalBounds(layer, doc.symbols) !== null;
 
   /** Canlandırılabilen özellikler geçerli kareye yazılır (otomatik anahtar). */
   const setValues = (values: LayerValues, transaction?: string, current = doc) =>
     store.execute(
       setLayerValues(current, layer.id, values, frame, "Transform layer", interpolation),
-      transaction,
-    );
-
-  const setPivot = (patch: Partial<LayerTransform>, transaction?: string) =>
-    store.execute(
-      updateLayer(
-        doc,
-        layer.id,
-        { transform: { ...layer.transform, ...patch }, customPivot: true },
-        "Move pivot",
-      ),
       transaction,
     );
 
@@ -209,45 +150,6 @@ export function LayerProperties({
           <span>{Math.round(opacity * 100)}%</span>
         </div>
       </div>
-      {ROWS.map((row) => (
-        <div key={row.label} className="prop-row">
-          <span className="prop-label">{row.label}</span>
-          {row.axes.map(({ key, label }) => (
-            <NumberField
-              key={key}
-              className="axis-field"
-              label={isAnimatable(key) ? `${label}${keyMark(key)}` : label}
-              value={round(transform[key])}
-              min={row.min}
-              max={row.max}
-              onCommit={(value, tx) =>
-                isAnimatable(key) ? setValues({ [key]: value }, tx) : setPivot({ [key]: value }, tx)
-              }
-            />
-          ))}
-        </div>
-      ))}
-      <button
-        type="button"
-        className="wide"
-        title="Reset position, angle and scale at this frame (pivot is kept)"
-        onClick={() => setValues({ x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 })}
-      >
-        Reset transform
-      </button>
-      <button
-        type="button"
-        className="wide"
-        disabled={!canCenterPivot}
-        title={
-          canCenterPivot
-            ? "Move the pivot (the point the layer turns and scales around) to the middle of its drawing; the layer stays where it is"
-            : "The pivot of an animated layer can't be moved; set it before animating"
-        }
-        onClick={() => store.execute(centerLayerPivot(store.getState().doc, layer.id))}
-      >
-        Center pivot
-      </button>
     </PanelSection>
   );
 }

@@ -2678,3 +2678,20 @@ kbd {
 .psd-import .check-row {
   margin: 8px 0 4px;
 }
+
+/* Seçenek çubuğundaki dönüşüm alanları (v2.5): satır içi, dar sayı kutuları. */
+.options-bar .transform-fields {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.options-bar .transform-row {
+  gap: 6px;
+}
+.options-bar .transform-row .axis-field input {
+  width: 64px;
+}
+.options-bar .transform-fields > button,
+.options-bar .transform-row button {
+  flex: none;
+}

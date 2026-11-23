@@ -113,3 +113,17 @@ describe("stil işlemi", () => {
     expect(h.shapes()[0]?.style.stroke).not.toBe("#333333");
   });
 });
+
+describe("seçimi sayıyla taşıma (v2.5)", () => {
+  it("translate seçili noktaları katman koordinatında kaydırır; tek undo adımı", () => {
+    const h = withLine();
+    const before = h.undoSteps();
+    h.editor.perform({ type: "translate", dx: 15, dy: -5 });
+    expect(h.points()[1]).toMatchObject({ x: 115, y: -5 });
+    expect(h.points()[0]).toMatchObject({ x: 0, y: 0 });
+    expect(h.undoSteps()).toBe(before + 1);
+    // Sıfır kaydırma bir şey yapmaz.
+    h.editor.perform({ type: "translate", dx: 0, dy: 0 });
+    expect(h.undoSteps()).toBe(before + 1);
+  });
+});

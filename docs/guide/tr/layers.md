@@ -99,12 +99,23 @@ Etkin katmanın tamamını değiştirmek için **Transform Layer** (L) aracını
 
 Bir grupta alt katmanlar birlikte dönüşür.
 
-Katman listesinin hemen altındaki **_ad_ settings** bölümü aynı değerleri sayı olarak gösterir:
-**Opacity**, **Move** (X, Y), **Scale** (X, Y), **Pivot** (X, Y) ve **Angle**. Bunları 0'dan
+Tuvalin üstündeki seçenek çubuğu aynı değerleri, kullandığınız araca göre sayı olarak gösterir:
+
+| Araç                    | Seçenek çubuğundaki alanlar                               |
+| ----------------------- | --------------------------------------------------------- |
+| **Transform Layer** (L) | **Move** (X, Y), **Scale** (X, Y), **Angle** ve **Reset** |
+| **Move** (T)            | **Move** (X, Y); nokta seçiliyse seçili noktaların yeri   |
+| **Rotate** (2)          | **Angle**                                                 |
+| **Pivot** (1)           | **Pivot** (X, Y) ve **Center pivot**                      |
+
+**Opacity**, katman listesinin hemen altındaki **_ad_ settings** bölümündedir. Bir değeri 0'dan
 sonraki bir karede değiştirmek bir anahtar oluşturur (bkz. [Animasyon](animation.md)). Bir
 değerin yanındaki ◆ o karede anahtarı olduğunu; ◇ canlandırıldığını ama burada anahtarı
-olmadığını gösterir. **Reset transform** bu karede konumu, açıyı ve ölçeği varsayılana
-döndürür, pivotu korur.
+olmadığını gösterir. **Reset** bu karede konumu, açıyı ve ölçeği varsayılana döndürür, pivotu
+korur.
+
+**Move** ile noktalar seçiliyken çubuk kaç nokta seçili olduğunu ve seçimin ortasını (katmanın
+koordinatında) gösterir. Noktaları oraya taşımak için bir değer yazıp Enter'a basın.
 
 Pivot, sayfanın neresinde çizerseniz çizin katmanın çiziminin ortasında kalır: her çizdiğinizde,
 yapıştırdığınızda, sildiğinizde ya da şekilleri düzenlediğinizde yeniden ortaya taşınır. Bu,

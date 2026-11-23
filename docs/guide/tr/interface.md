@@ -69,8 +69,10 @@ küçük bir **fx** işareti çıkar; tıklayınca o ayar açılır.
 ## Seçenek çubuğu
 
 Tuvalin üstündeki çubuk etkin araca aittir. Solda aracın adını ve ayarlarını (örneğin Polygon
-için **Sides**, Paint Bucket için **Close gaps**) ya da nasıl kullanılacağına dair kısa bir
-ipucunu gösterir. Araç etkin katmanda çalışamıyorsa bunu turuncu renkle söyler ve neyi
+için **Sides**, Paint Bucket için **Close gaps**, Transform Layer için **Move**, **Scale** ve
+**Angle**; bkz. [Katmanlar](layers.md#bir-katmanı-taşıma-ölçekleme-ve-döndürme)) ya da nasıl
+kullanılacağına dair kısa bir ipucunu gösterir (alanlar varken ipucunu görmek için fareyle aracın
+adının üzerinde durun). Araç etkin katmanda çalışamıyorsa bunu turuncu renkle söyler ve neyi
 seçmeniz gerektiğini anlatır.
 
 <img src="../images/options-bar.png" alt="Select aracıyla seçenek çubuğu" width="1012">
@@ -100,7 +102,7 @@ başlığına tıklayın; kare hangi bölümleri kapattığınızı hatırlar.
 | ------------------------- | ------------------------------------------------------------------------------ |
 | **Color**                 | Her zaman: seçili ya da yeni şekillerin dolgusu, çizgisi, kalınlığı ve fırçası |
 | **Layers**                | Her zaman: katman listesi                                                      |
-| **_ad_ settings**         | Bir katman etkinken: opaklık, taşıma, ölçek, pivot, açı                        |
+| **_ad_ settings**         | Bir katman etkinken: opaklık, kılavuz, yama, maske                             |
 | **Dials**                 | Projede akıllı kemik varsa (bkz. [Aksiyonlar](actions.md))                     |
 | **Bones · _iskelet_**     | Etkin katman bir kemik katmanının içindeyse (bağlama)                          |
 | **Switch · _ad_**         | Etkin katman bir switch katmanıysa ya da onun içindeyse                        |

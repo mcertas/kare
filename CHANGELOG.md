@@ -3,6 +3,16 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Transform fields in the options bar:** **Transform Layer** shows Move, Scale, Angle and
+  Reset; **Move** shows Move (or, with points selected, where the selected points are: type a
+  value to move them there); **Rotate** shows Angle; **Pivot** shows Pivot and Center pivot.
+  These fields left the side panel's layer settings, which keep Opacity, Guide, Patch and Mask.
+  When a tool shows fields, its hint appears when you hover its name.
+
 ## [2.4.0] — 2026-11-23 · Nested symbols
 
 ### Added

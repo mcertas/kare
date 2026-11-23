@@ -96,11 +96,22 @@ Pick **Transform Layer** (L) to change the whole active layer:
 
 On a group, the child layers transform together.
 
-The **_name_ settings** section, right under the layer list, shows the same values as numbers:
-**Opacity**, **Move** (X, Y), **Scale** (X, Y), **Pivot** (X, Y) and **Angle**. Changing them on
-a frame after 0 creates a key (see [Animation](animation.md)). A ◆ next to a value means it
-has a key on this frame; ◇ means it is animated but has no key here. **Reset transform** sets
-position, angle and scale back to the default on this frame and keeps the pivot.
+The options bar above the canvas shows the same values as numbers, for the tool you use:
+
+| Tool                    | Fields in the options bar                                            |
+| ----------------------- | -------------------------------------------------------------------- |
+| **Transform Layer** (L) | **Move** (X, Y), **Scale** (X, Y), **Angle** and **Reset**           |
+| **Move** (T)            | **Move** (X, Y); with points selected, where the selected points are |
+| **Rotate** (2)          | **Angle**                                                            |
+| **Pivot** (1)           | **Pivot** (X, Y) and **Center pivot**                                |
+
+**Opacity** is in the **_name_ settings** section, right under the layer list. Changing a value
+on a frame after 0 creates a key (see [Animation](animation.md)). A ◆ next to a value means it
+has a key on this frame; ◇ means it is animated but has no key here. **Reset** sets position,
+angle and scale back to the default on this frame and keeps the pivot.
+
+With **Move** and points selected, the bar shows how many points are selected and the middle of
+the selection (in the layer's coordinates). Type a value and press Enter to move them there.
 
 The pivot stays in the middle of the layer's drawing, wherever on the page you draw: every
 time you draw, paste, delete or edit shapes, it moves to the middle again. This happens while

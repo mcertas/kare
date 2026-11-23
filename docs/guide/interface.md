@@ -67,8 +67,9 @@ layer list; click it to open the setting.
 ## Options bar
 
 The bar above the canvas belongs to the active tool. On the left it shows the tool's name and
-its settings (for example **Sides** for Polygon, **Close gaps** for Paint Bucket), or a short
-hint about how to use it. When the tool can't work on the active layer, it says so in orange
+its settings (for example **Sides** for Polygon, **Close gaps** for Paint Bucket, **Move**,
+**Scale** and **Angle** for Transform Layer; see [Layers](layers.md#moving-scaling-and-rotating-a-layer)),
+or a short hint about how to use it (hover the tool's name to see the hint when there are fields). When the tool can't work on the active layer, it says so in orange
 and tells you what to select.
 
 <img src="images/options-bar.png" alt="The options bar with the Select tool" width="1012">
@@ -96,7 +97,7 @@ collapse or expand it; kare remembers which sections you closed.
 | ------------------------- | ------------------------------------------------------------------- |
 | **Color**                 | Always: fill, stroke, width and brush of the selected or new shapes |
 | **Layers**                | Always: the layer list                                              |
-| **_name_ settings**       | When a layer is active: opacity, move, scale, pivot, angle          |
+| **_name_ settings**       | When a layer is active: opacity, guide, patch, mask                 |
 | **Dials**                 | When the project has smart bones (see [Actions](actions.md))        |
 | **Bones · _skeleton_**    | When the active layer is inside a bone layer (binding)              |
 | **Switch · _name_**       | When the active layer is a switch layer or inside one               |
