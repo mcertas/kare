@@ -16,6 +16,16 @@ follows [Semantic Versioning](https://semver.org/).
   by their title and remember where you put them; × or Esc closes them.
 - Layers that use effects, layer time, a path or depth show an **fx** mark in the layer list;
   clicking it opens that setting.
+- **Binding points like in Moho:** select points with the new **Lasso** tool (or Select), pick
+  the bone with Ctrl+click or in the options bar's list, and click **Bind** (or **Unbind**) in
+  the options bar, which also shows how many selected points are bound. The **Points** list in
+  the Bones section is gone.
+- **Toolbar:** **Select** and **Lasso** on top, then **Move** and **Rotate**; **Pivot** moved
+  next to **Transform Layer**.
+
+### Added
+
+- **Lasso tool (3):** select points with a free-hand line; Shift adds, Alt removes.
 
 ## [2.1.0] — 2026-11-23 · Options bar
 

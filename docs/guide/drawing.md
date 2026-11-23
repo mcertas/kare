@@ -59,6 +59,9 @@ of the active layer as they look on the current frame.
 - **Select (V):** click a point to select it, or click a fill to select the whole shape.
   Shift adds to or removes from the selection. Drag on empty space to box-select. Drag the
   selection to move it.
+- **Lasso (3):** drag around points to select them with a free-hand line. Shift adds to the
+  selection, Alt removes from it. On a drawing inside a bone layer, it is also how you bind
+  points to bones (see [Bones](bones.md#points-follow-bones-rigid)).
 - **Move (T):** drag anywhere to move the selected points. With nothing selected, the point or
   shape you click is moved.
 - **Rotate (2):** drag to turn the selected points around their center; Shift turns in 15°

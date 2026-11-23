@@ -35,10 +35,10 @@ duration, and shows how many layers, shapes, points and keys the project has.
 The toolbar has two columns. Related tools sit side by side, and a faint line separates the
 groups. Hover a tool to see its name, shortcut letter and a short hint.
 
-1. **Select** (V) and **Pivot** (1); **Move** (T) and **Rotate** (2)
+1. **Select** (V) and **Lasso** (3); **Move** (T) and **Rotate** (2)
 2. **Add Point** (A) and **Curve** (C); **Pencil** (P) and **Paint Bucket** (B)
 3. **Rectangle** (R) and **Ellipse** (E); **Triangle** (Z) and **Polygon** (Y)
-4. **Transform Layer** (L) and **Warp Mesh** (G)
+4. **Transform Layer** (L) and **Pivot** (1); **Warp Mesh** (G)
 5. **Add Bone** (N) and **Manipulate Bones** (M); **Bone Strength** (S) and **Paint Weights**
    (W)
 

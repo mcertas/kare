@@ -2652,3 +2652,15 @@ kbd {
   background: transparent;
   line-height: 14px;
 }
+
+/* Seçenek çubuğunda nokta bağlama (v2.2). */
+.bind-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bind-count {
+  white-space: nowrap;
+}

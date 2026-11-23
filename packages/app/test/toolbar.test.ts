@@ -13,12 +13,12 @@ describe("araç çubuğu düzeni", () => {
       .split(" | ")
       .map((g) => g.split(" "));
     expect(groups).toEqual([
-      ["select", "pivot", "move", "rotate"],
+      ["select", "lasso", "move", "rotate"],
       ["add-point", "curve", "pencil", "blob", "paint-bucket", "gradient", "erase", "simplify"],
       ["line-width", "hide-edge", "delete-edge", "weld", "magnet", ""],
       ["rectangle", "ellipse", "triangle", "polygon", "text", ""],
       ["paint-brush", "raster-eraser"],
-      ["transform-layer", "warp-mesh"],
+      ["transform-layer", "pivot", "warp-mesh", ""],
       ["camera", ""],
       ["add-bone", "manipulate-bones", "bone-strength", "paint-weights"],
     ]);

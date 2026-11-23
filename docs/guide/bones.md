@@ -125,12 +125,21 @@ on its own layer. This works for any layer type, including images and other bone
 
 ### Points follow bones (rigid)
 
-1. Select points with **Select** (V).
-2. Choose a bone in the **Points** list. Those points now move with that bone.
-3. Or click **Bind all points to nearest bones** to bind every point to its nearest bone (in
-   the setup pose).
+Like in Moho, you select points and then a bone:
 
-The hint below shows how many points are bound. Don't bind both the layer and its points:
+1. With the drawing layer (inside the bone layer) active, pick **Lasso** (3) and drag around
+   the points. Shift adds to the selection, Alt removes from it. **Select** (V) works too.
+2. Pick the bone: Ctrl+click it on the canvas, or choose it in the list in the options bar
+   above the canvas.
+3. Click **Bind** in the options bar. Those points now move with that bone. **Unbind**
+   removes the binding of the selected points.
+4. Or click **Bind all points to nearest bones** in the **Bones** section to bind every point
+   to its nearest bone (in the setup pose).
+
+The options bar shows how many of the selected points are already bound. Binding keeps the
+points where they are in the setup pose (frame 0), whichever frame you are on.
+
+The **Bones** section shows how many points are bound. Don't bind both the layer and its points:
 they would move twice, and kare warns you if they do.
 
 ### The shape bends with the bones (flexible)

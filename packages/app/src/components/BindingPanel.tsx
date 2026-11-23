@@ -1,7 +1,6 @@
 import {
   autoBindPoints,
   bindLayer,
-  bindPoints,
   clearPointWeights,
   flexiBindLayer,
   type BoneLayer,
@@ -24,8 +23,6 @@ interface BindingPanelProps {
   selectedBoneId: Id | null;
 }
 
-/** Seçim listesinde "karışık" (seçili noktalar farklı kemiklere bağlı) değeri. */
-const MIXED = "\u0000mixed";
 /** Katman listesinde esnek bağlama seçeneği. */
 const FLEXIBLE = "\u0000flexible";
 
@@ -52,9 +49,6 @@ export function BindingPanel({
   const boundCount = pointIds.filter((id) => pointBindings[id] !== undefined).length;
   const paintedCount = pointIds.filter((id) => pointWeights[id] !== undefined).length;
   const selected = pointIds.filter((id) => selection.has(id));
-  const selectedBones = new Set(selected.map((id) => pointBindings[id] ?? ""));
-  const selectedValue =
-    selectedBones.size === 1 ? ([...selectedBones][0] ?? "") : selected.length > 0 ? MIXED : "";
   const influencing = new Set(flexi ?? rig.bones.map((b) => b.id));
   const paintBone = rig.bones.some((b) => b.id === selectedBoneId) ? selectedBoneId : null;
 
@@ -121,30 +115,10 @@ export function BindingPanel({
           )}
           {layer.type === "vector" && (
             <>
-              <label className="prop-row">
-                <span className="prop-label">Points</span>
-                <select
-                  className="prop-wide"
-                  value={selectedValue}
-                  disabled={selected.length === 0}
-                  title="Bind the selected points to a bone; each point then moves with its bone"
-                  onChange={(e) =>
-                    store.execute(
-                      bindPoints(
-                        doc,
-                        layer.id,
-                        selected,
-                        e.target.value === "" ? null : e.target.value,
-                      ),
-                    )
-                  }
-                >
-                  {selected.length === 0 && <option value="">Select points first</option>}
-                  {selectedValue === MIXED && <option value={MIXED}>Mixed</option>}
-                  {selected.length > 0 && <option value="">Not bound</option>}
-                  {boneOptions}
-                </select>
-              </label>
+              <p className="hint">
+                To bind some points to a bone, select them with Lasso (3), pick the bone, and click
+                Bind in the options bar above the canvas.
+              </p>
               <p className="hint binding-count">
                 {boundCount} of {pointIds.length} points bound
                 {paintedCount > 0 && `, ${paintedCount} with painted weights`}

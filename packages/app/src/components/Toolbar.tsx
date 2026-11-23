@@ -10,7 +10,7 @@ import { Icon } from "./Icon";
  */
 const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
   [
-    ["select", "pivot"],
+    ["select", "lasso"],
     ["move", "rotate"],
   ],
   [
@@ -32,7 +32,10 @@ const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
   ],
   // Raster çizim (v2.0).
   [["paint-brush", "raster-eraser"]],
-  [["transform-layer", "warp-mesh"]],
+  [
+    ["transform-layer", "pivot"],
+    ["warp-mesh", ""],
+  ],
   [["camera", ""]],
   [
     ["add-bone", "manipulate-bones"],

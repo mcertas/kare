@@ -663,6 +663,7 @@ export function App({
       />
       <OptionsBar
         doc={editDoc}
+        store={editStore}
         mainDoc={doc}
         mainStore={store}
         editor={editor}

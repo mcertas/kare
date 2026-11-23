@@ -14,6 +14,7 @@ import {
   type EditorState,
   type FillGap,
 } from "@kare/tools";
+import { BindBar } from "./BindBar";
 import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
 import { ScenesMenu } from "./ScenesMenu";
@@ -31,8 +32,9 @@ function vectorLayersIn(layer: Layer): Layer[] {
 }
 
 interface OptionsBarProps {
-  /** Düzenlenen doküman (sembol ya da aksiyon düzenlenirken onun görünümü). */
+  /** Düzenlenen doküman ve depo (sembol ya da aksiyon düzenlenirken onun görünümü). */
   doc: KareDocument;
+  store: DocumentStore;
   /** Asıl doküman ve depo: sahneler ana dokümana aittir. */
   mainDoc: KareDocument;
   mainStore: DocumentStore;
@@ -44,7 +46,14 @@ interface OptionsBarProps {
  * Tuvalin üstündeki seçenek çubuğu (v2.1): solda etkin aracın adı, ayarları ve uyarıları (ayar
  * ya da uyarı yoksa kısa ipucu), sağda Scenes menüsü.
  */
-export function OptionsBar({ doc, mainDoc, mainStore, editor, editorState }: OptionsBarProps) {
+export function OptionsBar({
+  doc,
+  store,
+  mainDoc,
+  mainStore,
+  editor,
+  editorState,
+}: OptionsBarProps) {
   const tool = editor.activeTool();
   const { activeLayerId } = editorState;
   const layer = activeLayerId === null ? undefined : findLayer(doc, activeLayerId);
@@ -165,6 +174,20 @@ export function OptionsBar({ doc, mainDoc, mainStore, editor, editorState }: Opt
           </div>
         )}
 
+        {layer?.type === "vector" &&
+          (tool.id === "lasso" || tool.id === "select") &&
+          (() => {
+            const rig = rigOf(doc, layer.id);
+            return rig ? (
+              <BindBar
+                store={store}
+                editor={editor}
+                editorState={editorState}
+                layer={layer}
+                rig={rig}
+              />
+            ) : null;
+          })()}
         <span className="options-hint" title={tool.hint}>
           {tool.hint}
         </span>

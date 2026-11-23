@@ -46,6 +46,14 @@ const ICONS: Record<string, IconDef> = {
   // --- Araçlar -------------------------------------------------------------------------------
   // Seçim: dolu ok imleci.
   select: [f("M5 2.8 V19.6 L9.3 15.6 L12.2 21.6 L15 20.3 L12.2 14.4 H18 Z")],
+  // Lasso: kesik çizgili serbest halka ve ucunda düğümlü ip.
+  lasso: [
+    s("M7 15.5 C 2.5 13.5 2.6 6.4 9 4.6 C 15.6 2.8 21.8 5.6 20.8 10.4 C 19.8 15 13 16.4 9.4 15.6", {
+      dash: "2.6 2",
+    }),
+    f(circle(8, 16.4, 2)),
+    s("M7.4 18.2 C 6.6 20 5 21 3.5 21.5"),
+  ],
   // Pivot: hedef işareti ve dolu merkez.
   pivot: [
     s(circle(12, 12, 6)),

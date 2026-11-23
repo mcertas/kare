@@ -12,6 +12,7 @@ on macOS, <kbd>Ctrl</kbd> means <kbd>Cmd</kbd>. Every command is also in the com
 | Tool | Key | How to use |
 | ---- | --- | ---------- |
 | Select | <kbd>V</kbd> | Click: select a point. Click a fill: select the whole shape. Click a text or note: select it, drag to move it. Shift: add to/remove from selection. Drag on empty space: box select. Drag the selection: move it. |
+| Lasso | <kbd>3</kbd> | Drag around points to select them. Shift: add to the selection, Alt: remove from it. On a drawing inside a bone layer, Ctrl+click a bone to pick it, then click Bind in the options bar. |
 | Pivot | <kbd>1</kbd> | Click or drag to place the active layer's pivot, the center it turns and scales around. The layer stays where it is. Center pivot (layer settings) puts it back in the middle. |
 | Add Point | <kbd>A</kbd> | Click: add a point and connect it to the previous one. Click a line: insert a point. Click the first point: close and fill the shape. Esc: finish drawing. |
 | Pencil | <kbd>P</kbd> | Drag to draw freehand; on release it becomes a smooth curve. Return to where you started to close and fill the shape. Esc: cancel drawing. |

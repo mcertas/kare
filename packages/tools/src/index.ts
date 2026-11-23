@@ -21,6 +21,7 @@ import { createWarpMeshTool } from "./tools/warp-mesh";
 import { createCameraTool } from "./tools/camera";
 import { createPaintBrushTool, createRasterEraserTool } from "./tools/raster-brush";
 import { createPivotTool, createRotateTool } from "./tools/pivot-rotate";
+import { createLassoTool } from "./tools/lasso";
 
 export * from "./tool";
 export * from "./registry";
@@ -56,6 +57,7 @@ export {
   createRasterEraserTool,
   createPivotTool,
   createRotateTool,
+  createLassoTool,
 };
 export {
   dragBox,
@@ -70,6 +72,7 @@ export {
 export function createDefaultTools(): ToolRegistry {
   return createToolRegistry([
     createSelectTool(),
+    createLassoTool(),
     createPivotTool(),
     createAddPointTool(),
     createPencilTool(),
