@@ -122,7 +122,7 @@ describe("bağlı semboller (v2.0)", () => {
     expect(gone.symbols).toEqual([]);
   });
 
-  it("kemik katmanının içindeki ya da sembol içeren katman sembol olamaz", () => {
+  it("kemik katmanının içindeki katman sembol olamaz; sembol içeren katman olabilir (v2.4)", () => {
     const inner = { ...createVectorLayer("Arm"), id: "arm" };
     const rig = { ...createBoneLayer("Rig", [inner]), id: "rig" };
     const doc = { ...createDocument(), layers: [rig] };
@@ -137,6 +137,6 @@ describe("bağlı semboller (v2.0)", () => {
     const instance = symbolInstances(withSymbol, symbolId)[0];
     const wrapped = { ...createGroupLayer("W"), id: "w", children: [instance as never] };
     const nested = { ...withSymbol, layers: [...withSymbol.layers, wrapped] };
-    expect(convertToSymbolIssues(nested, "w").blocking.join(" ")).toMatch(/other symbols/);
+    expect(convertToSymbolIssues(nested, "w").blocking).toEqual([]);
   });
 });

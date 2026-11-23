@@ -275,11 +275,13 @@ function boundsOf(points: readonly Vec2[]): Rect | null {
 export function layerLocalBounds(
   layer: Layer,
   symbols: readonly SymbolDefinition[] = [],
+  /** İçinden geçilen semboller (iç içe sembollerde döngüye girmemek için). */
+  symbolStack: readonly Id[] = [],
 ): Rect | null {
-  const childrenBounds = (children: readonly Layer[]) =>
+  const childrenBounds = (children: readonly Layer[], stack = symbolStack) =>
     boundsOf(
       children.flatMap((child) => {
-        const bounds = layerLocalBounds(child, symbols);
+        const bounds = layerLocalBounds(child, symbols, stack);
         if (!bounds) return [];
         const m = layerMatrix(child.transform);
         return rectCorners(bounds).map((p) => transformPoint(m, p));
@@ -310,8 +312,9 @@ export function layerLocalBounds(
       return childrenBounds(layer.children);
     // Sembol örneği: sembolün katmanları (sembol listesi verilmezse bilinmez).
     case "symbol": {
+      if (symbolStack.includes(layer.symbolId)) return null;
       const def = symbols.find((d) => d.id === layer.symbolId);
-      return def ? childrenBounds(def.layers) : null;
+      return def ? childrenBounds(def.layers, [...symbolStack, def.id]) : null;
     }
   }
 }

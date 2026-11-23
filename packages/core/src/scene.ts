@@ -157,6 +157,9 @@ export interface ResolvedImageLayer extends ResolvedLayerBase {
   readonly drawingId?: Id | null;
 }
 
+/** İç içe sembollerin en çok derinliği (v2.4); bozuk veride sonsuz iç içeliği de keser. */
+export const MAX_SYMBOL_DEPTH = 8;
+
 /** Bükülen resmin bir kenarındaki hücre sayısı (en büyüğü; diğer kenar orantılı). */
 export const IMAGE_WARP_CELLS = 24;
 
@@ -607,8 +610,11 @@ interface ParentState {
   boneSet: string | null;
   /** Çözülen doküman (sembolün içinde sembol görünümü); semboller buradan bulunur. */
   doc: KareDocument;
-  /** Bir sembolün içi çözülüyor: iç içe sembol çizilmez (v2.0). */
-  insideSymbol: boolean;
+  /**
+   * İçinden geçilen sembollerin kimlikleri (dıştan içe). İç içe semboller (v2.4) çizilir;
+   * bir sembol kendi içinde (döngü) ya da `MAX_SYMBOL_DEPTH`ten derinde çizilmez.
+   */
+  symbolStack: readonly Id[];
 }
 
 /** Bir üst warp katmanının bu karedeki bükümü. */
@@ -1163,7 +1169,7 @@ function resolveLayers(
       drivenSwitches: parent.drivenSwitches,
       boneSet: parent.boneSet,
       doc: parent.doc,
-      insideSymbol: parent.insideSymbol,
+      symbolStack: parent.symbolStack,
     };
     switch (layer.type) {
       case "vector": {
@@ -1213,9 +1219,13 @@ function resolveLayers(
       case "symbol": {
         // Sembol örneği bir grup gibi çözülür; içeriği sembolün kendi karesinde ve kendi
         // kanallarıyla, kimlikleri örneğe göre öneklenerek (aynı sembolün birden çok örneği
-        // olabilir). İç içe sembol çizilmez.
+        // olabilir). İç içe semboller (v2.4) aynı biçimde; içteki kimlikler dıştakiyle de
+        // öneklenir (`dış/iç/katman`). Kendini içeren sembol çizilmez.
         out.push({ ...base, kind: "group", mask: null, symbolId: layer.symbolId });
-        const def = parent.insideSymbol ? undefined : findSymbol(parent.doc, layer.symbolId);
+        const nestable =
+          !parent.symbolStack.includes(layer.symbolId) &&
+          parent.symbolStack.length < MAX_SYMBOL_DEPTH;
+        const def = nestable ? findSymbol(parent.doc, layer.symbolId) : undefined;
         if (!def) break;
         const local = symbolFrame(frame, def.duration, layer.loop !== false);
         const view = symbolDocument(parent.doc, def);
@@ -1225,7 +1235,7 @@ function resolveLayers(
           {
             ...state,
             doc: view,
-            insideSymbol: true,
+            symbolStack: [...parent.symbolStack, def.id],
             paths: null,
             boneSet: null,
             drivenSwitches: drivenSwitches(view, local),
@@ -1340,7 +1350,7 @@ function evaluateFrame(doc: KareDocument, frame: number): ResolvedScene {
     drivenSwitches: drivenSwitches(doc, frame),
     boneSet: null,
     doc,
-    insideSymbol: false,
+    symbolStack: [],
   };
   // Aksiyonların karesi bir kez, ana kanallardaki sürücü açılarından hesaplanır.
   const actives = activeActions(doc, frame);

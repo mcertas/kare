@@ -161,8 +161,17 @@ copy of the symbol's layers and animation. The symbol and its other instances do
 the copy no longer follows the symbol. A looping symbol shorter than the document plays only once
 after detaching.
 
-Limits for now: a symbol can't contain another symbol, the layer must be at the top level or
-inside a group, and actions (smart bones) don't work inside a symbol.
+**Symbols inside symbols:** a symbol can hold instances of other symbols, like a car symbol
+with four instances of a wheel symbol. Make the wheel a symbol first; then either convert a
+group that already holds wheel instances, or edit the car symbol and click **Insert** next to
+the wheel in the Symbols list (while you edit a symbol, **Insert** adds the instance inside it).
+Each nested symbol plays on its own timeline inside the outer one. Select a nested instance
+while editing to loop it, detach it or edit its symbol. A symbol can't contain itself or a
+symbol that contains it, so those **Insert** buttons are turned off.
+
+Limits for now: the layer must be at the top level or inside a group, actions (smart bones)
+don't work inside a symbol, and **Convert to symbol** works only outside symbols (convert there,
+then insert the new symbol). **Done** always goes back to the main animation.
 
 ## Guide layers
 

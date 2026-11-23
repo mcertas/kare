@@ -5,6 +5,7 @@ import { createId, type Id } from "../ids";
 import { flattenLayers, layerPointIds } from "../layers";
 import { patchDocument } from "./animation";
 import { copyLayer, pasteLayer, type PasteMaps } from "./clipboard";
+import { nestedSymbols } from "./symbols";
 
 // İçerik kütüphanesi: bir katman (karakter, dekor) içindekiler, animasyonu, kullandığı fırça
 // ve dokular ve onu etkileyen aksiyonlarla birlikte tek katmanlı küçük bir doküman olarak
@@ -50,8 +51,10 @@ export function packageLayer(doc: KareDocument, layerId: Id): KareDocument | nul
   const clip = copyLayer(doc, layerId);
   if (!clip) return null;
   const subtree = flattenLayers([clip.layer]).map((entry) => entry.layer);
-  // Bağlı semboller (v2.0) pakete girer; içlerindeki fırça ve dokular da.
+  // Bağlı semboller (v2.0) pakete girer; içlerindeki fırça ve dokular da. İç içe semboller
+  // (v2.4) de: örneği olan sembolün içindeki semboller, her derinlikte.
   const symbolIds = new Set(subtree.flatMap((l) => (l.type === "symbol" ? [l.symbolId] : [])));
+  for (const id of [...symbolIds]) for (const inner of nestedSymbols(doc, id)) symbolIds.add(inner);
   const symbols = (doc.symbols ?? []).filter((d) => symbolIds.has(d.id));
   const content = [
     ...subtree,

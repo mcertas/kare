@@ -167,8 +167,17 @@ katmanlarının ve animasyonunun kendine ait bir kopyası. Sembol ve öteki örn
 artık sembolü izlemez. Belgeden kısa, döngülü bir sembol ayrıldıktan sonra yalnızca bir kez
 oynar.
 
-Şimdilik sınırlar: bir sembol başka bir sembol içeremez, katman en üst düzeyde ya da bir
-grubun içinde olmalıdır ve aksiyonlar (akıllı kemikler) bir sembolün içinde çalışmaz.
+**Sembollerin içinde semboller:** bir sembol başka sembollerin örneklerini tutabilir; örneğin
+içinde dört tekerlek örneği olan bir araba sembolü. Önce tekerleği sembol yapın; sonra ya içinde
+zaten tekerlek örnekleri olan bir grubu sembole çevirin ya da araba sembolünü düzenleyip Symbols
+listesinde tekerleğin yanındaki **Insert**'e tıklayın (bir sembolü düzenlerken **Insert** örneği
+onun içine ekler). İç içe her sembol dıştakinin içinde kendi zaman çizelgesinde oynar. İç
+örneği döngüye almak, ayırmak ya da sembolünü düzenlemek için düzenlerken onu seçin. Bir sembol
+kendisini ya da kendisini içeren bir sembolü içeremez; bu yüzden o **Insert** düğmeleri kapalıdır.
+
+Şimdilik sınırlar: katman en üst düzeyde ya da bir grubun içinde olmalıdır, aksiyonlar (akıllı
+kemikler) bir sembolün içinde çalışmaz ve **Convert to symbol** yalnızca sembollerin dışında
+çalışır (orada çevirin, sonra yeni sembolü ekleyin). **Done** her zaman ana animasyona döner.
 
 ## Kılavuz katmanlar
 

@@ -114,10 +114,9 @@ export function convertToSymbolIssues(
       "Only a layer at the top level or inside a group can become a symbol; move it out of the bone, switch or warp layer first.",
     );
   }
-  const { layers, layerIds, boneIds } = subtreeIds(location.layer);
-  if (layers.some((l) => l.type === "symbol")) {
-    blocking.push("Symbols can't contain other symbols yet.");
-  }
+  // İç içe semboller (v2.4): katman başka sembollerin örneklerini içerebilir; yeni sembol
+  // henüz hiçbir yerde olmadığı için döngü oluşamaz.
+  const { layerIds, boneIds } = subtreeIds(location.layer);
   const bones = new Set(boneIds);
   const actionBones = doc.actions.some(
     (a) =>
@@ -194,11 +193,38 @@ export function convertToSymbol(
   };
 }
 
-/** Sembolün örnekleri (doküman ağacında). */
+/** Sembolün örnekleri: doküman ağacında ve (v2.4) öteki sembollerin içinde. */
 export function symbolInstances(doc: KareDocument, symbolId: Id): SymbolLayer[] {
-  return flattenLayers(doc.layers).flatMap(({ layer }) =>
-    layer.type === "symbol" && layer.symbolId === symbolId ? [layer] : [],
+  return [doc.layers, ...(doc.symbols ?? []).map((d) => d.layers)].flatMap((layers) =>
+    flattenLayers(layers).flatMap(({ layer }) =>
+      layer.type === "symbol" && layer.symbolId === symbolId ? [layer] : [],
+    ),
   );
+}
+
+/** Sembolün içinde (iç içe, her derinlikte) örneği olan sembollerin kimlikleri. */
+export function nestedSymbols(doc: KareDocument, symbolId: Id): Set<Id> {
+  const found = new Set<Id>();
+  const visit = (id: Id) => {
+    const def = findSymbol(doc, id);
+    if (!def) return;
+    for (const { layer } of flattenLayers(def.layers)) {
+      if (layer.type !== "symbol" || found.has(layer.symbolId)) continue;
+      found.add(layer.symbolId);
+      visit(layer.symbolId);
+    }
+  };
+  visit(symbolId);
+  return found;
+}
+
+/**
+ * `symbolId` sembolünün bir örneği `intoSymbolId` sembolünün içine konabilir mi (v2.4)? Bir
+ * sembol kendisini ya da kendisini içeren bir sembolü içeremez (döngü). Ana doküman: `null`.
+ */
+export function canNestSymbol(doc: KareDocument, symbolId: Id, intoSymbolId: Id | null): boolean {
+  if (intoSymbolId === null) return true;
+  return symbolId !== intoSymbolId && !nestedSymbols(doc, symbolId).has(intoSymbolId);
 }
 
 /** Sembolün yeni bir örneğini `parentId` grubunun (kök için `null`) `index` konumuna ekler. */
@@ -243,13 +269,24 @@ export function setSymbolLoop(doc: KareDocument, layerId: Id, loop: boolean): Co
   });
 }
 
-/** Sembolü ve bütün örneklerini siler. */
+/** Sembolü ve bütün örneklerini (öteki sembollerin içindekiler dahil, v2.4) siler. */
 export function deleteSymbol(doc: KareDocument, symbolId: Id): Command {
   requireSymbol(doc, symbolId);
   const instances = symbolInstances(doc, symbolId).map((l) => l.id);
-  let layers = doc.layers;
-  for (const id of instances) layers = removeLayer(layers, id);
-  const symbols = (doc.symbols ?? []).filter((d) => d.id !== symbolId);
+  const without = (from: readonly Layer[]) =>
+    instances.reduce((acc, id) => (locateLayer(acc, id) ? removeLayer(acc, id) : acc), from);
+  const layers = without(doc.layers);
+  const symbols = (doc.symbols ?? [])
+    .filter((d) => d.id !== symbolId)
+    .map((d) => {
+      const inner = without(d.layers);
+      if (inner === d.layers) return d;
+      return {
+        ...d,
+        layers: inner,
+        animation: { ...d.animation, layers: omitKeys(d.animation.layers, instances) },
+      };
+    });
   return patchDocument(doc, "Delete symbol", {
     layers,
     animation: {

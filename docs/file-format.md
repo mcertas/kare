@@ -212,7 +212,9 @@ migration to `packages/io/src/migrate.ts`.
 "duration" }]` on the document. A symbol is a small timeline of its own: `layers` is a layer
   tree like the document's, `animation` holds the channels of those layers (same structure as
   the document's), and `duration` is its length in frames (≥ 1). IDs inside symbols are unique
-  across the whole document. Symbols don't contain symbol layers.
+  across the whole document. Since 2.4 a symbol may contain symbol layers (nested symbols,
+  format unchanged; 2.0–2.3 draw them empty); a symbol must not contain itself, directly or
+  through other symbols, and readers draw at most 8 levels.
 - Symbol layer (format 9): `{ "type": "symbol", "symbolId", "loop"?: boolean }`, an instance of
   the symbol `symbolId`. Its own transform, opacity, effects and layer time apply to the whole
   symbol; the symbol's frame is the instance's frame (after layer time) wrapped to the symbol's

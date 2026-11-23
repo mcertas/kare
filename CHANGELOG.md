@@ -7,6 +7,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Symbols inside symbols:** a symbol can hold instances of other symbols (a car with its
+  wheels). While editing a symbol, **Insert** in the Symbols list adds an instance inside it;
+  buttons that would make a symbol contain itself are turned off. Nested symbols play on their
+  own timelines, and nested instances can be looped, detached and edited.
 - **Detach from symbol:** turns a selected symbol instance back into ordinary layers (a group
   with its own copy of the symbol's layers and animation); the instance's place, timing,
   effects, bindings and keys stay. One undo step.

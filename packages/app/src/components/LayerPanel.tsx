@@ -133,7 +133,9 @@ export function LayerPanel({ doc, store, editor, activeLayerId, onOpenPanel }: L
   const convert = async () => {
     if (activeLayerId === null) return;
     if (editor.getState().symbolId !== null) {
-      await showAlert("Symbols can't contain other symbols yet. Click Done to leave the symbol.");
+      await showAlert(
+        "Click Done to leave the symbol and convert the layer there. Then insert the new symbol into this one from the Symbols list.",
+      );
       return;
     }
     const current = store.getState().doc;
