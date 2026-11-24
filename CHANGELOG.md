@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [2.11.0] — Unreleased · Rotate the view
+## [2.11.0] — 2026-11-24 · Rotate the view
 
 ### Added
 
