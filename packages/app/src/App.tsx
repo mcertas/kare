@@ -214,6 +214,8 @@ export function App({
   leftHandedRef.current = leftHanded;
   /** Tablette katman ve ayarlar çekmecesi açık mı. */
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerOpenRef = useRef(drawerOpen);
+  drawerOpenRef.current = drawerOpen;
   /** Tablette zaman çizelgesi açık mı (kapalıyken yalnızca oynatma ve cetvel). */
   const [timelineExpanded, setTimelineExpanded] = useState(false);
   const [grid, setGrid] = usePreference<GridSettings>("grid", DEFAULT_GRID);
@@ -647,13 +649,18 @@ export function App({
           toggleTimeline: () => updateLayout({ showTimeline: !layoutRef.current.showTimeline }),
           toggleHistory: () => {
             const { showHistory, showPanel } = layoutRef.current;
-            // Geçmiş yan panelin içinde; gizliyse panel de açılır.
-            updateLayout({ showHistory: !showHistory || !showPanel, showPanel: true });
+            // Geçmiş yan panelin içinde; gizliyse panel de açılır. Tablette panel çekmecededir
+            // (v2.10.1): çekmece kapalıysa açılır ve geçmiş gösterilir.
+            const shown = tabletRef.current ? drawerOpenRef.current : showPanel;
+            updateLayout({ showHistory: !showHistory || !shown, showPanel: true });
+            if (tabletRef.current) setDrawerOpen(true);
           },
           toggleLibrary: () => {
             const { showLibrary, showPanel } = layoutRef.current;
-            // Kütüphane yan panelin içinde; gizliyse panel de açılır.
-            updateLayout({ showLibrary: !showLibrary || !showPanel, showPanel: true });
+            // Kütüphane yan panelin içinde; gizliyse panel de açılır (tablette çekmece).
+            const shown = tabletRef.current ? drawerOpenRef.current : showPanel;
+            updateLayout({ showLibrary: !showLibrary || !shown, showPanel: true });
+            if (tabletRef.current) setDrawerOpen(true);
           },
           resetLayout: () => setLayout(DEFAULT_LAYOUT),
         },

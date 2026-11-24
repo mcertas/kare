@@ -366,7 +366,9 @@ export function CanvasView({
     if (!viewport) return;
     if (e.pointerType === "touch" && touchToolRef.current !== e.pointerId) {
       const change = gestures.move(e.pointerId, localPoint(e));
-      if (change) {
+      // Kalem (ya da fare) çizerken parmak görünümü oynatmaz; çizgi sıçramasın (v2.10.1).
+      const otherDrawing = toolPointerRef.current !== null && touchToolRef.current === null;
+      if (change && !otherDrawing) {
         const moved = panBy(viewport, change.pan.x, change.pan.y);
         setViewport(change.zoom === 1 ? moved : zoomAt(moved, change.center, change.zoom));
       }
@@ -396,8 +398,11 @@ export function CanvasView({
     if (e.pointerType === "touch") {
       if (touchToolRef.current === e.pointerId) touchToolRef.current = null;
       const tap = gestures.up(e.pointerId, e.timeStamp);
-      if (tap === 2) onUndo?.();
-      else if (tap === 3) onRedo?.();
+      // Kalem çizerken parmak dokunuşu geri almaz (çizim yarıda kalmasın).
+      const otherDrawing =
+        toolPointerRef.current !== null && toolPointerRef.current !== e.pointerId;
+      if (!otherDrawing && tap === 2) onUndo?.();
+      else if (!otherDrawing && tap === 3) onRedo?.();
       if (toolPointerRef.current !== e.pointerId) return;
     }
     if (panPointerRef.current?.id === e.pointerId) {

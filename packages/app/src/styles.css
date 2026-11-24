@@ -2929,3 +2929,9 @@ kbd {
   border-color: var(--accent-fill);
   color: #fff;
 }
+
+/* Açılınca odağı alan pencere ve paneller (v2.10.1): kapsayıcıya odak çerçevesi çizilmez. */
+.floating-panel:focus,
+.modal:focus {
+  outline: none;
+}

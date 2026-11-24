@@ -99,15 +99,17 @@ describe("Paint Brush ve Raster Eraser (v2.0)", () => {
     expect(strokes[0]?.size).toBeCloseTo(10);
   });
 
-  it("raster olmayan katmanda bildirir, boyamaz", () => {
+  it("raster olmayan katmanda boyamaz; ayrıca bildirim çıkmaz (uyarı seçenek çubuğunda)", () => {
     const h = setup(() => Promise.resolve("x"));
     const notices: string[] = [];
     h.editor.subscribeNotice((t) => notices.push(t));
     const vectorId = h.store.getState().doc.layers[0]?.id as string;
     h.editor.setActiveLayer(vectorId);
     h.editor.setTool("paint-brush");
+    const steps = h.store.getState().past.length;
     h.drag([[10, 10]]);
-    expect(notices[0]).toMatch(/raster layers/);
+    expect(h.store.getState().past.length).toBe(steps);
+    expect(notices).toEqual([]);
   });
 
   it("boyayıcı yoksa bildirir", () => {

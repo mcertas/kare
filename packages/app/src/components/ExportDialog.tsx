@@ -1,5 +1,6 @@
 import { allSceneDocuments, type Id, type KareDocument } from "@kare/core";
 import { useEffect, useRef, useState } from "react";
+import { useFocusOnOpen } from "./focusOnOpen";
 import {
   EXPORT_FORMATS,
   exportDocument,
@@ -28,6 +29,9 @@ const SCALES = [
 ];
 
 export function ExportDialog({ doc, onClose }: ExportDialogProps) {
+  // Açılınca odak pencerede: Esc hemen kapatır (v2.10.1).
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusOnOpen(dialogRef);
   const firstSupported = EXPORT_FORMATS.find((f) => f.supported())?.id ?? "png";
   const [format, setFormat] = useState<ExportFormat>(firstSupported);
   const [scale, setScale] = useState(format === "gif" ? 0.5 : 1);
@@ -125,7 +129,19 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
       className="modal-backdrop"
       onPointerDown={(e) => e.target === e.currentTarget && !running && onClose()}
     >
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="export-title">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="export-title"
+        onKeyDown={(e) => {
+          // Esc kapatır (v2.10.1); dışa aktarma sürerken kapanmaz.
+          if (e.key === "Escape" && !running) onClose();
+          e.stopPropagation();
+        }}
+      >
         <h2 id="export-title">Export</h2>
 
         <fieldset className="format-list" disabled={running}>

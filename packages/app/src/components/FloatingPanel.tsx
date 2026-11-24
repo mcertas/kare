@@ -1,4 +1,5 @@
 import { createContext, useRef, type ReactNode } from "react";
+import { useFocusOnOpen } from "./focusOnOpen";
 
 /**
  * Bileşen yüzen panelin içinde mi (v2.2)? İçindeyse katlanır bölümler (PanelSection, details)
@@ -48,10 +49,14 @@ export function FloatingPanel({
   children,
 }: FloatingPanelProps) {
   const drag = useRef<{ dx: number; dy: number } | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useFocusOnOpen(root);
   const { x, y } = clamp(position);
 
   return (
     <div
+      ref={root}
+      tabIndex={-1}
       className="floating-panel"
       role="dialog"
       aria-label={title}

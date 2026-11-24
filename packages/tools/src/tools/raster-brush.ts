@@ -96,10 +96,9 @@ export function createRasterBrushTool(kind: Kind): Tool {
 
     pointerDown(e, ctx) {
       const t = target(ctx);
-      if (!t) {
-        ctx.notify(`${spec.label} works on raster layers. Add one with More layer types (+ ▾).`);
-        return;
-      }
+      // Raster olmayan katmanda boyamaz; nedeni seçenek çubuğunda yazar (v2.10.1: ayrıca
+      // açılır bildirim yok, aynı uyarı iki kez görünmesin).
+      if (!t) return;
       stabilizer = createStabilizer(ctx.pen().smoothing * MAX_SMOOTHING_PX * e.worldPixelSize);
       stabilizer.push({ x: e.worldPoint.x, y: e.worldPoint.y });
       stroke = { ...t, points: [sample(e, t.inverse)], world: [e.worldPoint] };

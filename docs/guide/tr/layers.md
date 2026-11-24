@@ -314,7 +314,10 @@ gösterir.
 
 ## Bilinen sınırlar
 
-- **Blur** tuval filtreleri gerektirir; Safari bunları yakın zamanda ekledi. Olmadıkları
-  yerde katman keskin çizilir (gölgeler ve karışım kipleri yine çalışır).
-- Efektler görünüm boyutunda fazladan bir tuvale çizilir; çok sayıda efektli katman çizimi
+- **Blur**, tuvalin ekran kartıyla çizildiği her yerde çalışır (WebGPU, bkz.
+  [Tarayıcı desteği](../../browser-support.md)). WebGPU yoksa kare tarayıcının tuvaliyle çizer;
+  onda bulanıklık için tuval filtreleri gerekir ve olmadıkları yerde (eski Safari) katman keskin
+  çizilir. Gölgeler ve karışım kipleri her zaman çalışır. Dışa aktarılan dosyalar da tarayıcının
+  tuvaliyle çizildiği için aynısı onlar için de geçerlidir.
+- Efektler görünüm boyutunda fazladan bir görüntüye çizilir; çok sayıda efektli katman çizimi
   yavaşlatır.

@@ -32,6 +32,7 @@ import {
   withGuides,
   type Canvas2DTheme,
 } from "../canvas2d";
+import { IMAGE_CACHE_LIMIT, staleKeys } from "../image-cache";
 import type { Renderer, SceneGhost } from "../renderer";
 import type { Viewport } from "../viewport";
 import { parseColor, type RGBA } from "./color";
@@ -459,7 +460,10 @@ export async function createWebGPURenderer(
     images.set(src, pending);
     return pending;
   };
+  /** Resmin son kullanıldığı çizim (v2.10.1): kullanılmayan resim ve dokular bırakılır. */
+  const lastUse = new Map<string, number>();
   const bitmapOf = (src: string): ImageBitmap | null => {
+    lastUse.set(src, frameNumber);
     const hit = images.get(src);
     if (hit instanceof ImageBitmap) return hit;
     if (hit === undefined) void load(src);
@@ -468,6 +472,7 @@ export async function createWebGPURenderer(
   const repeatTextures = new Map<string, TextureEntry>();
   const clampTextures = new Map<string, TextureEntry>();
   const imageTexture = (src: string, repeat: boolean): TextureEntry | null => {
+    lastUse.set(src, frameNumber);
     const store = repeat ? repeatTextures : clampTextures;
     const hit = store.get(src);
     if (hit) return hit;
@@ -1563,6 +1568,19 @@ export async function createWebGPURenderer(
       if (!rootStarted) open();
       end();
       device.queue.submit([encoder.finish()]);
+      // Raster boyamada her darbe yeni bir resimdir: son çizimlerde kullanılmayanlar bırakılır
+      // (dokular komutlar gönderildikten sonra silinir; WebGPU işi bitince serbest bırakır).
+      for (const src of staleKeys(lastUse, frameNumber, IMAGE_CACHE_LIMIT)) {
+        const entry = images.get(src);
+        if (entry instanceof Promise) continue;
+        if (entry instanceof ImageBitmap) entry.close();
+        images.delete(src);
+        repeatTextures.get(src)?.texture.destroy();
+        clampTextures.get(src)?.texture.destroy();
+        repeatTextures.delete(src);
+        clampTextures.delete(src);
+        lastUse.delete(src);
+      }
     },
 
     async prepare(scene) {

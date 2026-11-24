@@ -20,6 +20,22 @@ follows [Semantic Versioning](https://semver.org/).
 - **Manipulate Bones:** the round handle at a selected bone's tip only appears when **Squash &
   stretch** is on for that bone. Without it, the point at the tip grabs the child bone's start as
   before 2.6.
+- **Memory while painting:** every raster brush stroke makes a new image, and kare kept all of
+  them; a long painting session grew memory without limit (graphics memory with WebGPU). Images
+  that recent frames don't use are now released.
+- **Pen and fingers:** while the pen is drawing, a finger on the screen no longer pans, zooms or
+  taps undo, so the line doesn't jump.
+- **Tablet layout:** **Window → Toggle History** and **Toggle Library** now open the drawer
+  instead of doing nothing visible.
+- **Esc:** floating panels from the **Layer** menu, **Keyboard Shortcuts** and **Brushes** close
+  with Esc right after they open (before, you had to click inside first); **Export** closes with
+  Esc too (except while exporting).
+- **Tool warnings:** **Blob**, **Erase**, **Gradient**, **Hide Edge**, **Delete Edge** and
+  **Magnet** did nothing without saying why when a bone, group or text layer was active; they now
+  show the same hint as the other drawing tools. **Rotate** no longer shows that hint, since it
+  rotates the whole layer there. **Paint Brush** on a non-raster layer shows its hint once (no
+  extra pop-up message).
+- **User guide:** the note on blur now says that it works wherever kare draws with WebGPU.
 
 ## [2.10.0] — 2026-11-24 · Touch
 

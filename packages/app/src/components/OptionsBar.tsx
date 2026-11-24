@@ -40,6 +40,13 @@ const STYLE_TOOLS = new Set([
 ]);
 /** Şekil seçiliyken renk ve fırça alanlarını gösteren seçim araçları. */
 const SELECTION_TOOLS = new Set(["select", "lasso"]);
+/**
+ * Noktaları göstermeyen ama bir vektör katmanının şekilleriyle çalışan araçlar (v2.10.1): uygun
+ * olmayan katmanda öbürleri gibi uyarı gösterir (önceden sessizce hiçbir şey yapmıyorlardı).
+ */
+const VECTOR_TOOLS = new Set(["blob", "erase", "gradient", "hide-edge", "delete-edge", "magnet"]);
+/** Katmanın kendisiyle de çalışan araçlar: vektör katmanı uyarısı göstermez (Rotate katmanı döndürür). */
+const LAYER_TOOLS = new Set(["rotate"]);
 
 /**
  * Araca göre seçenek çubuğundaki dönüşüm alanları (v2.5). Move aracında nokta seçiliyse
@@ -316,7 +323,8 @@ export function OptionsBar({
           ) : null)}
         {layer?.type === "vector" &&
           (layer.text || layer.note) &&
-          tool.showsPoints !== false &&
+          (tool.showsPoints !== false || VECTOR_TOOLS.has(tool.id)) &&
+          !LAYER_TOOLS.has(tool.id) &&
           !["select", "move", "text"].includes(tool.id) && (
             <p className="hint warn">
               {layer.note ? "A note layer" : "A text layer"} holds only its{" "}
@@ -324,34 +332,37 @@ export function OptionsBar({
               vector layer button in Layers.
             </p>
           )}
-        {layer && layer.type !== "vector" && tool.showsPoints !== false && (
-          <div className="hint warn">
-            {isContainer(layer) && vectorLayersIn(layer).length > 0 ? (
-              <>
+        {layer &&
+          layer.type !== "vector" &&
+          (tool.showsPoints !== false || VECTOR_TOOLS.has(tool.id)) &&
+          !LAYER_TOOLS.has(tool.id) && (
+            <div className="hint warn">
+              {isContainer(layer) && vectorLayersIn(layer).length > 0 ? (
+                <>
+                  <p>
+                    {tool.label} edits the shapes of one vector layer. Pick the layer inside{" "}
+                    {layer.name}:
+                  </p>
+                  <div className="hint-layers">
+                    {vectorLayersIn(layer).map((child) => (
+                      <button
+                        key={child.id}
+                        type="button"
+                        onClick={() => editor.setActiveLayer(child.id)}
+                      >
+                        {child.name}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
                 <p>
-                  {tool.label} edits the shapes of one vector layer. Pick the layer inside{" "}
-                  {layer.name}:
+                  {tool.label} tool only works on vector layers. To move the whole layer, use the
+                  Transform Layer (L) tool.
                 </p>
-                <div className="hint-layers">
-                  {vectorLayersIn(layer).map((child) => (
-                    <button
-                      key={child.id}
-                      type="button"
-                      onClick={() => editor.setActiveLayer(child.id)}
-                    >
-                      {child.name}
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <p>
-                {tool.label} tool only works on vector layers. To move the whole layer, use the
-                Transform Layer (L) tool.
-              </p>
-            )}
-          </div>
-        )}
+              )}
+            </div>
+          )}
 
         {layer?.type === "vector" &&
           (tool.id === "lasso" || tool.id === "select") &&

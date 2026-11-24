@@ -26,6 +26,7 @@ import {
   type ShapeStyle,
 } from "@kare/core";
 import type { Cubic, Segment, Vec2 } from "@kare/geometry";
+import { IMAGE_CACHE_LIMIT, staleKeys } from "./image-cache";
 import { drawImageMesh } from "./image-mesh";
 import { createScratchCanvas, scratchContext, type ScratchCanvas } from "./scratch-canvas";
 import { createBrushImages, drawStamps, shapeStamps, type BrushImages } from "./brushes";
@@ -1069,6 +1070,9 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
   const output = options.mode === "output";
   const background = options.background === undefined ? theme.paper : options.background;
   const cache = new Map<string, ImageBitmap | Promise<void> | "failed">();
+  /** Resmin son kullanıldığı çizim (v2.10.1): kullanılmayanlar önbellekten bırakılır. */
+  const lastUse = new Map<string, number>();
+  let renders = 0;
   // İçe aktarılmış fırçaların görüntüleri resimlerle aynı önbellekten yüklenir.
   let brushSources: ReadonlyMap<string, string> = new Map();
   const brushes = createBrushImages((id) => {
@@ -1097,6 +1101,7 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
   const canvases = createScratchPool();
 
   const images: ImageSource = (src) => {
+    lastUse.set(src, renders);
     const cached = cache.get(src);
     if (cached instanceof ImageBitmap) return cached;
     if (cached === undefined) void load(src);
@@ -1135,6 +1140,15 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
         if (overlay.grid) drawGrid(ctx, overlay.grid, scene, viewport, theme);
         drawOverlay(ctx, overlay, viewport, theme);
       }
+      // Raster boyamada her darbe yeni bir resimdir: kullanılmayanlar bırakılır.
+      for (const src of staleKeys(lastUse, renders, IMAGE_CACHE_LIMIT)) {
+        const entry = cache.get(src);
+        if (entry instanceof Promise) continue;
+        if (entry instanceof ImageBitmap) entry.close();
+        cache.delete(src);
+        lastUse.delete(src);
+      }
+      renders++;
     },
 
     async prepare(scene) {
@@ -1145,6 +1159,7 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
         ...scene.textures.values(),
       ];
       for (const src of sources) {
+        lastUse.set(src, renders);
         const cached = cache.get(src);
         if (cached === undefined) pending.push(load(src));
         else if (cached instanceof Promise) pending.push(cached);

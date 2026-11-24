@@ -11,6 +11,7 @@ import {
   type StrokeBrush,
 } from "@kare/core";
 import { useRef, useState } from "react";
+import { useFocusOnOpen } from "./focusOnOpen";
 import { readBrushFile } from "../brushImport";
 import { BrushPreview, SWATCH_SIZE, swatchInk } from "./BrushPreview";
 import { Icon } from "./Icon";
@@ -54,6 +55,9 @@ export function BrushDialog({
 }: BrushDialogProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  // Açılınca odak pencerede: Esc hemen kapatır (v2.10.1).
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusOnOpen(dialogRef);
 
   const importFile = async (file: File) => {
     setError(null);
@@ -146,6 +150,8 @@ export function BrushDialog({
       onPointerDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="modal brush-dialog"
         role="dialog"
         aria-modal="true"

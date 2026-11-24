@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useFocusOnOpen } from "./focusOnOpen";
 import {
   effectiveShortcuts,
   findConflict,
@@ -23,6 +24,9 @@ interface ShortcutsDialogProps {
 export function ShortcutsDialog({ actions, overrides, onChange, onClose }: ShortcutsDialogProps) {
   const [recording, setRecording] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
+  // Açılınca odak pencerede: Esc hemen kapatır (v2.10.1).
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusOnOpen(dialogRef);
   const categories = [...new Set(actions.map((a) => a.category))];
 
   // Kayıt sırasında tuşlar uygulamaya ulaşmasın: yakalama aşamasında dinle.
@@ -69,6 +73,8 @@ export function ShortcutsDialog({ actions, overrides, onChange, onClose }: Short
       onPointerDown={(e) => e.target === e.currentTarget && !recording && onClose()}
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="modal shortcuts-dialog"
         role="dialog"
         aria-modal="true"

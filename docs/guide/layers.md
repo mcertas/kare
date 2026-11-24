@@ -302,7 +302,10 @@ Effects are not animated. Onion skin shows layers without effects.
 
 ## Known limitations
 
-- **Blur** needs canvas filters, which Safari added only recently; where they are missing, the
-  layer is drawn sharp (shadows and blend modes still work).
-- Effects are drawn into an extra canvas the size of the view; many effect layers make
-  drawing slower.
+- **Blur** works everywhere the canvas is drawn with the graphics card (WebGPU, see
+  [Browser support](../browser-support.md)). Without WebGPU kare draws with the browser's canvas,
+  which needs canvas filters for blur; where they are missing (older Safari), the layer is drawn
+  sharp. Shadows and blend modes always work. Exported files are drawn with the browser's canvas
+  too, so the same applies to them.
+- Effects are drawn into an extra image the size of the view; many effect layers make drawing
+  slower.
