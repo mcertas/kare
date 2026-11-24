@@ -533,12 +533,28 @@ mobil cihazlar zayıf olduğu için önce çizim ekran kartına geçer; paketlem
 - Eğim ve döndürme → fırça açısı/kalınlığı; basınç eğrisi ayarı.
 - Avuç içi reddi (kalem varken dokunma yok sayılır), silgi ucu → Erase, kalem düğmesi.
 
-#### v2.10 — Dokunmatik ve Tablet Arayüzü (★★★★★)
-- İki parmakla kaydır/yakınlaştır/döndür; iki parmak dokunuş geri al, üç parmak yinele.
-- Büyük dokunma hedefleri, tablette katlanabilir paneller.
-- Telefonda sadeleştirilmiş görünüm (oynatma ve hafif düzenleme).
+#### v2.10 — Dokunmatik ve Tablet Arayüzü (★★★★★) — yapıldı
+- İki parmakla kaydır/yakınlaştır; iki parmak dokunuş geri al, üç parmak yinele.
+- Büyük dokunma hedefleri, tablette katlanabilir paneller (ADR 0052).
 
-#### v2.11 — Kurulabilir Uygulama (★★★★)
+Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Aradaki sürümler:
+
+#### v2.11 — Tablet Deneyimini Tamamlama (★★★★)
+- İki parmakla tuvali döndürme (görünümde döndürme; çiziciler ve araçlar döndürülmüş görünüme).
+- Telefonda sadeleştirilmiş görünüm (oynatma, hafif düzenleme).
+
+#### v2.12 — Çizim Sırası ve Kostümler (★★★★)
+- Çizim sırası anahtarları: katmanların ön/arka sırası karede değişebilsin (kol gövdenin önüne geçer).
+- Kostümler (skins): aynı iskelete farklı çizim takımları (ön/arka yüz, farklı kıyafet).
+
+#### v2.13 — Fizik ve İkincil Hareket (★★★★★)
+- Kemiklerde takip hareketi (kütle-yay): saç, kuyruk, kulak kendiliğinden sallansın; pişirilebilir.
+
+#### v2.14 — Oyun Motoru Çıktısı (★★★★)
+- Sprite sheet (+ JSON), klip geçişleri ve olaylar (adım sesi, efekt tetikleme işaretleri).
+- Resimlerde ağırlık boyama (bükülen resimde kemik etkisini fırçayla ayarlama).
+
+#### v2.15 — Kurulabilir Uygulama (★★★★) — en son
 - Tarayıcı kurulumu (PWA): çevrimdışı çalışma, dosya açma.
 - Tauri ile Windows/macOS/Linux kurulum dosyaları; yerel dosya erişimi.
 - Tauri ile Android ve iOS (iOS derlemesi için Mac ve Apple geliştirici hesabı gerekir).
