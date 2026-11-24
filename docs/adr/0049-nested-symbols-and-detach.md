@@ -39,3 +39,4 @@ instance that should be changed on its own.
 - Reusable parts can be built from reusable parts, without copies drifting apart.
 - **Convert to symbol** still works only outside symbol editing, and **Done** returns to the
   main animation rather than to an outer symbol; both can be added later without format changes.
+  (Both were added in 2.7; see ADR 0050.)

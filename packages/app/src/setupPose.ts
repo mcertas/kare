@@ -27,8 +27,15 @@ export function actionBanner(doc: KareDocument, actionId: Id, frame: number): st
 }
 
 /** Sembol düzenlenirken tuvalin üstündeki yazı (v2.0). */
-export function symbolBanner(doc: KareDocument, symbolId: Id): string | null {
-  const def = doc.symbols?.find((s) => s.id === symbolId);
-  if (!def) return null;
-  return `Editing symbol "${def.name}" · Changes appear in every instance. Click Done in Symbol to go back.`;
+/** `trail`: düzenlenen sembolü içeren, düzenlemesi süren semboller (dıştan içe; v2.7). */
+export function symbolBanner(
+  doc: KareDocument,
+  symbolId: Id,
+  trail: readonly Id[] = [],
+): string | null {
+  const name = (id: Id) => doc.symbols?.find((s) => s.id === id)?.name;
+  const current = name(symbolId);
+  if (current === undefined) return null;
+  const path = [...trail.flatMap((id) => name(id) ?? []), current].join(" › ");
+  return `Editing symbol "${path}" · Changes appear in every instance. Click Done in Symbol to go back.`;
 }

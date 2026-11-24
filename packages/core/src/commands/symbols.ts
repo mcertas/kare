@@ -299,7 +299,9 @@ export function deleteSymbol(doc: KareDocument, symbolId: Id): Command {
 
 /**
  * "Edit Symbol" görünümünde yapılan değişikliği (`view`) dokümana yazan komut: katmanlar,
- * kanallar ve süre sembole; görünümde değişen fırçalar ve dokular dokümana gider.
+ * kanallar ve süre sembole; görünümde değişen fırçalar ve dokular dokümana gider. Görünümde
+ * yeni sembol oluştuysa (v2.7: sembol içinde Convert to symbol) sembol listesi de görünümden
+ * alınır.
  */
 export function commitSymbolView(
   doc: KareDocument,
@@ -308,8 +310,9 @@ export function commitSymbolView(
   label: string,
 ): Command {
   requireSymbol(doc, symbolId);
+  const base = view.symbols !== doc.symbols ? { ...doc, symbols: view.symbols } : doc;
   return patchDocument(doc, label, {
-    symbols: withSymbol(doc, symbolId, (d) => ({
+    symbols: withSymbol(base, symbolId, (d) => ({
       ...d,
       layers: view.layers,
       animation: view.animation,

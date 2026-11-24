@@ -774,7 +774,7 @@ export function App({
         showStats={perfStats}
         banner={
           editorState.symbolId !== null
-            ? symbolBanner(doc, editorState.symbolId)
+            ? symbolBanner(doc, editorState.symbolId, editor.symbolTrail())
             : editorState.actionId !== null
               ? actionBanner(doc, editorState.actionId, editorState.frame)
               : setupPoseBanner(doc, editorState.activeLayerId, editorState.frame)

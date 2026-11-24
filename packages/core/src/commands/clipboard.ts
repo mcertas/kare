@@ -28,6 +28,11 @@ export interface ShapesClip {
   readonly pointChannels: Readonly<Record<Id, Channel<Vec2>>>;
   /** Şekillerin stil kanalları (v1.3). */
   readonly styleChannels?: Readonly<Record<Id, StyleChannels>>;
+  /**
+   * Katman bir iskeletin içindeyse noktaların kemik bağları ve ağırlıkları (v2.7); aynı
+   * iskeletin içindeki bir katmana yapıştırılınca kopyanın noktalarına da uygulanır.
+   */
+  readonly rigBindings?: Pick<RigBindings, "rigId" | "pointBindings" | "pointWeights">;
 }
 
 export interface LayerClip {
@@ -70,10 +75,21 @@ function pickChannels<T>(record: Readonly<Record<Id, T>>, ids: readonly Id[]): R
 export function copyShapes(doc: KareDocument, layerId: Id, shapeIds: ReadonlySet<Id>): ShapesClip {
   const layer = findLayer(doc, layerId);
   const shapes = layer?.type === "vector" ? layer.shapes.filter((s) => shapeIds.has(s.id)) : [];
+  const pointIds = pointIdsOf(shapes);
+  const rig = rigOf(doc, layerId);
   return {
     kind: "shapes",
     shapes,
-    pointChannels: pickChannels(doc.animation.points, pointIdsOf(shapes)),
+    ...(rig
+      ? {
+          rigBindings: {
+            rigId: rig.id,
+            pointBindings: pickChannels(rig.pointBindings ?? {}, pointIds),
+            pointWeights: pickChannels(rig.pointWeights ?? {}, pointIds),
+          },
+        }
+      : {}),
+    pointChannels: pickChannels(doc.animation.points, pointIds),
     styleChannels: pickChannels(
       doc.animation.shapes ?? {},
       shapes.map((s) => s.id),
@@ -223,9 +239,41 @@ export function pasteShapes(
   const pointMap = new Map<Id, Id>();
   const shapeMap = new Map<Id, Id>();
   const shapes = cloneShapes(clip.shapes, offset, pointMap, shapeMap);
-  const layers = mapLayer(doc.layers, layerId, (l) =>
+  const withShapes = mapLayer(doc.layers, layerId, (l) =>
     l.type === "vector" ? { ...l, shapes: [...l.shapes, ...shapes] } : l,
   );
+  // Aynı iskeletin içine yapıştırılan noktalar, asıllarının kemik bağlarını alır (v2.7).
+  const binds = clip.rigBindings;
+  const rig = binds && rigOf(doc, layerId);
+  const layers =
+    binds && rig?.id === binds.rigId
+      ? mapLayer(withShapes, rig.id, (l) => {
+          if (l.type !== "bone") return l;
+          const bones = new Set(l.bones.map((b) => b.id));
+          const pointBindings = Object.fromEntries(
+            Object.entries(binds.pointBindings).flatMap(([old, boneId]) => {
+              const id = pointMap.get(old);
+              return id && bones.has(boneId) ? [[id, boneId] as const] : [];
+            }),
+          );
+          const pointWeights = Object.fromEntries(
+            Object.entries(binds.pointWeights).flatMap(([old, weights]) => {
+              const id = pointMap.get(old);
+              const kept = Object.entries(weights).filter(([b]) => bones.has(b));
+              return id && kept.length > 0 ? [[id, Object.fromEntries(kept)] as const] : [];
+            }),
+          );
+          return {
+            ...l,
+            ...(Object.keys(pointBindings).length > 0
+              ? { pointBindings: { ...l.pointBindings, ...pointBindings } }
+              : {}),
+            ...(Object.keys(pointWeights).length > 0
+              ? { pointWeights: { ...l.pointWeights, ...pointWeights } }
+              : {}),
+          };
+        })
+      : withShapes;
   const points = {
     ...doc.animation.points,
     ...remapPointChannels(clip.pointChannels, pointMap, offset),

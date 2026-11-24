@@ -3,6 +3,22 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.7.0] — Unreleased · Nested symbol editing
+
+### Added
+
+- **Convert to symbol inside a symbol:** while editing a symbol, **Convert to symbol** turns the
+  selected layer into a new symbol, with its instance left inside the edited symbol.
+- **Done goes back one level:** after entering a symbol from inside another one, **Done** returns
+  to the outer symbol (at its frame and layer); **Back to main animation** leaves them all. The
+  canvas banner shows the path, such as "Car › Wheel". If undo removes the symbol being edited,
+  kare goes back to the nearest outer symbol.
+
+### Fixed
+
+- **Pasting shapes in a skeleton:** shapes copied from a layer inside a bone layer and pasted into
+  a layer of the same skeleton now keep their points' bone bindings and weights.
+
 ## [2.6.0] — 2026-11-24 · Bone tip handle
 
 ### Added

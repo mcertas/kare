@@ -132,14 +132,9 @@ export function LayerPanel({ doc, store, editor, activeLayerId, onOpenPanel }: L
   /** Etkin katmanı bağlı sembole çevirir (v2.0); engel varsa söyler, uyarı varsa sorar. */
   const convert = async () => {
     if (activeLayerId === null) return;
-    if (editor.getState().symbolId !== null) {
-      await showAlert(
-        "Click Done to leave the symbol and convert the layer there. Then insert the new symbol into this one from the Symbols list.",
-      );
-      return;
-    }
-    const current = store.getState().doc;
-    const { blocking, warnings } = convertToSymbolIssues(current, activeLayerId);
+    // Sembol düzenlenirken (v2.7) `store` sembolün görünümüdür: katman sembolün içinde yeni
+    // bir sembole çevrilir (iç içe).
+    const { blocking, warnings } = convertToSymbolIssues(store.getState().doc, activeLayerId);
     if (blocking.length > 0) {
       await showAlert(blocking.join(" "));
       return;

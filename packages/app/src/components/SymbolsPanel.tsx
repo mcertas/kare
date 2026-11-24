@@ -99,6 +99,9 @@ function EditingSection({
   nameTx: React.MutableRefObject<string | undefined>;
 }) {
   const count = symbolInstances(doc, editing.id).length;
+  // İç içe düzenlemede (v2.7) Done dıştaki sembole döner.
+  const outerId = editor.symbolTrail().at(-1);
+  const outer = outerId === undefined ? undefined : findSymbol(doc, outerId);
   const setLength = (frames: number) => {
     const current = store.getState().doc;
     const def = findSymbol(current, editing.id);
@@ -136,9 +139,24 @@ function EditingSection({
         live={false}
         onCommit={setLength}
       />
-      <button type="button" className="wide" onClick={() => editor.setEditingSymbol(null)}>
-        Done
+      <button
+        type="button"
+        className="wide"
+        title={outer ? `Go back to editing "${outer.name}"` : "Go back to the main animation"}
+        onClick={() => editor.exitSymbol()}
+      >
+        {outer ? `Done (back to "${outer.name}")` : "Done"}
       </button>
+      {outer && (
+        <button
+          type="button"
+          className="wide"
+          title="Leave every symbol and go back to the main animation"
+          onClick={() => editor.setEditingSymbol(null)}
+        >
+          Back to main animation
+        </button>
+      )}
     </PanelSection>
   );
 }

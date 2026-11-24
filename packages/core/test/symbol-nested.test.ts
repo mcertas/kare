@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canNestSymbol,
+  commitSymbolView,
   convertToSymbol,
   createDocument,
   createGroupLayer,
@@ -13,6 +14,7 @@ import {
   layerLocalBounds,
   nestedSymbols,
   packageLayer,
+  symbolDocument,
   symbolInstances,
   type KareDocument,
   type SymbolDefinition,
@@ -120,6 +122,29 @@ describe("iç içe semboller", () => {
       "children" in l ? l.children.map((c) => c.type) : [l.type],
     );
     expect(kinds).not.toContain("symbol");
+  });
+
+  it("sembolün görünümünde Convert to symbol yeni sembolü dokümana yazar (v2.7)", () => {
+    const { doc, car: carId, wheel } = car();
+    const carDef = findSymbol(doc, carId) as SymbolDefinition;
+    const view = symbolDocument(doc, carDef);
+    const bodyId = "body";
+    const converted = convertToSymbol(view, bodyId);
+    const next = commitSymbolView(
+      doc,
+      carId,
+      converted.command.apply(view),
+      "Convert to symbol",
+    ).apply(doc);
+    const body = findSymbol(next, converted.symbolId);
+    expect(body?.layers.map((l) => l.id)).toEqual([bodyId]);
+    // Gövde artık arabanın içinde bir örnek; tekerlek sembolü yerinde.
+    expect(nestedSymbols(next, carId)).toEqual(new Set([wheel, converted.symbolId]));
+    expect(symbolInstances(next, converted.symbolId).map((l) => l.id)).toEqual([
+      converted.instanceId,
+    ]);
+    expect(next.layers).toBe(doc.layers);
+    expect(next.symbols).toHaveLength(3);
   });
 
   it("ana dokümana örnek eklenir; kütüphane paketi içteki sembolü de götürür", () => {

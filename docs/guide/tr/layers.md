@@ -182,13 +182,16 @@ oynar.
 içinde dört tekerlek örneği olan bir araba sembolü. Önce tekerleği sembol yapın; sonra ya içinde
 zaten tekerlek örnekleri olan bir grubu sembole çevirin ya da araba sembolünü düzenleyip Symbols
 listesinde tekerleğin yanındaki **Insert**'e tıklayın (bir sembolü düzenlerken **Insert** örneği
-onun içine ekler). İç içe her sembol dıştakinin içinde kendi zaman çizelgesinde oynar. İç
-örneği döngüye almak, ayırmak ya da sembolünü düzenlemek için düzenlerken onu seçin. Bir sembol
+onun içine ekler). İçeriden de kurabilirsiniz: araba sembolünü düzenlerken içindeki bir katmanı
+seçip **Convert to symbol**'ı seçin; katman, arabanın içinde bir örneği olan yeni bir sembole
+dönüşür. İç içe her sembol dıştakinin içinde kendi zaman çizelgesinde oynar. İç örneği döngüye
+almak, ayırmak ya da sembolünü düzenlemek için düzenlerken onu seçin. Bir sembolü başka bir
+sembolün içinden düzenlediğinizde tuvalin üstündeki yazı yolu gösterir (örneğin "Car › Wheel"),
+**Done** dıştaki sembole döner, **Back to main animation** ise hepsinden birden çıkar. Bir sembol
 kendisini ya da kendisini içeren bir sembolü içeremez; bu yüzden o **Insert** düğmeleri kapalıdır.
 
-Şimdilik sınırlar: katman en üst düzeyde ya da bir grubun içinde olmalıdır, aksiyonlar (akıllı
-kemikler) bir sembolün içinde çalışmaz ve **Convert to symbol** yalnızca sembollerin dışında
-çalışır (orada çevirin, sonra yeni sembolü ekleyin). **Done** her zaman ana animasyona döner.
+Şimdilik sınırlar: katman en üst düzeyde ya da bir grubun içinde olmalıdır ve aksiyonlar (akıllı
+kemikler) bir sembolün içinde çalışmaz.
 
 ## Kılavuz katmanlar
 

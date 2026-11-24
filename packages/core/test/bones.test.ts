@@ -9,9 +9,11 @@ import {
   bindPoints,
   canMoveBone,
   copyLayer,
+  copyShapes,
   createPoint,
   createShape,
   pasteLayer,
+  pasteShapes,
   boneEnds,
   canReparentBone,
   createBone,
@@ -32,6 +34,7 @@ import {
   type BoneLayer,
   type KareDocument,
   type ResolvedBoneLayer,
+  type VectorLayer,
 } from "../src";
 
 /** Yaklaşık eşitlik (kayan nokta hataları için). */
@@ -290,6 +293,39 @@ describe("bağlama", () => {
     expect(pointId).not.toBe("p1");
     expect(boneId).toBe(pasted.bones[0]?.id);
     expect(boneId).not.toBe("kol");
+  });
+
+  it("iskeletin içinde şekil kopyalayıp yapıştırınca noktaların bağları da kopyalanır (v2.7)", () => {
+    const { doc, layerId } = rigged();
+    let d = bindPoints(doc, layerId, ["p1"], "kol").apply(doc);
+    d = {
+      ...d,
+      layers: d.layers.map((l) =>
+        l.type === "bone" ? { ...l, pointWeights: { p2: { kol: 0.5 } } } : l,
+      ),
+    };
+    const shapeId = (findLayer(d, layerId) as VectorLayer).shapes[0]?.id ?? "";
+    const clip = copyShapes(d, layerId, new Set([shapeId]));
+    const { command, pointIds } = pasteShapes(d, layerId, clip, { x: 20, y: 20 });
+    const next = command.apply(d);
+    const rig = findLayer(next, "iskelet") as BoneLayer;
+    const [newP1, newP2] = pointIds;
+    expect(rig.pointBindings).toEqual({ p1: "kol", [newP1 ?? ""]: "kol" });
+    expect(rig.pointWeights).toEqual({ p2: { kol: 0.5 }, [newP2 ?? ""]: { kol: 0.5 } });
+    // Kopya da kemikle döner.
+    const turned = setBoneValues(next, "iskelet", "kol", { angle: 90 }, 10).apply(next);
+    expect(vectorAt(turned, 10).pointDeforms.has(newP1 ?? "")).toBe(true);
+  });
+
+  it("başka iskelete ya da iskelet dışına yapıştırılan şekillerin bağı yok (v2.7)", () => {
+    const { doc, layerId } = rigged();
+    const d0 = bindPoints(doc, layerId, ["p1"], "kol").apply(doc);
+    const outside = { ...createVectorLayer("Dış"), id: "dis" };
+    const d = { ...d0, layers: [...d0.layers, outside] };
+    const shapeId = (findLayer(d, layerId) as VectorLayer).shapes[0]?.id ?? "";
+    const clip = copyShapes(d, layerId, new Set([shapeId]));
+    const next = pasteShapes(d, "dis", clip).command.apply(d);
+    expect((findLayer(next, "iskelet") as BoneLayer).pointBindings).toEqual({ p1: "kol" });
   });
 });
 

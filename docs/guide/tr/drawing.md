@@ -92,7 +92,8 @@ Noktalar seçiliyken işe yarayan tuşlar:
 - Ctrl+A katmandaki her şeyi seçer; Esc seçimi temizler. Sürüklerken Esc'ye basmak
   sürüklemeyi iptal eder: her şey eski yerine döner.
 - Ctrl+C, Ctrl+X, Ctrl+V ve Ctrl+D seçili şekilleri kopyalar, keser, yapıştırır ve çoğaltır.
-  Hiçbir şey seçili değilse bunun yerine etkin katmanın tamamına uygulanır.
+  Hiçbir şey seçili değilse bunun yerine etkin katmanın tamamına uygulanır. Aynı iskeletteki
+  bir katmana yapıştırılan şekillerin noktaları kemik bağlarını ve ağırlıklarını korur.
 
 ## Izgara ve yapıştırma
 

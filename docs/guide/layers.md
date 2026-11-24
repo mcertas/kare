@@ -176,13 +176,16 @@ after detaching.
 with four instances of a wheel symbol. Make the wheel a symbol first; then either convert a
 group that already holds wheel instances, or edit the car symbol and click **Insert** next to
 the wheel in the Symbols list (while you edit a symbol, **Insert** adds the instance inside it).
+You can also build it from the inside: while editing the car symbol, select a layer in it and
+choose **Convert to symbol**; the layer becomes a new symbol with an instance inside the car.
 Each nested symbol plays on its own timeline inside the outer one. Select a nested instance
-while editing to loop it, detach it or edit its symbol. A symbol can't contain itself or a
-symbol that contains it, so those **Insert** buttons are turned off.
+while editing to loop it, detach it or edit its symbol. When you edit a symbol from inside
+another one, the canvas banner shows the path (for example "Car › Wheel"), **Done** goes back to
+the outer symbol, and **Back to main animation** leaves all of them at once. A symbol can't
+contain itself or a symbol that contains it, so those **Insert** buttons are turned off.
 
-Limits for now: the layer must be at the top level or inside a group, actions (smart bones)
-don't work inside a symbol, and **Convert to symbol** works only outside symbols (convert there,
-then insert the new symbol). **Done** always goes back to the main animation.
+Limits for now: the layer must be at the top level or inside a group, and actions (smart bones)
+don't work inside a symbol.
 
 ## Guide layers
 

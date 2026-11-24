@@ -243,8 +243,14 @@ export interface Editor {
   /**
    * Sembolü düzenlemeye girer (`null`: ana dokümana döner). Girerken ana dokümanın karesi ve
    * etkin katmanı saklanır, çıkınca geri gelir. Aksiyon düzenleniyorsa önce ondan çıkılır.
+   * Bir sembol düzenlenirken başka bir sembole girilirse (iç içe örnek, v2.7) düzenlenen sembol
+   * de karesi ve etkin katmanıyla saklanır; `exitSymbol` ona döner.
    */
   setEditingSymbol(id: Id | null): void;
+  /** Düzenlenen sembolden bir üst düzeye döner (içindeki sembol ya da ana doküman; v2.7). */
+  exitSymbol(): void;
+  /** Düzenlenen sembolü içeren, düzenlemesi süren semboller (dıştan içe; v2.7). */
+  symbolTrail(): readonly Id[];
   /** Düzenlenen doküman: aksiyon düzenlenirken aksiyon görünümü, değilse doküman. */
   document(): KareDocument;
   /**
@@ -320,6 +326,8 @@ export function createEditor(
   let cachedSymbol: { doc: KareDocument; symbolId: Id; view: KareDocument } | null = null;
   /** Sembol düzenlemeye girmeden önceki etkin katman (örnek). */
   let mainLayerId: Id | null = null;
+  /** İç içe düzenlemede (v2.7) dıştaki semboller: kimlik, kare ve etkin katman. */
+  let symbolStack: { symbolId: Id; frame: number; activeLayerId: Id | null }[] = [];
 
   /** Düzenlenen doküman (görünümler önbellekli: aynı doküman aynı görünümü verir). */
   const viewDoc = (): KareDocument => {
@@ -604,7 +612,18 @@ export function createEditor(
       state = { ...state, actionId: null, frame: mainFrame };
     }
     if (state.symbolId !== null && !findSymbol(store.getState().doc, state.symbolId)) {
-      state = { ...state, symbolId: null, frame: mainFrame, activeLayerId: mainLayerId };
+      // Sembol kalktıysa (ör. undo) hâlâ var olan en yakın dış sembole, yoksa ana dokümana.
+      const current = store.getState().doc;
+      symbolStack = symbolStack.filter((s) => findSymbol(current, s.symbolId));
+      const outer = symbolStack.pop();
+      state = outer
+        ? {
+            ...state,
+            symbolId: outer.symbolId,
+            frame: outer.frame,
+            activeLayerId: outer.activeLayerId,
+          }
+        : { ...state, symbolId: null, frame: mainFrame, activeLayerId: mainLayerId };
     }
     const doc = viewDoc();
     if (state.activeLayerId === null || !findLayer(doc, state.activeLayerId)) {
@@ -1087,7 +1106,14 @@ export function createEditor(
       if (entering) {
         mainFrame = state.actionId === null ? state.frame : mainFrame;
         mainLayerId = state.activeLayerId;
+      } else if (id !== null) {
+        // Sembolün içindeki bir sembole giriliyor: dıştaki sembol saklanır (Done ona döner).
+        const symbolId = state.symbolId;
+        if (symbolId !== null) {
+          symbolStack.push({ symbolId, frame: state.frame, activeLayerId: state.activeLayerId });
+        }
       }
+      if (id === null) symbolStack = [];
       const def = id === null ? undefined : findSymbol(doc, id);
       const activeLayerId = def ? (def.layers.at(-1)?.id ?? null) : mainLayerId;
       setState({
@@ -1100,6 +1126,29 @@ export function createEditor(
         selectedBoneId: null,
       });
     },
+
+    exitSymbol() {
+      if (state.symbolId === null) return;
+      const doc = store.getState().doc;
+      symbolStack = symbolStack.filter((s) => findSymbol(doc, s.symbolId));
+      const outer = symbolStack.pop();
+      if (!outer) {
+        editor.setEditingSymbol(null);
+        return;
+      }
+      activeTool().deactivate?.(ctx);
+      hover = null;
+      setState({
+        ...state,
+        symbolId: outer.symbolId,
+        frame: outer.frame,
+        activeLayerId: outer.activeLayerId,
+        selection: new Set(),
+        selectedBoneId: null,
+      });
+    },
+
+    symbolTrail: () => symbolStack.map((s) => s.symbolId),
 
     setEditingAction(id) {
       const doc = store.getState().doc;
