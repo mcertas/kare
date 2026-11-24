@@ -27,7 +27,7 @@ Her menü satırı kendi kısayolunu gösterir.
 | Edit      | Undo, Redo, Cut, Copy, Paste, Duplicate, Delete, Select All, Deselect                                             |
 | Layer     | Blend & Effects…, Layer Time…, Follow Path…, Depth (Parallax)…, Layer Comps…                                      |
 | Animation | Oynat / duraklat, kare kare ilerleme, New/Duplicate Drawing at Frame, işaretçiler, soğan kabuğu, Actions…, Poses… |
-| View      | Command Palette…, Fit to Screen, açık/koyu tema, Show Performance Stats                                           |
+| View      | Command Palette…, Fit to Screen, açık/koyu tema, Show Performance Stats, Toggle GPU Drawing                       |
 | Window    | Toggle Side Panel, Toggle Timeline, Toggle History, Toggle Library, Reset Layout                                  |
 | Help      | Keyboard Shortcuts…, Show Tour, örnek projeler                                                                    |
 

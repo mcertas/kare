@@ -3,6 +3,26 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.8.0] — Unreleased · GPU drawing (part 1)
+
+### Added
+
+- **GPU drawing (WebGPU):** in browsers with WebGPU (current Chrome and Edge), the canvas is
+  drawn by the graphics card. Brush strokes and images bent by a warp or bones now play
+  smoothly: in the benchmark, 100 animated pencil strokes went from 6 to 60 FPS and 12 bent
+  images from 19 to 60 FPS. Fills, strokes, gradients, textures, images and brush stamps look
+  the same as before. Scenes that use layer effects, blend modes, group opacity, masks, patch
+  layers, text, notes or onion skin are still drawn the old way (Canvas2D) for now; part 2 adds
+  them. **View → Toggle GPU Drawing (WebGPU)** switches it off; **Show Performance Stats** shows
+  which way the last frame was drawn and why.
+- **Drawing benchmark** for developers: `/bench.html` on the development server (see
+  `docs/performance.md`).
+
+### Changed
+
+- The Chromium browser tests run in the installed Google Chrome; Playwright's own Chromium build
+  no longer starts on the development machine.
+
 ## [2.7.0] — 2026-11-24 · Nested symbol editing
 
 ### Added

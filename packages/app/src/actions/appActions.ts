@@ -45,6 +45,8 @@ export interface ActionContext {
     toggleTheme(): void;
     useSystemTheme(): void;
     togglePerfStats(): void;
+    /** Ekran kartıyla çizim (WebGPU, v2.8) açık/kapalı; kapalıyken hep Canvas2D. */
+    toggleGpu(): void;
     toggleOnion(): void;
     /** Izgarayı göster/gizle; snap da onunla açılıp kapanır. */
     toggleGrid(): void;
@@ -443,6 +445,13 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: ctx.view.togglePerfStats,
     },
     {
+      id: "view.gpu",
+      label: "Toggle GPU Drawing (WebGPU)",
+      category: "View",
+      shortcuts: [],
+      run: ctx.view.toggleGpu,
+    },
+    {
       id: "view.commandPalette",
       label: "Command Palette…",
       category: "View",
@@ -573,6 +582,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "view.motionPath",
     "-",
     "view.perfStats",
+    "view.gpu",
   ],
   Window: [
     "window.panel",

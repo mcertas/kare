@@ -26,7 +26,7 @@ Each menu entry shows its shortcut.
 | Edit      | Undo, Redo, Cut, Copy, Paste, Duplicate, Delete, Select All, Deselect                               |
 | Layer     | Blend & Effects…, Layer Time…, Follow Path…, Depth (Parallax)…, Layer Comps…                        |
 | Animation | Play / Pause, frame stepping, New/Duplicate Drawing at Frame, markers, onion skin, Actions…, Poses… |
-| View      | Command Palette…, Fit to Screen, light/dark theme, Show Performance Stats                           |
+| View      | Command Palette…, Fit to Screen, light/dark theme, Show Performance Stats, Toggle GPU Drawing       |
 | Window    | Toggle Side Panel, Toggle Timeline, Toggle History, Toggle Library, Reset Layout                    |
 | Help      | Keyboard Shortcuts…, Show Tour, the example projects                                                |
 

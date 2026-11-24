@@ -120,6 +120,7 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Toggle Snap to Grid | <kbd>Shift+'</kbd> |
 | Toggle Motion Path | <kbd>Shift+P</kbd> |
 | Show Performance Stats | — |
+| Toggle GPU Drawing (WebGPU) | — |
 | Command Palette… | <kbd>Ctrl+Space</kbd> |
 
 ## Window

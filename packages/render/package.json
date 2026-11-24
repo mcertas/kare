@@ -1,6 +1,6 @@
 {
   "name": "@kare/render",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -14,5 +14,8 @@
   "dependencies": {
     "@kare/core": "workspace:*",
     "@kare/geometry": "workspace:*"
+  },
+  "devDependencies": {
+    "@webgpu/types": "^0.1.74"
   }
 }

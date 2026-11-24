@@ -1,8 +1,11 @@
 import type { ResolvedScene } from "@kare/core";
 import { vec2 } from "@kare/geometry";
 import {
-  createCanvas2DRenderer,
+  createHybridRenderer,
+  createWebGPURenderer,
   DEFAULT_CANVAS_THEME,
+  type HybridRenderer,
+  type RendererStatus,
   type SceneGhost,
   createViewport,
   fitRect,
@@ -10,7 +13,6 @@ import {
   resizeViewport,
   screenToWorld,
   zoomAt,
-  type Renderer,
   type Viewport,
 } from "@kare/render";
 import type { Editor, EditorPointerEvent } from "@kare/tools";
@@ -49,6 +51,8 @@ interface CanvasViewProps {
   apiRef: MutableRefObject<CanvasApi | null>;
   /** Çizim süresi ve FPS göstergesi. */
   showStats: boolean;
+  /** Ekran kartıyla çizim (WebGPU, v2.8); kapalıysa ya da yoksa Canvas2D. */
+  gpuDrawing?: boolean;
   /** Tuvalin üstünde gösterilen kısa durum uyarısı (ör. kemiklerin kurulum duruşu). */
   banner?: string | null;
   /** Onion skin: komşu karelerin soluk sahneleri. */
@@ -62,12 +66,16 @@ export function CanvasView({
   theme,
   apiRef,
   showStats,
+  gpuDrawing = true,
   banner,
   ghosts = NO_GHOSTS,
 }: CanvasViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const rendererRef = useRef<Renderer | null>(null);
+  /** Alttaki WebGPU tuvali; üstteki tuval editör yardımcılarını (ya da her şeyi) çizer. */
+  const gpuCanvasRef = useRef<HTMLCanvasElement>(null);
+  const rendererRef = useRef<HybridRenderer | null>(null);
+  const gpuDrawingRef = useRef(gpuDrawing);
   const viewportRef = useRef<Viewport | null>(null);
   const sceneRef = useRef(scene);
   const ghostsRef = useRef(ghosts);
@@ -79,6 +87,7 @@ export function CanvasView({
   const [stats, setStats] = useState<FrameStatsSnapshot | null>(null);
   const [zoom, setZoom] = useState(1);
   const [panCursor, setPanCursor] = useState<"grab" | "grabbing" | null>(null);
+  const [backend, setBackend] = useState<RendererStatus | null>(null);
 
   const draw = useCallback(
     (viewport: Viewport) => {
@@ -127,16 +136,47 @@ export function CanvasView({
 
   useEffect(() => editor.subscribeOverlay(requestRender), [editor, requestRender]);
 
+  useEffect(() => {
+    gpuDrawingRef.current = gpuDrawing;
+    rendererRef.current?.setGpuEnabled(gpuDrawing);
+    requestRender();
+  }, [gpuDrawing, requestRender]);
+
   // Renderer kurulumu ve tuval boyutunun kapsayıcıya uydurulması.
   useEffect(() => {
     const container = containerRef.current;
     const canvas = canvasRef.current;
+    const gpuCanvas = gpuCanvasRef.current;
     const ctx = canvas?.getContext("2d");
-    if (!container || !canvas || !ctx) return;
+    if (!container || !canvas || !gpuCanvas || !ctx) return;
 
-    rendererRef.current = createCanvas2DRenderer(ctx, {
+    const canvasTheme = theme === "light" ? LIGHT_CANVAS_THEME : DEFAULT_CANVAS_THEME;
+    const hybrid = createHybridRenderer(ctx, {
       onImageLoad: requestRender,
-      theme: theme === "light" ? LIGHT_CANVAS_THEME : DEFAULT_CANVAS_THEME,
+      theme: canvasTheme,
+      onBackendChange: setBackend,
+    });
+    hybrid.setGpuEnabled(gpuDrawingRef.current);
+    rendererRef.current = hybrid;
+
+    // WebGPU kurulumu zaman uyumsuz; hazır olana dek Canvas2D çizer.
+    let cancelled = false;
+    let gpu: Awaited<ReturnType<typeof createWebGPURenderer>> = null;
+    void createWebGPURenderer(gpuCanvas, {
+      theme: canvasTheme,
+      onImageLoad: requestRender,
+      onLost: () => {
+        hybrid.setGpu(null);
+        requestRender();
+      },
+    }).then((created) => {
+      if (cancelled) {
+        created?.destroy();
+        return;
+      }
+      gpu = created;
+      hybrid.setGpu(created);
+      requestRender();
     });
 
     const observer = new ResizeObserver(([entry]) => {
@@ -145,6 +185,8 @@ export function CanvasView({
       const dpr = window.devicePixelRatio || 1;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
+      gpuCanvas.width = canvas.width;
+      gpuCanvas.height = canvas.height;
 
       const current = viewportRef.current;
       const next = current
@@ -158,10 +200,12 @@ export function CanvasView({
     observer.observe(container);
 
     return () => {
+      cancelled = true;
       observer.disconnect();
       cancelAnimationFrame(frameRef.current);
       frameRef.current = 0;
       rendererRef.current = null;
+      gpu?.destroy();
     };
   }, [draw, requestRender, theme]);
 
@@ -281,6 +325,12 @@ export function CanvasView({
   return (
     <main className="canvas-area" ref={containerRef}>
       <canvas
+        ref={gpuCanvasRef}
+        className="canvas"
+        aria-hidden="true"
+        style={{ visibility: backend?.backend === "webgpu" ? "visible" : "hidden" }}
+      />
+      <canvas
         ref={canvasRef}
         className="canvas"
         aria-label="Drawing canvas"
@@ -306,7 +356,10 @@ export function CanvasView({
       {showStats && stats && (
         <div className="perf-stats" aria-live="off">
           {stats.fps} FPS · render {stats.renderMs.toFixed(1)} ms · worst {stats.worstMs.toFixed(1)}{" "}
-          ms
+          ms ·{" "}
+          {backend?.backend === "webgpu"
+            ? "WebGPU"
+            : `Canvas2D${backend?.reason ? ` (${backend.reason})` : ""}`}
         </div>
       )}
       <div className="canvas-status">

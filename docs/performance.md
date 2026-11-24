@@ -71,6 +71,35 @@ in the last second (FPS) and the average and slowest draw times. Drawing happens
 something changes; during playback the FPS shows the animation's frame rate and the draw time
 shows the canvas cost.
 
+The stats also say which renderer drew the last frame: **WebGPU**, or **Canvas2D** with the
+reason (for example "layer effects" while the scene uses something the WebGPU renderer doesn't
+draw yet, see ADR 0051).
+
+## Drawing benchmark (2.8)
+
+`packages/app/bench.html` (development server only: `pnpm dev`, then open `/bench.html?run=1`)
+draws six animated scenes for 240 frames each and splits every frame into `evaluate` and
+`render`. Query options: `backend=canvas2d,webgpu` (one or both), `scenes=shapes500,brush,…`,
+`compare=1` (draws frame 30 with both renderers and reports the pixel difference; used by
+`e2e/webgpu.spec.ts`), `timing=0` (comparison only) and `keep=1` (canvases stay on the page).
+The "render + GPU" column waits for the graphics card to finish; for Canvas2D it reads back one
+pixel, which alone costs about 15 ms, so compare that column between runs, not across renderers.
+
+Measured 2026-11-24 in Chrome 158 on the Windows 10 development machine (1400 × 788 canvas,
+60 Hz display; median ms per frame):
+
+| Scene (all animated)                | evaluate | Canvas2D render | WebGPU render | FPS Canvas2D → WebGPU |
+| ----------------------------------- | -------- | --------------- | ------------- | --------------------- |
+| 500 shapes (fill + stroke)          | 0.6      | 0.9             | 1.8           | 60 → 60               |
+| 2000 shapes                         | 2.0      | 2.0             | 5.6           | 60 → 60               |
+| 1000 shapes: bones, actions, warp   | 6.6      | 1.4             | 3.0           | 60 → 60               |
+| 100 pencil-brush strokes            | 0.4      | 138             | 8.6           | 6 → 60                |
+| 500 shapes, shadow + blur on layers | 0.4      | 1.4             | (Canvas2D)    | 60                    |
+| 12 images bent by a warp            | 3.6      | 40              | 1.0           | 19 → 60               |
+
+In Playwright's WebKit for Windows (no WebGPU) the same scenes ran at 38, 36, 21, 6, 4 and 5 FPS;
+that build draws in software and is slower than Safari on a Mac.
+
 ## If the budget is exceeded
 
 Known ways to improve (when needed, together with measurements):

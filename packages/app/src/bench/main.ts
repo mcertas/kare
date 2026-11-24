@@ -1,15 +1,25 @@
 import { evaluate, type KareDocument } from "@kare/core";
-import { createCanvas2DRenderer, createViewport, fitRect, type Renderer } from "@kare/render";
+import {
+  createCanvas2DRenderer,
+  createViewport,
+  createWebGPURenderer,
+  fitRect,
+  type Renderer,
+  type Viewport,
+  type WebGPURenderer,
+} from "@kare/render";
 import { FRAMES, SCENES } from "./scenes";
 
 // Çizim ölçümü (bench.html, yalnızca geliştirme): her sahnede kare süresini hesaplama
-// (`evaluate`) ve çizim (`renderer.render`) olarak ayırır. Üç ölçüm:
+// (`evaluate`) ve çizim (`renderer.render`) olarak ayırır. Ölçümler:
 //  1. Döngü: requestAnimationFrame ile 240 kare; JS süreleri ve kareler arası süre (gerçek FPS,
 //     ekran kartının işi de bu aralığa yansır).
-//  2. Boşaltmalı: çizimden sonra 1 piksel okunur (getImageData), böylece ekran kartının işi de
-//     beklenir; ayrı bir tuvalde yapılır ki birinci ölçümün tuvali CPU'ya taşınmasın.
-//  3. Boş döngü: ekranın kendi kare aralığı (karşılaştırma için).
-// Kullanım: /bench.html?run=1 (hepsi) ya da ?run=1&scenes=shapes500,brush
+//  2. Boşaltmalı: çizimden sonra ekran kartının bitirmesi beklenir (Canvas2D: 1 piksel okunur;
+//     WebGPU: onSubmittedWorkDone). Canvas2D'de ayrı tuvalde yapılır ki birinci ölçümün tuvali
+//     CPU'ya taşınmasın. Okuma kendi başına ~15 ms tutabilir; karşılaştırma için kullanın.
+//  3. Boş döngü: ekranın kendi kare aralığı.
+// Karşılaştırma (?compare=1): her sahnenin 30. karesi iki çiziciyle çizilir, piksel farkı ölçülür.
+// Kullanım: /bench.html?run=1&backend=canvas2d|webgpu&scenes=shapes500,brush
 
 interface Stats {
   median: number;
@@ -20,6 +30,7 @@ interface Stats {
 export interface SceneResult {
   id: string;
   name: string;
+  backend: string;
   evaluate: Stats;
   render: Stats;
   /** Kareler arası süre (ms); ekranın aralığına yakınsa kare kaçmıyor. */
@@ -29,12 +40,24 @@ export interface SceneResult {
   renderFlushed: Stats;
 }
 
+export interface CompareResult {
+  id: string;
+  name: string;
+  /** Kanal başına ortalama mutlak fark (0–255). */
+  meanDiff: number;
+  /** Herhangi bir kanalı 32'den çok farklı piksellerin oranı (%). */
+  differentPercent: number;
+  /** WebGPU'nun bu sahneyi çizememe nedeni. */
+  unsupported: string | null;
+}
+
 export interface BenchReport {
   userAgent: string;
   devicePixelRatio: number;
   canvas: { width: number; height: number };
   displayInterval: number;
   results: SceneResult[];
+  compare: CompareResult[];
 }
 
 declare global {
@@ -57,37 +80,62 @@ const stats = (values: readonly number[]): Stats => {
 
 const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
 
-function makeCanvas(): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } {
+function makeCanvas(): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   const dpr = window.devicePixelRatio || 1;
   canvas.style.width = `${WIDTH}px`;
   canvas.style.height = `${HEIGHT}px`;
   canvas.width = Math.round(WIDTH * dpr);
   canvas.height = Math.round(HEIGHT * dpr);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("no 2d context");
-  return { canvas, ctx };
+  return canvas;
 }
 
-function drawer(ctx: CanvasRenderingContext2D, doc: KareDocument) {
-  const renderer: Renderer = createCanvas2DRenderer(ctx, { mode: "output" });
-  const dpr = window.devicePixelRatio || 1;
-  const viewport = fitRect(
-    createViewport(WIDTH, HEIGHT, dpr),
+const viewportFor = (doc: KareDocument): Viewport =>
+  fitRect(
+    createViewport(WIDTH, HEIGHT, window.devicePixelRatio || 1),
     { x: 0, y: 0, width: doc.meta.width, height: doc.meta.height },
     0,
   );
+
+interface Drawer {
+  renderer: Renderer;
+  draw(scene: ReturnType<typeof evaluate>): void;
+  /** Ekran kartının işi bitene kadar bekler. */
+  finish(): Promise<void>;
+  gpu: WebGPURenderer | null;
+}
+
+async function makeDrawer(
+  canvas: HTMLCanvasElement,
+  doc: KareDocument,
+  backend: string,
+): Promise<Drawer> {
+  const viewport = viewportFor(doc);
+  if (backend === "webgpu") {
+    const gpu = await createWebGPURenderer(canvas, { mode: "output" });
+    if (!gpu) throw new Error("WebGPU isn't available in this browser");
+    // Katmansız sahne: prepare yalnızca ekran kartının işinin bitmesini bekler.
+    const empty = { ...evaluate(doc, 0), layers: [] };
+    return {
+      renderer: gpu,
+      gpu,
+      draw: (scene) => gpu.render(scene, viewport),
+      finish: () => gpu.prepare(empty),
+    };
+  }
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("no 2d context");
+  const renderer = createCanvas2DRenderer(ctx, { mode: "output" });
   return {
     renderer,
-    frame(f: number) {
-      const t0 = performance.now();
-      const scene = evaluate(doc, f % FRAMES);
-      const t1 = performance.now();
+    gpu: null,
+    draw: (scene) => {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       renderer.render(scene, viewport);
-      const t2 = performance.now();
-      return { evaluate: t1 - t0, render: t2 - t1, scene };
+    },
+    finish: async () => {
+      ctx.getImageData(0, 0, 1, 1);
     },
   };
 }
@@ -104,18 +152,18 @@ async function displayInterval(): Promise<number> {
 }
 
 async function runScene(
-  id: string,
-  name: string,
+  scene: { id: string; name: string },
   doc: KareDocument,
+  backend: string,
   host: HTMLElement,
 ): Promise<SceneResult> {
-  const { canvas, ctx } = makeCanvas();
+  const canvas = makeCanvas();
   host.replaceChildren(canvas);
-  const d = drawer(ctx, doc);
+  const d = await makeDrawer(canvas, doc, backend);
   // Resimler ve fırça görüntüleri önce yüklensin; ısınma (JIT, önbellekler).
   await d.renderer.prepare(evaluate(doc, 0));
   for (let f = 0; f < 20; f++) {
-    d.frame(f);
+    d.draw(evaluate(doc, f % FRAMES));
     await nextFrame();
   }
 
@@ -124,50 +172,105 @@ async function runScene(
   const gaps: number[] = [];
   let last = await nextFrame();
   for (let f = 0; f < LOOP_FRAMES; f++) {
-    const t = d.frame(f);
-    ev.push(t.evaluate);
-    re.push(t.render);
+    const t0 = performance.now();
+    const resolved = evaluate(doc, f % FRAMES);
+    const t1 = performance.now();
+    d.draw(resolved);
+    const t2 = performance.now();
+    ev.push(t1 - t0);
+    re.push(t2 - t1);
     const now = await nextFrame();
     gaps.push(now - last);
     last = now;
   }
   const total = gaps.reduce((a, b) => a + b, 0);
 
-  // Boşaltmalı ölçüm ayrı tuvalde.
-  const flush = makeCanvas();
-  host.append(flush.canvas);
-  const df = drawer(flush.ctx, doc);
-  await df.renderer.prepare(evaluate(doc, 0));
-  df.frame(0);
-  flush.ctx.getImageData(0, 0, 1, 1);
+  // Boşaltmalı ölçüm (Canvas2D'de ayrı tuvalde).
+  let flushDrawer = d;
+  let flushCanvas: HTMLCanvasElement | null = null;
+  if (backend !== "webgpu") {
+    flushCanvas = makeCanvas();
+    host.append(flushCanvas);
+    flushDrawer = await makeDrawer(flushCanvas, doc, backend);
+    await flushDrawer.renderer.prepare(evaluate(doc, 0));
+  }
+  flushDrawer.draw(evaluate(doc, 0));
+  await flushDrawer.finish();
   const flushed: number[] = [];
   for (let f = 0; f < FLUSH_FRAMES; f++) {
-    const scene = evaluate(doc, (f * 3) % FRAMES);
+    const resolved = evaluate(doc, (f * 3) % FRAMES);
     const t1 = performance.now();
-    flush.ctx.setTransform(1, 0, 0, 1, 0, 0);
-    flush.ctx.clearRect(0, 0, flush.canvas.width, flush.canvas.height);
-    df.renderer.render(
-      scene,
-      fitRect(
-        createViewport(WIDTH, HEIGHT, window.devicePixelRatio || 1),
-        { x: 0, y: 0, width: doc.meta.width, height: doc.meta.height },
-        0,
-      ),
-    );
-    flush.ctx.getImageData(0, 0, 1, 1);
+    flushDrawer.draw(resolved);
+    await flushDrawer.finish();
     flushed.push(performance.now() - t1);
     await nextFrame();
   }
-  flush.canvas.remove();
+  flushCanvas?.remove();
+  d.gpu?.destroy();
+  if (flushDrawer !== d) flushDrawer.gpu?.destroy();
 
   return {
-    id,
-    name,
+    id: scene.id,
+    name: scene.name,
+    backend,
     evaluate: stats(ev),
     render: stats(re),
     interval: stats(gaps),
     fps: (gaps.length / total) * 1000,
     renderFlushed: stats(flushed),
+  };
+}
+
+/** Tuvalin piksellerini (WebGPU tuvali dahil) okur. */
+function pixels(canvas: HTMLCanvasElement): Uint8ClampedArray {
+  const copy = document.createElement("canvas");
+  copy.width = canvas.width;
+  copy.height = canvas.height;
+  const ctx = copy.getContext("2d", { willReadFrequently: true });
+  if (!ctx) throw new Error("no 2d context");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, copy.width, copy.height);
+  ctx.drawImage(canvas, 0, 0);
+  return ctx.getImageData(0, 0, copy.width, copy.height).data;
+}
+
+async function compareScene(
+  scene: { id: string; name: string },
+  doc: KareDocument,
+  host: HTMLElement,
+): Promise<CompareResult> {
+  const a = makeCanvas();
+  const b = makeCanvas();
+  host.replaceChildren(a, b);
+  const cpu = await makeDrawer(a, doc, "canvas2d");
+  const gpu = await makeDrawer(b, doc, "webgpu");
+  const resolved = evaluate(doc, 30);
+  await cpu.renderer.prepare(resolved);
+  await gpu.renderer.prepare(resolved);
+  cpu.draw(resolved);
+  gpu.draw(resolved);
+  const pa = pixels(a);
+  const pb = pixels(b);
+  let sum = 0;
+  let different = 0;
+  for (let i = 0; i < pa.length; i += 4) {
+    let worst = 0;
+    for (let k = 0; k < 3; k++) {
+      const d = Math.abs((pa[i + k] ?? 0) - (pb[i + k] ?? 0));
+      sum += d;
+      if (d > worst) worst = d;
+    }
+    if (worst > 32) different++;
+  }
+  const unsupported = gpu.gpu?.unsupported(resolved) ?? null;
+  // ?keep=1: tuvaller ekranda kalsın (gözle karşılaştırma).
+  if (new URLSearchParams(location.search).get("keep") !== "1") gpu.gpu?.destroy();
+  return {
+    id: scene.id,
+    name: scene.name,
+    meanDiff: sum / ((pa.length / 4) * 3),
+    differentPercent: (different / (pa.length / 4)) * 100,
+    unsupported,
   };
 }
 
@@ -177,11 +280,18 @@ function table(report: BenchReport): string {
   const rows = report.results
     .map(
       (r) =>
-        `<tr><td>${r.name}</td><td>${ms(r.evaluate)}</td><td>${ms(r.render)}</td><td>${ms(r.renderFlushed)}</td><td>${ms(r.interval)}</td><td>${r.fps.toFixed(0)}</td></tr>`,
+        `<tr><td>${r.name}</td><td>${r.backend}</td><td>${ms(r.evaluate)}</td><td>${ms(r.render)}</td><td>${ms(r.renderFlushed)}</td><td>${ms(r.interval)}</td><td>${r.fps.toFixed(0)}</td></tr>`,
+    )
+    .join("");
+  const diffs = report.compare
+    .map(
+      (c) =>
+        `<tr><td>${c.name}</td><td>${c.meanDiff.toFixed(2)}</td><td>${c.differentPercent.toFixed(3)}</td><td>${c.unsupported ?? ""}</td></tr>`,
     )
     .join("");
   return `<p>${report.userAgent}<br>DPR ${report.devicePixelRatio}, canvas ${report.canvas.width}×${report.canvas.height}, display interval ${report.displayInterval.toFixed(1)} ms</p>
-<table><thead><tr><th>Scene</th><th>evaluate ms (median / p95)</th><th>render ms</th><th>render + GPU ms</th><th>frame interval ms</th><th>FPS</th></tr></thead><tbody>${rows}</tbody></table>`;
+<table><thead><tr><th>Scene</th><th>Backend</th><th>evaluate ms (median / p95)</th><th>render ms</th><th>render + GPU ms</th><th>frame interval ms</th><th>FPS</th></tr></thead><tbody>${rows}</tbody></table>
+${diffs ? `<table><thead><tr><th>Scene</th><th>mean diff</th><th>% pixels differ</th><th>WebGPU can't draw</th></tr></thead><tbody>${diffs}</tbody></table>` : ""}`;
 }
 
 async function run() {
@@ -189,7 +299,9 @@ async function run() {
   const host = document.querySelector<HTMLElement>("#stage");
   const out = document.querySelector<HTMLElement>("#results");
   if (!status || !host || !out) return;
-  const wanted = new URLSearchParams(location.search).get("scenes")?.split(",");
+  const params = new URLSearchParams(location.search);
+  const wanted = params.get("scenes")?.split(",");
+  const backends = (params.get("backend") ?? "canvas2d").split(",");
   const scenes = SCENES.filter((s) => !wanted || wanted.includes(s.id));
   const dpr = window.devicePixelRatio || 1;
   const report: BenchReport = {
@@ -198,13 +310,23 @@ async function run() {
     canvas: { width: Math.round(WIDTH * dpr), height: Math.round(HEIGHT * dpr) },
     displayInterval: await displayInterval(),
     results: [],
+    compare: [],
   };
   for (const scene of scenes) {
-    status.textContent = `Running: ${scene.name}…`;
-    report.results.push(await runScene(scene.id, scene.name, scene.build(), host));
-    out.innerHTML = table(report);
+    const doc = scene.build();
+    if (params.get("compare") === "1") {
+      status.textContent = `Comparing: ${scene.name}…`;
+      report.compare.push(await compareScene(scene, doc, host));
+      out.innerHTML = table(report);
+    }
+    if (params.get("timing") === "0") continue;
+    for (const backend of backends) {
+      status.textContent = `Running: ${scene.name} (${backend})…`;
+      report.results.push(await runScene(scene, doc, backend, host));
+      out.innerHTML = table(report);
+    }
   }
-  host.replaceChildren();
+  if (params.get("keep") !== "1") host.replaceChildren();
   status.textContent = "Done.";
   window.__bench = report;
 }

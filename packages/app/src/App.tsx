@@ -184,6 +184,10 @@ export function App({
   onionRef.current = onion;
   const perfStatsRef = useRef(perfStats);
   perfStatsRef.current = perfStats;
+  // Ekran kartıyla çizim (v2.8): varsayılan açık; WebGPU yoksa kendiliğinden Canvas2D.
+  const [gpuDrawing, setGpuDrawing] = usePreference("gpuDrawing", true);
+  const gpuDrawingRef = useRef(gpuDrawing);
+  gpuDrawingRef.current = gpuDrawing;
   const [grid, setGrid] = usePreference<GridSettings>("grid", DEFAULT_GRID);
   const gridRef = useRef(grid);
   gridRef.current = grid;
@@ -574,6 +578,7 @@ export function App({
           toggleTheme: theme.toggle,
           useSystemTheme: theme.useSystem,
           togglePerfStats: () => setPerfStats(!perfStatsRef.current),
+          toggleGpu: () => setGpuDrawing(!gpuDrawingRef.current),
           toggleOnion: () => setOnion({ ...onionRef.current, enabled: !onionRef.current.enabled }),
           toggleGrid: () => {
             const show = !gridRef.current.show;
@@ -644,6 +649,7 @@ export function App({
       updateLayout,
       setLayout,
       setPerfStats,
+      setGpuDrawing,
       setOnion,
       setGrid,
       setMotionPath,
@@ -772,6 +778,7 @@ export function App({
         theme={theme.resolved}
         apiRef={canvasApi}
         showStats={perfStats}
+        gpuDrawing={gpuDrawing}
         banner={
           editorState.symbolId !== null
             ? symbolBanner(doc, editorState.symbolId, editor.symbolTrail())

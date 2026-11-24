@@ -1037,6 +1037,24 @@ export interface Canvas2DOptions {
 }
 
 /**
+ * Yalnızca editör yardımcıları (ızgara ve araç katmanı), saydam tuvale (v2.8): sahneyi WebGPU
+ * çizerken üstteki Canvas2D tuvali bunu çizer.
+ */
+export function drawEditorOverlay(
+  ctx: Context2D,
+  scene: ResolvedScene,
+  viewport: Viewport,
+  overlay: Overlay,
+  theme: Canvas2DTheme = DEFAULT_CANVAS_THEME,
+) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.setTransform(viewport.pixelRatio, 0, 0, viewport.pixelRatio, 0, 0);
+  if (overlay.grid) drawGrid(ctx, overlay.grid, scene, viewport, theme);
+  drawOverlay(ctx, overlay, viewport, theme);
+}
+
+/**
  * Canvas2D renderer. Bağlamı (context) dışarıdan alır ve global DOM'a dokunmaz
  * (resimler `fetch` + `createImageBitmap` ile çözülür); böylece ileride OffscreenCanvas ile
  * bir Worker içinde de çalışabilir.

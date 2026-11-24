@@ -21,7 +21,8 @@ Dependencies shipped with the application (runtime):
 
 Development tools are not shipped with the application: TypeScript, Vite, Vitest, ESLint,
 Prettier, esbuild, marked (all MIT, except TypeScript: Apache-2.0; esbuild packs the player that
-web page exports embed; marked turns the user guide into the PDF manual) and Playwright (Apache-2.0), which runs the
+web page exports embed; marked turns the user guide into the PDF manual), @webgpu/types
+(BSD-3-Clause; type definitions for the WebGPU drawing code, nothing is shipped) and Playwright (Apache-2.0), which runs the
 browser tests in `e2e/`. The browsers Playwright downloads for testing (Chromium, Firefox,
 WebKit) stay on the developer's machine.
 
