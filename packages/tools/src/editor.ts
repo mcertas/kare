@@ -87,7 +87,13 @@ import type {
   ToolPointerEvent,
   LassoShape,
 } from "./tool";
-import { LASSO_SHAPES } from "./tool";
+import {
+  applyPressureCurve,
+  DEFAULT_PEN,
+  LASSO_SHAPES,
+  PRESSURE_CURVES,
+  type PenSettings,
+} from "./tool";
 
 /** Tıklama toleransı, ekran pikseli cinsinden (zoom'dan bağımsız). */
 export const HIT_RADIUS_PX = 6;
@@ -145,6 +151,8 @@ export interface EditorState {
   readonly fillGap: FillGap;
   /** Hareket yolu gösterilsin mi (View → Motion Path; arayüz tercihi). */
   readonly showMotionPath: boolean;
+  /** Kalem ayarları (v2.9; arayüz tercihi): basınç eğrisi ve yatıklık. */
+  readonly pen: PenSettings;
 }
 
 /** Boya kovasının boşluk kapatma payı (v1.14). */
@@ -209,6 +217,8 @@ export interface Editor {
   setLassoShape(shape: LassoShape): void;
   /** Paint Bucket'ın boşluk kapatma payı. */
   setFillGap(gap: FillGap): void;
+  /** Kalem ayarları (v2.9). */
+  setPen(pen: PenSettings): void;
   /** Araçların kullanıcıya kısa iletisi (ör. "No closed area here"). */
   subscribeNotice(listener: (text: string) => void): () => void;
   /** Hareket yolunu gösterir/gizler. */
@@ -317,6 +327,7 @@ export function createEditor(
     lassoShape: "freehand",
     fillGap: "small",
     showMotionPath: false,
+    pen: DEFAULT_PEN,
   };
   /** Aksiyon düzenlemeye girmeden önceki ana animasyon karesi. */
   let mainFrame = 0;
@@ -463,8 +474,21 @@ export function createEditor(
   /** Etkin vektör katmanının dünya matrisi; vektör değilse birim matris. */
   const activeMatrix = (): Mat2D => resolvedLayer()?.matrix ?? IDENTITY;
 
+  /** Kalem girdisi (v2.9): basınç kullanıcının eğrisinden geçer, eğim kapalıysa atılır. */
+  const penInput = (e: EditorPointerEvent): EditorPointerEvent => {
+    const { pressure, tilt, ...rest } = e;
+    return {
+      ...rest,
+      ...(pressure === undefined
+        ? {}
+        : { pressure: applyPressureCurve(pressure, state.pen.pressure) }),
+      ...(tilt === undefined || !state.pen.tilt ? {} : { tilt }),
+    };
+  };
+
   /** Dünya koordinatlı olayı etkin katmanın koordinatına çevirir. */
-  const localize = (e: EditorPointerEvent): ToolPointerEvent => {
+  const localize = (raw: EditorPointerEvent): ToolPointerEvent => {
+    const e = penInput(raw);
     const m = activeMatrix();
     const inverse = invert(m);
     return {
@@ -473,6 +497,12 @@ export function createEditor(
       pixelSize: e.pixelSize / (matrixScale(m) || 1),
       worldPoint: e.point,
       worldPixelSize: e.pixelSize,
+      ...(e.predicted
+        ? {
+            predicted: inverse ? e.predicted.map((p) => transformPoint(inverse, p)) : e.predicted,
+            worldPredicted: e.predicted,
+          }
+        : {}),
     };
   };
 
@@ -1193,6 +1223,12 @@ export function createEditor(
 
     setFillGap(gap) {
       if (FILL_GAPS.includes(gap) && gap !== state.fillGap) setState({ ...state, fillGap: gap });
+    },
+
+    setPen(pen) {
+      if (!PRESSURE_CURVES.includes(pen.pressure)) return;
+      if (pen.pressure === state.pen.pressure && pen.tilt === state.pen.tilt) return;
+      setState({ ...state, pen: { pressure: pen.pressure, tilt: pen.tilt } });
     },
 
     setLassoShape(shape) {

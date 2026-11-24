@@ -11,13 +11,13 @@ import {
   fitRect,
   panBy,
   resizeViewport,
-  screenToWorld,
   zoomAt,
   type Viewport,
 } from "@kare/render";
 import type { Editor, EditorPointerEvent } from "@kare/tools";
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { createFrameStats, type FrameStatsSnapshot } from "../perf";
+import { coalescedBefore, predictedAfter, toEditorEvent } from "../pointer";
 
 const WHEEL_ZOOM_SPEED = 0.0015;
 const PINCH_ZOOM_SPEED = 0.01;
@@ -252,18 +252,9 @@ export function CanvasView({
   const toToolEvent = (
     e: React.PointerEvent<HTMLCanvasElement>,
     viewport: Viewport,
-  ): EditorPointerEvent => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    return {
-      point: screenToWorld(viewport, vec2(e.clientX - rect.left, e.clientY - rect.top)),
-      pixelSize: 1 / viewport.zoom,
-      shiftKey: e.shiftKey,
-      altKey: e.altKey,
-      modKey: e.ctrlKey || e.metaKey,
-      // Yalnızca kalemde: farenin basıncı sabittir (basılıyken 0.5) ve anlam taşımaz.
-      ...(e.pointerType === "pen" ? { pressure: e.pressure } : {}),
-    };
-  };
+    predicted: readonly PointerEvent[] = [],
+  ): EditorPointerEvent =>
+    toEditorEvent(e.nativeEvent, e.currentTarget.getBoundingClientRect(), viewport, predicted);
 
   /**
    * Sürükleme tuvalin dışına taşsa da olaylar gelsin. İşaretçi artık etkin değilse (ör. pencere
@@ -304,7 +295,14 @@ export function CanvasView({
       panPointerRef.current = { ...pan, x: e.clientX, y: e.clientY };
       return;
     }
-    if (toolPointerRef.current === null || toolPointerRef.current === e.pointerId) {
+    if (toolPointerRef.current === e.pointerId) {
+      // Sürüklerken (v2.9): tarayıcının kare arasında biriktirdiği ara noktalar da (kalemde
+      // saniyede yüzlerce) araca gider; çizgi daha pürüzsüz olur. Tahminler yalnızca önizleme.
+      const native = e.nativeEvent;
+      const rect = e.currentTarget.getBoundingClientRect();
+      for (const c of coalescedBefore(native)) editor.pointerMove(toEditorEvent(c, rect, viewport));
+      editor.pointerMove(toEditorEvent(native, rect, viewport, predictedAfter(native)));
+    } else if (toolPointerRef.current === null) {
       editor.pointerMove(toToolEvent(e, viewport));
     }
   };

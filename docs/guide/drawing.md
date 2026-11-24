@@ -10,7 +10,8 @@ vector layer; if another layer type is active, the options bar above the canvas 
   and fill the shape. Click a line to insert a point. Esc finishes the shape.
 - **Pencil (P):** drag to draw freehand. When you let go, the line becomes a smooth curve. End
   where you started to close and fill the shape. Esc cancels. With a pen or tablet, pressing
-  harder draws a thicker line (with a mouse the line keeps one width).
+  harder draws a thicker line (with a mouse the line keeps one width); see
+  [Drawing with a pen](#drawing-with-a-pen).
 - **Blob (O):** paint with a round brush; the stroke becomes a filled shape in the fill color,
   with no line. Painting over a shape of the same color that has no line merges into it, so you
   can build up a shape like with a marker. **[** and **]** change the brush size.
@@ -29,6 +30,23 @@ vector layer; if another layer type is active, the options bar above the canvas 
 
 New shapes get the current colors (**Fill**, **Stroke**, **Width** and **Brush** in the options bar above the canvas). Rectangles and ellipses come
 with their points selected, so you can move or color them right away.
+
+### Drawing with a pen
+
+With a pen tablet, a graphics tablet or a stylus (Apple Pencil, Surface Pen, S Pen…), **Pencil**
+and **Paint Brush** follow the pen closely:
+
+- **Pressure** sets the line width. In the options bar, **Pressure** chooses how: **Soft** (a
+  light touch already draws a thick line), **Medium** (even) or **Firm** (press harder for a thick
+  line; light strokes stay thin).
+- **Tilt** (on by default): tilting the pen far over makes the line wider, like shading with the
+  side of a pencil. Holding the pen normally doesn't change the width; turn **Tilt** off if your
+  line gets wider when you don't want it to.
+- kare uses every position the pen reports, not only one per screen refresh, so fast strokes
+  stay smooth, and the line being drawn reaches a little ahead to where the pen is going, so it
+  feels less behind the tip.
+
+These settings are kept in the browser and apply to both tools. A mouse always draws one width.
 
 ### Fill enclosed areas
 
@@ -225,7 +243,7 @@ traditional frame-by-frame animation.
 1. Choose **More layer types (+ ▾) → Raster layer** under the layer list. The new layer covers
    the page, and **Paint Brush** is picked for you.
 2. Paint with **Paint Brush** (5): it uses the line color (**Stroke** in the options bar). With a
-   pen, pressing harder paints thicker. **Raster Eraser** (6) erases. `[` and `]` change the
+   pen, pressing harder paints thicker (see [Drawing with a pen](#drawing-with-a-pen)). **Raster Eraser** (6) erases. `[` and `]` change the
    size of either one.
 3. Every stroke is one undo step.
 

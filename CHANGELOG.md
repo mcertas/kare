@@ -3,6 +3,21 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.9.0] — Unreleased · Pen
+
+### Added
+
+- **Pressure curve:** with **Pencil** or **Paint Brush**, the options bar has **Pressure**:
+  **Soft** (a light touch already draws a thick line), **Medium** or **Firm** (press harder for a
+  thick line).
+- **Tilt:** tilting the pen far over widens the line, like shading with the side of a pencil;
+  holding it normally doesn't. **Tilt** in the options bar turns it off. Both settings are kept
+  in the browser.
+- **Smoother, quicker pen strokes:** kare now uses every position the pen reports between screen
+  refreshes (often several per frame), and the line being drawn reaches ahead to where the
+  browser predicts the pen is going, so it trails the tip less. The prediction is only shown
+  while drawing; it is never saved.
+
 ## [2.8.0] — 2026-11-24 · GPU drawing
 
 ### Added

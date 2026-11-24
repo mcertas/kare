@@ -1,0 +1,71 @@
+import { expect, test } from "@playwright/test";
+
+// Kalem (v2.9): Chrome'un geliştirici protokolüyle gerçek "pen" olayları (basınç ve eğimle)
+// gönderilir; Pencil'in çizdiği çizgi basınçla kalınlaşmalı. Protokol yalnızca Chromium'da var.
+
+test("pen pressure makes the Pencil line thicker", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Pen events are sent through Chrome's DevTools protocol");
+  await page.addInitScript(() => {
+    localStorage.setItem("kare.tourSeen", "true");
+    // Pikseller Canvas2D tuvalinden okunur.
+    localStorage.setItem("kare.gpuDrawing", "false");
+  });
+  await page.goto("/");
+  await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await page.getByRole("button", { name: "Pencil" }).click();
+  // Pen ayarları seçenek çubuğunda.
+  await expect(page.getByLabel("Pen pressure")).toHaveValue("medium");
+  const width = page.getByRole("spinbutton", { name: "Width" });
+  await width.fill("24");
+  await width.press("Enter");
+
+  const box = await page.getByLabel("Drawing canvas").boundingBox();
+  if (!box) throw new Error("no canvas");
+  const y = box.y + box.height / 2;
+  const x0 = box.x + box.width * 0.25;
+  const x1 = box.x + box.width * 0.75;
+  const cdp = await page.context().newCDPSession(page);
+  const pen = (type: "mousePressed" | "mouseMoved" | "mouseReleased", x: number, force: number) =>
+    cdp.send("Input.dispatchMouseEvent", {
+      type,
+      x,
+      y,
+      button: "left",
+      buttons: type === "mouseReleased" ? 0 : 1,
+      clickCount: 1,
+      pointerType: "pen",
+      force,
+      tiltX: 0,
+      tiltY: 0,
+    });
+  await pen("mousePressed", x0, 0.05);
+  for (let i = 1; i <= 40; i++)
+    await pen("mouseMoved", x0 + ((x1 - x0) * i) / 40, 0.05 + (0.95 * i) / 40);
+  await pen("mouseReleased", x1, 1);
+  await expect
+    .poll(() => page.getByRole("button", { name: "Undo" }).getAttribute("title"))
+    .toContain("Add shape");
+
+  // Çizginin başında ve sonunda dikey kesitteki koyu piksel sayısı.
+  const thickness = await page.evaluate(
+    ({ xa, xb, left }) => {
+      const canvas = document.querySelector<HTMLCanvasElement>(
+        'canvas[aria-label="Drawing canvas"]',
+      );
+      const ctx = canvas?.getContext("2d");
+      if (!canvas || !ctx) return null;
+      const scale = canvas.width / canvas.getBoundingClientRect().width;
+      const column = (x: number) => {
+        const px = Math.round((x - left) * scale);
+        const data = ctx.getImageData(px, 0, 1, canvas.height).data;
+        let dark = 0;
+        for (let i = 0; i < data.length; i += 4) if ((data[i] ?? 255) < 100) dark++;
+        return dark / scale;
+      };
+      return { start: column(xa), end: column(xb) };
+    },
+    { xa: x0 + (x1 - x0) * 0.1, xb: x0 + (x1 - x0) * 0.9, left: box.x },
+  );
+  expect(thickness).not.toBeNull();
+  expect(thickness?.end ?? 0).toBeGreaterThan((thickness?.start ?? 0) * 2);
+});

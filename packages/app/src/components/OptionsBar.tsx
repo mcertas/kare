@@ -11,10 +11,12 @@ import {
   FILL_GAPS,
   MAX_POLYGON_SIDES,
   MIN_POLYGON_SIDES,
+  PRESSURE_CURVES,
   type Editor,
   type EditorState,
   type FillGap,
   type LassoShape,
+  type PressureCurve,
 } from "@kare/tools";
 import { BindBar } from "./BindBar";
 import { Icon } from "./Icon";
@@ -261,6 +263,9 @@ export function OptionsBar({
             </select>
           </div>
         )}
+        {(tool.id === "pencil" || tool.id === "paint-brush") && (
+          <PenFields editor={editor} editorState={editorState} />
+        )}
         {/* Aracın kendi ayarlarından sonra renk ve fırça (v2.5). */}
         {showStyle && (
           <StyleFields
@@ -358,6 +363,50 @@ export function OptionsBar({
           })()}
       </div>
       <ScenesMenu doc={mainDoc} store={mainStore} editor={editor} />
+    </div>
+  );
+}
+
+const PRESSURE_LABELS: Record<PressureCurve, { label: string; title: string }> = {
+  soft: { label: "Soft", title: "A light touch already draws a thick line" },
+  medium: { label: "Medium", title: "Line width follows pen pressure evenly" },
+  firm: { label: "Firm", title: "Press harder for a thick line; light strokes stay thin" },
+};
+
+/**
+ * Kalem ayarları (v2.9): basınç eğrisi ve yatıklık. Yalnızca kalemle çizerken etkilidir; tercih
+ * olarak saklanır.
+ */
+function PenFields({ editor, editorState }: { editor: Editor; editorState: EditorState }) {
+  const { pen } = editorState;
+  return (
+    <div className="tool-options prop-row" role="group" aria-label="Pen">
+      <span className="prop-label" title="How pen pressure changes the line width">
+        Pressure
+      </span>
+      <select
+        value={pen.pressure}
+        aria-label="Pen pressure"
+        title={PRESSURE_LABELS[pen.pressure].title}
+        onChange={(e) => editor.setPen({ ...pen, pressure: e.target.value as PressureCurve })}
+      >
+        {PRESSURE_CURVES.map((curve) => (
+          <option key={curve} value={curve} title={PRESSURE_LABELS[curve].title}>
+            {PRESSURE_LABELS[curve].label}
+          </option>
+        ))}
+      </select>
+      <label
+        className="check-row"
+        title="Tilting the pen makes the line wider, like drawing with the side of a pencil"
+      >
+        <input
+          type="checkbox"
+          checked={pen.tilt}
+          onChange={(e) => editor.setPen({ ...pen, tilt: e.target.checked })}
+        />
+        Tilt
+      </label>
     </div>
   );
 }

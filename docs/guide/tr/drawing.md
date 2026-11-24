@@ -11,7 +11,8 @@ araçları yalnızca vektör katmanında çalışır; başka türde bir katman e
   için ilk noktaya tıklayın. Araya nokta eklemek için bir çizgiye tıklayın. Esc şekli bitirir.
 - **Pencil (P):** serbest çizmek için sürükleyin. Bıraktığınızda çizgi yumuşak bir eğriye
   dönüşür. Şekli kapatıp doldurmak için başladığınız yerde bitirin. Esc vazgeçer. Kalem ya da
-  tabletle daha sert bastıkça çizgi kalınlaşır (fareyle çizgi tek kalınlıkta kalır).
+  tabletle daha sert bastıkça çizgi kalınlaşır (fareyle çizgi tek kalınlıkta kalır); bkz.
+  [Kalemle çizim](#kalemle-çizim).
 - **Blob (O):** yuvarlak bir fırçayla boyayın; fırça darbesi dolgu renginde, çizgisiz dolu bir
   şekle dönüşür. Aynı renkte çizgisiz bir şeklin üstüne boyarsanız onunla birleşir; böylece
   keçeli kalemle boyar gibi şekil oluşturabilirsiniz. **[** ve **]** fırça boyutunu değiştirir.
@@ -32,6 +33,24 @@ araçları yalnızca vektör katmanında çalışır; başka türde bir katman e
 
 Yeni şekiller geçerli renkleri alır (tuvalin üstündeki seçenek çubuğunda **Fill**, **Stroke**, **Width** ve **Brush**). Dikdörtgen ve elipsler noktaları
 seçili olarak çizilir; böylece hemen taşıyabilir ya da boyayabilirsiniz.
+
+### Kalemle çizim
+
+Kalem tabletiyle, grafik tabletiyle ya da bir dokunmatik kalemle (Apple Pencil, Surface Pen,
+S Pen…) **Pencil** ve **Paint Brush** kalemi yakından izler:
+
+- **Basınç** çizgi kalınlığını belirler. Seçenek çubuğundaki **Pressure** bunun nasıl olacağını
+  seçer: **Soft** (hafif dokunuş bile kalın çizer), **Medium** (dengeli) ya da **Firm** (kalın çizgi
+  için bastırmak gerekir; hafif çizgiler ince kalır).
+- **Tilt** (varsayılan olarak açık): kalemi iyice yatırınca çizgi genişler; kurşun kalemin
+  yanıyla gölgelendirmek gibi. Kalemi normal tutmak kalınlığı değiştirmez; istemediğiniz halde
+  çizgi genişliyorsa **Tilt**'i kapatın.
+- kare kalemin bildirdiği her konumu kullanır (yalnızca ekranın her yenilenmesinde bir tane
+  değil); hızlı çizgiler de pürüzsüz kalır. Çizilmekte olan çizgi kalemin gideceği yere biraz
+  önden uzanır; böylece ucun gerisinde kalıyormuş gibi hissettirmez.
+
+Bu ayarlar tarayıcıda saklanır ve iki araç için de geçerlidir. Fare her zaman tek kalınlıkta
+çizer.
 
 ### Kapalı alanları doldurma
 
@@ -237,7 +256,7 @@ da geleneksel kare kare animasyon.
 1. Katman listesinin altında **More layer types (+ ▾) → Raster layer**'ı seçin. Yeni katman
    sayfayı kaplar ve **Paint Brush** sizin için seçilir.
 2. **Paint Brush** (5) ile boyayın: çizgi rengini (seçenek çubuğunda **Stroke**) kullanır. Kalemle daha
-   sert bastıkça daha kalın boyar. **Raster Eraser** (6) siler. `[` ve `]` ikisinin de boyutunu
+   sert bastıkça daha kalın boyar (bkz. [Kalemle çizim](#kalemle-çizim)). **Raster Eraser** (6) siler. `[` ve `]` ikisinin de boyutunu
    değiştirir.
 3. Her fırça darbesi tek bir geri alma adımıdır.
 

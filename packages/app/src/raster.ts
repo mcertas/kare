@@ -4,7 +4,12 @@ import {
   scratchToPng,
   type ScratchContext,
 } from "@kare/render";
-import type { RasterPainter, RasterStroke } from "@kare/tools";
+import {
+  TILT_WIDEN,
+  type RasterPainter,
+  type RasterStroke,
+  type RasterStrokePoint,
+} from "@kare/tools";
 
 // Raster fırçasının piksel motoru (v2.0). Çizimin resmi tuvale açılır, iz yuvarlak damgalarla
 // basılır (silgide "destination-out" ile silinir) ve sonuç PNG data URL olarak döner. Editör
@@ -33,9 +38,11 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   });
 }
 
-const radiusAt = (stroke: RasterStroke, pressure: number | undefined) =>
+/** Örneğin yarıçapı: basınç inceltir, kalemin yatıklığı (v2.9) kalınlaştırır. */
+const radiusAt = (stroke: RasterStroke, p: RasterStrokePoint) =>
   (stroke.size / 2) *
-  (pressure === undefined ? 1 : MIN_PRESSURE_SIZE + (1 - MIN_PRESSURE_SIZE) * pressure);
+  (p.pressure === undefined ? 1 : MIN_PRESSURE_SIZE + (1 - MIN_PRESSURE_SIZE) * p.pressure) *
+  (1 + TILT_WIDEN * Math.min(1, Math.max(0, p.tilt ?? 0)));
 
 /** İzi yuvarlak damgalarla basar; ardışık örnekler arasında çap yumuşakça değişir. */
 export function stampStroke(ctx: ScratchContext, stroke: RasterStroke): void {
@@ -48,12 +55,12 @@ export function stampStroke(ctx: ScratchContext, stroke: RasterStroke): void {
     ctx.fill();
   };
   const [first, ...rest] = stroke.points;
-  if (first) dot(first.x, first.y, radiusAt(stroke, first.pressure));
+  if (first) dot(first.x, first.y, radiusAt(stroke, first));
   let prev = first;
   for (const p of rest) {
     if (!prev) break;
-    const r0 = radiusAt(stroke, prev.pressure);
-    const r1 = radiusAt(stroke, p.pressure);
+    const r0 = radiusAt(stroke, prev);
+    const r1 = radiusAt(stroke, p);
     const length = Math.hypot(p.x - prev.x, p.y - prev.y);
     const step = Math.max(0.5, Math.min(r0, r1) * 2 * STAMP_SPACING);
     const n = Math.max(1, Math.ceil(length / step));

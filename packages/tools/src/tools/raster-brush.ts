@@ -24,7 +24,7 @@ const SPECS: Record<
     label: "Paint Brush",
     shortcut: "5",
     size: 8,
-    hint: "Paint pixels on a raster layer with the line color (pen pressure makes it thinner). [ and ] change the brush size.",
+    hint: "Paint pixels on a raster layer with the line color (pen pressure makes it thinner, tilting the pen makes it wider). [ and ] change the brush size.",
   },
   erase: {
     id: "raster-eraser",
@@ -51,6 +51,8 @@ export function createRasterBrushTool(kind: Kind): Tool {
   let stroke: Stroke | null = null;
   /** İmlecin dünya konumu ve o andaki katman ölçeği (fırça dairesi için). */
   let cursor: { at: Vec2; scale: number } | null = null;
+  /** Tarayıcının tahmin ettiği sonraki konumlar, dünya koordinatı (yalnızca önizleme, v2.9). */
+  let predicted: readonly Vec2[] = [];
 
   const target = (ctx: ToolContext) => {
     const node = ctx.activeNode();
@@ -62,7 +64,12 @@ export function createRasterBrushTool(kind: Kind): Tool {
 
   const sample = (e: ToolPointerEvent, inverse: Mat2D): RasterStrokePoint => {
     const p = transformPoint(inverse, e.worldPoint);
-    return e.pressure === undefined ? p : { ...p, pressure: e.pressure };
+    return {
+      x: p.x,
+      y: p.y,
+      ...(e.pressure === undefined ? {} : { pressure: e.pressure }),
+      ...(e.tilt === undefined ? {} : { tilt: e.tilt }),
+    };
   };
 
   const colorOf = (ctx: ToolContext) => {
@@ -92,6 +99,7 @@ export function createRasterBrushTool(kind: Kind): Tool {
     pointerMove(e, ctx) {
       const t = stroke ?? target(ctx);
       cursor = t ? { at: e.worldPoint, scale: t.scale } : null;
+      predicted = stroke ? (e.worldPredicted ?? []) : [];
       if (stroke) {
         const p = sample(e, stroke.inverse);
         const last = stroke.points.at(-1);
@@ -106,6 +114,7 @@ export function createRasterBrushTool(kind: Kind): Tool {
     pointerUp(e, ctx) {
       const done = stroke;
       stroke = null;
+      predicted = [];
       ctx.invalidate();
       if (!done) return;
       done.points.push(sample(e, done.inverse));
@@ -141,7 +150,7 @@ export function createRasterBrushTool(kind: Kind): Tool {
         ...(stroke
           ? {
               paintStroke: {
-                points: stroke.world,
+                points: predicted.length > 0 ? [...stroke.world, ...predicted] : stroke.world,
                 width: size * scale,
                 color: colorOf(ctx),
                 erase: kind === "erase",
@@ -155,6 +164,7 @@ export function createRasterBrushTool(kind: Kind): Tool {
     deactivate() {
       stroke = null;
       cursor = null;
+      predicted = [];
     },
   };
 }

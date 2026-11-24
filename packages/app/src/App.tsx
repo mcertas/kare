@@ -23,8 +23,10 @@ import {
   createEditingStore,
   createEditor,
   DEFAULT_GRID,
+  DEFAULT_PEN,
   type FillGap,
   type GridSettings,
+  type PenSettings,
 } from "@kare/tools";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { shortcutMap, type ShortcutOverrides } from "./actions/actions";
@@ -199,6 +201,12 @@ export function App({
   // Kovanın boşluk payı tercih olarak hatırlanır; panel doğrudan editörü değiştirir.
   useEffect(() => editor.setFillGap(readPreference<FillGap>("fillGap", "small")), [editor]);
   useEffect(() => writePreference("fillGap", editorState.fillGap), [editorState.fillGap]);
+  // Kalem ayarları (v2.9): basınç eğrisi ve yatıklık.
+  useEffect(
+    () => editor.setPen({ ...DEFAULT_PEN, ...readPreference<Partial<PenSettings>>("pen", {}) }),
+    [editor],
+  );
+  useEffect(() => writePreference("pen", editorState.pen), [editorState.pen]);
   useEffect(() => editor.subscribeNotice((text) => setNotice({ kind: "info", text })), [editor]);
 
   useEffect(

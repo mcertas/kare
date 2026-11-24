@@ -34,8 +34,66 @@ export interface EditorPointerEvent {
   readonly altKey: boolean;
   /** Windows/Linux'ta Ctrl, macOS'ta Cmd. */
   readonly modKey: boolean;
-  /** Kalem/tablet basıncı (0–1); fare ve dokunmatikte yok. */
+  /**
+   * Kalem/tablet basıncı (0–1); fare ve dokunmatikte yok. Editör araçlara verirken kullanıcının
+   * basınç eğrisini uygular (v2.9).
+   */
   readonly pressure?: number;
+  /** İşaretçinin türü (v2.9); bilinmiyorsa yok (fare sayılır). */
+  readonly pointerType?: PointerKind;
+  /**
+   * Kalemin yatıklığı (v2.9): 0 dik, 1 kâğıda yatık. Yalnızca kalemde; kalem eğim bildirmiyorsa
+   * ya da kullanıcı eğimi kapattıysa yok.
+   */
+  readonly tilt?: number;
+  /**
+   * Tarayıcının tahmin ettiği sonraki konumlar (dünya koordinatı, v2.9). Yalnızca çizim
+   * önizlemesi için: gecikme daha az hissedilir; kaydedilen çizgiye girmez.
+   */
+  readonly predicted?: readonly Vec2[];
+}
+
+/** İşaretçi türü (v2.9). */
+export type PointerKind = "mouse" | "pen" | "touch";
+
+/** Kalem basıncının kalınlığa nasıl yansıdığı (v2.9). */
+export type PressureCurve = "soft" | "medium" | "firm";
+export const PRESSURE_CURVES: readonly PressureCurve[] = ["soft", "medium", "firm"];
+
+/** Kalem ayarları (v2.9; arayüz tercihi, dosyaya yazılmaz). */
+export interface PenSettings {
+  /** Soft: hafif dokunuş da kalın; Firm: kalınlık için bastırmak gerekir. */
+  readonly pressure: PressureCurve;
+  /** Kalem yatırıldıkça çizgi kalınlaşsın mı (kurşun kalemin yanıyla çizmek gibi). */
+  readonly tilt: boolean;
+}
+
+export const DEFAULT_PEN: PenSettings = { pressure: "medium", tilt: true };
+
+const CURVE_EXPONENT: Readonly<Record<PressureCurve, number>> = {
+  soft: 0.55,
+  medium: 1,
+  firm: 1.8,
+};
+
+/** Ham basıncı (0–1) kullanıcının eğrisinden geçirir. */
+export function applyPressureCurve(pressure: number, curve: PressureCurve): number {
+  const p = Math.min(1, Math.max(0, pressure));
+  return p ** CURVE_EXPONENT[curve];
+}
+
+/** Yatıklığın kalınlığa katkısı: tam yatık kalem çizgiyi bu kadar kat kalınlaştırır (+1). */
+export const TILT_WIDEN = 1.5;
+
+/** Basınç ve yatıklıktan kalınlık çarpanı; ikisi de yoksa `undefined` (sabit kalınlık). */
+export function penWidth(
+  pressure: number | undefined,
+  tilt: number | undefined,
+): number | undefined {
+  if (pressure === undefined && tilt === undefined) return undefined;
+  // Orta basınç (0,5) normal kalınlık, en hafif 0,25, en güçlü 1,75 (v1.1).
+  const base = pressure === undefined ? 1 : 0.25 + 1.5 * Math.min(1, Math.max(0, pressure));
+  return base * (1 + TILT_WIDEN * Math.min(1, Math.max(0, tilt ?? 0)));
 }
 
 /**
@@ -46,6 +104,8 @@ export interface EditorPointerEvent {
 export interface ToolPointerEvent extends EditorPointerEvent {
   readonly worldPoint: Vec2;
   readonly worldPixelSize: number;
+  /** Tahmin edilen konumların dünya koordinatı (`predicted` katman koordinatındadır). */
+  readonly worldPredicted?: readonly Vec2[];
 }
 
 export interface ToolKeyEvent {
@@ -203,6 +263,8 @@ export interface RasterStrokePoint {
   readonly y: number;
   /** Kalem basıncı (0–1); fare için yok (tam boy). */
   readonly pressure?: number;
+  /** Kalemin yatıklığı (0–1, v2.9); yoksa dik. */
+  readonly tilt?: number;
 }
 
 /** Raster fırça izi (v2.0). */

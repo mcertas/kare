@@ -90,10 +90,12 @@ describe("Paint Brush ve Raster Eraser (v2.0)", () => {
         [10, 10],
         [20, 20],
       ],
-      { pressure: 0.3 },
+      { pressure: 0.3, tilt: 0.5 },
     );
     await flush();
     expect(strokes[0]?.points[0]?.pressure).toBe(0.3);
+    // Yatıklık da örneğe yazılır (v2.9); boyayıcı çapı ona göre büyütür.
+    expect(strokes[0]?.points[0]?.tilt).toBe(0.5);
     expect(strokes[0]?.size).toBeCloseTo(10);
   });
 
