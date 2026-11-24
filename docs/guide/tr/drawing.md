@@ -59,7 +59,8 @@ Bu ayarlar tarayıcıda saklanır ve iki araç için de geçerlidir. Fare her za
 Kalem tuvalin her yerinde de işe yarar:
 
 - **Avuç içi reddi:** kare kaleminizi bir kez gördükten sonra ekrana parmağınızla ya da
-  bileğinizle dokunmak çizmez. Yeniden parmakla çizmek için sayfayı yenileyin.
+  bileğinizle dokunmak çizmez; parmaklar bunun yerine kaydırır, yakınlaştırır ve dokunuşla geri
+  alır. Yeniden parmakla çizmek için sayfayı yenileyin.
 - **Silgi ucu:** kalemi çevirip arka ucuyla silin: uç değdiği sürece kare **Erase**'e (raster
   katmanda **Raster Eraser**'a) geçer, kaldırınca önceki araca döner.
 - **Kalem düğmesi:** yan düğmeye basılı tutarak sürüklemek tuvali kaydırır (farenin orta tuşu gibi).

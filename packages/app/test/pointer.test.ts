@@ -65,9 +65,9 @@ describe("kalem olayları", () => {
     // Bazı sürücüler silgiyi tuş 0 ile ama basılı tuşlarda 32 olarak bildirir.
     expect(pointerRole(press("pen", 0, 32), false)).toBe("eraser");
     expect(pointerRole(press("pen", 2, 2), false)).toBe("pan");
-    // Dokunuş: kalem görülmeden çizer, görüldükten sonra yok sayılır.
+    // Dokunuş: kalem görülmeden çizer, görüldükten sonra hareket olur (çizmez).
     expect(pointerRole(press("touch", 0), false)).toBe("tool");
-    expect(pointerRole(press("touch", 0), true)).toBe("ignore");
+    expect(pointerRole(press("touch", 0), true)).toBe("gesture");
     expect(pointerRole(press("mouse", 0), true)).toBe("tool");
   });
 

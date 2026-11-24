@@ -17,6 +17,7 @@ import {
 import type { Editor, EditorPointerEvent } from "@kare/tools";
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { createFrameStats, type FrameStatsSnapshot } from "../perf";
+import { createGestureTracker } from "../gestures";
 import {
   coalescedBefore,
   eraserTool,
@@ -59,6 +60,9 @@ interface CanvasViewProps {
   showStats: boolean;
   /** Ekran kartıyla çizim (WebGPU, v2.8); kapalıysa ya da yoksa Canvas2D. */
   gpuDrawing?: boolean;
+  /** Dokunma hareketleri (v2.10): iki parmakla dokunuş geri alır, üç parmakla yineler. */
+  onUndo?: () => void;
+  onRedo?: () => void;
   /** Tuvalin üstünde gösterilen kısa durum uyarısı (ör. kemiklerin kurulum duruşu). */
   banner?: string | null;
   /** Onion skin: komşu karelerin soluk sahneleri. */
@@ -73,6 +77,8 @@ export function CanvasView({
   apiRef,
   showStats,
   gpuDrawing = true,
+  onUndo,
+  onRedo,
   banner,
   ghosts = NO_GHOSTS,
 }: CanvasViewProps) {
@@ -92,6 +98,12 @@ export function CanvasView({
   const penSeenRef = useRef(false);
   /** Silgi ucuyla basarken geçilen araçtan önceki araç; bırakınca geri dönülür. */
   const eraserRestoreRef = useRef<string | null>(null);
+  /** Dokunma hareketleri (v2.10); kalem görüldükten sonra tek parmak da kaydırır. */
+  const [gestures] = useState(() =>
+    createGestureTracker({ panWithOneFinger: () => penSeenRef.current }),
+  );
+  /** Tek parmakla çizim sürüyorsa o parmak; ikinci parmak değince çizim iptal edilir. */
+  const touchToolRef = useRef<number | null>(null);
 
   const [statsRecorder] = useState(createFrameStats);
   const [stats, setStats] = useState<FrameStatsSnapshot | null>(null);
@@ -278,9 +290,46 @@ export function CanvasView({
     }
   };
 
+  /** Tuvale göre CSS pikseli. */
+  const localPoint = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  };
+
+  /**
+   * Dokunuş (v2.10). Kalem görülmediyse ilk parmak çizer; ikinci parmak değince o çizim iptal
+   * edilir (Esc gibi) ve iki parmak tuvali kaydırıp yakınlaştırır.
+   */
+  const onTouchDown = (e: React.PointerEvent<HTMLCanvasElement>, viewport: Viewport) => {
+    capturePointer(e);
+    const role = pointerRole(e, penSeenRef.current);
+    const drawing = touchToolRef.current;
+    if (drawing !== null) {
+      editor.keyDown({ key: "Escape", shiftKey: false, altKey: false, modKey: false });
+      if (toolPointerRef.current === drawing) toolPointerRef.current = null;
+      touchToolRef.current = null;
+    }
+    const first = gestures.count() === 0;
+    gestures.down(e.pointerId, localPoint(e), e.timeStamp);
+    if (
+      first &&
+      role === "tool" &&
+      toolPointerRef.current === null &&
+      panPointerRef.current === null
+    ) {
+      touchToolRef.current = e.pointerId;
+      toolPointerRef.current = e.pointerId;
+      editor.pointerDown(toToolEvent(e, viewport));
+    }
+  };
+
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const viewport = viewportRef.current;
     if (e.pointerType === "pen") penSeenRef.current = true;
+    if (viewport && e.pointerType === "touch") {
+      onTouchDown(e, viewport);
+      return;
+    }
     if (!viewport || panPointerRef.current || toolPointerRef.current !== null) return;
 
     const role = pointerRole(e, penSeenRef.current);
@@ -315,6 +364,15 @@ export function CanvasView({
     // Ekrana değmeden gezinen kalem de sayılır (ör. Apple Pencil): bilek dokunmadan önce.
     if (e.pointerType === "pen") penSeenRef.current = true;
     if (!viewport) return;
+    if (e.pointerType === "touch" && touchToolRef.current !== e.pointerId) {
+      const change = gestures.move(e.pointerId, localPoint(e));
+      if (change) {
+        const moved = panBy(viewport, change.pan.x, change.pan.y);
+        setViewport(change.zoom === 1 ? moved : zoomAt(moved, change.center, change.zoom));
+      }
+      return;
+    }
+    if (e.pointerType === "touch") gestures.move(e.pointerId, localPoint(e));
     const pan = panPointerRef.current;
     if (pan) {
       if (pan.id !== e.pointerId) return;
@@ -335,6 +393,13 @@ export function CanvasView({
   };
 
   const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType === "touch") {
+      if (touchToolRef.current === e.pointerId) touchToolRef.current = null;
+      const tap = gestures.up(e.pointerId, e.timeStamp);
+      if (tap === 2) onUndo?.();
+      else if (tap === 3) onRedo?.();
+      if (toolPointerRef.current !== e.pointerId) return;
+    }
     if (panPointerRef.current?.id === e.pointerId) {
       panPointerRef.current = null;
       setPanCursor(null);
@@ -368,7 +433,10 @@ export function CanvasView({
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
+        onPointerCancel={(e) => {
+          if (e.pointerType === "touch") gestures.cancel(e.pointerId);
+          onPointerUp(e);
+        }}
         onPointerLeave={() => {
           if (toolPointerRef.current === null) editor.pointerLeave();
         }}

@@ -84,6 +84,15 @@ or to add, rename, reorder and delete scenes (see [Scenes](animation.md#scenes))
 - **Zoom:** turn the mouse wheel; kare zooms around the cursor.
 - **Fit the page:** Shift+1 (View → Fit to Screen).
 
+On a touch screen (tablet, touch laptop):
+
+- **One finger** draws with the active tool, like the mouse.
+- **Two fingers:** drag to pan, spread or pinch to zoom. A drawing started by the first finger is
+  cancelled when the second one touches.
+- **Tap with two fingers** to undo, **with three fingers** to redo.
+- Once you have used a pen, fingers no longer draw: one finger pans too, so you can rest your hand
+  on the screen while drawing (see [Drawing with a pen](drawing.md#drawing-with-a-pen)).
+
 Messages that matter right now appear at the top of the canvas, for example when you are on
 frame 0 of a rig (the setup pose) or editing an action.
 

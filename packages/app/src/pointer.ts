@@ -91,10 +91,12 @@ export function predictedAfter(e: PointerEvent): PointerEvent[] {
  * - `tool`: etkin araç çalışır.
  * - `eraser`: kalemin silgi ucu; araç basış boyunca silgiye geçer.
  * - `pan`: tuval kaydırılır (farenin orta tuşu, kalemin yan düğmesi).
- * - `ignore`: yok sayılır. Kalem kullanıldıktan sonra dokunuşlar çizmez (avuç içi reddi):
- *   kalemle çizerken bileğin ekrana değmesi iz bırakmaz.
+ * - `gesture` (v2.10): dokunma hareketi (kaydır, yakınlaştır, dokunuşla geri al). Kalem
+ *   kullanıldıktan sonra her dokunuş harekettir, çizmez (avuç içi reddi); kalem yokken tek
+ *   parmak çizer, ikinci parmak değince harekete dönülür.
+ * - `ignore`: yok sayılır.
  */
-export type PointerRole = "tool" | "eraser" | "pan" | "ignore";
+export type PointerRole = "tool" | "eraser" | "pan" | "gesture" | "ignore";
 
 /** `button`: basılan tuş (0 sol/uç, 1 orta, 2 sağ/yan düğme, 5 silgi); `buttons`: basılı olanlar. */
 export function pointerRole(
@@ -108,7 +110,7 @@ export function pointerRole(
     if (e.button === 2) return "pan";
     return e.button === 0 ? "tool" : "ignore";
   }
-  if (e.pointerType === "touch" && penSeen) return "ignore";
+  if (e.pointerType === "touch" && penSeen) return "gesture";
   return e.button === 0 ? "tool" : "ignore";
 }
 

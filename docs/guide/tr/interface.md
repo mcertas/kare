@@ -87,6 +87,15 @@ sahne eklemek, yeniden adlandırmak, sıralamak ve silmek için tıklayın (bkz.
 - **Yakınlaştırma:** fare tekerleğini çevirin; kare imlecin çevresinde yakınlaştırır.
 - **Sayfayı sığdırma:** Shift+1 (View → Fit to Screen).
 
+Dokunmatik ekranda (tablet, dokunmatik dizüstü):
+
+- **Tek parmak**, fare gibi etkin araçla çizer.
+- **İki parmak:** sürükleyerek kaydırın, açıp kapatarak yakınlaştırın. İlk parmağın başlattığı
+  çizim ikinci parmak değince iptal edilir.
+- **İki parmakla dokunmak** geri alır, **üç parmakla dokunmak** yineler.
+- Kalem bir kez kullanıldıktan sonra parmaklar artık çizmez: tek parmak da kaydırır; böylece
+  çizerken elinizi ekrana koyabilirsiniz (bkz. [Kalemle çizim](drawing.md#kalemle-çizim)).
+
 O anda önemli olan iletiler tuvalin üstünde görünür; örneğin bir iskeletin 0. karesindeyken
 (kurulum pozu) ya da bir aksiyonu düzenlerken.
 

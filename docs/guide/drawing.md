@@ -56,7 +56,8 @@ These settings are kept in the browser and apply to both tools. A mouse always d
 The pen also works anywhere on the canvas:
 
 - **Palm rejection:** once kare has seen your pen, touching the screen with a finger or your
-  wrist doesn't draw. Reload the page to draw with your fingers again.
+  wrist doesn't draw; fingers pan, zoom and tap to undo instead. Reload the page to draw with
+  your fingers again.
 - **Eraser end:** turn the pen around and erase with its back end: while it touches, kare
   switches to **Erase** (or **Raster Eraser** on a raster layer) and switches back when you lift it.
 - **Pen button:** drag with the side button held to pan the canvas, like the middle mouse button.

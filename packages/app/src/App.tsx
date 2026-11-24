@@ -787,6 +787,8 @@ export function App({
         apiRef={canvasApi}
         showStats={perfStats}
         gpuDrawing={gpuDrawing}
+        onUndo={store.undo}
+        onRedo={store.redo}
         banner={
           editorState.symbolId !== null
             ? symbolBanner(doc, editorState.symbolId, editor.symbolTrail())

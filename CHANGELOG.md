@@ -3,6 +3,16 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.10.0] — Unreleased · Touch
+
+### Added
+
+- **Touch gestures:** on a touch screen, drag with two fingers to pan and pinch to zoom; tap
+  with two fingers to undo and with three to redo. One finger still draws, and a drawing it
+  started is cancelled when a second finger touches.
+- **Fingers navigate after the pen:** once a pen has been used, fingers no longer just get
+  ignored: one finger pans, two fingers pan and zoom, and the taps undo and redo.
+
 ## [2.9.0] — 2026-11-24 · Pen
 
 ### Added
