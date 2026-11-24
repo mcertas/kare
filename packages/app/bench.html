@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>kare drawing benchmark</title>
+    <style>
+      body {
+        font:
+          14px system-ui,
+          sans-serif;
+        margin: 16px;
+        background: #1e1e1e;
+        color: #ddd;
+      }
+      table {
+        border-collapse: collapse;
+        margin-top: 8px;
+      }
+      th,
+      td {
+        border: 1px solid #555;
+        padding: 4px 8px;
+        text-align: right;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      canvas {
+        display: block;
+        margin-top: 8px;
+        background: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>kare drawing benchmark</h1>
+    <p>
+      Splits each frame into <b>evaluate</b> (animation math) and <b>render</b> (Canvas2D drawing).
+    </p>
+    <button id="start" type="button">Run</button>
+    <span id="status"></span>
+    <div id="results"></div>
+    <div id="stage"></div>
+    <script type="module" src="/src/bench/main.ts"></script>
+  </body>
+</html>
