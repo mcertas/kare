@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [2.10.1] — Unreleased · Tablet and bone fixes
+## [2.10.1] — 2026-11-24 · Tablet and bone fixes
 
 ### Changed
 
