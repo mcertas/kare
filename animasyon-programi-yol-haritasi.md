@@ -517,7 +517,7 @@ yeterli), MOV çıktısı (tarayıcı kodlayamaz; MP4/WebM var), AI ile rig ve a
 - Eklenti API'si, gerçek zamanlı ortak çalışma, WebGPU renderer, mobil arayüz, bulut.
 
 ### 2.x Rotası: Tablet, Kalem ve Kurulabilir Uygulama (Kasım 2026)
-Hedef: kare telefonda ve tablette kullanılabilsin, kalemle çizim hissi iyileşsin, kurulabilir
+Hedef: kare tablette kullanılabilsin, kalemle çizim hissi iyileşsin, kurulabilir
 bir uygulama olsun. Karar (kullanıcıyla konuşuldu): tarayıcı temeli korunur; yerel uygulama
 Tauri kabuğuyla gelir, ölçüm gösterirse sıcak noktalar Rust/WebAssembly'ye taşınır. Tam bir
 Rust yeniden yazımı ancak tarayıcının aşamadığı bir sınıra çarpılırsa düşünülür. Sıra önemli:
@@ -539,9 +539,10 @@ mobil cihazlar zayıf olduğu için önce çizim ekran kartına geçer; paketlem
 
 Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Aradaki sürümler:
 
-#### v2.11 — Tablet Deneyimini Tamamlama (★★★★)
+#### v2.11 — Tablet Deneyimini Tamamlama (★★★★) — yapıldı
 - İki parmakla tuvali döndürme (görünümde döndürme; çiziciler ve araçlar döndürülmüş görünüme).
-- Telefonda sadeleştirilmiş görünüm (oynatma, hafif düzenleme).
+- Telefon görünümü kullanıcı kararıyla (24 Kasım 2026) çıkarıldı: kare bilgisayar ve tablet
+  içindir.
 
 #### v2.12 — Çizim Sırası ve Kostümler (★★★★)
 - Çizim sırası anahtarları: katmanların ön/arka sırası karede değişebilsin (kol gövdenin önüne geçer).
