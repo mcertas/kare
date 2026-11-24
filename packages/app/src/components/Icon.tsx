@@ -255,6 +255,8 @@ const ICONS: Record<string, IconDef> = {
     f(point(20, 5.5, 2.2)),
   ],
   "layer-group": [f(FOLDER)],
+  // Katmanlar (v2.10.1, tablet düzeni): arkada yarı saydam, önde dolu üst üste iki kare.
+  layers: [soft("M8.5 2.5h13v13h-13z", 0.45), f("M2.5 8.5h13v13h-13z")],
   "layer-image": [
     f(
       "M3 4.5h18v15H3z M5 6.5v8.6 L9 11 L13 15 L15.5 12.5 L19 16 V6.5Z M14.2 9.4 a1.8 1.8 0 1 0 3.6 0 a1.8 1.8 0 1 0 -3.6 0Z",

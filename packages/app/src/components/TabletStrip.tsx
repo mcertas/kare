@@ -5,8 +5,9 @@ import { Icon } from "./Icon";
 import { Toolbar } from "./Toolbar";
 import { HistoryIcon } from "./TopBar";
 
-// Tablet düzeninin kenar şeridi (v2.10): etkin araç (dokununca araç seçici açılır), katman ve
-// ayarlar çekmecesi, çizgi kalınlığı kaydırıcısı, fırça boyu düğmeleri, geri al ve yinele.
+// Tablet düzeninin kenar şeridi (v2.10): etkin araç (dokununca araç seçici açılır), çizgi
+// kalınlığı kaydırıcısı, fırça boyu düğmeleri, geri al ve yinele. Katman ve ayarlar çekmecesinin
+// düğmesi v2.10.1'den beri sağ üstte, Scenes menüsünün yanında (OptionsBar).
 // Sağ elini kullananlarda solda (kalemi tutmayan elin başparmağı altında), solaklarda sağda.
 
 interface TabletStripProps {
@@ -14,8 +15,6 @@ interface TabletStripProps {
   editorState: EditorState;
   tools: readonly Tool[];
   shortcutFor: (id: string) => string | undefined;
-  panelOpen: boolean;
-  onTogglePanel: () => void;
   canUndo: boolean;
   canRedo: boolean;
   onUndo: () => void;
@@ -30,8 +29,6 @@ export function TabletStrip({
   editorState,
   tools,
   shortcutFor,
-  panelOpen,
-  onTogglePanel,
   canUndo,
   canRedo,
   onUndo,
@@ -93,16 +90,6 @@ export function TabletStrip({
           </div>
         )}
       </div>
-      <button
-        type="button"
-        className="strip-button"
-        aria-label="Layers and settings"
-        aria-pressed={panelOpen}
-        title="Layers and settings"
-        onClick={onTogglePanel}
-      >
-        <Icon name="layer-group" size={24} />
-      </button>
       <hr className="strip-separator" />
       <label className="strip-slider" title="Line width of new shapes (and of selected shapes)">
         <input

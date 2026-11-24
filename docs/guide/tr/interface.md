@@ -105,10 +105,11 @@ Tablette kare, ekranın çoğunu tuvale bırakan bir düzene geçer (**View → 
 her cihazda bu düzeni açar ya da kapatır):
 
 - Tuvalin kenarındaki **şerit**, yukarıdan aşağıya şunları tutar: **etkin araç** (dokunup büyük bir
-  ızgaradan başka bir araç seçin), **Layers and settings** (yan paneli tuvalin üstünde çekmece olarak
-  açar; kapatmak için yeniden dokunun), **çizgi kalınlığı** kaydırıcısı (kalınlaştırmak için yukarı
+  ızgaradan başka bir araç seçin), **çizgi kalınlığı** kaydırıcısı (kalınlaştırmak için yukarı
   sürükleyin), fırça ve silgi boyu için **+** ve **−**, **Undo** ve **Redo**.
-- Tuvalin üstündeki **seçenek çubuğu** kalır: etkin aracın ayarları, renkler ve kalınlık.
+- Tuvalin üstündeki **seçenek çubuğu** kalır: etkin aracın ayarları, renkler ve kalınlık. Sağ
+  ucunda, **Scenes** menüsünün yanındaki **Layers** düğmesi (üst üste iki kare) katman listesini ve
+  katman ayarlarını tuvalin üstünde çekmece olarak açar; kapatmak için yeniden dokunun.
 - **Zaman çizelgesi** yalnızca düğmelerini ve kare cetvelini gösterir; sağ ucundaki ok katmanlar ve
   anahtarlarla tam zaman çizelgesini açar ve yeniden kapatır.
 - Düğmeler ve alanlar daha büyüktür; parmakla kolayca dokunulur.

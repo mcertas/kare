@@ -28,10 +28,16 @@ test("tablet layout: tool picker, drawer, timeline and back to desktop", async (
   await strip.getByRole("slider", { name: "Line width" }).fill("12");
   await expect(page.getByRole("spinbutton", { name: "Width" })).toHaveValue("12");
 
-  // Çekmece: katmanlar ve ayarlar.
-  await strip.getByRole("button", { name: "Layers and settings" }).click();
+  // Çekmece: katmanlar ve ayarlar; düğmesi sağ üstte, Scenes menüsünün sağında (v2.10.1).
+  const layers = page.getByRole("button", { name: "Layers and settings" });
+  const scenes = await page.locator(".options-bar .scenes-menu").boundingBox();
+  const layersBox = await layers.boundingBox();
+  expect((layersBox?.x ?? 0) > (scenes?.x ?? Infinity)).toBe(true);
+  await expect(strip.getByRole("button", { name: "Layers and settings" })).toHaveCount(0);
+  await layers.click();
   await expect(page.locator(".panel-column.drawer .side-panel")).toBeVisible();
-  await strip.getByRole("button", { name: "Layers and settings" }).click();
+  await expect(layers).toHaveAttribute("aria-pressed", "true");
+  await layers.click();
   await expect(page.locator(".side-panel")).toHaveCount(0);
 
   // Zaman çizelgesi açılıp kapanır.
@@ -55,4 +61,6 @@ test("tablet layout: tool picker, drawer, timeline and back to desktop", async (
   await page.getByRole("menuitem", { name: "Toggle Tablet Layout" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
   await expect(strip).toHaveCount(0);
+  // Masaüstünde Layers düğmesi yok (yan panel hep açık).
+  await expect(page.getByRole("button", { name: "Layers and settings" })).toHaveCount(0);
 });

@@ -21,10 +21,10 @@ be appropriate.
    pen has been seen, touches never draw (palm rejection, added in 2.9) and one finger
    pans as well. Canvas rotation is left for later: it needs a rotated viewport in the renderers.
 2. **A tablet layout, not a separate app.** The same components are arranged by a second CSS
-   grid on `.app.tablet`: the toolbar becomes an edge strip (active tool → tool picker, layers
-   drawer, line width slider, brush size, undo, redo); the side panel opens as a drawer over the
-   canvas; the timeline collapses to its controls and ruler and expands on demand; controls get
-   larger targets. A left-handed option mirrors the strip. The desktop layout is unchanged.
+   grid on `.app.tablet`: the toolbar becomes an edge strip (active tool → tool picker, line
+   width slider, brush size, undo, redo); the side panel opens as a drawer over the canvas, from a
+   layers button at the right end of the options bar (2.10.1); the timeline collapses to its
+   controls and ruler and expands on demand; controls get larger targets. A left-handed option mirrors the strip. The desktop layout is unchanged.
 3. **When.** The layout follows `(pointer: coarse)` by default and can be forced on or off from
    **View → Toggle Tablet Layout**; the choice is a browser preference, not part of the file.
 4. **Own design.** kare borrows the conventions above, not another app's appearance: its own

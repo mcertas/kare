@@ -2868,12 +2868,12 @@ kbd {
 
 /* Katman ve ayarlar: tuvalin üstünde sağdan açılan çekmece. */
 .app.tablet .panel-column.drawer {
-  position: absolute;
-  top: 48px;
-  right: 0;
-  bottom: var(--timeline-height, 120px);
+  /* Tuvalin alanında, sağ kenarda: üstteki seçenek çubuğu (Layers düğmesi) açık kalır. */
+  grid-area: canvas;
+  justify-self: end;
   z-index: 30;
   width: min(360px, 92vw);
+  min-height: 0;
   background: var(--bg-raised);
   box-shadow: 0 12px 32px var(--shadow);
 }
@@ -2912,4 +2912,20 @@ kbd {
 .app.tablet .topbar [role="menuitem"] {
   padding-top: 10px;
   padding-bottom: 10px;
+}
+
+/* Tablette katman ve ayarlar çekmecesinin düğmesi Scenes menüsünün sağında (v2.10.1). */
+.options-layers {
+  width: 40px;
+  height: 40px;
+  margin-left: 8px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.options-layers[aria-pressed="true"] {
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
+  color: #fff;
 }

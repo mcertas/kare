@@ -160,11 +160,16 @@ interface OptionsBarProps {
   mainStore: DocumentStore;
   editor: Editor;
   editorState: EditorState;
+  /**
+   * Tablet düzeninde (v2.10.1) katman ve ayarlar çekmecesinin düğmesi Scenes menüsünün sağında;
+   * verilmezse (masaüstü) düğme yok.
+   */
+  layers?: { readonly open: boolean; readonly onToggle: () => void };
 }
 
 /**
  * Tuvalin üstündeki seçenek çubuğu (v2.1): solda etkin aracın adı, ayarları ve uyarıları (ayar
- * ya da uyarı yoksa kısa ipucu), sağda Scenes menüsü.
+ * ya da uyarı yoksa kısa ipucu), sağda Scenes menüsü (tablette yanında Layers düğmesi).
  */
 export function OptionsBar({
   doc,
@@ -173,6 +178,7 @@ export function OptionsBar({
   mainStore,
   editor,
   editorState,
+  layers,
 }: OptionsBarProps) {
   const tool = editor.activeTool();
   const { activeLayerId } = editorState;
@@ -363,6 +369,18 @@ export function OptionsBar({
           })()}
       </div>
       <ScenesMenu doc={mainDoc} store={mainStore} editor={editor} />
+      {layers && (
+        <button
+          type="button"
+          className="icon-button options-layers"
+          aria-label="Layers and settings"
+          aria-pressed={layers.open}
+          title="Layers and settings"
+          onClick={layers.onToggle}
+        >
+          <Icon name="layers" size={22} />
+        </button>
+      )}
     </div>
   );
 }

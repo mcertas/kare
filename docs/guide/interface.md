@@ -102,10 +102,11 @@ On a tablet, kare switches to a layout that leaves most of the screen to the can
 Toggle Tablet Layout** switches it on or off on any device):
 
 - The **strip** at the edge of the canvas holds, from the top: the **active tool** (tap it to
-  choose another tool from a large grid), **Layers and settings** (opens the side panel as a
-  drawer over the canvas; tap again to close it), the **line width** slider (drag up for thicker),
-  **+** and **−** for the size of brushes and erasers, and **Undo** and **Redo**.
-- The **options bar** above the canvas stays: the active tool's settings, colors and width.
+  choose another tool from a large grid), the **line width** slider (drag up for thicker), **+**
+  and **−** for the size of brushes and erasers, and **Undo** and **Redo**.
+- The **options bar** above the canvas stays: the active tool's settings, colors and width. At its
+  right end, next to the **Scenes** menu, the **Layers** button (two overlapping squares) opens the
+  layer list and the layer settings as a drawer over the canvas; tap it again to close the drawer.
 - The **timeline** shows only its controls and frame ruler; the arrow at its right end opens the
   full timeline with layers and keys, and closes it again.
 - Buttons and fields are larger, so they are easy to hit with a finger.

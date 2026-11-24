@@ -814,8 +814,6 @@ export function App({
           editorState={editorState}
           tools={editor.tools.list()}
           shortcutFor={toolShortcut}
-          panelOpen={drawerOpen}
-          onTogglePanel={() => setDrawerOpen(!drawerOpen)}
           canUndo={state.past.length > 0}
           canRedo={state.future.length > 0}
           onUndo={store.undo}
@@ -836,6 +834,9 @@ export function App({
         mainStore={store}
         editor={editor}
         editorState={editorState}
+        {...(tablet
+          ? { layers: { open: drawerOpen, onToggle: () => setDrawerOpen(!drawerOpen) } }
+          : {})}
       />
       <CanvasView
         scene={scene}

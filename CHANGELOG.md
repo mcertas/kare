@@ -3,6 +3,15 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.10.1] — Unreleased · Layers button
+
+### Changed
+
+- **Tablet layout:** the button that opens the layers and settings drawer moved from the edge
+  strip to the top right, next to the **Scenes** menu, with a new layers icon (two overlapping
+  squares). The drawer now opens below the options bar, so the button stays visible and closes
+  it again.
+
 ## [2.10.0] — 2026-11-24 · Touch
 
 ### Added
