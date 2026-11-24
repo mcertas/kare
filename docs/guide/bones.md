@@ -46,7 +46,9 @@ Pick **Manipulate Bones** (M) with the bone layer active:
 - Drag a bone to rotate it around its start. Hold Shift for 15° steps. Child bones follow.
 - **Ctrl+drag** pulls the bone's tip toward the cursor, and the parent bone turns too
   (simple IK).
-- **Alt+drag** changes the bone's length.
+- The selected bone has a round **handle at its tip**. Drag it and the tip follows the mouse:
+  the bone turns and gets longer or shorter at the same time (Shift: 15° steps).
+- **Alt+drag** changes only the bone's length.
 - Drag a bone's round end to move it.
 
 On frames after 0, every change creates a key automatically, just like layers. Every animated
@@ -66,8 +68,9 @@ they can be moved on their own — eyebrows, cheeks, the corners of a mouth.
 
 ## Squash and stretch
 
-Turn on **Squash & stretch** in a bone's settings and change the bone's **Length** (or Alt+drag
-it with Manipulate Bones): the drawing bound to it stretches along the bone by the same ratio.
+Turn on **Squash & stretch** in a bone's settings, go to a frame after 0 and drag the handle at
+the bone's tip with **Manipulate Bones** (M) away from the bone or back toward it (or Alt+drag the
+bone, or type its **Length**): the drawing bound to it stretches along the bone by the same ratio.
 **Volume** decides how much it gets thinner as it stretches and fatter as it squashes: 100%
 keeps its area (a bouncing ball, a rubber arm), 0% only stretches. The setup pose (frame 0)
 is the normal size. Without the option, a bone's length only moves its child bones, as before.

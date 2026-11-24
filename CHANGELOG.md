@@ -3,6 +3,15 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Bone tip handle:** with **Manipulate Bones**, the selected bone shows a round handle at its
+  tip. Dragging it makes the tip follow the mouse, turning and stretching the bone together
+  (Shift: 15° steps). With **Squash & stretch** on, this is how the bound drawing is stretched
+  and squashed; the bone settings now say so.
+
 ## [2.5.1] — 2026-11-24 · Quieter options bar
 
 ### Changed

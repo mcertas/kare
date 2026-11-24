@@ -106,6 +106,38 @@ describe("Manipulate Bones aracı", () => {
     expect(h.bones()[0]).toMatchObject({ x: 120, y: 80 });
   });
 
+  it("uç tutamağı (v2.6): uç imleci izler, açı ve boy birlikte; tek undo adımı", () => {
+    const h = arm();
+    // Kök kemiği seç: ucu çocuğun başlangıç noktasıyla aynı yerde, tutamak önceliklidir.
+    h.click(150, 100);
+    const root = h.bones()[0];
+    expect(h.editor.getState().selectedBoneId).toBe(root?.id);
+    expect(h.editor.getOverlay().bones.find((b) => b.tipHandle)?.tip).toMatchObject({
+      x: 200,
+      y: 100,
+    });
+    const steps = h.undoSteps();
+    h.drag([200, 100], [100, 250]);
+    close(h.bones()[0]?.angle, 90);
+    close(h.bones()[0]?.length, 150);
+    expect(h.editor.getState().selectedBoneId).toBe(root?.id);
+    expect(h.undoSteps()).toBe(steps + 1);
+    // Shift: açı 15 derecelik adımlarla.
+    h.drag([100, 250], [140, 240], { shiftKey: true });
+    const angle = h.bones()[0]?.angle ?? 0;
+    close(Math.round(angle / 15) * 15, angle);
+  });
+
+  it("uç tutamağı yalnızca seçili kemikte; başka kemiğin ucu döndürür", () => {
+    const h = arm();
+    h.click(150, 100);
+    // Çocuğun ucu (300,100): çocuk seçili değil, gövdeden tutulur ve döndürülür (boy aynı).
+    h.drag([300, 100], [200, 200]);
+    const child = h.bones()[1];
+    close(child?.length, 100);
+    close(child?.angle, 90);
+  });
+
   it("0 dışındaki karede anahtar oluşturur, kayıtlı değer değişmez", () => {
     const h = arm();
     h.editor.setFrame(10);

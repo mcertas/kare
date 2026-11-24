@@ -159,6 +159,8 @@ export interface ToolOverlay {
   readonly layerBox?: OverlayLayerBox;
   /** Üzerine gelinen kemik (vurgulanır). */
   readonly hoverBoneId?: Id | null;
+  /** Seçili kemiğin ucunda tutamak gösterilsin (v2.6, Manipulate Bones). */
+  readonly boneTipHandle?: boolean;
   /** Eklenmekte olan kemik, dünya koordinatında. */
   readonly previewBone?: { readonly origin: Vec2; readonly tip: Vec2 };
   /** Kemiklerin etki alanları: hepsi ya da yalnızca seçili kemiğinki. */

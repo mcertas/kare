@@ -36,8 +36,11 @@ export function worldBones(
 
 export interface BoneHit {
   readonly boneId: Id;
-  /** Başlangıç noktası (taşıma) veya gövde/uç (döndürme). */
-  readonly part: "origin" | "body";
+  /**
+   * Başlangıç noktası (taşıma), gövde (döndürme) ya da (v2.6) seçili kemiğin uç tutamağı (ucu
+   * imlece götürür: açı ve boy birlikte).
+   */
+  readonly part: "origin" | "body" | "tip";
 }
 
 /**
@@ -48,9 +51,19 @@ export function hitBone(
   ctx: ToolContext,
   e: ToolPointerEvent,
   layer: ResolvedBoneLayer | null = ctx.resolvedBoneLayer(),
+  /** Seçili kemiğin uç tutamağı da tutulabilsin (Manipulate Bones). */
+  tipHandle = false,
 ): BoneHit | null {
   const tolerance = BONE_HIT_PX * e.worldPixelSize;
   let best: { hit: BoneHit; distance: number } | null = null;
+  // Uç tutamağı önce: çocuk kemiğin başlangıç noktası çoğu zaman tam bu uçtadır.
+  if (tipHandle) {
+    const selected = worldBones(ctx, layer).find((wb) => wb.bone.id === ctx.selectedBone());
+    if (selected && selected.bone.values.length > 0) {
+      const toTip = Math.hypot(e.worldPoint.x - selected.tip.x, e.worldPoint.y - selected.tip.y);
+      if (toTip <= tolerance) return { boneId: selected.bone.id, part: "tip" };
+    }
+  }
   for (const wb of worldBones(ctx, layer)) {
     if (wb.bone.hidden && wb.bone.id !== ctx.selectedBone()) continue;
     const toOrigin = Math.hypot(e.worldPoint.x - wb.origin.x, e.worldPoint.y - wb.origin.y);

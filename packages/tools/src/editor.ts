@@ -938,6 +938,7 @@ export function createEditor(
   const boneOverlay = (
     hoverBoneId: Id | null,
     preview: { origin: Vec2; tip: Vec2 } | undefined,
+    tipHandle = false,
   ): OverlayBone[] => {
     const active = resolvedBoneLayer();
     const layer = active ?? resolvedRig();
@@ -954,6 +955,7 @@ export function createEditor(
         out.push({
           ...ends,
           ...(pin ? { pin } : {}),
+          ...(tipHandle && selected && active && !pin ? { tipHandle: true } : {}),
           color: bone.color,
           state: selected
             ? "selected"
@@ -1239,7 +1241,11 @@ export function createEditor(
     const tool = activeTool();
     const toolOverlay = activeNode() ? (tool.overlay?.(ctx) ?? {}) : {};
     const layerBox = toolOverlay.layerBox ?? null;
-    const bones = boneOverlay(toolOverlay.hoverBoneId ?? null, toolOverlay.previewBone);
+    const bones = boneOverlay(
+      toolOverlay.hoverBoneId ?? null,
+      toolOverlay.previewBone,
+      toolOverlay.boneTipHandle === true,
+    );
     const boneRegions = regionOverlay(toolOverlay.boneRegions);
     const boneLinks = linkOverlay();
     const brush = toolOverlay.brush ?? null;

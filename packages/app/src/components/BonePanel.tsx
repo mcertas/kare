@@ -464,7 +464,7 @@ export function BonePanel({
             <>
               <label
                 className="check-row"
-                title="When the bone is longer or shorter than in the setup pose, the drawing bound to it stretches or squashes along the bone"
+                title="When the bone is longer or shorter than in the setup pose, the drawing bound to it stretches or squashes along the bone. Drag the handle at the bone's tip with Manipulate Bones (M) on a frame after 0."
               >
                 <input
                   type="checkbox"
@@ -509,6 +509,12 @@ export function BonePanel({
                     }
                   />
                 </div>
+              )}
+              {bone.squash && (
+                <p className="hint">
+                  To stretch, drag the round handle at the bone&apos;s tip with Manipulate Bones (M)
+                  on a frame after 0.
+                </p>
               )}
             </>
           )}

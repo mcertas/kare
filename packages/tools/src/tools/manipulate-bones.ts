@@ -107,12 +107,12 @@ export function createManipulateBonesTool(): Tool {
     shortcut: "m",
     cursor: "default",
     showsPoints: false,
-    hint: "Click a bone to select it. Drag it to rotate (Shift: 15° steps), Ctrl+drag to pull its tip with the parent bone following (IK), Alt+drag to change its length, drag its round end to move it. Child bones follow.",
+    hint: "Click a bone to select it. Drag it to rotate (Shift: 15° steps), drag the handle at its tip to turn and stretch it (with Squash & stretch on, the drawing stretches too), Ctrl+drag to pull its tip with the parent bone following (IK), Alt+drag to change only its length, drag its round end to move it. Child bones follow.",
 
     pointerDown(e, ctx) {
       const layer = ctx.resolvedBoneLayer();
       if (!layer) return;
-      const hit = hitBone(ctx, e);
+      const hit = hitBone(ctx, e, undefined, true);
       ctx.setSelectedBone(hit?.boneId ?? null);
       if (!hit) return;
       const target = worldBones(ctx).find((wb) => wb.bone.id === hit.boneId);
@@ -144,12 +144,28 @@ export function createManipulateBonesTool(): Tool {
 
     pointerMove(e, ctx) {
       if (!drag) {
-        setHover(ctx, hitBone(ctx, e)?.boneId ?? null);
+        setHover(ctx, hitBone(ctx, e, undefined, true)?.boneId ?? null);
         return;
       }
       const p = e.worldPoint;
       if (drag.ik) {
         reach(ctx, drag, p);
+        return;
+      }
+      // Uç tutamağı (v2.6): uç imleci izler; açı ve boy birlikte (Shift: açı 15°'lik adımlar).
+      // Kemikte Squash & stretch açıksa bağlı çizim de uzar ya da kısalır.
+      if (drag.part === "tip") {
+        let angle = nearestAngle(
+          angleOf(drag.origin, p) - matrixAngle(drag.parentWorld),
+          drag.start.angle,
+        );
+        if (e.shiftKey) angle = Math.round(angle / ANGLE_SNAP_DEG) * ANGLE_SNAP_DEG;
+        const scale = Math.hypot(drag.parentWorld[0], drag.parentWorld[1]) * drag.start.scale;
+        const length = scale > 0 ? distance(drag.origin, p) / scale : drag.start.length;
+        apply(ctx, drag, {
+          angle: angle - drag.offset.angle,
+          length: Math.max(1, length) - drag.offset.length,
+        });
         return;
       }
       if (drag.part === "origin") {
@@ -182,7 +198,7 @@ export function createManipulateBonesTool(): Tool {
     },
 
     overlay() {
-      return { hoverBoneId: drag ? null : hover };
+      return { hoverBoneId: drag ? null : hover, boneTipHandle: true };
     },
 
     deactivate() {

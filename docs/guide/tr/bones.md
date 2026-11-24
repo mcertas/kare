@@ -50,7 +50,9 @@ Kemik katmanı etkinken **Manipulate Bones** (M) aracını seçin:
 - Bir kemiği başlangıç noktası çevresinde döndürmek için sürükleyin. 15°'lik adımlar için
   Shift'e basılı tutun. Çocuk kemikler izler.
 - **Ctrl+sürükleme** kemiğin ucunu imlece doğru çeker, ebeveyn kemik de döner (basit IK).
-- **Alt+sürükleme** kemiğin uzunluğunu değiştirir.
+- Seçili kemiğin **ucunda yuvarlak bir tutamak** vardır. Sürükleyince uç fareyi izler: kemik
+  hem döner hem uzar ya da kısalır (Shift: 15°'lik adımlar).
+- **Alt+sürükleme** kemiğin yalnızca uzunluğunu değiştirir.
 - Taşımak için kemiğin yuvarlak ucunu sürükleyin.
 
 0'dan sonraki karelerde her değişiklik, katmanlardaki gibi kendiliğinden bir anahtar
@@ -71,8 +73,10 @@ tutar; böylece o noktalar kendi başlarına oynatılabilir — kaşlar, yanakla
 
 ## Ezilme ve uzama (Squash and stretch)
 
-Bir kemiğin ayarlarında **Squash & stretch**'i açın ve kemiğin **Length**'ini değiştirin (ya da
-Manipulate Bones ile Alt+sürükleyin): ona bağlı çizim kemik boyunca aynı oranda uzar.
+Bir kemiğin ayarlarında **Squash & stretch**'i açın, 0'dan sonraki bir kareye gidin ve
+**Manipulate Bones** (M) ile kemiğin ucundaki tutamağı kemikten uzağa ya da geri sürükleyin (ya
+da kemiği Alt+sürükleyin veya **Length**'ini yazın): ona bağlı çizim kemik boyunca aynı oranda
+uzar.
 **Volume**, uzarken ne kadar inceleceğine ve ezilirken ne kadar kalınlaşacağına karar verir:
 %100 alanını korur (zıplayan bir top, lastik bir kol), %0 yalnızca uzatır. Kurulum pozu (0.
 kare) normal boyuttur. Bu seçenek olmadan bir kemiğin uzunluğu, eskisi gibi, yalnızca çocuk
