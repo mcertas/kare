@@ -1,6 +1,13 @@
 import { matrixScale } from "@kare/core";
 import { distance, invert, transformPoint, type Mat2D, type Vec2 } from "@kare/geometry";
-import type { RasterStrokePoint, Tool, ToolContext, ToolPointerEvent } from "../tool";
+import {
+  createStabilizer,
+  MAX_SMOOTHING_PX,
+  type RasterStrokePoint,
+  type Tool,
+  type ToolContext,
+  type ToolPointerEvent,
+} from "../tool";
 
 // Raster fırçası ve silgisi (v2.0). İz katman pikseli cinsinden toplanır; bırakınca arayüzün
 // RasterPainter'ı pikselleri hesaplar ve çizimin yeni resmi tek bir komutla kaydedilir.
@@ -53,6 +60,8 @@ export function createRasterBrushTool(kind: Kind): Tool {
   let cursor: { at: Vec2; scale: number } | null = null;
   /** Tarayıcının tahmin ettiği sonraki konumlar, dünya koordinatı (yalnızca önizleme, v2.9). */
   let predicted: readonly Vec2[] = [];
+  /** Çizgi dengeleyici (v2.9), dünya koordinatında; katman pikseline sonra çevrilir. */
+  let stabilizer = createStabilizer(0);
 
   const target = (ctx: ToolContext) => {
     const node = ctx.activeNode();
@@ -91,6 +100,8 @@ export function createRasterBrushTool(kind: Kind): Tool {
         ctx.notify(`${spec.label} works on raster layers. Add one with More layer types (+ ▾).`);
         return;
       }
+      stabilizer = createStabilizer(ctx.pen().smoothing * MAX_SMOOTHING_PX * e.worldPixelSize);
+      stabilizer.push({ x: e.worldPoint.x, y: e.worldPoint.y });
       stroke = { ...t, points: [sample(e, t.inverse)], world: [e.worldPoint] };
       cursor = { at: e.worldPoint, scale: t.scale };
       ctx.invalidate();
@@ -99,13 +110,18 @@ export function createRasterBrushTool(kind: Kind): Tool {
     pointerMove(e, ctx) {
       const t = stroke ?? target(ctx);
       cursor = t ? { at: e.worldPoint, scale: t.scale } : null;
-      predicted = stroke ? (e.worldPredicted ?? []) : [];
+      const smoothing = ctx.pen().smoothing > 0;
+      predicted = stroke && !smoothing ? (e.worldPredicted ?? []) : [];
       if (stroke) {
-        const p = sample(e, stroke.inverse);
-        const last = stroke.points.at(-1);
-        if (!last || distance(last, p) >= SAMPLE_SPACING) {
-          stroke.points.push(p);
-          stroke.world.push(e.worldPoint);
+        const held = stabilizer.push({ x: e.worldPoint.x, y: e.worldPoint.y });
+        if (held) {
+          const at = { ...e, worldPoint: { x: held.x, y: held.y } };
+          const p = sample(at, stroke.inverse);
+          const last = stroke.points.at(-1);
+          if (!last || distance(last, p) >= SAMPLE_SPACING) {
+            stroke.points.push(p);
+            stroke.world.push(at.worldPoint);
+          }
         }
       }
       ctx.invalidate();

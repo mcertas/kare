@@ -17,6 +17,13 @@ follows [Semantic Versioning](https://semver.org/).
   refreshes (often several per frame), and the line being drawn reaches ahead to where the
   browser predicts the pen is going, so it trails the tip less. The prediction is only shown
   while drawing; it is never saved.
+- **Smoothing** (0–100, options bar of **Pencil** and **Paint Brush**): the line follows the
+  pointer as if pulled on a string, so shaky strokes come out smooth. Works with a mouse too.
+- **Palm rejection:** once a pen has been used, finger and wrist touches on the canvas don't
+  draw.
+- **Eraser end:** erasing with the back of the pen switches to **Erase** (or **Raster Eraser** on
+  a raster layer) while it touches, then back.
+- **Pen button:** dragging with the pen's side button pans the canvas.
 
 ## [2.8.0] — 2026-11-24 · GPU drawing
 

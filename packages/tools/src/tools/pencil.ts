@@ -1,6 +1,6 @@
 import { addShape, createPoint, createShape, DEFAULT_STYLE, type PathPoint } from "@kare/core";
 import { distance, polylineLength, simplifyPolyline, type Vec2 } from "@kare/geometry";
-import { penWidth, type Tool } from "../tool";
+import { createStabilizer, MAX_SMOOTHING_PX, penWidth, type Tool } from "../tool";
 
 /** Fare yolundan alınan noktalar arası en az uzaklık, ekran pikseli. */
 const SAMPLE_SPACING_PX = 1.5;
@@ -70,6 +70,8 @@ export function createPencilTool(): Tool {
   let pixelSize = 1;
   /** Son olaydaki tahmin edilen konumlar, katman koordinatında (yalnızca önizleme). */
   let predicted: readonly Vec2[] = [];
+  /** Çizgi dengeleyici (v2.9): Smoothing açıksa çizgi imleci ip gibi geriden izler. */
+  let stabilizer = createStabilizer(0);
 
   return {
     id: "pencil",
@@ -80,7 +82,8 @@ export function createPencilTool(): Tool {
 
     pointerDown(e, ctx) {
       if (!ctx.activeLayer()) return;
-      path = [sample(e)];
+      stabilizer = createStabilizer(ctx.pen().smoothing * MAX_SMOOTHING_PX * e.pixelSize);
+      path = [stabilizer.push(sample(e)) ?? sample(e)];
       predicted = [];
       pixelSize = e.pixelSize;
       ctx.setSelection([]);
@@ -88,11 +91,15 @@ export function createPencilTool(): Tool {
 
     pointerMove(e, ctx) {
       if (!path) return;
-      predicted = e.predicted ?? [];
+      // Dengeleyici açıkken çizgi imlecin gerisinde kalır; tahmin önizlemesi anlamsızlaşır.
+      const smoothing = ctx.pen().smoothing > 0;
+      predicted = smoothing ? [] : (e.predicted ?? []);
       ctx.invalidate();
+      const next = stabilizer.push(sample(e));
+      if (!next) return;
       const last = path.at(-1);
-      if (last && distance(last, e.point) < SAMPLE_SPACING_PX * e.pixelSize) return;
-      path.push(sample(e));
+      if (last && distance(last, next) < SAMPLE_SPACING_PX * e.pixelSize) return;
+      path.push(next);
     },
 
     pointerUp(e, ctx) {
@@ -102,7 +109,7 @@ export function createPencilTool(): Tool {
       ctx.invalidate();
       const layer = ctx.activeLayer();
       if (!drawn || !layer) return;
-      drawn.push(sample(e));
+      drawn.push(stabilizer.finish(sample(e)));
       if (polylineLength(drawn) < MIN_LENGTH_PX * pixelSize) return;
 
       let points = simplifyPolyline(smoothPressure(drawn), SIMPLIFY_TOLERANCE_PX * pixelSize);

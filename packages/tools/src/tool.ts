@@ -66,9 +66,56 @@ export interface PenSettings {
   readonly pressure: PressureCurve;
   /** Kalem yatırıldıkça çizgi kalınlaşsın mı (kurşun kalemin yanıyla çizmek gibi). */
   readonly tilt: boolean;
+  /**
+   * Çizgi dengeleyici (v2.9 2. bölüm), 0–1: çizgi imleci ip gibi geriden izler; titreme
+   * süzülür. 0 kapalı; 1'de ipin boyu `MAX_SMOOTHING_PX` ekran pikseli. Fareye de uygulanır.
+   */
+  readonly smoothing: number;
 }
 
-export const DEFAULT_PEN: PenSettings = { pressure: "medium", tilt: true };
+export const DEFAULT_PEN: PenSettings = { pressure: "medium", tilt: true, smoothing: 0 };
+
+/** Dengeleyicinin en uzun ip boyu, ekran pikseli. */
+export const MAX_SMOOTHING_PX = 40;
+
+/** Dengelenen örnek: konum ve o anki kalem değerleri. */
+export interface StabilizedSample {
+  readonly x: number;
+  readonly y: number;
+  readonly pressure?: number;
+  readonly tilt?: number;
+}
+
+/**
+ * "İp" dengeleyicisi (Krita'nın Stabilizer'ı, Procreate'in StreamLine'ı gibi): çizilen nokta
+ * imleçten en çok `length` uzakta kalır; imleç bu çemberin içinde kıpırdadıkça nokta durur,
+ * dışına çıkınca nokta imlece doğru çekilir. Böylece el titremesi süzülür, köşeler yuvarlanır.
+ * `length` 0 ise noktalar aynen geçer.
+ */
+export function createStabilizer(length: number) {
+  let anchor: StabilizedSample | null = null;
+  return {
+    /** Yeni imleç konumu; nokta ilerlediyse yeni noktayı, kıpırdamadıysa `null` döner. */
+    push(p: StabilizedSample): StabilizedSample | null {
+      if (!anchor || length <= 0) {
+        anchor = p;
+        return p;
+      }
+      const dx = p.x - anchor.x;
+      const dy = p.y - anchor.y;
+      const d = Math.hypot(dx, dy);
+      if (d <= length) return null;
+      const k = (d - length) / d;
+      anchor = { ...p, x: anchor.x + dx * k, y: anchor.y + dy * k };
+      return anchor;
+    },
+    /** Çizginin bitişi: nokta imlecin son konumuna yetişir (çizgi kısa kalmasın). */
+    finish(p: StabilizedSample): StabilizedSample {
+      anchor = null;
+      return p;
+    },
+  };
+}
 
 const CURVE_EXPONENT: Readonly<Record<PressureCurve, number>> = {
   soft: 0.55,
@@ -192,6 +239,8 @@ export interface ToolContext {
   lassoShape(): LassoShape;
   /** Paint Bucket'ın kapattığı en geniş boşluk, ekran pikseli. */
   fillGap(): number;
+  /** Kalem ayarları (v2.9): araçlar çizgi dengeleyicisini (Smoothing) buradan okur. */
+  pen(): PenSettings;
   /** Kullanıcıya kısa bir ileti gösterir (arayüz bildirim olarak). */
   notify(text: string): void;
   /**

@@ -46,7 +46,20 @@ and **Paint Brush** follow the pen closely:
   stay smooth, and the line being drawn reaches a little ahead to where the pen is going, so it
   feels less behind the tip.
 
+- **Smoothing** (0–100) steadies the line: it follows the pointer as if pulled on a string, so a
+  shaky hand still draws smooth strokes and corners come out rounder. The higher the number, the
+  longer the string. It works with a mouse too; 0 turns it off. When you let go, the line catches
+  up with the pointer.
+
 These settings are kept in the browser and apply to both tools. A mouse always draws one width.
+
+The pen also works anywhere on the canvas:
+
+- **Palm rejection:** once kare has seen your pen, touching the screen with a finger or your
+  wrist doesn't draw. Reload the page to draw with your fingers again.
+- **Eraser end:** turn the pen around and erase with its back end: while it touches, kare
+  switches to **Erase** (or **Raster Eraser** on a raster layer) and switches back when you lift it.
+- **Pen button:** drag with the side button held to pan the canvas, like the middle mouse button.
 
 ### Fill enclosed areas
 

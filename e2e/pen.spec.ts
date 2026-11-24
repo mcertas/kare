@@ -69,3 +69,74 @@ test("pen pressure makes the Pencil line thicker", async ({ page, browserName })
   expect(thickness).not.toBeNull();
   expect(thickness?.end ?? 0).toBeGreaterThan((thickness?.start ?? 0) * 2);
 });
+
+test.describe("pen and touch", () => {
+  test.use({ hasTouch: true });
+
+  test("after the pen is used, touch doesn't draw and the pen button pans", async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== "chromium", "Pen events are sent through Chrome's DevTools protocol");
+    await page.addInitScript(() => localStorage.setItem("kare.tourSeen", "true"));
+    await page.goto("/");
+    await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await page.getByRole("button", { name: "Pencil" }).click();
+    const box = await page.getByLabel("Drawing canvas").boundingBox();
+    if (!box) throw new Error("no canvas");
+    const y = box.y + box.height / 2;
+    const x0 = box.x + box.width * 0.3;
+    const x1 = box.x + box.width * 0.7;
+    const cdp = await page.context().newCDPSession(page);
+    const pen = (
+      type: "mousePressed" | "mouseMoved" | "mouseReleased",
+      x: number,
+      button: "left" | "right" = "left",
+    ) =>
+      cdp.send("Input.dispatchMouseEvent", {
+        type,
+        x,
+        y,
+        button,
+        buttons: type === "mouseReleased" ? 0 : button === "left" ? 1 : 2,
+        clickCount: 1,
+        pointerType: "pen",
+        force: 0.5,
+      });
+    const stroke = async (button: "left" | "right", dy = 0) => {
+      await pen("mousePressed", x0, button);
+      for (let i = 1; i <= 10; i++) await pen("mouseMoved", x0 + ((x1 - x0) * i) / 10 + dy, button);
+      await pen("mouseReleased", x1, button);
+    };
+    const undo = page.getByRole("button", { name: "Undo" });
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x: number) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x, y: y + 80 }],
+      });
+    const swipe = async () => {
+      await touch("touchStart", x0);
+      for (let i = 1; i <= 10; i++) await touch("touchMove", x0 + ((x1 - x0) * i) / 10);
+      await touch("touchEnd", x1);
+    };
+
+    // Kalem görülmeden parmak çizer.
+    await swipe();
+    await expect.poll(() => undo.getAttribute("title")).toContain("Add shape");
+
+    await stroke("left");
+    await expect.poll(() => undo.getAttribute("title")).toContain("Add shape");
+
+    // Kalem görüldükten sonra parmakla sürükleme (avuç içi gibi): çizmez.
+    await swipe();
+
+    // Kalemin yan düğmesiyle sürükleme: kaydırır, çizmez.
+    await stroke("right");
+
+    // Yalnızca iki adım var (parmak ve kalem): iki geri alma ile hepsi gider.
+    await undo.click();
+    await expect(undo).toBeEnabled();
+    await undo.click();
+    await expect(undo).toBeDisabled();
+  });
+});

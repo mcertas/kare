@@ -1,6 +1,6 @@
 import { createViewport } from "@kare/render";
 import { describe, expect, it } from "vitest";
-import { penTilt, toEditorEvent, type PointerLike } from "../src/pointer";
+import { eraserTool, penTilt, pointerRole, toEditorEvent, type PointerLike } from "../src/pointer";
 
 // Tarayıcı olayından editör olayına (v2.9: kalem).
 
@@ -49,5 +49,31 @@ describe("kalem olayları", () => {
     expect(mouse.predicted).toBeUndefined();
     expect(mouse.modKey).toBe(true);
     expect(mouse.pointerType).toBe("mouse");
+  });
+
+  it("basışın rolü: uç, silgi, yan düğme, orta tuş ve avuç içi reddi", () => {
+    const press = (pointerType: string, button: number, buttons = 1) => ({
+      pointerType,
+      button,
+      buttons,
+    });
+    expect(pointerRole(press("mouse", 0), false)).toBe("tool");
+    expect(pointerRole(press("mouse", 1, 4), false)).toBe("pan");
+    expect(pointerRole(press("mouse", 2, 2), false)).toBe("ignore");
+    expect(pointerRole(press("pen", 0), false)).toBe("tool");
+    expect(pointerRole(press("pen", 5, 32), false)).toBe("eraser");
+    // Bazı sürücüler silgiyi tuş 0 ile ama basılı tuşlarda 32 olarak bildirir.
+    expect(pointerRole(press("pen", 0, 32), false)).toBe("eraser");
+    expect(pointerRole(press("pen", 2, 2), false)).toBe("pan");
+    // Dokunuş: kalem görülmeden çizer, görüldükten sonra yok sayılır.
+    expect(pointerRole(press("touch", 0), false)).toBe("tool");
+    expect(pointerRole(press("touch", 0), true)).toBe("ignore");
+    expect(pointerRole(press("mouse", 0), true)).toBe("tool");
+  });
+
+  it("silgi ucu raster katmanda Raster Eraser, diğerlerinde Erase olur", () => {
+    expect(eraserTool("raster")).toBe("raster-eraser");
+    expect(eraserTool("vector")).toBe("erase");
+    expect(eraserTool(undefined)).toBe("erase");
   });
 });

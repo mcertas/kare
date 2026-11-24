@@ -1,4 +1,4 @@
-import type { ResolvedScene } from "@kare/core";
+import { findLayer, type ResolvedScene } from "@kare/core";
 import { vec2 } from "@kare/geometry";
 import {
   createHybridRenderer,
@@ -17,7 +17,13 @@ import {
 import type { Editor, EditorPointerEvent } from "@kare/tools";
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { createFrameStats, type FrameStatsSnapshot } from "../perf";
-import { coalescedBefore, predictedAfter, toEditorEvent } from "../pointer";
+import {
+  coalescedBefore,
+  eraserTool,
+  pointerRole,
+  predictedAfter,
+  toEditorEvent,
+} from "../pointer";
 
 const WHEEL_ZOOM_SPEED = 0.0015;
 const PINCH_ZOOM_SPEED = 0.01;
@@ -82,6 +88,10 @@ export function CanvasView({
   const frameRef = useRef(0);
   const panPointerRef = useRef<{ id: number; x: number; y: number } | null>(null);
   const toolPointerRef = useRef<number | null>(null);
+  /** Bu oturumda kalem kullanıldı mı (v2.9): kullanıldıysa dokunuşlar çizmez (avuç içi reddi). */
+  const penSeenRef = useRef(false);
+  /** Silgi ucuyla basarken geçilen araçtan önceki araç; bırakınca geri dönülür. */
+  const eraserRestoreRef = useRef<string | null>(null);
 
   const [statsRecorder] = useState(createFrameStats);
   const [stats, setStats] = useState<FrameStatsSnapshot | null>(null);
@@ -270,15 +280,30 @@ export function CanvasView({
 
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const viewport = viewportRef.current;
+    if (e.pointerType === "pen") penSeenRef.current = true;
     if (!viewport || panPointerRef.current || toolPointerRef.current !== null) return;
 
-    // Kaydırma: farenin orta tuşuyla sürükleme (v2.5'ten beri Space oynat / duraklat).
-    if (e.button === 1) {
+    const role = pointerRole(e, penSeenRef.current);
+    // Kaydırma: farenin orta tuşu ya da kalemin yan düğmesiyle sürükleme (v2.5'ten beri Space
+    // oynat / duraklat).
+    if (role === "pan") {
       e.preventDefault();
       capturePointer(e);
       panPointerRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
       setPanCursor("grabbing");
-    } else if (e.button === 0) {
+    } else if (role === "tool" || role === "eraser") {
+      if (role === "eraser") {
+        // Silgi ucu (v2.9): basış boyunca silgi aracı; bırakınca önceki araca dönülür.
+        const { activeLayerId } = editor.getState();
+        const layer =
+          activeLayerId === null ? undefined : findLayer(editor.document(), activeLayerId);
+        const eraser = eraserTool(layer?.type);
+        const previous = editor.activeTool().id;
+        if (previous !== eraser) {
+          eraserRestoreRef.current = previous;
+          editor.setTool(eraser);
+        }
+      }
       capturePointer(e);
       toolPointerRef.current = e.pointerId;
       editor.pointerDown(toToolEvent(e, viewport));
@@ -287,6 +312,8 @@ export function CanvasView({
 
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const viewport = viewportRef.current;
+    // Ekrana değmeden gezinen kalem de sayılır (ör. Apple Pencil): bilek dokunmadan önce.
+    if (e.pointerType === "pen") penSeenRef.current = true;
     if (!viewport) return;
     const pan = panPointerRef.current;
     if (pan) {
@@ -317,6 +344,11 @@ export function CanvasView({
     if (toolPointerRef.current === e.pointerId && viewport) {
       toolPointerRef.current = null;
       editor.pointerUp(toToolEvent(e, viewport));
+      const restore = eraserRestoreRef.current;
+      if (restore !== null) {
+        eraserRestoreRef.current = null;
+        editor.setTool(restore);
+      }
     }
   };
 

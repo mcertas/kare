@@ -49,8 +49,20 @@ S Pen…) **Pencil** ve **Paint Brush** kalemi yakından izler:
   değil); hızlı çizgiler de pürüzsüz kalır. Çizilmekte olan çizgi kalemin gideceği yere biraz
   önden uzanır; böylece ucun gerisinde kalıyormuş gibi hissettirmez.
 
+- **Smoothing** (0–100) çizgiyi dengeler: çizgi imleci bir iple çekiliyormuş gibi izler; titreyen
+  bir el de pürüzsüz çizer, köşeler daha yuvarlak çıkar. Sayı büyüdükçe ip uzar. Fareyle de
+  çalışır; 0 kapatır. Bıraktığınızda çizgi imlece yetişir.
+
 Bu ayarlar tarayıcıda saklanır ve iki araç için de geçerlidir. Fare her zaman tek kalınlıkta
 çizer.
+
+Kalem tuvalin her yerinde de işe yarar:
+
+- **Avuç içi reddi:** kare kaleminizi bir kez gördükten sonra ekrana parmağınızla ya da
+  bileğinizle dokunmak çizmez. Yeniden parmakla çizmek için sayfayı yenileyin.
+- **Silgi ucu:** kalemi çevirip arka ucuyla silin: uç değdiği sürece kare **Erase**'e (raster
+  katmanda **Raster Eraser**'a) geçer, kaldırınca önceki araca döner.
+- **Kalem düğmesi:** yan düğmeye basılı tutarak sürüklemek tuvali kaydırır (farenin orta tuşu gibi).
 
 ### Kapalı alanları doldurma
 

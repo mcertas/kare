@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyPressureCurve,
+  createStabilizer,
   DEFAULT_PEN,
   penWidth,
   TILT_WIDEN,
@@ -94,9 +95,60 @@ describe("kalem: basınç eğrisi ve yatıklık (v2.9)", () => {
     expect(h.points(0).every((p) => p.x <= 100 + 1e-9)).toBe(true);
   });
 
+  it("dengeleyici: ipin içinde kıpırdamak noktayı oynatmaz, dışına çıkınca çeker", () => {
+    const s = createStabilizer(10);
+    expect(s.push({ x: 0, y: 0 })).toEqual({ x: 0, y: 0 });
+    expect(s.push({ x: 6, y: 0 })).toBeNull();
+    expect(s.push({ x: 0, y: 8 })).toBeNull();
+    // (30, 0): ip boyu 10 → nokta (20, 0).
+    const moved = s.push({ x: 30, y: 0, pressure: 0.7 });
+    expect(moved?.x).toBeCloseTo(20, 9);
+    expect(moved?.y).toBeCloseTo(0, 9);
+    expect(moved?.pressure).toBe(0.7);
+    expect(s.finish({ x: 31, y: 0 })).toEqual({ x: 31, y: 0 });
+    // Boyu 0 olan dengeleyici noktaları aynen geçirir.
+    const off = createStabilizer(0);
+    off.push({ x: 0, y: 0 });
+    expect(off.push({ x: 1, y: 0 })).toEqual({ x: 1, y: 0 });
+  });
+
+  it("Smoothing titrek çizgiyi düzeltir; uçlar yerinde kalır", () => {
+    /** y'si ±6 titreyen yatay çizgi; çizilen şeklin noktalarının y'leri. */
+    const shaky = (smoothing: number) => {
+      const h = createHarness();
+      h.editor.setPen({ ...DEFAULT_PEN, smoothing });
+      h.editor.setTool("pencil");
+      const ev = (x: number, y: number) => ({
+        ...at(0),
+        point: { x, y },
+        pointerType: "mouse" as const,
+      });
+      h.editor.pointerDown(ev(0, 0));
+      for (let x = 3; x <= 300; x += 3) h.editor.pointerMove(ev(x, x % 6 === 0 ? 6 : -6));
+      h.editor.pointerUp(ev(300, 0));
+      return h.points(0);
+    };
+    const raw = shaky(0);
+    const steady = shaky(1);
+    const inner = (ps: readonly { x: number; y: number }[]) =>
+      Math.max(...ps.filter((p) => p.x > 60 && p.x < 240).map((p) => Math.abs(p.y)), 0);
+    expect(inner(raw)).toBeGreaterThan(4);
+    expect(inner(steady)).toBeLessThan(2);
+    // Bitiş imlecin son konumuna yetişir.
+    expect(steady.at(-1)?.x).toBeCloseTo(300, 6);
+  });
+
+  it("Smoothing ayarı 0–1 arasına sıkıştırılır", () => {
+    const h = createHarness();
+    h.editor.setPen({ ...DEFAULT_PEN, smoothing: 3 });
+    expect(h.editor.getState().pen.smoothing).toBe(1);
+    h.editor.setPen({ ...DEFAULT_PEN, smoothing: Number.NaN });
+    expect(h.editor.getState().pen.smoothing).toBe(1);
+  });
+
   it("geçersiz ayar yok sayılır", () => {
     const h = createHarness();
-    h.editor.setPen({ pressure: "nope" as "soft", tilt: true });
+    h.editor.setPen({ ...DEFAULT_PEN, pressure: "nope" as "soft" });
     expect(h.editor.getState().pen).toEqual(DEFAULT_PEN);
   });
 });

@@ -85,3 +85,34 @@ export function coalescedBefore(e: PointerEvent): PointerEvent[] {
 export function predictedAfter(e: PointerEvent): PointerEvent[] {
   return typeof e.getPredictedEvents === "function" ? e.getPredictedEvents() : [];
 }
+
+/**
+ * Bir basışın tuvalde ne yapacağı (v2.9 2. bölüm):
+ * - `tool`: etkin araç çalışır.
+ * - `eraser`: kalemin silgi ucu; araç basış boyunca silgiye geçer.
+ * - `pan`: tuval kaydırılır (farenin orta tuşu, kalemin yan düğmesi).
+ * - `ignore`: yok sayılır. Kalem kullanıldıktan sonra dokunuşlar çizmez (avuç içi reddi):
+ *   kalemle çizerken bileğin ekrana değmesi iz bırakmaz.
+ */
+export type PointerRole = "tool" | "eraser" | "pan" | "ignore";
+
+/** `button`: basılan tuş (0 sol/uç, 1 orta, 2 sağ/yan düğme, 5 silgi); `buttons`: basılı olanlar. */
+export function pointerRole(
+  e: { readonly pointerType: string; readonly button: number; readonly buttons: number },
+  penSeen: boolean,
+): PointerRole {
+  if (e.button === 1) return "pan";
+  if (e.pointerType === "pen") {
+    // Silgi ucu: tuş 5 ya da basılı tuşlarda 32 (Pointer Events "eraser button").
+    if (e.button === 5 || (e.buttons & 32) !== 0) return "eraser";
+    if (e.button === 2) return "pan";
+    return e.button === 0 ? "tool" : "ignore";
+  }
+  if (e.pointerType === "touch" && penSeen) return "ignore";
+  return e.button === 0 ? "tool" : "ignore";
+}
+
+/** Silgi ucunun kullanacağı araç: raster katmanda Raster Eraser, değilse Erase. */
+export function eraserTool(activeLayerType: string | undefined): string {
+  return activeLayerType === "raster" ? "raster-eraser" : "erase";
+}

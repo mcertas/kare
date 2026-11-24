@@ -594,6 +594,7 @@ export function createEditor(
     polygonSides: () => state.polygonSides,
     lassoShape: () => state.lassoShape,
     fillGap: () => FILL_GAP_PX[state.fillGap],
+    pen: () => state.pen,
     notify: (text) => {
       for (const listener of noticeListeners) listener(text);
     },
@@ -1227,8 +1228,19 @@ export function createEditor(
 
     setPen(pen) {
       if (!PRESSURE_CURVES.includes(pen.pressure)) return;
-      if (pen.pressure === state.pen.pressure && pen.tilt === state.pen.tilt) return;
-      setState({ ...state, pen: { pressure: pen.pressure, tilt: pen.tilt } });
+      const smoothing = Number.isFinite(pen.smoothing)
+        ? Math.min(1, Math.max(0, pen.smoothing))
+        : state.pen.smoothing;
+      const next = { pressure: pen.pressure, tilt: pen.tilt === true, smoothing };
+      const current = state.pen;
+      if (
+        next.pressure === current.pressure &&
+        next.tilt === current.tilt &&
+        next.smoothing === current.smoothing
+      ) {
+        return;
+      }
+      setState({ ...state, pen: next });
     },
 
     setLassoShape(shape) {

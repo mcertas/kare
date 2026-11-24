@@ -407,6 +407,15 @@ function PenFields({ editor, editorState }: { editor: Editor; editorState: Edito
         />
         Tilt
       </label>
+      <span title="Steadies the line (0–100): it follows the pointer like on a string, so a shaky hand draws smooth strokes. 0 is off">
+        <NumberField
+          label="Smoothing"
+          value={Math.round(pen.smoothing * 100)}
+          min={0}
+          max={100}
+          onCommit={(v) => editor.setPen({ ...pen, smoothing: v / 100 })}
+        />
+      </span>
     </div>
   );
 }
