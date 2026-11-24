@@ -78,7 +78,7 @@ draw yet, see ADR 0051).
 ## Drawing benchmark (2.8)
 
 `packages/app/bench.html` (development server only: `pnpm dev`, then open `/bench.html?run=1`)
-draws six animated scenes for 240 frames each and splits every frame into `evaluate` and
+draws eleven animated scenes for 240 frames each and splits every frame into `evaluate` and
 `render`. Query options: `backend=canvas2d,webgpu` (one or both), `scenes=shapes500,brush,…`,
 `compare=1` (draws frame 30 with both renderers and reports the pixel difference; used by
 `e2e/webgpu.spec.ts`), `timing=0` (comparison only) and `keep=1` (canvases stay on the page).
@@ -86,19 +86,27 @@ The "render + GPU" column waits for the graphics card to finish; for Canvas2D it
 pixel, which alone costs about 15 ms, so compare that column between runs, not across renderers.
 
 Measured 2026-11-24 in Chrome 158 on the Windows 10 development machine (1400 × 788 canvas,
-60 Hz display; median ms per frame):
+60 Hz display; median ms per frame of JavaScript, and frames per second actually shown):
 
 | Scene (all animated)                | evaluate | Canvas2D render | WebGPU render | FPS Canvas2D → WebGPU |
 | ----------------------------------- | -------- | --------------- | ------------- | --------------------- |
-| 500 shapes (fill + stroke)          | 0.6      | 0.9             | 1.8           | 60 → 60               |
-| 2000 shapes                         | 2.0      | 2.0             | 5.6           | 60 → 60               |
-| 1000 shapes: bones, actions, warp   | 6.6      | 1.4             | 3.0           | 60 → 60               |
-| 100 pencil-brush strokes            | 0.4      | 138             | 8.6           | 6 → 60                |
-| 500 shapes, shadow + blur on layers | 0.4      | 1.4             | (Canvas2D)    | 60                    |
-| 12 images bent by a warp            | 3.6      | 40              | 1.0           | 19 → 60               |
+| 500 shapes (fill + stroke)          | 0.6      | 0.8             | 1.7           | 60 → 60               |
+| 2000 shapes                         | 2.0      | 2.1             | 5.7           | 60 → 60               |
+| 1000 shapes: bones, actions, warp   | 6.2      | 1.4             | 3.0           | 60 → 60               |
+| 100 pencil-brush strokes            | 0.5      | 140             | 8.5           | 6 → 60                |
+| 500 shapes, shadow + blur on layers | 0.6      | 2.3             | 1.9           | 60 → 60               |
+| 12 images bent by a warp            | 3.4      | 40              | 0.8           | 19 → 60               |
+| Blend modes and faded groups        | 0.3      | 1.1             | 1.4           | 60 → 60               |
+| Group masks and a patch layer       | 0.2      | 0.7             | 1.2           | 60 → 60               |
+| Text layers                         | 0.1      | 0.4             | 0.4           | 60 → 60               |
+| 200 shapes with motion blur         | 0.7      | 2.3             | 3.2           | 60 → 60               |
+| 500 shapes with onion skin ±3       | 2.0      | 1.1             | 2.3           | 43 → 60               |
 
-In Playwright's WebKit for Windows (no WebGPU) the same scenes ran at 38, 36, 21, 6, 4 and 5 FPS;
-that build draws in software and is slower than Safari on a Mac.
+With Canvas2D the motion-blur scene keeps 60 FPS only because the browser drops the extra GPU
+work: waiting for it costs 190 ms per frame (13 ms with WebGPU).
+
+In Playwright's WebKit for Windows (no WebGPU) the first six scenes ran at 38, 36, 21, 6, 4 and
+5 FPS; that build draws in software and is slower than Safari on a Mac.
 
 ## If the budget is exceeded
 

@@ -3,7 +3,9 @@ import {
   createBone,
   createBoneLayer,
   createDocument,
+  createGroupLayer,
   createImageLayer,
+  createTextLayer,
   createPoint,
   createShape,
   createVectorLayer,
@@ -218,11 +220,192 @@ export function imagesDocument(): KareDocument {
   };
 }
 
-export const SCENES: readonly { id: string; name: string; build: () => KareDocument }[] = [
+/** Renkli, örtüşen daireler: `n` tane, `(cx, cy)` çevresinde. */
+function circles(n: number, cx: number, cy: number, r: number, colors: readonly string[]) {
+  return Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    const x = cx + Math.cos(a) * r * 0.8;
+    const y = cy + Math.sin(a) * r * 0.8;
+    const ring = Array.from({ length: 8 }, (_, k) => {
+      const t = (k / 8) * Math.PI * 2;
+      return createPoint(x + Math.cos(t) * r, y + Math.sin(t) * r);
+    }).map((p) => ({ ...p, mode: "auto" as const }));
+    return createShape(ring, { fill: colors[i % colors.length] ?? "#888888", stroke: null }, true);
+  });
+}
+
+const PALETTE = ["#ff5a5a", "#3dc8ff", "#ffd23d", "#7a5cff", "#3dff8a"];
+
+/** Karışım modları ve yarı saydam gruplar (2. bölüm: ayrı çizilip birleştirilen katmanlar). */
+export function blendDocument(): KareDocument {
+  const base = createDocument();
+  const backdrop = {
+    ...createVectorLayer("Backdrop"),
+    shapes: [
+      createShape(
+        [createPoint(0, 0), createPoint(1920, 0), createPoint(1920, 1080), createPoint(0, 1080)],
+        {
+          fill: "#808080",
+          fillGradient: {
+            type: "linear",
+            from: { x: 0, y: 0 },
+            to: { x: 1920, y: 0 },
+            stops: [
+              { offset: 0, color: "#202040" },
+              { offset: 1, color: "#f0e0a0" },
+            ],
+          },
+          stroke: null,
+        },
+        true,
+      ),
+    ],
+  };
+  const modes = ["multiply", "screen", "overlay", "darken", "lighten", "add"] as const;
+  const blended = modes.map((blend, i) => ({
+    ...createVectorLayer(blend),
+    blend,
+    shapes: circles(3, 200 + i * 300, 300, 90, PALETTE),
+  }));
+  const group = {
+    ...createGroupLayer("Faded group", [
+      { ...createVectorLayer("A"), shapes: circles(5, 500, 780, 140, PALETTE) },
+    ]),
+    opacity: 0.5,
+  };
+  const nested = {
+    ...createGroupLayer("Faded inside faded", [
+      {
+        ...createGroupLayer("Inner", [
+          { ...createVectorLayer("B"), shapes: circles(5, 1300, 780, 140, PALETTE) },
+        ]),
+        opacity: 0.6,
+      },
+    ]),
+    opacity: 0.7,
+    blend: "multiply" as const,
+  };
+  return { ...base, layers: [backdrop, ...blended, group, nested] };
+}
+
+/** Grup maskesi (gösterilen ve gizli) ve yama katmanı. */
+export function maskDocument(): KareDocument {
+  const base = createDocument();
+  const maskShape = (cx: number) => ({
+    ...createVectorLayer("Mask"),
+    shapes: circles(1, cx, 400, 220, ["#000000"]),
+  });
+  const masked = (cx: number, show: boolean) => ({
+    ...createGroupLayer(show ? "Shown mask" : "Hidden mask", [
+      maskShape(cx),
+      { ...createVectorLayer("Content"), shapes: circles(6, cx + 120, 330, 130, PALETTE) },
+    ]),
+    mask: { show },
+  });
+  const under = { ...createVectorLayer("Under"), shapes: circles(4, 960, 850, 160, PALETTE) };
+  const strokes = {
+    ...createVectorLayer("Lines"),
+    shapes: circles(4, 960, 850, 160, PALETTE).map((s) => ({
+      ...s,
+      style: { ...s.style, fill: null, stroke: "#101010", strokeWidth: 14 },
+    })),
+  };
+  const patch = {
+    ...createVectorLayer("Patch"),
+    patch: true,
+    shapes: circles(1, 960, 850, 120, ["#000000"]),
+  };
+  return { ...base, layers: [masked(480, false), masked(1440, true), under, strokes, patch] };
+}
+
+/** Metin katmanları (hizalama, kalın/italik, yarım açılmış daktilo) ve dönen metin. */
+export function textDocument(): KareDocument {
+  const base = createDocument();
+  const make = (
+    content: string,
+    x: number,
+    y: number,
+    style: Parameters<typeof createTextLayer>[3],
+  ) => createTextLayer(content.slice(0, 12), content, { x, y }, style);
+  const layers = [
+    make("Left aligned\nsecond line", 100, 100, { size: 64, color: "#204080" }),
+    make("Centered bold", 960, 320, { size: 96, align: "center", bold: true, color: "#802020" }),
+    make("Right italic", 1820, 520, { size: 72, align: "right", italic: true, color: "#206040" }),
+  ];
+  const turning = {
+    ...make("Turning text", 960, 800, { size: 80, align: "center" }),
+    id: "turning",
+  };
+  const typed = { ...make("Typewriter reveal at frame 30", 100, 950, { size: 56 }), id: "typed" };
+  return {
+    ...base,
+    layers: [...layers, turning, typed],
+    animation: {
+      ...base.animation,
+      layers: {
+        turning: {
+          rotation: {
+            keys: [
+              { frame: 0, value: 0, interpolation: "linear" },
+              { frame: FRAMES - 1, value: 30, interpolation: "linear" },
+            ],
+          },
+        },
+        typed: {
+          reveal: {
+            keys: [
+              { frame: 0, value: 0, interpolation: "linear" },
+              { frame: 60, value: 1, interpolation: "linear" },
+            ],
+          },
+        },
+      } as Animation["layers"],
+    },
+  };
+}
+
+/** Hareket bulanıklığı: hızla kayan katmanlar, iz 4 kare. */
+export function motionDocument(): KareDocument {
+  const doc = shapesDocument(200);
+  const layers = doc.layers.map((layer) => ({ ...layer, effects: { motionBlur: 4 } }));
+  const channels = Object.fromEntries(
+    doc.layers.map((l, i) => [
+      l.id,
+      {
+        ...doc.animation.layers[l.id],
+        x: {
+          keys: [
+            { frame: 0, value: 0, interpolation: "linear" as const },
+            { frame: FRAMES - 1, value: 600 + i * 20, interpolation: "linear" as const },
+          ],
+        },
+      },
+    ]),
+  );
+  return { ...doc, layers, animation: { ...doc.animation, layers: channels } };
+}
+
+export const SCENES: readonly {
+  id: string;
+  name: string;
+  build: () => KareDocument;
+  /** Karşılaştırmada onion skin hayaletleriyle çizilir. */
+  ghosts?: boolean;
+}[] = [
   { id: "shapes500", name: "500 shapes (fill + stroke)", build: () => shapesDocument(500) },
   { id: "shapes2000", name: "2000 shapes", build: () => shapesDocument(2000) },
   { id: "large", name: "1000 shapes: bones, actions, warp", build: largeDocument },
   { id: "brush", name: "100 pencil-brush strokes", build: () => brushDocument(100) },
   { id: "effects", name: "500 shapes, shadow + blur on layers", build: effectsDocument },
   { id: "images", name: "12 images bent by a warp", build: imagesDocument },
+  { id: "blend", name: "Blend modes and faded groups", build: blendDocument },
+  { id: "mask", name: "Group masks and a patch layer", build: maskDocument },
+  { id: "text", name: "Text layers", build: textDocument },
+  { id: "motion", name: "200 shapes with motion blur", build: motionDocument },
+  {
+    id: "onion",
+    name: "500 shapes with onion skin ±3",
+    build: () => shapesDocument(500),
+    ghosts: true,
+  },
 ];

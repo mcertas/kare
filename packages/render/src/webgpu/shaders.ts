@@ -152,6 +152,115 @@ struct Out {
 }
 `;
 
+/** Efekt kaydı: 16 × f32 (64 bayt), 256 baytlık dilimlerde (dinamik kayma). */
+export const FX_FLOATS = 64;
+
+/**
+ * Ayrı çizilen katmanın birleştirilmesi (v2.8 2. bölüm): saydamlık, maske, gölge ve karışım
+ * modu. `mode` 0 normal (sabit src-over karışım), diğerleri arka planı okuyup formülle (W3C
+ * Compositing, önceden çarpılmış renk) yazar.
+ */
+export const FX_COMMON = /* wgsl */ `
+struct Fx {
+  a: vec4<f32>,      // composite: opacity, mode, hasMask, hasShadow | blur: dirX, dirY, sigma, taps
+  b: vec4<f32>,      // composite: shadow kayması xy, boyut xy        | blur: adım, -, boyut xy
+  c: vec4<f32>,      // composite: gölge rengi (düz, alfa saydamlıkla)
+  d: vec4<f32>,
+};
+@group(0) @binding(0) var samp: sampler;
+@group(0) @binding(1) var content: texture_2d<f32>;
+@group(0) @binding(2) var maskTex: texture_2d<f32>;
+@group(0) @binding(3) var shadowTex: texture_2d<f32>;
+@group(0) @binding(4) var backdrop: texture_2d<f32>;
+@group(0) @binding(5) var<uniform> fx: Fx;
+
+@vertex fn vs(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4<f32> {
+  var p = array<vec2<f32>, 3>(vec2<f32>(-1.0, -1.0), vec2<f32>(3.0, -1.0), vec2<f32>(-1.0, 3.0));
+  return vec4<f32>(p[vi], 0.0, 1.0);
+}
+
+fn inside(uv: vec2<f32>) -> bool {
+  return uv.x >= 0.0 && uv.y >= 0.0 && uv.x <= 1.0 && uv.y <= 1.0;
+}
+`;
+
+export const COMPOSITE = /* wgsl */ `
+${FX_COMMON}
+
+fn blendChannel(mode: u32, cb: f32, cs: f32) -> f32 {
+  switch mode {
+    case 1u: { return cb * cs; }                                   // multiply
+    case 2u: { return cb + cs - cb * cs; }                         // screen
+    case 3u: {                                                     // overlay
+      if (cb <= 0.5) { return 2.0 * cs * cb; }
+      return 1.0 - 2.0 * (1.0 - cs) * (1.0 - cb);
+    }
+    case 4u: { return min(cb, cs); }                               // darken
+    case 5u: { return max(cb, cs); }                               // lighten
+    default: { return cs; }
+  }
+}
+
+// Önceden çarpılmış s rengini b'nin üstüne mode ile koyar.
+fn blendOver(mode: u32, b: vec4<f32>, s: vec4<f32>) -> vec4<f32> {
+  if (mode == 6u) { return min(b + s, vec4<f32>(1.0)); }           // add (lighter)
+  if (mode == 0u) { return s + b * (1.0 - s.a); }
+  let ub = select(b.rgb / b.a, vec3<f32>(0.0), b.a <= 0.0);
+  let us = select(s.rgb / s.a, vec3<f32>(0.0), s.a <= 0.0);
+  let mixed = vec3<f32>(blendChannel(mode, ub.r, us.r), blendChannel(mode, ub.g, us.g), blendChannel(mode, ub.b, us.b));
+  let rgb = (1.0 - b.a) * s.rgb + (1.0 - s.a) * b.rgb + s.a * b.a * mixed;
+  return vec4<f32>(rgb, s.a + b.a - s.a * b.a);
+}
+
+@fragment fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+  let size = fx.b.zw;
+  let uv = pos.xy / size;
+  var src = textureSampleLevel(content, samp, uv, 0.0);
+  if (fx.a.z > 0.5) { src = src * textureSampleLevel(maskTex, samp, uv, 0.0).a; }
+  var sh = vec4<f32>(0.0);
+  if (fx.a.w > 0.5) {
+    let suv = (pos.xy - fx.b.xy) / size;
+    let a = select(0.0, textureSampleLevel(shadowTex, samp, suv, 0.0).a, inside(suv));
+    sh = vec4<f32>(fx.c.rgb * fx.c.a * a, fx.c.a * a);
+  }
+  let opacity = fx.a.x;
+  src = src * opacity;
+  sh = sh * opacity;
+  let mode = u32(fx.a.y);
+  if (mode == 0u) {
+    // Sabit karışım src-over: gölgenin üstüne katman.
+    return src + sh * (1.0 - src.a);
+  }
+  let b = textureSampleLevel(backdrop, samp, uv, 0.0);
+  return blendOver(mode, blendOver(mode, b, sh), src);
+}
+`;
+
+/**
+ * Ayrılabilir Gauss bulanıklığı: bir yönde `taps` örnek, `step` texel arayla. Tuvalin dışı
+ * saydam sayılır (Canvas2D filtresi gibi): dışarıdaki örnekler 0 katkıyla toplama girer.
+ */
+export const BLUR = /* wgsl */ `
+${FX_COMMON}
+@fragment fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+  let size = fx.b.zw;
+  let dir = fx.a.xy;
+  let sigma = fx.a.z;
+  let taps = i32(fx.a.w);
+  let step = fx.b.x;
+  var sum = vec4<f32>(0.0);
+  var total = 0.0;
+  for (var i = -taps; i <= taps; i = i + 1) {
+    let d = f32(i) * step;
+    let w = exp(-(d * d) / (2.0 * sigma * sigma));
+    let uv = (pos.xy + dir * d) / size;
+    if (inside(uv)) { sum = sum + textureSampleLevel(content, samp, uv, 0.0) * w; }
+    total = total + w;
+  }
+  return sum / total;
+}
+`;
+
 /**
  * Fırça damgaları: her damga bir örnek (instance) dörtgen. Renklendirmede (tint) pikselin
  * opaklığı, saydamlığı ile koyuluğunun çarpımıdır (Canvas2D'deki `tinted` ile aynı).

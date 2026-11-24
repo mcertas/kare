@@ -423,7 +423,14 @@ function drawScene(
  * Metin katmanının yazısı (katman koordinatında). `reveal` görünen harf oranıdır: satırlar
  * sırayla, harf harf açılır (daktilo).
  */
-function drawText(
+/** Metin katmanının CSS yazı tipi (çizerken ve ölçerken aynı). */
+export function textFont(text: TextContent): string {
+  // Boşluk içeren font adı tırnak içinde verilir ("Times New Roman").
+  const family = /[\s,]/.test(text.font) && !text.font.includes('"') ? `"${text.font}"` : text.font;
+  return `${text.italic ? "italic " : ""}${text.bold ? "bold " : ""}${text.size}px ${family}, sans-serif`;
+}
+
+export function drawText(
   ctx: Context2D,
   text: TextContent & { readonly reveal: number },
   tint: string | undefined,
@@ -433,9 +440,7 @@ function drawText(
   let remaining = Math.round(total * text.reveal);
   if (remaining <= 0) return;
   ctx.save();
-  // Boşluk içeren font adı tırnak içinde verilir ("Times New Roman").
-  const family = /[\s,]/.test(text.font) && !text.font.includes('"') ? `"${text.font}"` : text.font;
-  ctx.font = `${text.italic ? "italic " : ""}${text.bold ? "bold " : ""}${text.size}px ${family}, sans-serif`;
+  ctx.font = textFont(text);
   ctx.textAlign = text.align;
   ctx.textBaseline = "top";
   ctx.fillStyle = tint ?? text.color;
@@ -459,7 +464,7 @@ function drawText(
 }
 
 /** Yapışkan not: renkli kağıt, ince kenar ve kaydırılmış yazı (katman koordinatında). */
-function drawNote(ctx: Context2D, note: NoteContent) {
+export function drawNote(ctx: Context2D, note: NoteContent) {
   const lines = noteLines(note);
   const { width, height } = noteBoxSize(note);
   const pad = NOTE_PADDING * note.size;

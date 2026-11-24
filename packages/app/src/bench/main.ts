@@ -1,10 +1,11 @@
-import { evaluate, type KareDocument } from "@kare/core";
+import { evaluate, onionSkin, type KareDocument } from "@kare/core";
 import {
   createCanvas2DRenderer,
   createViewport,
   createWebGPURenderer,
   fitRect,
   type Renderer,
+  type SceneGhost,
   type Viewport,
   type WebGPURenderer,
 } from "@kare/render";
@@ -99,7 +100,7 @@ const viewportFor = (doc: KareDocument): Viewport =>
 
 interface Drawer {
   renderer: Renderer;
-  draw(scene: ReturnType<typeof evaluate>): void;
+  draw(scene: ReturnType<typeof evaluate>, ghosts?: readonly SceneGhost[]): void;
   /** Ekran kartının işi bitene kadar bekler. */
   finish(): Promise<void>;
   gpu: WebGPURenderer | null;
@@ -119,7 +120,7 @@ async function makeDrawer(
     return {
       renderer: gpu,
       gpu,
-      draw: (scene) => gpu.render(scene, viewport),
+      draw: (scene, ghosts) => gpu.render(scene, viewport, undefined, ghosts),
       finish: () => gpu.prepare(empty),
     };
   }
@@ -129,15 +130,26 @@ async function makeDrawer(
   return {
     renderer,
     gpu: null,
-    draw: (scene) => {
+    draw: (scene, ghosts) => {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      renderer.render(scene, viewport);
+      renderer.render(scene, viewport, undefined, ghosts);
     },
     finish: async () => {
       ctx.getImageData(0, 0, 1, 1);
     },
   };
+}
+
+/** Uygulamadaki gibi ±3 karelik onion skin hayaletleri (ilk katman etkin). */
+function ghostsFor(doc: KareDocument, frame: number, on: boolean): SceneGhost[] {
+  const layerId = doc.layers[0]?.id;
+  if (!on || !layerId) return [];
+  return onionSkin(doc, frame, layerId, 3).map((g) => ({
+    scene: g.scene,
+    color: g.offset < 0 ? "#ff4d6a" : "#3ddc84",
+    opacity: 0.35 * (1 - (Math.abs(g.offset) - 1) / 4),
+  }));
 }
 
 async function displayInterval(): Promise<number> {
@@ -152,7 +164,7 @@ async function displayInterval(): Promise<number> {
 }
 
 async function runScene(
-  scene: { id: string; name: string },
+  scene: { id: string; name: string; ghosts?: boolean },
   doc: KareDocument,
   backend: string,
   host: HTMLElement,
@@ -174,8 +186,9 @@ async function runScene(
   for (let f = 0; f < LOOP_FRAMES; f++) {
     const t0 = performance.now();
     const resolved = evaluate(doc, f % FRAMES);
+    const ghosts = ghostsFor(doc, f % FRAMES, !!scene.ghosts);
     const t1 = performance.now();
-    d.draw(resolved);
+    d.draw(resolved, ghosts);
     const t2 = performance.now();
     ev.push(t1 - t0);
     re.push(t2 - t1);
@@ -235,7 +248,7 @@ function pixels(canvas: HTMLCanvasElement): Uint8ClampedArray {
 }
 
 async function compareScene(
-  scene: { id: string; name: string },
+  scene: { id: string; name: string; ghosts?: boolean },
   doc: KareDocument,
   host: HTMLElement,
 ): Promise<CompareResult> {
@@ -247,8 +260,9 @@ async function compareScene(
   const resolved = evaluate(doc, 30);
   await cpu.renderer.prepare(resolved);
   await gpu.renderer.prepare(resolved);
-  cpu.draw(resolved);
-  gpu.draw(resolved);
+  const ghosts = ghostsFor(doc, 30, !!scene.ghosts);
+  cpu.draw(resolved, ghosts);
+  gpu.draw(resolved, ghosts);
   const pa = pixels(a);
   const pb = pixels(b);
   let sum = 0;
@@ -262,7 +276,7 @@ async function compareScene(
     }
     if (worst > 32) different++;
   }
-  const unsupported = gpu.gpu?.unsupported(resolved) ?? null;
+  const unsupported = gpu.gpu?.unsupported(resolved, ghosts) ?? null;
   // ?keep=1: tuvaller ekranda kalsın (gözle karşılaştırma).
   if (new URLSearchParams(location.search).get("keep") !== "1") gpu.gpu?.destroy();
   return {

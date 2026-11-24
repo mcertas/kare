@@ -516,6 +516,33 @@ yeterli), MOV çıktısı (tarayıcı kodlayamaz; MP4/WebM var), AI ile rig ve a
 #### Sonrası (araştırma)
 - Eklenti API'si, gerçek zamanlı ortak çalışma, WebGPU renderer, mobil arayüz, bulut.
 
+### 2.x Rotası: Tablet, Kalem ve Kurulabilir Uygulama (Kasım 2026)
+Hedef: kare telefonda ve tablette kullanılabilsin, kalemle çizim hissi iyileşsin, kurulabilir
+bir uygulama olsun. Karar (kullanıcıyla konuşuldu): tarayıcı temeli korunur; yerel uygulama
+Tauri kabuğuyla gelir, ölçüm gösterirse sıcak noktalar Rust/WebAssembly'ye taşınır. Tam bir
+Rust yeniden yazımı ancak tarayıcının aşamadığı bir sınıra çarpılırsa düşünülür. Sıra önemli:
+mobil cihazlar zayıf olduğu için önce çizim ekran kartına geçer; paketleme en sona kalır.
+
+#### v2.8 — WebGPU Çizici (★★★★★)
+- 1. bölüm: dolgu, çizgi, gradyan, doku, resim, bükülen resim, fırça damgaları (ADR 0051).
+- 2. bölüm: efektler (gölge, blur, hareket bulanıklığı), karışım modları, grup saydamlığı,
+  maske, yama, metin, not, onion skin. Böylece Safari'de de blur ve gölge.
+
+#### v2.9 — Kalem (★★★★)
+- Ara noktalar (getCoalescedEvents) ve tahmin (getPredictedEvents) ile pürüzsüz, gecikmesiz çizgi.
+- Eğim ve döndürme → fırça açısı/kalınlığı; basınç eğrisi ayarı.
+- Avuç içi reddi (kalem varken dokunma yok sayılır), silgi ucu → Erase, kalem düğmesi.
+
+#### v2.10 — Dokunmatik ve Tablet Arayüzü (★★★★★)
+- İki parmakla kaydır/yakınlaştır/döndür; iki parmak dokunuş geri al, üç parmak yinele.
+- Büyük dokunma hedefleri, tablette katlanabilir paneller.
+- Telefonda sadeleştirilmiş görünüm (oynatma ve hafif düzenleme).
+
+#### v2.11 — Kurulabilir Uygulama (★★★★)
+- Tarayıcı kurulumu (PWA): çevrimdışı çalışma, dosya açma.
+- Tauri ile Windows/macOS/Linux kurulum dosyaları; yerel dosya erişimi.
+- Tauri ile Android ve iOS (iOS derlemesi için Mac ve Apple geliştirici hesabı gerekir).
+
 ---
 
 ### 1.0 Sonrası (ana fikirler)

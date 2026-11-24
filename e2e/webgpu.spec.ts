@@ -40,14 +40,15 @@ test.describe("WebGPU drawing", () => {
       return { error: w.__benchError ?? null, compare: w.__bench?.compare ?? [] };
     });
     expect(result.error).toBeNull();
-    const drawn = result.compare.filter((c) => c.unsupported === null);
-    expect(drawn.length).toBeGreaterThanOrEqual(5);
-    for (const c of drawn) {
+    // 2.8'den beri WebGPU her sahneyi çizer: efektler, karışım modları, maskeler, metin ve
+    // onion skin dahil.
+    expect(result.compare.length).toBeGreaterThanOrEqual(11);
+    for (const c of result.compare) {
+      expect.soft(c.unsupported, `${c.id}: drawn by WebGPU`).toBeNull();
       expect.soft(c.meanDiff, `${c.id}: mean difference`).toBeLessThan(1);
-      expect.soft(c.differentPercent, `${c.id}: different pixels (%)`).toBeLessThan(0.5);
+      // Metin doku olarak basıldığı için kenarlarında biraz daha fark olur.
+      expect.soft(c.differentPercent, `${c.id}: different pixels (%)`).toBeLessThan(1);
     }
-    // Efektli sahneyi WebGPU henüz çizemiyor; uygulama onu Canvas2D ile çizer.
-    expect(result.compare.find((c) => c.id === "effects")?.unsupported).toBe("layer effects");
   });
 
   test("the editor draws with WebGPU and falls back to Canvas2D when switched off", async ({

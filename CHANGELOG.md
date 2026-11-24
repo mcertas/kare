@@ -3,18 +3,21 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [2.8.0] — Unreleased · GPU drawing (part 1)
+## [2.8.0] — Unreleased · GPU drawing
 
 ### Added
 
-- **GPU drawing (WebGPU):** in browsers with WebGPU (current Chrome and Edge), the canvas is
-  drawn by the graphics card. Brush strokes and images bent by a warp or bones now play
-  smoothly: in the benchmark, 100 animated pencil strokes went from 6 to 60 FPS and 12 bent
-  images from 19 to 60 FPS. Fills, strokes, gradients, textures, images and brush stamps look
-  the same as before. Scenes that use layer effects, blend modes, group opacity, masks, patch
-  layers, text, notes or onion skin are still drawn the old way (Canvas2D) for now; part 2 adds
-  them. **View → Toggle GPU Drawing (WebGPU)** switches it off; **Show Performance Stats** shows
-  which way the last frame was drawn and why.
+- **GPU drawing (WebGPU):** in browsers with WebGPU (current Chrome and Edge, and Safari on
+  recent systems), the canvas is drawn by the graphics card. Brush strokes, images bent by a
+  warp or bones, and onion skin now play smoothly: in the benchmark, 100 animated pencil strokes
+  went from 6 to 60 FPS, 12 bent images from 19 to 60 FPS and onion skin on 500 shapes from 43 to
+  60 FPS. Everything is drawn the same way as before: fills, strokes, gradients, textures, images,
+  brushes, text, notes, layer effects (shadow, blur, motion blur), blend modes, group opacity,
+  masks, patch layers and onion skin. Blur and shadows no longer need the browser's canvas
+  filters, so they will also work in Safari with WebGPU. **View → Toggle GPU Drawing (WebGPU)**
+  switches it off; **Show Performance Stats** shows which way the last frame was drawn and why.
+  Without WebGPU, kare draws with Canvas2D as before. Export and the web player still use
+  Canvas2D.
 - **Drawing benchmark** for developers: `/bench.html` on the development server (see
   `docs/performance.md`).
 

@@ -11,4 +11,3 @@ export {
   type WebGPURenderer,
   type WebGPURendererOptions,
 } from "./webgpu/renderer";
-export { unsupportedFeature } from "./webgpu/geometry";

@@ -1,13 +1,4 @@
-import {
-  createDocument,
-  createGroupLayer,
-  createPoint,
-  createShape,
-  createVectorLayer,
-  evaluate,
-  type Contour,
-  type KareDocument,
-} from "@kare/core";
+import { createPoint, createShape, type Contour } from "@kare/core";
 import { cubicAt, type Mat2D } from "@kare/geometry";
 import { describe, expect, it } from "vitest";
 import { parseColor } from "../src/webgpu/color";
@@ -17,7 +8,6 @@ import {
   flattenContour,
   pushFan,
   strokePolyline,
-  unsupportedFeature,
 } from "../src/webgpu/geometry";
 
 const IDENTITY: Mat2D = [1, 0, 0, 1, 0, 0];
@@ -143,43 +133,6 @@ describe("WebGPU geometrisi (v2.8)", () => {
     strokePolyline(out, [5, 5, 5, 5], false, 4, IDENTITY, 0.05);
     expect(covered(out, 6.9, 5)).toBe(true);
     expect(covered(out, 7.2, 5)).toBe(false);
-  });
-
-  it("çizemediği özellikleri söyler", () => {
-    const plain = { ...createVectorLayer("A"), id: "a" };
-    const base = createDocument();
-    const at = (doc: KareDocument) => evaluate(doc, 0);
-    expect(unsupportedFeature(at({ ...base, layers: [plain] }), { editor: true, ghosts: 0 })).toBe(
-      null,
-    );
-    expect(unsupportedFeature(at({ ...base, layers: [plain] }), { editor: true, ghosts: 2 })).toBe(
-      "onion skin",
-    );
-    const shadow = {
-      ...plain,
-      effects: { shadow: { x: 1, y: 1, blur: 2, color: "#000000", opacity: 1 } },
-    };
-    expect(unsupportedFeature(at({ ...base, layers: [shadow] }), { editor: true, ghosts: 0 })).toBe(
-      "layer effects",
-    );
-    const multiply = { ...plain, blend: "multiply" as const };
-    expect(
-      unsupportedFeature(at({ ...base, layers: [multiply] }), { editor: false, ghosts: 0 }),
-    ).toBe("blend modes");
-    const faded = { ...createGroupLayer("G", [plain]), opacity: 0.5 };
-    expect(unsupportedFeature(at({ ...base, layers: [faded] }), { editor: false, ghosts: 0 })).toBe(
-      "group opacity",
-    );
-    // Yarı saydam yaprak katman sorun değil (yalıtım gerekmez).
-    const leaf = { ...plain, opacity: 0.5 };
-    expect(unsupportedFeature(at({ ...base, layers: [leaf] }), { editor: false, ghosts: 0 })).toBe(
-      null,
-    );
-    // Gizli katmandaki efekt engel değil.
-    const hidden = { ...shadow, visible: false };
-    expect(
-      unsupportedFeature(at({ ...base, layers: [hidden] }), { editor: false, ghosts: 0 }),
-    ).toBe(null);
   });
 
   it("renkler", () => {

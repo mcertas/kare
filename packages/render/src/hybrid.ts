@@ -66,7 +66,7 @@ export function createHybridRenderer(
       let status = choose(scene, ghosts);
       if (status.backend === "webgpu" && gpu) {
         try {
-          gpu.render(scene, viewport);
+          gpu.render(scene, viewport, overlay, ghosts);
         } catch (error) {
           // Beklenmeyen bir WebGPU hatası çizimi durdurmasın: bu ve sonraki kareler Canvas2D.
           console.error("WebGPU drawing failed; using Canvas2D", error);

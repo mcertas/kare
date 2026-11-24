@@ -1,11 +1,4 @@
-import {
-  isStraight,
-  segmentCount,
-  segmentEnds,
-  type Contour,
-  type ResolvedLayer,
-  type ResolvedScene,
-} from "@kare/core";
+import { isStraight, segmentCount, segmentEnds, type Contour } from "@kare/core";
 import type { Mat2D, Vec2 } from "@kare/geometry";
 
 // WebGPU çizicisinin geometrisi (v2.8, ADR 0051). DOM'suz: eğriler cihaz pikselinde çokgene
@@ -325,46 +318,4 @@ export function transformPolygon(polygon: readonly Vec2[], m: Mat2D): number[] {
   const out: number[] = [];
   for (const q of polygon) out.push(tx(m, q.x, q.y), ty(m, q.x, q.y));
   return out;
-}
-
-const isContainer = (layer: ResolvedLayer) =>
-  layer.kind === "group" ||
-  layer.kind === "bone" ||
-  layer.kind === "switch" ||
-  layer.kind === "warp";
-
-/**
- * WebGPU çizicisinin bu sahneyi (henüz) çizemediği özellik; çizebiliyorsa `null`. Bu özellikler
- * Canvas2D ile çizilir (v2.8 1. bölüm: yalıtım isteyen efektler, karışım modları, maske, yama,
- * metin, not ve onion skin; 2. bölümde eklenecek).
- */
-export function unsupportedFeature(
-  scene: ResolvedScene,
-  options: { readonly editor: boolean; readonly ghosts: number },
-): string | null {
-  if (options.ghosts > 0) return "onion skin";
-  const children = new Map<string | null, ResolvedLayer[]>();
-  for (const layer of scene.layers) {
-    const list = children.get(layer.parentId);
-    if (list) list.push(layer);
-    else children.set(layer.parentId, [layer]);
-  }
-  for (const layer of scene.layers) {
-    if (!layer.visible || layer.opacity <= 0) continue;
-    if (layer.blend !== "normal") return "blend modes";
-    const effects = layer.effects;
-    if (effects?.shadow || (effects?.blur ?? 0) > 0 || (effects?.motionBlur ?? 0) > 0) {
-      return "layer effects";
-    }
-    if (isContainer(layer) && layer.opacity < 0.999) return "group opacity";
-    if (layer.kind === "group" && layer.mask && (children.get(layer.id)?.length ?? 0) > 0) {
-      return "masks";
-    }
-    if (layer.kind === "vector") {
-      if (layer.patch) return "patch layers";
-      if (layer.text) return "text";
-      if (layer.note && options.editor) return "notes";
-    }
-  }
-  return null;
 }

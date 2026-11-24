@@ -2,13 +2,17 @@
 import {
   hasVariableWidth,
   hitTestScene,
+  noteBoxSize,
   strokeOutline,
   strokeRuns,
+  type BlendMode,
   type Contour,
+  type NoteContent,
   type ResolvedLayer,
   type ResolvedScene,
   type ResolvedShape,
   type ShapeStyle,
+  type TextContent,
 } from "@kare/core";
 import {
   invert,
@@ -20,7 +24,14 @@ import {
   type Vec2,
 } from "@kare/geometry";
 import { createBrushImages, shapeStamps, type BrushImage } from "../brushes";
-import { DEFAULT_CANVAS_THEME, withGuides, type Canvas2DTheme } from "../canvas2d";
+import {
+  DEFAULT_CANVAS_THEME,
+  drawNote,
+  drawText,
+  textFont,
+  withGuides,
+  type Canvas2DTheme,
+} from "../canvas2d";
 import type { Renderer, SceneGhost } from "../renderer";
 import type { Viewport } from "../viewport";
 import { parseColor, type RGBA } from "./color";
@@ -34,19 +45,24 @@ import {
   pushFan,
   strokePolyline,
   transformPolygon,
-  unsupportedFeature,
   type Box,
 } from "./geometry";
-import { COVER, IMAGE, PAINT_FLOATS, STAMP, STENCIL } from "./shaders";
+import { BLUR, COMPOSITE, COVER, FX_FLOATS, IMAGE, PAINT_FLOATS, STAMP, STENCIL } from "./shaders";
 
-// WebGPU çizicisi (v2.8, ADR 0051). Sahne her karede bir çizim listesine çevrilir ve tek bir
-// çizim geçişinde (render pass) çizilir. Dolgular "önce şablon, sonra kaplama" ile (sarım kuralı
-// birebir), kenarlar 4× çoklu örnekleme (MSAA) ile yumuşatılır. Fırça damgaları örnekli
-// (instanced) dörtgenler, bükülen resimler dokulu üçgenlerdir. Editör yardımcıları bu çizicide
-// değil, üstteki Canvas2D tuvalinde çizilir (bkz. hybrid.ts).
+// WebGPU çizicisi (v2.8, ADR 0051). Sahne her karede bir çizim listesine çevrilir. Dolgular
+// "önce şablon, sonra kaplama" ile (sarım kuralı birebir), kenarlar 4× çoklu örnekleme (MSAA) ile
+// yumuşatılır. Fırça damgaları örnekli (instanced) dörtgenler, bükülen resimler dokulu
+// üçgenlerdir. Efekti, karışım modu ya da yarı saydamlığı olan kaplar, maskeler ve yamalar
+// (2. bölüm) Canvas2D'deki gibi önce ayrı bir görüntüye çizilir, sonra bulanıklık, gölge,
+// maske ve karışım moduyla birleştirilir. Metin ve notlar Canvas2D ile küçük bir görüntüye
+// basılıp doku olarak çizilir. Editör yardımcıları üstteki Canvas2D tuvalindedir (hybrid.ts).
 
 const SAMPLES = 4;
 const STENCIL_FORMAT: GPUTextureFormat = "stencil8";
+/** Bulanıklığın bir yöndeki en çok örnek sayısı (büyük yarıçapta örnekler seyrekleşir). */
+const MAX_BLUR_TAPS = 48;
+/** Metin/not görüntülerinin önbelleği (her biri bir doku). */
+const MAX_LABELS = 96;
 
 export interface WebGPURendererOptions {
   theme?: Canvas2DTheme;
@@ -60,7 +76,7 @@ export interface WebGPURendererOptions {
 }
 
 export interface WebGPURenderer extends Renderer {
-  /** Bu sahneyi çizemiyorsa nedeni (ör. "layer effects"); çizebiliyorsa `null`. */
+  /** Bu sahneyi çizemiyorsa nedeni; çizebiliyorsa `null` (2.8'den beri her şeyi çizer). */
   unsupported(scene: ResolvedScene, ghosts?: readonly SceneGhost[]): string | null;
   /** Aygıt kaybolduysa ya da bir hata olduysa `false`. */
   ok(): boolean;
@@ -71,6 +87,17 @@ export interface WebGPURenderer extends Renderer {
 export function webgpuAvailable(): boolean {
   return typeof navigator !== "undefined" && "gpu" in navigator && !!navigator.gpu;
 }
+
+/** Karışım modlarının birleştirme gölgelendiricisindeki numaraları (0: sabit src-over). */
+const BLEND: Record<BlendMode, number> = {
+  normal: 0,
+  multiply: 1,
+  screen: 2,
+  overlay: 3,
+  darken: 4,
+  lighten: 5,
+  add: 6,
+};
 
 type Op =
   | {
@@ -83,9 +110,29 @@ type Op =
     }
   | { kind: "paint"; cover: number; texture: GPUBindGroup | null }
   | { kind: "image"; first: number; count: number; texture: GPUBindGroup }
-  | { kind: "stamps"; first: number; count: number; texture: GPUBindGroup };
+  | { kind: "stamps"; first: number; count: number; texture: GPUBindGroup }
+  /** Boş bir ara görüntü açar; sonraki çizimler ona gider. */
+  | { kind: "push" }
+  /** Ara görüntüyü kapatır; birleştirilmeyi bekler. */
+  | { kind: "pop" }
+  /** Kapatılan görüntüyü (ve maskesini) efektlerle üstteki görüntüye koyar. */
+  | {
+      kind: "composite";
+      slot: number;
+      mode: number;
+      masked: boolean;
+      blur: readonly [number, number] | null;
+      shadow: { readonly blur: readonly [number, number] | null } | null;
+    };
 
 type TextureEntry = { texture: GPUTexture; group: GPUBindGroup; width: number; height: number };
+
+/** Ara görüntü: çoklu örnekli renk + şablon, ve çözülmüş (okunabilir) hali. */
+interface Target {
+  msaa: GPUTexture;
+  stencil: GPUTexture;
+  resolve: GPUTexture;
+}
 
 /**
  * Tuvali en son hangi çizicinin yapılandırdığı. Aynı tuvale ikinci bir çizici kurulabilir (ör.
@@ -93,6 +140,12 @@ type TextureEntry = { texture: GPUTexture; group: GPUBindGroup; width: number; h
  * de çizmeden önce bağlamı gerekirse kendine yeniden yapılandırsın.
  */
 const owners = new WeakMap<object, object>();
+
+const isContainer = (layer: ResolvedLayer) =>
+  layer.kind === "group" ||
+  layer.kind === "bone" ||
+  layer.kind === "switch" ||
+  layer.kind === "warp";
 
 /**
  * WebGPU çizicisini kurar; WebGPU yoksa ya da aygıt açılamazsa `null` döner. `canvas`'ın
@@ -116,7 +169,13 @@ export async function createWebGPURenderer(
   const self = {};
   const claim = () => {
     if (owners.get(canvas) === self) return;
-    context.configure({ device, format, alphaMode: "premultiplied" });
+    // COPY_SRC: karışım modunda arka plan ekran görüntüsünden kopyalanır.
+    context.configure({
+      device,
+      format,
+      alphaMode: "premultiplied",
+      usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+    });
     owners.set(canvas, self);
   };
   claim();
@@ -158,14 +217,34 @@ export async function createWebGPURenderer(
       { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {} },
     ],
   });
+  const fxLayout = device.createBindGroupLayout({
+    entries: [
+      { binding: 0, visibility: GPUShaderStage.FRAGMENT, sampler: {} },
+      { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+      { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+      { binding: 3, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+      { binding: 4, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+      {
+        binding: 5,
+        visibility: GPUShaderStage.FRAGMENT,
+        buffer: { type: "uniform", hasDynamicOffset: true, minBindingSize: 64 },
+      },
+    ],
+  });
   const stencilLayout = device.createPipelineLayout({ bindGroupLayouts: [layout0] });
   const texturedLayout = device.createPipelineLayout({ bindGroupLayouts: [layout0, layout1] });
+  const fxPipelineLayout = device.createPipelineLayout({ bindGroupLayouts: [fxLayout] });
 
   const blend: GPUBlendState = {
     color: { srcFactor: "one", dstFactor: "one-minus-src-alpha" },
     alpha: { srcFactor: "one", dstFactor: "one-minus-src-alpha" },
   };
   const keep: GPUStencilFaceState = { compare: "always", passOp: "keep", failOp: "keep" };
+  const keepStencil: GPUDepthStencilState = {
+    format: STENCIL_FORMAT,
+    stencilFront: keep,
+    stencilBack: keep,
+  };
   const multisample: GPUMultisampleState = { count: SAMPLES };
 
   const stencilModule = device.createShaderModule({ code: STENCIL });
@@ -217,12 +296,7 @@ export async function createWebGPURenderer(
       multisample,
     });
   // Kaplama: şablonu dolu örneklerde boyar ve şablonu sıfırlar (sonraki şekil için).
-  const coverStencil: GPUStencilFaceState = {
-    compare: "not-equal",
-    passOp: "zero",
-    failOp: "keep",
-  };
-  const cover = coverPipeline(coverStencil);
+  const cover = coverPipeline({ compare: "not-equal", passOp: "zero", failOp: "keep" });
   const paintDirect = coverPipeline(keep);
 
   const imageModule = device.createShaderModule({ code: IMAGE });
@@ -244,7 +318,7 @@ export async function createWebGPURenderer(
     },
     fragment: { module: imageModule, entryPoint: "fs", targets: [{ format, blend }] },
     primitive: { topology: "triangle-list", cullMode: "none" },
-    depthStencil: { format: STENCIL_FORMAT, stencilFront: keep, stencilBack: keep },
+    depthStencil: keepStencil,
     multisample,
   });
 
@@ -269,8 +343,33 @@ export async function createWebGPURenderer(
     },
     fragment: { module: stampModule, entryPoint: "fs", targets: [{ format, blend }] },
     primitive: { topology: "triangle-list", cullMode: "none" },
-    depthStencil: { format: STENCIL_FORMAT, stencilFront: keep, stencilBack: keep },
+    depthStencil: keepStencil,
     multisample,
+  });
+
+  const compositeModule = device.createShaderModule({ code: COMPOSITE });
+  const compositePipeline = (withBlend: boolean) =>
+    device.createRenderPipeline({
+      layout: fxPipelineLayout,
+      vertex: { module: compositeModule, entryPoint: "vs" },
+      fragment: {
+        module: compositeModule,
+        entryPoint: "fs",
+        // Karışım modunda arka plan gölgelendiricide okunur ve sonuç olduğu gibi yazılır.
+        targets: [withBlend ? { format, blend } : { format }],
+      },
+      primitive: { topology: "triangle-list" },
+      depthStencil: keepStencil,
+      multisample,
+    });
+  const compositeNormal = compositePipeline(true);
+  const compositeBlend = compositePipeline(false);
+  const blurModule = device.createShaderModule({ code: BLUR });
+  const blurPipeline = device.createRenderPipeline({
+    layout: fxPipelineLayout,
+    vertex: { module: blurModule, entryPoint: "vs" },
+    fragment: { module: blurModule, entryPoint: "fs", targets: [{ format }] },
+    primitive: { topology: "triangle-list" },
   });
 
   // --- Dokular ---
@@ -302,11 +401,9 @@ export async function createWebGPURenderer(
   device.queue.writeTexture({ texture: white }, new Uint8Array([255, 255, 255, 255]), {}, [1, 1]);
   const dummyGroup = bindTexture(white, clampSampler);
 
+  type Source = ImageBitmap | OffscreenCanvas | HTMLCanvasElement;
   /** Görüntüyü küçülen kopyalarıyla (mipmap) dokuya yükler; küçük basılan fırçalar kırpışmasın. */
-  const upload = (
-    source: ImageBitmap | OffscreenCanvas | HTMLCanvasElement,
-    repeat: boolean,
-  ): TextureEntry => {
+  const upload = (source: Source, repeat: boolean): TextureEntry => {
     const width = Math.max(1, source.width);
     const height = Math.max(1, source.height);
     const levels = Math.floor(Math.log2(Math.max(width, height))) + 1;
@@ -323,7 +420,7 @@ export async function createWebGPURenderer(
       width,
       height,
     ]);
-    let previous: ImageBitmap | OffscreenCanvas | HTMLCanvasElement = source;
+    let previous: Source = source;
     let w = width;
     let h = height;
     for (let level = 1; level < levels; level++) {
@@ -390,9 +487,66 @@ export async function createWebGPURenderer(
   const tipTexture = (image: BrushImage): TextureEntry => {
     const hit = tipTextures.get(image);
     if (hit) return hit;
-    const entry = upload(image as ImageBitmap | OffscreenCanvas | HTMLCanvasElement, false);
+    const entry = upload(image as Source, false);
     tipTextures.set(image, entry);
     return entry;
+  };
+
+  // --- Metin ve not görüntüleri ---
+  /** Katman koordinatındaki kutu ve onu kaplayan doku. */
+  interface Label {
+    entry: TextureEntry;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    used: number;
+  }
+  const labels = new Map<string, Label>();
+  let frameNumber = 0;
+  const measure = new OffscreenCanvas(1, 1).getContext("2d");
+  /** Görüntünün çözünürlüğü: piksel/birim, dörtte bir oktavlık basamaklarla (yakınlaştırırken her karede yeniden basılmasın). */
+  const labelScale = (s: number, w: number, h: number) => {
+    let k = 2 ** (Math.ceil(Math.log2(Math.max(s, 1e-3)) * 4) / 4);
+    const largest = Math.max(w, h) * k;
+    if (largest > 4096) k *= 4096 / largest;
+    return k;
+  };
+  const label = (
+    key: string,
+    box: { x: number; y: number; w: number; h: number },
+    s: number,
+    paint: (ctx: OffscreenCanvasRenderingContext2D) => void,
+  ): Label | null => {
+    if (box.w <= 0 || box.h <= 0) return null;
+    const k = labelScale(s, box.w, box.h);
+    const full = `${key}|${k}`;
+    const hit = labels.get(full);
+    if (hit) {
+      hit.used = frameNumber;
+      return hit;
+    }
+    const surface = new OffscreenCanvas(
+      Math.max(1, Math.ceil(box.w * k)),
+      Math.max(1, Math.ceil(box.h * k)),
+    );
+    const ctx = surface.getContext("2d");
+    if (!ctx) return null;
+    ctx.scale(k, k);
+    ctx.translate(-box.x, -box.y);
+    paint(ctx);
+    const made: Label = { entry: upload(surface, false), ...box, used: frameNumber };
+    labels.set(full, made);
+    if (labels.size > MAX_LABELS) {
+      // Bu ve önceki karede kullanılmayanlar atılır (dokuları serbest kalır).
+      for (const [k2, l] of labels) {
+        if (l.used < frameNumber - 1) {
+          l.entry.texture.destroy();
+          labels.delete(k2);
+        }
+      }
+    }
+    return made;
   };
 
   // --- Kare başına tamponlar ---
@@ -402,6 +556,7 @@ export async function createWebGPURenderer(
   const stampVerts = new FloatList(1 << 14);
   const paints = new FloatList(1 << 12);
   const stops = new FloatList(256);
+  const fxData = new FloatList(FX_FLOATS * 4);
   const ops: Op[] = [];
 
   const buffers = new Map<string, GPUBuffer>();
@@ -424,25 +579,80 @@ export async function createWebGPURenderer(
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
 
-  let msaa: GPUTexture | null = null;
-  let stencil: GPUTexture | null = null;
-  const attachments = (width: number, height: number) => {
-    if (msaa && msaa.width === width && msaa.height === height && stencil) return { msaa, stencil };
-    msaa?.destroy();
-    stencil?.destroy();
-    msaa = device.createTexture({
-      size: [width, height],
+  // --- Ara görüntüler (tuval boyutunda; kareler arasında yeniden kullanılır) ---
+  let size = { width: 0, height: 0 };
+  let root: { msaa: GPUTexture; stencil: GPUTexture } | null = null;
+  const freeTargets: Target[] = [];
+  const freePlain: GPUTexture[] = [];
+  const allTargets: Target[] = [];
+  const allPlain: GPUTexture[] = [];
+  const resize = (width: number, height: number) => {
+    if (size.width === width && size.height === height && root) return;
+    root?.msaa.destroy();
+    root?.stencil.destroy();
+    for (const t of allTargets) {
+      t.msaa.destroy();
+      t.stencil.destroy();
+      t.resolve.destroy();
+    }
+    for (const t of allPlain) t.destroy();
+    allTargets.length = 0;
+    allPlain.length = 0;
+    freeTargets.length = 0;
+    freePlain.length = 0;
+    size = { width, height };
+    root = {
+      msaa: device.createTexture({
+        size: [width, height],
+        format,
+        sampleCount: SAMPLES,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT,
+      }),
+      stencil: device.createTexture({
+        size: [width, height],
+        format: STENCIL_FORMAT,
+        sampleCount: SAMPLES,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT,
+      }),
+    };
+  };
+  const plainTexture = (): GPUTexture => {
+    const free = freePlain.pop();
+    if (free) return free;
+    const texture = device.createTexture({
+      size: [size.width, size.height],
       format,
-      sampleCount: SAMPLES,
-      usage: GPUTextureUsage.RENDER_ATTACHMENT,
+      usage:
+        GPUTextureUsage.RENDER_ATTACHMENT |
+        GPUTextureUsage.TEXTURE_BINDING |
+        GPUTextureUsage.COPY_DST |
+        GPUTextureUsage.COPY_SRC,
     });
-    stencil = device.createTexture({
-      size: [width, height],
-      format: STENCIL_FORMAT,
-      sampleCount: SAMPLES,
-      usage: GPUTextureUsage.RENDER_ATTACHMENT,
-    });
-    return { msaa, stencil };
+    allPlain.push(texture);
+    return texture;
+  };
+  const target = (): Target => {
+    const free = freeTargets.pop();
+    if (free) return free;
+    const made: Target = {
+      msaa: device.createTexture({
+        size: [size.width, size.height],
+        format,
+        sampleCount: SAMPLES,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT,
+      }),
+      stencil: device.createTexture({
+        size: [size.width, size.height],
+        format: STENCIL_FORMAT,
+        sampleCount: SAMPLES,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT,
+      }),
+      resolve: plainTexture(),
+    };
+    // Çözülmüş doku hedefe ait; serbest düz dokular listesine dönmez.
+    allPlain.splice(allPlain.indexOf(made.resolve), 1);
+    allTargets.push(made);
+    return made;
   };
 
   // --- Boyalar ---
@@ -461,7 +671,7 @@ export async function createWebGPURenderer(
     const c = values.color ?? [0, 0, 0, 1];
     const inv = values.inv ?? [1, 0, 0, 1, 0, 0];
     const geo = values.geo ?? [0, 0, 0, 0];
-    const size = values.size ?? [1, 1];
+    const sz = values.size ?? [1, 1];
     paints.push(
       c[0],
       c[1],
@@ -477,8 +687,8 @@ export async function createWebGPURenderer(
       inv[3],
       inv[4],
       inv[5],
-      size[0],
-      size[1],
+      sz[0],
+      sz[1],
       geo[0],
       geo[1],
       geo[2],
@@ -594,6 +804,46 @@ export async function createWebGPURenderer(
     });
   };
 
+  /** Dokulu dörtgen (katman koordinatındaki kutu `m` ile). */
+  const addQuad = (
+    m: Mat2D,
+    box: { x: number; y: number; w: number; h: number },
+    alpha: number,
+    texture: GPUBindGroup,
+  ) => {
+    const first = imageVerts.length / 5;
+    const put = (x: number, y: number, u: number, v: number) =>
+      imageVerts.push(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5], u, v, alpha);
+    const { x, y, w, h } = box;
+    put(x, y, 0, 0);
+    put(x + w, y, 1, 0);
+    put(x, y + h, 0, 1);
+    put(x + w, y, 1, 0);
+    put(x + w, y + h, 1, 1);
+    put(x, y + h, 0, 1);
+    ops.push({ kind: "image", first, count: 6, texture });
+  };
+
+  // --- Efekt kayıtları ---
+  const fxSlot = (
+    a: readonly number[],
+    b: readonly number[],
+    c: readonly number[] = [0, 0, 0, 0],
+  ) => {
+    const slot = fxData.length / FX_FLOATS;
+    fxData.push(...a, ...b, ...c);
+    while (fxData.length < (slot + 1) * FX_FLOATS) fxData.push(0);
+    return slot;
+  };
+  /** Bulanıklığın iki geçişi (yatay, dikey); çok küçükse `null`. */
+  const blurSlots = (sigma: number): readonly [number, number] | null => {
+    if (!(sigma >= 0.3)) return null;
+    const taps = Math.min(MAX_BLUR_TAPS, Math.ceil(3 * sigma));
+    const step = (3 * sigma) / taps;
+    const b = [step, 0, size.width, size.height];
+    return [fxSlot([1, 0, sigma, taps], b), fxSlot([0, 1, sigma, taps], b)];
+  };
+
   // --- Sahneden çizim listesine ---
   const outlineCache = new WeakMap<Contour, { width: number; polygons: Vec2[][] }>();
   const outlineOf = (contour: Contour, width: number) => {
@@ -604,20 +854,31 @@ export async function createWebGPURenderer(
     return polygons;
   };
 
-  const drawShape = (shape: ResolvedShape, m: Mat2D, opacity: number, scene: ResolvedScene) => {
+  const drawShape = (
+    shape: ResolvedShape,
+    m: Mat2D,
+    opacity: number,
+    scene: ResolvedScene,
+    fillsOnly: boolean,
+    tint: string | null,
+  ) => {
     const { fill, stroke, strokeWidth, fillRule } = shape.style;
     const closed = shape.contours.filter((c) => c.closed && c.points.length > 1);
     if (fill !== null && closed.length > 0) {
       const from = stencilVerts.length;
-      for (const contour of closed)
+      for (const contour of closed) {
         pushFan(stencilVerts, flattenContour(contour, m, FLATTEN_TOLERANCE));
+      }
       addFill(
         fillRule === "evenodd" ? "evenodd" : "nonzero",
         from,
-        fillPaint(shape.style, fill, m, opacity, scene),
+        tint
+          ? { paint: solid(tint, opacity), texture: null }
+          : fillPaint(shape.style, fill, m, opacity, scene),
       );
     }
-    if (stroke === null || strokeWidth <= 0) return;
+    // Yamanın altında yalnızca dolgular yeniden çizilir.
+    if (fillsOnly || stroke === null || strokeWidth <= 0) return;
 
     const brush = shape.style.brush;
     if (brush) {
@@ -627,8 +888,8 @@ export async function createWebGPURenderer(
         if (stamps.length === 0) return;
         const entry = tipTexture(image);
         const paint = addPaint({
-          color: parseColor(stroke),
-          kind: brush.settings.tint ? 1 : 0,
+          color: parseColor(tint ?? stroke),
+          kind: brush.settings.tint || tint ? 1 : 0,
           opacity: 1,
         });
         const longest = Math.max(entry.width, entry.height) || 1;
@@ -657,10 +918,11 @@ export async function createWebGPURenderer(
     }
 
     const runs = (shape.strokeContours ?? shape.contours).flatMap(strokeRuns);
-    const paint = { paint: solid(stroke, opacity), texture: null };
+    const paint = { paint: solid(tint ?? stroke, opacity), texture: null };
     const plain = runs.filter((c) => !hasVariableWidth(c));
     if (plain.length > 0) {
       const from = stencilVerts.length;
+      const tolerance = FLATTEN_TOLERANCE / matrixScale(m);
       for (const contour of plain) {
         strokePolyline(
           stencilVerts,
@@ -668,7 +930,7 @@ export async function createWebGPURenderer(
           contour.closed,
           strokeWidth,
           m,
-          FLATTEN_TOLERANCE / matrixScale(m),
+          tolerance,
         );
       }
       addFill("union", from, paint);
@@ -677,8 +939,9 @@ export async function createWebGPURenderer(
       const from = stencilVerts.length;
       for (const contour of runs) {
         if (plain.includes(contour)) continue;
-        for (const polygon of outlineOf(contour, strokeWidth))
+        for (const polygon of outlineOf(contour, strokeWidth)) {
           pushFan(stencilVerts, transformPolygon(polygon, m));
+        }
       }
       addFill("nonzero", from, paint);
     }
@@ -687,72 +950,297 @@ export async function createWebGPURenderer(
   const drawImageLayer = (layer: ResolvedLayer & { kind: "image" }, m: Mat2D, opacity: number) => {
     const entry = imageTexture(layer.src, false);
     if (!entry) return;
+    const { width: w, height: h, mesh } = layer;
+    if (!mesh) {
+      addQuad(m, { x: 0, y: 0, w, h }, opacity, entry.group);
+      return;
+    }
     const first = imageVerts.length / 5;
     const put = (x: number, y: number, u: number, v: number) =>
       imageVerts.push(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5], u, v, opacity);
-    const { width: w, height: h, mesh } = layer;
-    if (!mesh) {
-      put(0, 0, 0, 0);
-      put(w, 0, 1, 0);
-      put(0, h, 0, 1);
-      put(w, 0, 1, 0);
-      put(w, h, 1, 1);
-      put(0, h, 0, 1);
-    } else {
-      const { cols, rows, points } = mesh;
-      const at = (i: number, j: number) => points[j * (cols + 1) + i];
-      for (let j = 0; j < rows; j++) {
-        for (let i = 0; i < cols; i++) {
-          const p00 = at(i, j);
-          const p10 = at(i + 1, j);
-          const p01 = at(i, j + 1);
-          const p11 = at(i + 1, j + 1);
-          if (!p00 || !p10 || !p01 || !p11) continue;
-          const u0 = i / cols;
-          const u1 = (i + 1) / cols;
-          const v0 = j / rows;
-          const v1 = (j + 1) / rows;
-          put(p00.x, p00.y, u0, v0);
-          put(p10.x, p10.y, u1, v0);
-          put(p01.x, p01.y, u0, v1);
-          put(p10.x, p10.y, u1, v0);
-          put(p11.x, p11.y, u1, v1);
-          put(p01.x, p01.y, u0, v1);
-        }
+    const { cols, rows, points } = mesh;
+    const at = (i: number, j: number) => points[j * (cols + 1) + i];
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < cols; i++) {
+        const p00 = at(i, j);
+        const p10 = at(i + 1, j);
+        const p01 = at(i, j + 1);
+        const p11 = at(i + 1, j + 1);
+        if (!p00 || !p10 || !p01 || !p11) continue;
+        const u0 = i / cols;
+        const u1 = (i + 1) / cols;
+        const v0 = j / rows;
+        const v1 = (j + 1) / rows;
+        put(p00.x, p00.y, u0, v0);
+        put(p10.x, p10.y, u1, v0);
+        put(p01.x, p01.y, u0, v1);
+        put(p10.x, p10.y, u1, v0);
+        put(p11.x, p11.y, u1, v1);
+        put(p01.x, p01.y, u0, v1);
       }
     }
     const count = imageVerts.length / 5 - first;
     if (count > 0) ops.push({ kind: "image", first, count, texture: entry.group });
   };
 
-  const isContainer = (layer: ResolvedLayer) =>
-    layer.kind === "group" ||
-    layer.kind === "bone" ||
-    layer.kind === "switch" ||
-    layer.kind === "warp";
+  /** Metin: Canvas2D ile katman koordinatındaki kutusuna basılır, dokulu dörtgen olarak çizilir. */
+  const drawTextLayer = (
+    text: TextContent & { readonly reveal: number },
+    m: Mat2D,
+    alpha: number,
+    tint: string | null,
+  ) => {
+    if (!measure) return;
+    const lines = text.content.split("\n");
+    const total = lines.reduce((n, l) => n + [...l].length, 0);
+    if (Math.round(total * text.reveal) <= 0) return;
+    measure.font = textFont(text);
+    const widest = Math.max(0, ...lines.map((l) => measure.measureText(l).width));
+    const pad = text.size * 0.6;
+    const left =
+      text.align === "left"
+        ? text.x
+        : text.align === "center"
+          ? text.x - widest / 2
+          : text.x - widest;
+    const box = {
+      x: left - pad,
+      y: text.y - pad,
+      w: widest + 2 * pad,
+      h: lines.length * text.size * text.lineHeight + 2 * pad,
+    };
+    const made = label(JSON.stringify(["text", text, tint]), box, matrixScale(m), (ctx) =>
+      drawText(ctx, text, tint ?? undefined),
+    );
+    if (made) addQuad(m, made, alpha, made.entry.group);
+  };
 
-  const buildScene = (input: ResolvedScene, view: Mat2D) => {
-    const scene = withGuides(input, output);
-    const children = new Map<string | null, ResolvedLayer[]>();
-    for (const layer of scene.layers) {
-      const list = children.get(layer.parentId);
-      if (list) list.push(layer);
-      else children.set(layer.parentId, [layer]);
-    }
-    const visit = (list: readonly ResolvedLayer[]) => {
-      for (const layer of list) {
-        if (!layer.visible || layer.opacity <= 0) continue;
-        if (isContainer(layer)) {
-          visit(children.get(layer.id) ?? []);
-          continue;
+  const drawNoteLayer = (note: NoteContent, m: Mat2D, alpha: number) => {
+    const { width, height } = noteBoxSize(note);
+    const pad = note.size;
+    const box = { x: note.x - pad, y: note.y - pad, w: width + 2 * pad, h: height + 2 * pad };
+    const made = label(JSON.stringify(["note", note]), box, matrixScale(m), (ctx) =>
+      drawNote(ctx, note),
+    );
+    if (made) addQuad(m, made, alpha, made.entry.group);
+  };
+
+  /**
+   * Sahneyi çizim listesine çevirir: Canvas2D'deki `drawScene`'in birebir karşılığı (aynı sıra,
+   * aynı yalıtım kuralları). `tint`: onion skin hayaleti (tek renk, soluk; efektsiz).
+   */
+  const buildScene = (
+    input: ResolvedScene,
+    view: Mat2D,
+    tint: { readonly color: string; readonly opacity: number } | null,
+  ) => {
+    const scene = withGuides(input, output || tint !== null);
+    const scale = Math.sqrt(Math.abs(view[0] * view[3] - view[1] * view[2])) || 1;
+    const tintColor = tint?.color ?? null;
+    let alphaBase = 1;
+    let tintFactor = tint?.opacity ?? 1;
+    let inTrail = false;
+
+    const treeOf = (s: ResolvedScene) => {
+      const map = new Map<string | null, ResolvedLayer[]>();
+      for (const layer of s.layers) {
+        const list = map.get(layer.parentId);
+        if (list) list.push(layer);
+        else map.set(layer.parentId, [layer]);
+      }
+      return map;
+    };
+    let children = treeOf(scene);
+    const trailTrees = new Map<number, Map<string | null, ResolvedLayer[]>>();
+
+    const drawLeaf = (layer: ResolvedLayer, fillsOnly: boolean) => {
+      if (isContainer(layer)) return;
+      const m = multiply(view, layer.matrix);
+      const alpha = (layer.opacity / alphaBase) * tintFactor;
+      if (layer.kind === "image") {
+        drawImageLayer(layer, m, alpha);
+        return;
+      }
+      if (layer.kind !== "vector") return;
+      if (layer.text && !fillsOnly) drawTextLayer(layer.text, m, alpha, tintColor);
+      if (layer.note && !output && !fillsOnly && !tint && !inTrail) {
+        drawNoteLayer(layer.note, m, alpha);
+      }
+      for (const shape of layer.shapes) drawShape(shape, m, alpha, scene, fillsOnly, tintColor);
+    };
+
+    /** Katmanın (kapsa altındakilerin) dolu alanı şablona (maske ve yama için). */
+    const pushArea = (layer: ResolvedLayer) => {
+      if (!layer.visible) return;
+      if (isContainer(layer)) {
+        for (const child of children.get(layer.id) ?? []) pushArea(child);
+        return;
+      }
+      const m = multiply(view, layer.matrix);
+      if (layer.kind === "image") {
+        const { width: w, height: h } = layer;
+        pushFan(
+          stencilVerts,
+          transformPolygon(
+            [
+              { x: 0, y: 0 },
+              { x: w, y: 0 },
+              { x: w, y: h },
+              { x: 0, y: h },
+            ],
+            m,
+          ),
+        );
+        return;
+      }
+      if (layer.kind !== "vector") return;
+      for (const shape of layer.shapes) {
+        if (shape.style.fill === null) continue;
+        for (const contour of shape.contours) {
+          if (contour.closed && contour.points.length > 1) {
+            pushFan(stencilVerts, flattenContour(contour, m, FLATTEN_TOLERANCE));
+          }
         }
-        const m = multiply(view, layer.matrix);
-        if (layer.kind === "image") drawImageLayer(layer, m, layer.opacity);
-        else if (layer.kind === "vector")
-          for (const shape of layer.shapes) drawShape(shape, m, layer.opacity, scene);
       }
     };
-    visit(children.get(null) ?? []);
+    const area = (layer: ResolvedLayer) => {
+      const from = stencilVerts.length;
+      pushArea(layer);
+      addFill("nonzero", from, {
+        paint: addPaint({ color: [1, 1, 1, 1], opacity: 1 }),
+        texture: null,
+      });
+    };
+
+    /** İçerik ayrı çizilir, alanın içinde kalan kısmı (maske/yama) yerine konur. */
+    const clipped = (draw: () => void, clip: () => void) => {
+      ops.push({ kind: "push" });
+      draw();
+      ops.push({ kind: "pop" });
+      ops.push({ kind: "push" });
+      clip();
+      ops.push({ kind: "pop" });
+      ops.push({
+        kind: "composite",
+        slot: fxSlot([1, 0, 1, 0], [0, 0, size.width, size.height]),
+        mode: 0,
+        masked: true,
+        blur: null,
+        shadow: null,
+      });
+    };
+
+    const needsIsolation = (layer: ResolvedLayer) =>
+      layer.blend !== "normal" ||
+      !!layer.effects?.shadow ||
+      (layer.effects?.blur ?? 0) > 0 ||
+      (isContainer(layer) && layer.opacity / alphaBase < 0.999);
+
+    const isolate = (layer: ResolvedLayer, draw: () => void, fade = 1) => {
+      const parentBase = alphaBase;
+      const parentTint = tintFactor;
+      ops.push({ kind: "push" });
+      alphaBase = layer.opacity;
+      tintFactor = 1;
+      draw();
+      alphaBase = parentBase;
+      tintFactor = parentTint;
+      ops.push({ kind: "pop" });
+      const opacity = (layer.opacity / parentBase) * parentTint * fade;
+      const shadow = layer.effects?.shadow;
+      const shadowColor = shadow ? parseColor(shadow.color) : null;
+      ops.push({
+        kind: "composite",
+        slot: fxSlot(
+          [opacity, BLEND[layer.blend], 0, shadow ? 1 : 0],
+          [(shadow?.x ?? 0) * scale, (shadow?.y ?? 0) * scale, size.width, size.height],
+          shadowColor
+            ? [shadowColor[0], shadowColor[1], shadowColor[2], shadow?.opacity ?? 1]
+            : [0, 0, 0, 0],
+        ),
+        mode: BLEND[layer.blend],
+        masked: false,
+        blur: blurSlots((layer.effects?.blur ?? 0) * scale),
+        // Canvas2D gölgesi: shadowBlur = b · ölçek, Gauss sapması bunun yarısı.
+        shadow: shadow ? { blur: blurSlots((shadow.blur * scale) / 2) } : null,
+      });
+    };
+
+    const drawTrails = (layer: ResolvedLayer) => {
+      const trails = scene.trails ?? [];
+      const depth = Math.min(layer.effects?.motionBlur ?? 0, trails.length);
+      const current = children;
+      inTrail = true;
+      for (let k = depth; k >= 1; k--) {
+        const past = trails[k - 1];
+        const ghost = past?.layers.find((l) => l.id === layer.id);
+        if (!past || !ghost || !ghost.visible || ghost.opacity <= 0) continue;
+        let tree = trailTrees.get(k);
+        if (!tree) {
+          // `scene.trails` taslak düzeltmesini withGuides'tan almış durumda.
+          tree = treeOf(past);
+          trailTrees.set(k, tree);
+        }
+        children = tree;
+        isolate(ghost, () => drawOne([ghost], ghost, 0, false), 1 - k / (depth + 1));
+      }
+      children = current;
+      inTrail = false;
+    };
+
+    const drawList = (list: readonly ResolvedLayer[], fillsOnly: boolean) => {
+      list.forEach((layer, index) => {
+        if (!layer.visible || layer.opacity <= 0) return;
+        if (!fillsOnly && !tint && !inTrail && (layer.effects?.motionBlur ?? 0) > 0) {
+          drawTrails(layer);
+        }
+        if (
+          !fillsOnly &&
+          !tint &&
+          !(layer.kind === "vector" && layer.patch) &&
+          needsIsolation(layer)
+        ) {
+          isolate(layer, () => drawOne(list, layer, index, fillsOnly));
+          return;
+        }
+        drawOne(list, layer, index, fillsOnly);
+      });
+    };
+
+    function drawOne(
+      list: readonly ResolvedLayer[],
+      layer: ResolvedLayer,
+      index: number,
+      fillsOnly: boolean,
+    ) {
+      if (layer.kind === "vector" && layer.patch) {
+        if (fillsOnly) return;
+        // Yama alanında alttaki kardeşlerin dolguları çizgisiz yeniden çizilir.
+        clipped(
+          () => drawList(list.slice(0, index), true),
+          () => area({ ...layer, patch: false }),
+        );
+        return;
+      }
+      if (!isContainer(layer)) {
+        drawLeaf(layer, fillsOnly);
+        return;
+      }
+      const kids = children.get(layer.id) ?? [];
+      const [maskLayer, ...rest] = kids;
+      if (layer.kind !== "group" || !layer.mask || !maskLayer || !maskLayer.visible) {
+        drawList(kids, fillsOnly);
+        return;
+      }
+      // Grup maskesi: en alttaki katmanın dolu alanı diğerlerini kırpar.
+      if (layer.mask.show) drawList([maskLayer], fillsOnly);
+      clipped(
+        () => drawList(rest, fillsOnly),
+        () => area(maskLayer),
+      );
+    }
+
+    drawList(children.get(null) ?? [], false);
   };
 
   /** Kağıt (editör): gölge, beyaz sayfa ve ince kenar. */
@@ -807,18 +1295,21 @@ export async function createWebGPURenderer(
   let destroyed = false;
 
   const renderer: WebGPURenderer = {
-    unsupported(scene, ghosts = []) {
-      return unsupportedFeature(scene, { editor: !output, ghosts: ghosts.length });
+    unsupported() {
+      return null;
     },
 
     ok: () => healthy && !destroyed,
 
-    render(scene, viewport) {
+    render(scene, viewport, _overlay, ghosts = []) {
       if (!healthy || destroyed) return;
       const width = canvas.width;
       const height = canvas.height;
       if (width === 0 || height === 0) return;
       claim();
+      resize(width, height);
+      if (!root) return;
+      frameNumber++;
       brushSources = scene.brushes;
       const { pixelRatio: dpr, zoom, panX, panY } = viewport;
       const view: Mat2D = [dpr * zoom, 0, 0, dpr * zoom, dpr * panX, dpr * panY];
@@ -829,6 +1320,7 @@ export async function createWebGPURenderer(
       stampVerts.reset();
       paints.reset();
       stops.reset();
+      fxData.reset();
       ops.length = 0;
 
       if (!output) buildPaper(scene, view, viewport);
@@ -848,11 +1340,14 @@ export async function createWebGPURenderer(
           texture: null,
         });
       }
-      buildScene(scene, view);
+      // Onion skin: komşu karelerin soluk, renklendirilmiş kopyaları asıl sahnenin altında.
+      for (const ghost of ghosts) buildScene(ghost.scene, view, ghost);
+      buildScene(scene, view, null);
 
       // Boş tamponlar bağlanamaz: en az bir kayıt.
       if (paints.length === 0) addPaint({ opacity: 0 });
       if (stops.length === 0) stops.push(0, 0, 0, 0, 0, 0, 0, 0);
+      if (fxData.length === 0) fxSlot([0, 0, 0, 0], [0, 0, 0, 0]);
 
       device.queue.writeBuffer(viewBuffer, 0, new Float32Array([width, height, 0, 0]));
       const paintBuffer = writeList("paints", GPUBufferUsage.STORAGE, paints);
@@ -861,6 +1356,7 @@ export async function createWebGPURenderer(
       const coverBuffer = writeList("cover", GPUBufferUsage.VERTEX, coverVerts);
       const imageBuffer = writeList("image", GPUBufferUsage.VERTEX, imageVerts);
       const stampBuffer = writeList("stamp", GPUBufferUsage.VERTEX, stampVerts);
+      const fxBuffer = writeList("fx", GPUBufferUsage.UNIFORM, fxData);
       const group0 = device.createBindGroup({
         layout: layout0,
         entries: [
@@ -869,78 +1365,203 @@ export async function createWebGPURenderer(
           { binding: 2, resource: { buffer: stopBuffer } },
         ],
       });
+      const fxGroup = (
+        content: GPUTexture,
+        mask: GPUTexture | null,
+        shadow: GPUTexture | null,
+        backdrop: GPUTexture | null,
+      ) =>
+        device.createBindGroup({
+          layout: fxLayout,
+          entries: [
+            { binding: 0, resource: clampSampler },
+            { binding: 1, resource: content.createView() },
+            { binding: 2, resource: (mask ?? white).createView() },
+            { binding: 3, resource: (shadow ?? white).createView() },
+            { binding: 4, resource: (backdrop ?? white).createView() },
+            { binding: 5, resource: { buffer: fxBuffer, size: 64 } },
+          ],
+        });
 
-      const target = attachments(width, height);
+      const swap = context.getCurrentTexture();
       const workspace = output ? ([0, 0, 0, 0] as const) : parseColor(theme.workspace);
       const encoder = device.createCommandEncoder();
-      const pass = encoder.beginRenderPass({
-        colorAttachments: [
-          {
-            view: target.msaa.createView(),
-            resolveTarget: context.getCurrentTexture().createView(),
-            clearValue: {
+      const rootTarget = root;
+      /** Açık hedefler: kök (ekran) ve iç içe ara görüntüler. */
+      const stack: (Target | null)[] = [null];
+      const closed: Target[] = [];
+      let pass: GPURenderPassEncoder | null = null;
+      let current: GPURenderPipeline | null = null;
+      let rootStarted = false;
+
+      const begin = (t: Target | null, clear: boolean) => {
+        const isRoot = t === null;
+        const clearValue = isRoot
+          ? {
               r: workspace[0] * workspace[3],
               g: workspace[1] * workspace[3],
               b: workspace[2] * workspace[3],
               a: workspace[3],
+            }
+          : { r: 0, g: 0, b: 0, a: 0 };
+        pass = encoder.beginRenderPass({
+          colorAttachments: [
+            {
+              view: (isRoot ? rootTarget.msaa : t.msaa).createView(),
+              resolveTarget: (isRoot ? swap : t.resolve).createView(),
+              clearValue,
+              loadOp: clear ? "clear" : "load",
+              storeOp: "store",
             },
-            loadOp: "clear",
-            storeOp: "discard",
+          ],
+          depthStencilAttachment: {
+            view: (isRoot ? rootTarget.stencil : t.stencil).createView(),
+            stencilClearValue: 0,
+            stencilLoadOp: "clear",
+            stencilStoreOp: "discard",
           },
-        ],
-        depthStencilAttachment: {
-          view: target.stencil.createView(),
-          stencilClearValue: 0,
-          stencilLoadOp: "clear",
-          stencilStoreOp: "discard",
-        },
-      });
-      pass.setBindGroup(0, group0);
-      pass.setStencilReference(0);
-      if (output) {
-        // Çıktıda doküman alanının dışı kırpılır.
-        const sx = Math.max(0, Math.floor(view[4]));
-        const sy = Math.max(0, Math.floor(view[5]));
-        const ex = Math.min(width, Math.ceil(view[0] * scene.width + view[4]));
-        const ey = Math.min(height, Math.ceil(view[3] * scene.height + view[5]));
-        if (ex <= sx || ey <= sy) {
-          pass.end();
-          device.queue.submit([encoder.finish()]);
-          return;
+        });
+        pass.setBindGroup(0, group0);
+        pass.setStencilReference(0);
+        current = null;
+        if (isRoot && output) {
+          // Çıktıda doküman alanının dışı kırpılır.
+          const sx = Math.max(0, Math.floor(view[4]));
+          const sy = Math.max(0, Math.floor(view[5]));
+          const ex = Math.min(width, Math.ceil(view[0] * scene.width + view[4]));
+          const ey = Math.min(height, Math.ceil(view[3] * scene.height + view[5]));
+          pass.setScissorRect(sx, sy, Math.max(0, ex - sx), Math.max(0, ey - sy));
         }
-        pass.setScissorRect(sx, sy, ex - sx, ey - sy);
-      }
-
-      let current: GPURenderPipeline | null = null;
-      const use = (pipeline: GPURenderPipeline, vertex: GPUBuffer) => {
+      };
+      const end = () => {
+        pass?.end();
+        pass = null;
+      };
+      const open = (): GPURenderPassEncoder => {
+        if (pass) return pass;
+        const t = stack[stack.length - 1] ?? null;
+        const first = t === null && !rootStarted;
+        if (t === null) rootStarted = true;
+        begin(t, first);
+        return pass as unknown as GPURenderPassEncoder;
+      };
+      const use = (p: GPURenderPassEncoder, pipeline: GPURenderPipeline, vertex: GPUBuffer) => {
         if (current !== pipeline) {
-          pass.setPipeline(pipeline);
+          p.setPipeline(pipeline);
           current = pipeline;
         }
-        pass.setVertexBuffer(0, vertex);
+        p.setVertexBuffer(0, vertex);
       };
+      /** `source`'u bulanıklaştırır (iki geçiş); sonuç yeni bir düz doku. */
+      const blurred = (source: GPUTexture, slots: readonly [number, number]) => {
+        const middle = plainTexture();
+        const out = plainTexture();
+        const step = (from: GPUTexture, to: GPUTexture, slot: number) => {
+          const p = encoder.beginRenderPass({
+            colorAttachments: [
+              {
+                view: to.createView(),
+                clearValue: { r: 0, g: 0, b: 0, a: 0 },
+                loadOp: "clear",
+                storeOp: "store",
+              },
+            ],
+          });
+          p.setPipeline(blurPipeline);
+          p.setBindGroup(0, fxGroup(from, null, null, null), [slot * FX_FLOATS * 4]);
+          p.draw(3);
+          p.end();
+        };
+        step(source, middle, slots[0]);
+        step(middle, out, slots[1]);
+        freePlain.push(middle);
+        return out;
+      };
+
       for (const op of ops) {
+        if (op.kind === "push") {
+          end();
+          stack.push(target());
+          begin(stack[stack.length - 1] ?? null, true);
+          continue;
+        }
+        if (op.kind === "pop") {
+          end();
+          const t = stack.pop();
+          if (t) closed.push(t);
+          continue;
+        }
+        if (op.kind === "composite") {
+          end();
+          const mask = op.masked ? (closed.pop() ?? null) : null;
+          const content = closed.pop();
+          if (!content) continue;
+          const temporary: GPUTexture[] = [];
+          let source = content.resolve;
+          if (op.blur) {
+            source = blurred(source, op.blur);
+            temporary.push(source);
+          }
+          let shadow: GPUTexture | null = null;
+          if (op.shadow) {
+            shadow = op.shadow.blur ? blurred(source, op.shadow.blur) : source;
+            if (shadow !== source) temporary.push(shadow);
+          }
+          // Karışım modunda arka plan (üstteki hedefin şu anki hali) bir kopyadan okunur.
+          let backdrop: GPUTexture | null = null;
+          if (op.mode !== 0) {
+            const parent = stack[stack.length - 1] ?? null;
+            if (parent === null && !rootStarted) {
+              rootStarted = true;
+              begin(null, true);
+              end();
+            }
+            backdrop = plainTexture();
+            temporary.push(backdrop);
+            encoder.copyTextureToTexture(
+              { texture: parent === null ? swap : parent.resolve },
+              { texture: backdrop },
+              [width, height],
+            );
+          }
+          const p = open();
+          p.setPipeline(op.mode === 0 ? compositeNormal : compositeBlend);
+          current = null;
+          p.setBindGroup(0, fxGroup(source, mask?.resolve ?? null, shadow, backdrop), [
+            op.slot * FX_FLOATS * 4,
+          ]);
+          p.draw(3);
+          // Sonraki çizimler için ortak bağlama geri konur.
+          p.setBindGroup(0, group0);
+          freeTargets.push(content);
+          if (mask) freeTargets.push(mask);
+          freePlain.push(...temporary);
+          continue;
+        }
+        const p = open();
         if (op.kind === "fill") {
-          use(stencilPipelines[op.pipeline], stencilBuffer);
-          pass.draw(op.count, 1, op.first);
-          use(cover, coverBuffer);
-          pass.setBindGroup(1, op.texture ?? dummyGroup);
-          pass.draw(6, 1, op.cover);
+          use(p, stencilPipelines[op.pipeline], stencilBuffer);
+          p.draw(op.count, 1, op.first);
+          use(p, cover, coverBuffer);
+          p.setBindGroup(1, op.texture ?? dummyGroup);
+          p.draw(6, 1, op.cover);
         } else if (op.kind === "paint") {
-          use(paintDirect, coverBuffer);
-          pass.setBindGroup(1, op.texture ?? dummyGroup);
-          pass.draw(6, 1, op.cover);
+          use(p, paintDirect, coverBuffer);
+          p.setBindGroup(1, op.texture ?? dummyGroup);
+          p.draw(6, 1, op.cover);
         } else if (op.kind === "image") {
-          use(imagePipeline, imageBuffer);
-          pass.setBindGroup(1, op.texture);
-          pass.draw(op.count, 1, op.first);
+          use(p, imagePipeline, imageBuffer);
+          p.setBindGroup(1, op.texture);
+          p.draw(op.count, 1, op.first);
         } else {
-          use(stampPipeline, stampBuffer);
-          pass.setBindGroup(1, op.texture);
-          pass.draw(6, op.count, 0, op.first);
+          use(p, stampPipeline, stampBuffer);
+          p.setBindGroup(1, op.texture);
+          p.draw(6, op.count, 0, op.first);
         }
       }
-      pass.end();
+      // Hiç çizim olmasa da ekran temizlensin.
+      if (!rootStarted) open();
+      end();
       device.queue.submit([encoder.finish()]);
     },
 
@@ -968,8 +1589,15 @@ export async function createWebGPURenderer(
     destroy() {
       destroyed = true;
       for (const b of buffers.values()) b.destroy();
-      msaa?.destroy();
-      stencil?.destroy();
+      for (const l of labels.values()) l.entry.texture.destroy();
+      root?.msaa.destroy();
+      root?.stencil.destroy();
+      for (const t of allTargets) {
+        t.msaa.destroy();
+        t.stencil.destroy();
+        t.resolve.destroy();
+      }
+      for (const t of allPlain) t.destroy();
       if (owners.get(canvas) === self) {
         context.unconfigure();
         owners.delete(canvas);
