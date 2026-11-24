@@ -12,7 +12,11 @@ interface Finger {
 
 async function setup(page: Page, browserName: string) {
   test.skip(browserName !== "chromium", "Touch events are sent through Chrome's DevTools protocol");
-  await page.addInitScript(() => localStorage.setItem("kare.tourSeen", "true"));
+  await page.addInitScript(() => {
+    localStorage.setItem("kare.tourSeen", "true");
+    // Hareketler masaüstü düzeninde sınanır; tablet düzeninin kendi testi var (tablet.spec.ts).
+    localStorage.setItem("kare.tabletLayout", JSON.stringify("off"));
+  });
   await page.goto("/");
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
   const box = await page.getByLabel("Drawing canvas").boundingBox();

@@ -12,6 +12,12 @@ follows [Semantic Versioning](https://semver.org/).
   started is cancelled when a second finger touches.
 - **Fingers navigate after the pen:** once a pen has been used, fingers no longer just get
   ignored: one finger pans, two fingers pan and zoom, and the taps undo and redo.
+- **Tablet layout:** on a touch device the canvas gets most of the screen. A strip at its edge
+  holds the active tool (tap for a large tool picker), a drawer with layers and settings, a line
+  width slider, brush size buttons, undo and redo; the timeline folds down to its controls and
+  opens with the arrow at its end; buttons are larger. **View → Toggle Tablet Layout** turns it on
+  or off on any device, and **View → Toggle Left-Handed Layout** moves the strip to the right.
+  The desktop layout doesn't change.
 
 ## [2.9.0] — 2026-11-24 · Pen
 

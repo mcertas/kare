@@ -2739,3 +2739,177 @@ kbd {
   background: var(--accent-soft, rgba(47, 107, 255, 0.15));
   outline: 1px solid var(--accent);
 }
+
+/* ---------- Tablet düzeni (v2.10) ----------
+   Tuval önde: araç çubuğu yerine kenar şeridi (etkin araç → seçici, çekmece, kalınlık, geri al),
+   yan panel açılır çekmece, zaman çizelgesi katlanır, dokunma hedefleri büyür. Solaklarda şerit
+   sağdadır. Masaüstü düzeni etkilenmez. */
+.app.tablet {
+  position: relative;
+  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-rows: 48px auto minmax(0, 1fr) var(--timeline-height, 120px);
+  grid-template-areas:
+    "top top"
+    "options options"
+    "tools canvas"
+    "timeline timeline";
+}
+
+.app.tablet.left-handed {
+  grid-template-columns: minmax(0, 1fr) 64px;
+  grid-template-areas:
+    "top top"
+    "options options"
+    "canvas tools"
+    "timeline timeline";
+}
+
+.tablet-strip {
+  grid-area: tools;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  border-right: 1px solid var(--border);
+  min-height: 0;
+}
+
+.left-handed .tablet-strip {
+  border-right: 0;
+  border-left: 1px solid var(--border);
+}
+
+.strip-button {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  line-height: 1;
+  background: transparent;
+  border-color: transparent;
+}
+
+.strip-button[aria-pressed="true"],
+.strip-tool {
+  background: var(--accent-fill);
+  border-color: var(--accent-fill);
+  color: #fff;
+}
+
+.strip-separator {
+  width: 36px;
+  height: 1px;
+  margin: 2px 0;
+  border: 0;
+  background: var(--border);
+}
+
+.strip-tool-wrap {
+  position: relative;
+}
+
+/* Araç seçici: şeridin yanında açılır; araçlar büyük düğmeler. */
+.tool-popover {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 10px);
+  z-index: 40;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  padding: 10px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px var(--shadow);
+}
+
+.left-handed .tool-popover {
+  left: auto;
+  right: calc(100% + 10px);
+}
+
+.tool-popover .toolbar {
+  grid-template-columns: repeat(4, 52px);
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+}
+
+.tool-popover .tool-button {
+  width: 52px;
+  height: 52px;
+}
+
+.strip-slider {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Dikey kaydırıcı: yukarı kalın. */
+.strip-slider input[type="range"] {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  width: 32px;
+  height: 160px;
+  margin: 0;
+}
+
+.strip-value {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* Katman ve ayarlar: tuvalin üstünde sağdan açılan çekmece. */
+.app.tablet .panel-column.drawer {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  bottom: var(--timeline-height, 120px);
+  z-index: 30;
+  width: min(360px, 92vw);
+  background: var(--bg-raised);
+  box-shadow: 0 12px 32px var(--shadow);
+}
+
+.timeline-toggle {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 5;
+  width: 40px;
+  height: 32px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.timeline-toggle[aria-expanded="false"] svg {
+  transform: rotate(180deg);
+}
+
+/* Parmak için büyük hedefler. */
+.app.tablet .options-bar button,
+.app.tablet .options-bar select,
+.app.tablet .options-bar input,
+.app.tablet .timeline button,
+.app.tablet .side-panel button,
+.app.tablet .side-panel select,
+.app.tablet .side-panel input {
+  min-height: 36px;
+}
+
+.app.tablet .timeline button {
+  min-width: 36px;
+}
+
+.app.tablet .topbar [role="menuitem"] {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}

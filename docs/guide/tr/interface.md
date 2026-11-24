@@ -99,6 +99,24 @@ Dokunmatik ekranda (tablet, dokunmatik dizüstü):
 O anda önemli olan iletiler tuvalin üstünde görünür; örneğin bir iskeletin 0. karesindeyken
 (kurulum pozu) ya da bir aksiyonu düzenlerken.
 
+## Tablet düzeni
+
+Tablette kare, ekranın çoğunu tuvale bırakan bir düzene geçer (**View → Toggle Tablet Layout**
+her cihazda bu düzeni açar ya da kapatır):
+
+- Tuvalin kenarındaki **şerit**, yukarıdan aşağıya şunları tutar: **etkin araç** (dokunup büyük bir
+  ızgaradan başka bir araç seçin), **Layers and settings** (yan paneli tuvalin üstünde çekmece olarak
+  açar; kapatmak için yeniden dokunun), **çizgi kalınlığı** kaydırıcısı (kalınlaştırmak için yukarı
+  sürükleyin), fırça ve silgi boyu için **+** ve **−**, **Undo** ve **Redo**.
+- Tuvalin üstündeki **seçenek çubuğu** kalır: etkin aracın ayarları, renkler ve kalınlık.
+- **Zaman çizelgesi** yalnızca düğmelerini ve kare cetvelini gösterir; sağ ucundaki ok katmanlar ve
+  anahtarlarla tam zaman çizelgesini açar ve yeniden kapatır.
+- Düğmeler ve alanlar daha büyüktür; parmakla kolayca dokunulur.
+- **View → Toggle Left-Handed Layout** şeridi sağ kenara taşır.
+
+Cihazın ana girişi dokunmatikse kare tablet düzenini kendiliğinden seçer. View menüsündeki
+seçiminiz tarayıcıda hatırlanır.
+
 ## Yan panel
 
 Yan panel, seçtiğiniz şeye uyan bölümleri gösterir. Bir bölümü daraltmak ya da açmak için

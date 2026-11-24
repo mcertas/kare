@@ -47,6 +47,10 @@ export interface ActionContext {
     togglePerfStats(): void;
     /** Ekran kartıyla çizim (WebGPU, v2.8) açık/kapalı; kapalıyken hep Canvas2D. */
     toggleGpu(): void;
+    /** Tablet düzeni (v2.10) açık/kapalı (varsayılan: dokunmatik cihazda kendiliğinden). */
+    toggleTabletLayout(): void;
+    /** Tablet düzeninde kenar şeridi sağda (solaklar için). */
+    toggleLeftHanded(): void;
     toggleOnion(): void;
     /** Izgarayı göster/gizle; snap da onunla açılıp kapanır. */
     toggleGrid(): void;
@@ -452,6 +456,20 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: ctx.view.toggleGpu,
     },
     {
+      id: "view.tabletLayout",
+      label: "Toggle Tablet Layout",
+      category: "View",
+      shortcuts: [],
+      run: ctx.view.toggleTabletLayout,
+    },
+    {
+      id: "view.leftHanded",
+      label: "Toggle Left-Handed Layout",
+      category: "View",
+      shortcuts: [],
+      run: ctx.view.toggleLeftHanded,
+    },
+    {
       id: "view.commandPalette",
       label: "Command Palette…",
       category: "View",
@@ -583,6 +601,9 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "view.perfStats",
     "view.gpu",
+    "-",
+    "view.tabletLayout",
+    "view.leftHanded",
   ],
   Window: [
     "window.panel",

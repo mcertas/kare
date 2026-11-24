@@ -82,7 +82,7 @@ export function TopBar({ store, state, saveStatus, fileName, dirty, menus }: Top
 }
 
 /** Standart geri al / yinele simgesi: kıvrık ok; yinele, geri alın aynası. */
-function HistoryIcon({ direction }: { direction: "undo" | "redo" }) {
+export function HistoryIcon({ direction }: { direction: "undo" | "redo" }) {
   return (
     <svg
       viewBox="0 0 24 24"

@@ -121,6 +121,8 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Toggle Motion Path | <kbd>Shift+P</kbd> |
 | Show Performance Stats | — |
 | Toggle GPU Drawing (WebGPU) | — |
+| Toggle Tablet Layout | — |
+| Toggle Left-Handed Layout | — |
 | Command Palette… | <kbd>Ctrl+Space</kbd> |
 
 ## Window

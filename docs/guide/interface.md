@@ -96,6 +96,24 @@ On a touch screen (tablet, touch laptop):
 Messages that matter right now appear at the top of the canvas, for example when you are on
 frame 0 of a rig (the setup pose) or editing an action.
 
+## Tablet layout
+
+On a tablet, kare switches to a layout that leaves most of the screen to the canvas (**View →
+Toggle Tablet Layout** switches it on or off on any device):
+
+- The **strip** at the edge of the canvas holds, from the top: the **active tool** (tap it to
+  choose another tool from a large grid), **Layers and settings** (opens the side panel as a
+  drawer over the canvas; tap again to close it), the **line width** slider (drag up for thicker),
+  **+** and **−** for the size of brushes and erasers, and **Undo** and **Redo**.
+- The **options bar** above the canvas stays: the active tool's settings, colors and width.
+- The **timeline** shows only its controls and frame ruler; the arrow at its right end opens the
+  full timeline with layers and keys, and closes it again.
+- Buttons and fields are larger, so they are easy to hit with a finger.
+- **View → Toggle Left-Handed Layout** moves the strip to the right edge.
+
+kare chooses the tablet layout by itself when the device's main input is touch. Your choice in the
+View menu is remembered in the browser.
+
 ## Side panel
 
 The side panel shows the sections that fit what you have selected. Click a section heading to

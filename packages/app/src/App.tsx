@@ -31,6 +31,16 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { shortcutMap, type ShortcutOverrides } from "./actions/actions";
 import { buildMenus, createAppActions } from "./actions/appActions";
+import { Icon } from "./components/Icon";
+import { TabletStrip } from "./components/TabletStrip";
+import {
+  COLLAPSED_TIMELINE_HEIGHT,
+  EXPANDED_TIMELINE_MIN,
+  isTabletLayout,
+  toggledTabletPreference,
+  useCoarsePointer,
+  type TabletPreference,
+} from "./tablet";
 import { eventToShortcut } from "./actions/shortcuts";
 import { saveDraft, startAutosave, rememberProjectFile } from "./autosave";
 import { createClipboard } from "./clipboard";
@@ -190,6 +200,22 @@ export function App({
   const [gpuDrawing, setGpuDrawing] = usePreference("gpuDrawing", true);
   const gpuDrawingRef = useRef(gpuDrawing);
   gpuDrawingRef.current = gpuDrawing;
+  // Tablet düzeni (v2.10): dokunmatik cihazda kendiliğinden, View menüsünden elle.
+  const coarse = useCoarsePointer();
+  const [tabletPreference, setTabletPreference] = usePreference<TabletPreference>(
+    "tabletLayout",
+    "auto",
+  );
+  const tablet = isTabletLayout(tabletPreference, coarse);
+  const tabletRef = useRef(tablet);
+  tabletRef.current = tablet;
+  const [leftHanded, setLeftHanded] = usePreference("leftHanded", false);
+  const leftHandedRef = useRef(leftHanded);
+  leftHandedRef.current = leftHanded;
+  /** Tablette katman ve ayarlar çekmecesi açık mı. */
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  /** Tablette zaman çizelgesi açık mı (kapalıyken yalnızca oynatma ve cetvel). */
+  const [timelineExpanded, setTimelineExpanded] = useState(false);
   const [grid, setGrid] = usePreference<GridSettings>("grid", DEFAULT_GRID);
   const gridRef = useRef(grid);
   gridRef.current = grid;
@@ -587,6 +613,8 @@ export function App({
           useSystemTheme: theme.useSystem,
           togglePerfStats: () => setPerfStats(!perfStatsRef.current),
           toggleGpu: () => setGpuDrawing(!gpuDrawingRef.current),
+          toggleTabletLayout: () => setTabletPreference(toggledTabletPreference(tabletRef.current)),
+          toggleLeftHanded: () => setLeftHanded(!leftHandedRef.current),
           toggleOnion: () => setOnion({ ...onionRef.current, enabled: !onionRef.current.enabled }),
           toggleGrid: () => {
             const show = !gridRef.current.show;
@@ -612,7 +640,10 @@ export function App({
           commandPalette: () => setDialog((d) => (d === "palette" ? null : "palette")),
         },
         window: {
-          togglePanel: () => updateLayout({ showPanel: !layoutRef.current.showPanel }),
+          togglePanel: () =>
+            tabletRef.current
+              ? setDrawerOpen((open) => !open)
+              : updateLayout({ showPanel: !layoutRef.current.showPanel }),
           toggleTimeline: () => updateLayout({ showTimeline: !layoutRef.current.showTimeline }),
           toggleHistory: () => {
             const { showHistory, showPanel } = layoutRef.current;
@@ -658,6 +689,8 @@ export function App({
       setLayout,
       setPerfStats,
       setGpuDrawing,
+      setTabletPreference,
+      setLeftHanded,
       setOnion,
       setGrid,
       setMotionPath,
@@ -750,13 +783,23 @@ export function App({
   const toolShortcut = (toolId: string) =>
     (overrides[`tool.${toolId}`] ?? actions.find((a) => a.id === `tool.${toolId}`)?.shortcuts)?.[0];
 
+  const timelineHeight = !layout.showTimeline
+    ? 0
+    : !tablet
+      ? layout.timelineHeight
+      : timelineExpanded
+        ? Math.max(EXPANDED_TIMELINE_MIN, layout.timelineHeight)
+        : COLLAPSED_TIMELINE_HEIGHT;
   const appStyle = {
     "--panel-width": `${layout.showPanel ? layout.panelWidth : 0}px`,
-    "--timeline-height": `${layout.showTimeline ? layout.timelineHeight : 0}px`,
+    "--timeline-height": `${timelineHeight}px`,
   } as React.CSSProperties;
+  const appClass = ["app", tablet && "tablet", tablet && leftHanded && "left-handed"]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <div className="app" style={appStyle}>
+    <div className={appClass} style={appStyle}>
       <TopBar
         store={store}
         state={state}
@@ -765,12 +808,27 @@ export function App({
         dirty={dirty}
         menus={menus}
       />
-      <Toolbar
-        tools={editor.tools.list()}
-        activeId={editorState.toolId}
-        onSelect={editor.setTool}
-        shortcutFor={toolShortcut}
-      />
+      {tablet ? (
+        <TabletStrip
+          editor={editor}
+          editorState={editorState}
+          tools={editor.tools.list()}
+          shortcutFor={toolShortcut}
+          panelOpen={drawerOpen}
+          onTogglePanel={() => setDrawerOpen(!drawerOpen)}
+          canUndo={state.past.length > 0}
+          canRedo={state.future.length > 0}
+          onUndo={store.undo}
+          onRedo={store.redo}
+        />
+      ) : (
+        <Toolbar
+          tools={editor.tools.list()}
+          activeId={editorState.toolId}
+          onSelect={editor.setTool}
+          shortcutFor={toolShortcut}
+        />
+      )}
       <OptionsBar
         doc={editDoc}
         store={editStore}
@@ -798,18 +856,20 @@ export function App({
         }
         ghosts={ghosts}
       />
-      {layout.showPanel && (
-        <div className="panel-column">
-          <Splitter
-            orientation="vertical"
-            label="Resize side panel"
-            className="panel-splitter"
-            value={layout.panelWidth}
-            min={220}
-            max={560}
-            direction={-1}
-            onChange={(panelWidth) => updateLayout({ panelWidth })}
-          />
+      {(tablet ? drawerOpen : layout.showPanel) && (
+        <div className={tablet ? "panel-column drawer" : "panel-column"}>
+          {!tablet && (
+            <Splitter
+              orientation="vertical"
+              label="Resize side panel"
+              className="panel-splitter"
+              value={layout.panelWidth}
+              min={220}
+              max={560}
+              direction={-1}
+              onChange={(panelWidth) => updateLayout({ panelWidth })}
+            />
+          )}
           <SidePanel
             doc={editDoc}
             mainDoc={doc}
@@ -847,16 +907,32 @@ export function App({
       />
       {layout.showTimeline && (
         <div className="timeline-area">
-          <Splitter
-            orientation="horizontal"
-            label="Resize timeline"
-            className="timeline-splitter"
-            value={layout.timelineHeight}
-            min={120}
-            max={480}
-            direction={-1}
-            onChange={(timelineHeight) => updateLayout({ timelineHeight })}
-          />
+          {tablet && (
+            <button
+              type="button"
+              className="timeline-toggle"
+              aria-expanded={timelineExpanded}
+              aria-label={timelineExpanded ? "Collapse timeline" : "Expand timeline"}
+              title={
+                timelineExpanded ? "Collapse the timeline" : "Show layers and keys in the timeline"
+              }
+              onClick={() => setTimelineExpanded(!timelineExpanded)}
+            >
+              <Icon name="chevron-down" size={18} />
+            </button>
+          )}
+          {!(tablet && !timelineExpanded) && (
+            <Splitter
+              orientation="horizontal"
+              label="Resize timeline"
+              className="timeline-splitter"
+              value={layout.timelineHeight}
+              min={120}
+              max={480}
+              direction={-1}
+              onChange={(timelineHeight) => updateLayout({ timelineHeight })}
+            />
+          )}
           <Timeline
             doc={editDoc}
             store={editStore}

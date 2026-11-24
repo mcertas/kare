@@ -78,7 +78,10 @@ test.describe("pen and touch", () => {
     browserName,
   }) => {
     test.skip(browserName !== "chromium", "Pen events are sent through Chrome's DevTools protocol");
-    await page.addInitScript(() => localStorage.setItem("kare.tourSeen", "true"));
+    await page.addInitScript(() => {
+      localStorage.setItem("kare.tourSeen", "true");
+      localStorage.setItem("kare.tabletLayout", JSON.stringify("off"));
+    });
     await page.goto("/");
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
     await page.getByRole("button", { name: "Pencil" }).click();

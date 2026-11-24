@@ -1,0 +1,168 @@
+import { createId } from "@kare/core";
+import type { Editor, EditorState, Tool } from "@kare/tools";
+import { useEffect, useRef, useState } from "react";
+import { Icon } from "./Icon";
+import { Toolbar } from "./Toolbar";
+import { HistoryIcon } from "./TopBar";
+
+// Tablet düzeninin kenar şeridi (v2.10): etkin araç (dokununca araç seçici açılır), katman ve
+// ayarlar çekmecesi, çizgi kalınlığı kaydırıcısı, fırça boyu düğmeleri, geri al ve yinele.
+// Sağ elini kullananlarda solda (kalemi tutmayan elin başparmağı altında), solaklarda sağda.
+
+interface TabletStripProps {
+  editor: Editor;
+  editorState: EditorState;
+  tools: readonly Tool[];
+  shortcutFor: (id: string) => string | undefined;
+  panelOpen: boolean;
+  onTogglePanel: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+  onUndo: () => void;
+  onRedo: () => void;
+}
+
+/** Kaydırıcının en kalın değeri; daha kalını seçenek çubuğundaki Width alanıyla. */
+const MAX_SLIDER_WIDTH = 60;
+
+export function TabletStrip({
+  editor,
+  editorState,
+  tools,
+  shortcutFor,
+  panelOpen,
+  onTogglePanel,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+}: TabletStripProps) {
+  const [picking, setPicking] = useState(false);
+  const tool = editor.activeTool();
+  // Kaydırıcıyı sürüklemek tek bir geri alma adımıdır.
+  const transaction = useRef<string | undefined>(undefined);
+  const width = editorState.style.strokeWidth;
+  const key = (k: string) =>
+    editor.keyDown({ key: k, shiftKey: false, altKey: false, modKey: false });
+
+  // Araç seçici dışarı dokununca ya da Esc ile kapanır.
+  const picker = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!picking) return;
+    const close = (e: PointerEvent | KeyboardEvent) => {
+      if (
+        e instanceof KeyboardEvent
+          ? e.key === "Escape"
+          : !picker.current?.contains(e.target as Node)
+      ) {
+        setPicking(false);
+      }
+    };
+    window.addEventListener("pointerdown", close, true);
+    window.addEventListener("keydown", close, true);
+    return () => {
+      window.removeEventListener("pointerdown", close, true);
+      window.removeEventListener("keydown", close, true);
+    };
+  }, [picking]);
+
+  return (
+    <nav className="tablet-strip" aria-label="Tablet controls">
+      <div className="strip-tool-wrap" ref={picker}>
+        <button
+          type="button"
+          className="strip-button strip-tool"
+          aria-label={`Tool: ${tool.label}. Choose another tool`}
+          aria-expanded={picking}
+          title={tool.label}
+          onClick={() => setPicking(!picking)}
+        >
+          <Icon name={tool.id} size={26} />
+        </button>
+        {picking && (
+          <div className="tool-popover" role="dialog" aria-label="Choose a tool">
+            <Toolbar
+              tools={tools}
+              activeId={editorState.toolId}
+              shortcutFor={shortcutFor}
+              onSelect={(id) => {
+                editor.setTool(id);
+                setPicking(false);
+              }}
+            />
+          </div>
+        )}
+      </div>
+      <button
+        type="button"
+        className="strip-button"
+        aria-label="Layers and settings"
+        aria-pressed={panelOpen}
+        title="Layers and settings"
+        onClick={onTogglePanel}
+      >
+        <Icon name="layer-group" size={24} />
+      </button>
+      <hr className="strip-separator" />
+      <label className="strip-slider" title="Line width of new shapes (and of selected shapes)">
+        <input
+          type="range"
+          aria-label="Line width"
+          min={0}
+          max={MAX_SLIDER_WIDTH}
+          step={0.5}
+          value={Math.min(MAX_SLIDER_WIDTH, width)}
+          onPointerDown={() => (transaction.current = createId("tx"))}
+          onPointerUp={() => (transaction.current = undefined)}
+          onChange={(e) =>
+            editor.perform({
+              type: "style",
+              patch: { strokeWidth: Number(e.target.value) },
+              transaction: transaction.current,
+            })
+          }
+        />
+        <span className="strip-value">{Math.round(width * 10) / 10}</span>
+      </label>
+      <button
+        type="button"
+        className="strip-button"
+        aria-label="Larger brush"
+        title="Larger brush or eraser (])"
+        onClick={() => key("]")}
+      >
+        +
+      </button>
+      <button
+        type="button"
+        className="strip-button"
+        aria-label="Smaller brush"
+        title="Smaller brush or eraser ([)"
+        onClick={() => key("[")}
+      >
+        −
+      </button>
+      <hr className="strip-separator" />
+      <button
+        type="button"
+        className="strip-button"
+        aria-label="Undo"
+        disabled={!canUndo}
+        title="Undo (or tap with two fingers)"
+        onClick={onUndo}
+      >
+        <HistoryIcon direction="undo" />
+      </button>
+      <button
+        type="button"
+        className="strip-button"
+        aria-label="Redo"
+        disabled={!canRedo}
+        title="Redo (or tap with three fingers)"
+        onClick={onRedo}
+      >
+        <HistoryIcon direction="redo" />
+      </button>
+    </nav>
+  );
+}
