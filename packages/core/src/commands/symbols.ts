@@ -1,6 +1,6 @@
 import { rectCorners, transformPoint } from "@kare/geometry";
 import { omitKeys, withoutBoneParents, withoutShapeChannels } from "../animation";
-import { renameInDrawOrder, withoutDrawOrder } from "../draw-order";
+import { renameInLayerOrder, withoutLayerOrder } from "../layer-order";
 import type { Command } from "../command";
 import {
   IDENTITY_TRANSFORM,
@@ -155,7 +155,7 @@ export function convertToSymbol(
   const a = doc.animation;
   const shapes = pick(a.shapes, shapeIds);
   const boneParents = pick(a.boneParents, boneIds);
-  const drawOrder = pick(a.drawOrder, layerIds);
+  const layerOrder = pick(a.layerOrder, layerIds);
   const animation: Animation = {
     layers: pick(a.layers, layerIds),
     points: pick(a.points, pointIds),
@@ -163,7 +163,7 @@ export function convertToSymbol(
     bones: pick(a.bones, boneIds),
     ...(Object.keys(shapes).length > 0 ? { shapes } : {}),
     ...(Object.keys(boneParents).length > 0 ? { boneParents } : {}),
-    ...(Object.keys(drawOrder).length > 0 ? { drawOrder } : {}),
+    ...(Object.keys(layerOrder).length > 0 ? { layerOrder } : {}),
   };
   const def: SymbolDefinition = {
     id: createId("sym"),
@@ -188,7 +188,7 @@ export function convertToSymbol(
     new Set(boneIds),
   );
   // Katmanın üst kaptaki sıra anahtarlarındaki yeri örneğe geçer.
-  const rest = renameInDrawOrder(withoutDrawOrder(withoutOrder, layerIds), layerId, instance.id);
+  const rest = renameInLayerOrder(withoutLayerOrder(withoutOrder, layerIds), layerId, instance.id);
   const parentId = location.parent?.id ?? null;
   const layers = insertLayer(removeLayer(doc.layers, layerId), parentId, location.index, instance);
   return {

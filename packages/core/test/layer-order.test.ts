@@ -83,7 +83,7 @@ describe("canlandırılmış çizim sırası", () => {
       "body",
       "head",
     ]);
-    expect(next.animation.drawOrder?.["char"]?.keys.map((k) => [k.frame, k.value])).toEqual([
+    expect(next.animation.layerOrder?.["char"]?.keys.map((k) => [k.frame, k.value])).toEqual([
       [0, "arm body head"],
       [12, "body arm head"],
     ]);
@@ -97,19 +97,19 @@ describe("canlandırılmış çizim sırası", () => {
   it("kanal yokken 0. karede taşımak asıl sırayı değiştirir; kanal varken 0. kareye anahtar", () => {
     const base = rig();
     const moved = run(base, moveLayerAt(base, "arm", "head", "above", 0));
-    expect(moved.animation.drawOrder).toBeUndefined();
+    expect(moved.animation.layerOrder).toBeUndefined();
     expect(sceneOrder(moved, 0)).toEqual(["body", "head", "arm"]);
 
     const keyed = run(base, moveLayerAt(base, "arm", "body", "above", 12));
     const again = run(keyed, moveLayerAt(keyed, "head", "arm", "below", 0));
-    expect(again.animation.drawOrder?.["char"]?.keys[0]?.value).toBe("head arm body");
+    expect(again.animation.layerOrder?.["char"]?.keys[0]?.value).toBe("head arm body");
     expect(sceneOrder(again, 0)).toEqual(["head", "arm", "body"]);
   });
 
   it("seçenek kapalıyken taşımak hep asıl sırayı değiştirir, anahtarlar uygulanmaz", () => {
     const plain = rig(false);
     const moved = run(plain, moveLayerAt(plain, "arm", "body", "above", 12));
-    expect(moved.animation.drawOrder).toBeUndefined();
+    expect(moved.animation.layerOrder).toBeUndefined();
     expect(sceneOrder(moved, 0)).toEqual(["body", "arm", "head"]);
 
     const keyed = run(rig(), moveLayerAt(rig(), "arm", "body", "above", 12));
@@ -124,7 +124,7 @@ describe("canlandırılmış çizim sırası", () => {
   it("aksiyon düzenlerken (kare yok) ve başka kaba taşırken ağaç değişir", () => {
     const base = rig();
     const plain = run(base, moveLayerAt(base, "arm", "body", "above", null));
-    expect(plain.animation.drawOrder).toBeUndefined();
+    expect(plain.animation.layerOrder).toBeUndefined();
     expect(sceneOrder(plain, 0)).toEqual(["body", "arm", "head"]);
   });
 
@@ -164,7 +164,7 @@ describe("canlandırılmış çizim sırası", () => {
     expect(sceneOrder(without, 5)).toEqual(["body", "arm", "hat"]);
     // Kabı silmek kanalını da siler.
     const gone = run(keyed, deleteLayer(keyed, "char"));
-    expect(gone.animation.drawOrder).toBeUndefined();
+    expect(gone.animation.layerOrder).toBeUndefined();
   });
 
   it("maskeli grupta maske katmanı en altta kalır", () => {
@@ -173,7 +173,7 @@ describe("canlandırılmış çizim sırası", () => {
       ...masked,
       animation: {
         ...masked.animation,
-        drawOrder: {
+        layerOrder: {
           char: { keys: [{ frame: 0, value: "head body arm", interpolation: "linear" }] },
         },
       },
@@ -206,7 +206,7 @@ describe("canlandırılmış çizim sırası", () => {
     const pasted = command.apply(keyed);
     const copy = findLayer(pasted, layerId) as Layer & { children: Layer[] };
     const [arm, body, head] = copy.children.map((c) => c.id);
-    expect(pasted.animation.drawOrder?.[layerId]?.keys.at(-1)?.value).toBe(
+    expect(pasted.animation.layerOrder?.[layerId]?.keys.at(-1)?.value).toBe(
       encodeOrder([must(body), must(head), must(arm)]),
     );
     const order = evaluate(pasted, 5)

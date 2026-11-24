@@ -55,18 +55,18 @@ layer.
 ### Changing the order over time
 
 A character turning around needs its arm behind the body at first and in front of it later.
-Select the group or bone layer that holds them and turn on **Animated draw order** in its
+Select the group or bone layer that holds them and turn on **Animated layer order** in its
 settings. Then go to the frame where the order changes and move the layer (drag it in the
-list, or Raise / Lower Layer): kare sets a **draw order key** on that frame instead of changing
+list, or Raise / Lower Layer): kare sets a **layer order key** on that frame instead of changing
 the order for the whole animation. The order stays until the next key; it never blends.
 
 - The layer list shows the order of the current frame.
-- The keys appear in the timeline as the container's **Draw order** row, where you can move,
+- The keys appear in the timeline as the container's **Layer order** row, where you can move,
   copy and delete them like other keys.
 - On frame 0, before there are any keys, moving a layer changes the order for the whole
   animation, as usual.
 - Layers you add later keep their place; deleting a layer doesn't break the keys.
-- Turning **Animated draw order** off keeps the keys but ignores them; turning it back on brings
+- Turning **Animated layer order** off keeps the keys but ignores them; turning it back on brings
   them back.
 - In a masked group the bottom layer stays the mask. While editing an action, moving layers
   changes the order for the whole animation.

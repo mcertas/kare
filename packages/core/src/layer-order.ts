@@ -61,7 +61,7 @@ export function activeOrderChannel(
   animation: Animation,
 ): Channel<string> | undefined {
   if (!isOrderable(layer) || layer.animatedOrder !== true) return undefined;
-  return animation.drawOrder?.[layer.id];
+  return animation.layerOrder?.[layer.id];
 }
 
 /**
@@ -83,14 +83,14 @@ export function childrenAt(layer: Layer, animation: Animation, frame: number): r
 }
 
 /** Çizim sırası kanallarından silinen katmanlarınkini çıkarır; hiç kalmazsa alan da kalkar. */
-export function withoutDrawOrder(animation: Animation, layerIds: Iterable<Id>): Animation {
-  const all = animation.drawOrder;
+export function withoutLayerOrder(animation: Animation, layerIds: Iterable<Id>): Animation {
+  const all = animation.layerOrder;
   if (!all) return animation;
   const omit = new Set(layerIds);
   const entries = Object.entries(all).filter(([id]) => !omit.has(id));
   if (entries.length === Object.keys(all).length) return animation;
-  if (entries.length > 0) return { ...animation, drawOrder: Object.fromEntries(entries) };
-  const { drawOrder: _removed, ...rest } = animation;
+  if (entries.length > 0) return { ...animation, layerOrder: Object.fromEntries(entries) };
+  const { layerOrder: _removed, ...rest } = animation;
   void _removed;
   return rest;
 }
@@ -99,8 +99,8 @@ export function withoutDrawOrder(animation: Animation, layerIds: Iterable<Id>): 
  * Çizim sırası değerlerinde `from` kimliğini `to` ile değiştirir (katman başka bir katmanla
  * sarılınca ya da sembole çevrilince sıradaki yeri korunsun).
  */
-export function renameInDrawOrder(animation: Animation, from: Id, to: Id): Animation {
-  const all = animation.drawOrder;
+export function renameInLayerOrder(animation: Animation, from: Id, to: Id): Animation {
+  const all = animation.layerOrder;
   if (!all) return animation;
   let changed = false;
   const next: Record<Id, Channel<string>> = {};
@@ -118,7 +118,7 @@ export function renameInDrawOrder(animation: Animation, from: Id, to: Id): Anima
       })),
     };
   }
-  return changed ? { ...animation, drawOrder: next } : animation;
+  return changed ? { ...animation, layerOrder: next } : animation;
 }
 
 /** Kanalın değerlerindeki kimlikleri `map` ile yenilerine taşır (yapıştırma, kütüphane). */

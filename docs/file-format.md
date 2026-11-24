@@ -282,7 +282,7 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   length 0. With `squash`, a bone whose length differs from its stored length deforms its bound
   points by `(length / stored, (length / stored)^-volume)` in bone coordinates.
 - Optional `animatedOrder` (boolean) on a group, bone or warp layer, and optional
-  `animation.drawOrder` (kare 2.12): `{ "<layerId>": channel }` with string values: the
+  `animation.layerOrder` (kare 2.12): `{ "<layerId>": channel }` with string values: the
   container's child ids bottom to top, separated by single spaces; step keys. While
   `animatedOrder` is true the children are drawn in that order: listed children fill the slots
   of the listed children in the value's order, unlisted ones keep their slot, unknown ids are

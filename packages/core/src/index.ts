@@ -49,4 +49,4 @@ export * from "./motion-path";
 export * from "./shape-tween";
 export * from "./symbol-view";
 export * from "./scenes";
-export * from "./draw-order";
+export * from "./layer-order";

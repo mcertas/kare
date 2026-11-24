@@ -6,7 +6,7 @@ import {
   type Rect,
   type Vec2,
 } from "@kare/geometry";
-import { renameInDrawOrder } from "../draw-order";
+import { renameInLayerOrder } from "../layer-order";
 import { omitKeys } from "../animation";
 import type { Command } from "../command";
 import {
@@ -102,7 +102,7 @@ export function wrapInWarpLayer(
         }
       : doc.animation;
   // Üst kabın çizim sırası anahtarlarında da yerini warp katmanı alır (v2.12).
-  const renamed = renameInDrawOrder(switched, layerId, warp.id);
+  const renamed = renameInLayerOrder(switched, layerId, warp.id);
   const animation = renamed === doc.animation ? undefined : renamed;
   // Katmanı gösteren layer comp'lar, onu saran warp katmanını da göstersin.
   const comps = doc.comps?.some((c) => c.layers.includes(layerId))

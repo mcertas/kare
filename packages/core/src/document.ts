@@ -400,7 +400,7 @@ export interface GroupLayer extends LayerBase {
   readonly children: readonly Layer[];
   /**
    * Canlandırılmış çizim sırası (v2.12): açıkken alt katmanların ön/arka sırası
-   * `animation.drawOrder` kanalından gelir ve karede değişebilir. Kanal yoksa ya da kapalıysa
+   * `animation.layerOrder` kanalından gelir ve karede değişebilir. Kanal yoksa ya da kapalıysa
    * `children` sırası geçerlidir.
    */
   readonly animatedOrder?: boolean;
@@ -577,7 +577,7 @@ export interface BoneLayer extends LayerBase {
   readonly children: readonly Layer[];
   /**
    * Canlandırılmış çizim sırası (v2.12): açıkken alt katmanların ön/arka sırası
-   * `animation.drawOrder` kanalından gelir ve karede değişebilir. Kanal yoksa ya da kapalıysa
+   * `animation.layerOrder` kanalından gelir ve karede değişebilir. Kanal yoksa ya da kapalıysa
    * `children` sırası geçerlidir.
    */
   readonly animatedOrder?: boolean;
@@ -658,7 +658,7 @@ export interface WarpLayer extends LayerBase {
   readonly children: readonly Layer[];
   /**
    * Canlandırılmış çizim sırası (v2.12): açıkken alt katmanların ön/arka sırası
-   * `animation.drawOrder` kanalından gelir ve karede değişebilir. Kanal yoksa ya da kapalıysa
+   * `animation.layerOrder` kanalından gelir ve karede değişebilir. Kanal yoksa ya da kapalıysa
    * `children` sırası geçerlidir.
    */
   readonly animatedOrder?: boolean;
@@ -751,7 +751,7 @@ export interface Animation {
    * alt katman kimlikleri alttan üste, boşlukla ayrılmış. Değerler karışmaz; anahtar bir
    * sonrakine kadar geçerlidir. Yalnızca katmanda `animatedOrder` açıkken uygulanır.
    */
-  readonly drawOrder?: Readonly<Record<Id, Channel<string>>>;
+  readonly layerOrder?: Readonly<Record<Id, Channel<string>>>;
   /** Sahne kamerasının kanalları (v1.10, isteğe bağlı). */
   readonly camera?: Readonly<Partial<Record<CameraProperty, Channel<number>>>>;
 }

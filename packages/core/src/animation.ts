@@ -143,7 +143,7 @@ export function getChannel(
     case "camera":
       return animation.camera?.[ref.property];
     case "order":
-      return animation.drawOrder?.[ref.layerId];
+      return animation.layerOrder?.[ref.layerId];
   }
 }
 
@@ -195,12 +195,12 @@ export function withChannel(
     return rest;
   }
   if (ref.kind === "order") {
-    const all = animation.drawOrder ?? {};
-    const drawOrder = keep
+    const all = animation.layerOrder ?? {};
+    const layerOrder = keep
       ? { ...all, [ref.layerId]: channel as Channel<string> }
       : omitKeys(all, [ref.layerId]);
-    if (Object.keys(drawOrder).length > 0) return { ...animation, drawOrder };
-    const { drawOrder: _removed, ...rest } = animation;
+    if (Object.keys(layerOrder).length > 0) return { ...animation, layerOrder };
+    const { layerOrder: _removed, ...rest } = animation;
     void _removed;
     return rest;
   }
@@ -358,7 +358,7 @@ export function layerChannelRefs(doc: KareDocument, layer: Layer): ChannelRef[] 
   // Çizim sırası (v2.12); kanal kapalı katmanda da görünür ki anahtarlar silinebilsin.
   if (
     (layer.type === "group" || layer.type === "bone" || layer.type === "warp") &&
-    doc.animation.drawOrder?.[layer.id]
+    doc.animation.layerOrder?.[layer.id]
   ) {
     refs.push({ kind: "order", layerId: layer.id });
   }

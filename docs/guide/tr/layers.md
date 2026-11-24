@@ -56,18 +56,18 @@ animasyonuyla) kopyalar, keser, yapıştırır ve çoğaltır. Yapıştırılan 
 ### Sırayı zamanla değiştirme
 
 Arkasını dönen bir karakterin kolu önce gövdenin arkasında, sonra önünde olmalıdır. Onları
-taşıyan grup ya da kemik katmanını seçin ve ayarlarında **Animated draw order** seçeneğini
+taşıyan grup ya da kemik katmanını seçin ve ayarlarında **Animated layer order** seçeneğini
 açın. Sonra sıranın değiştiği kareye gidin ve katmanı taşıyın (listede sürükleyin ya da Raise /
-Lower Layer): kare, sırayı bütün animasyon için değiştirmek yerine o kareye bir **çizim sırası
+Lower Layer): kare, sırayı bütün animasyon için değiştirmek yerine o kareye bir **katman sırası
 anahtarı** koyar. Sıra bir sonraki anahtara kadar geçerlidir; ara değer üretilmez.
 
 - Katman listesi geçerli karedeki sırayı gösterir.
-- Anahtarlar zaman çizelgesinde kabın **Draw order** satırında görünür; diğer anahtarlar gibi
+- Anahtarlar zaman çizelgesinde kabın **Layer order** satırında görünür; diğer anahtarlar gibi
   taşınabilir, kopyalanabilir ve silinebilir.
 - 0. karede, henüz anahtar yokken katmanı taşımak her zamanki gibi bütün animasyonun sırasını
-     değiştirir.
+  değiştirir.
 - Sonradan eklenen katmanlar yerinde kalır; bir katmanı silmek anahtarları bozmaz.
-- **Animated draw order** kapatılınca anahtarlar silinmez ama uygulanmaz; yeniden açınca geri
+- **Animated layer order** kapatılınca anahtarlar silinmez ama uygulanmaz; yeniden açınca geri
   gelir.
 - Maskeli grupta en alttaki katman maske olarak kalır. Aksiyon düzenlerken katman taşımak
   bütün animasyonun sırasını değiştirir.

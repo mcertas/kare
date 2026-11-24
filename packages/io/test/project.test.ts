@@ -103,12 +103,14 @@ describe("JSON proje", () => {
       layers: [group],
       animation: {
         ...base.animation,
-        drawOrder: { g: { keys: [{ frame: 4, value: "b a", interpolation: "linear" }] } },
+        layerOrder: { g: { keys: [{ frame: 4, value: "b a", interpolation: "linear" }] } },
       },
     };
     expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
-    const broken = JSON.parse(serializeJson(doc)) as { animation: { drawOrder: unknown } };
-    broken.animation.drawOrder = { g: { keys: [{ frame: 4, value: 7, interpolation: "linear" }] } };
+    const broken = JSON.parse(serializeJson(doc)) as { animation: { layerOrder: unknown } };
+    broken.animation.layerOrder = {
+      g: { keys: [{ frame: 4, value: 7, interpolation: "linear" }] },
+    };
     expect(readJson(JSON.stringify(broken)).ok).toBe(false);
   });
 

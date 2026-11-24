@@ -3,15 +3,15 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [2.12.0] — Unreleased · Draw order and skins
+## [2.12.0] — Unreleased · Layer order and skins
 
 ### Added
 
-- **Animated draw order:** turn on **Animated draw order** in a group or bone layer's settings,
+- **Animated layer order:** turn on **Animated layer order** in a group or bone layer's settings,
   and the layers inside it can change their front-to-back order over time, like an arm moving
   in front of the body as a character turns. On any frame but 0, moving a layer inside it sets
-  a draw order key on that frame; the order holds until the next key. The layer list shows the
-  current frame's order, and the timeline shows the keys in a **Draw order** row (ADR 0053).
+  a layer order key on that frame; the order holds until the next key. The layer list shows the
+  current frame's order, and the timeline shows the keys in a **Layer order** row (ADR 0053).
 - **Layer → Raise Layer** (Ctrl+]) and **Lower Layer** (Ctrl+[) move the active layer one step
   up or down, also handy on a tablet where dragging in the list is awkward.
 

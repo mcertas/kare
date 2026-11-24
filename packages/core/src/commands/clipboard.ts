@@ -1,5 +1,5 @@
 import type { Vec2 } from "@kare/geometry";
-import { remapOrderChannel } from "../draw-order";
+import { remapOrderChannel } from "../layer-order";
 import { omitKeys, withoutShapeChannels } from "../animation";
 import type { Command } from "../command";
 import type {
@@ -137,7 +137,7 @@ export function copyLayer(doc: KareDocument, layerId: Id): LayerClip | null {
       doc.animation.switches,
       subtree.map((l) => l.id),
     ),
-    orderChannels: pickChannels(doc.animation.drawOrder ?? {}, layerIds),
+    orderChannels: pickChannels(doc.animation.layerOrder ?? {}, layerIds),
   };
 }
 
@@ -501,7 +501,7 @@ export function pasteLayer(
   );
   const withParents: Animation =
     Object.keys(orders).length > 0
-      ? { ...withParents0, drawOrder: { ...withParents0.drawOrder, ...orders } }
+      ? { ...withParents0, layerOrder: { ...withParents0.layerOrder, ...orders } }
       : withParents0;
   const animation = withStyleChannels(
     withParents,

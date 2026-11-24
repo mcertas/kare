@@ -360,7 +360,7 @@ const animation = z.looseObject({
   // Canlandırılmış kemik ebeveyni (v1.7): kemik kimliği ya da "" (kök).
   boneParents: z.record(z.string(), channel(z.string())).optional(),
   // Kapların çizim sırası kanalları (v2.12, isteğe bağlı): alt katman kimlikleri, boşlukla.
-  drawOrder: z.record(z.string(), channel(z.string())).optional(),
+  layerOrder: z.record(z.string(), channel(z.string())).optional(),
   // Sahne kamerası kanalları (v1.10, isteğe bağlı).
   camera: z
     .looseObject({

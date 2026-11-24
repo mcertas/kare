@@ -69,7 +69,7 @@ export function rowsFor(doc: KareDocument, layer: Layer): Row[] {
   }
   // Alt katmanların çizim sırası (v2.12).
   const orderRef = refs.find((r) => r.kind === "order");
-  if (orderRef) rows.push({ id: "order", label: "Draw order", channels: [orderRef] });
+  if (orderRef) rows.push({ id: "order", label: "Layer order", channels: [orderRef] });
   // Stil kanalları özelliğe göre birleşir (katmandaki bütün şekiller tek satırda).
   for (const [property, label] of STYLE_ROWS) {
     const channels = refs.filter((r) => r.kind === "style" && r.property === property);

@@ -27,8 +27,8 @@ import {
   childrenAt,
   encodeOrder,
   isOrderable,
-  withoutDrawOrder,
-} from "../draw-order";
+  withoutLayerOrder,
+} from "../layer-order";
 import {
   containsLayer,
   findLayer,
@@ -79,7 +79,7 @@ export function deleteLayer(doc: KareDocument, id: Id): Command {
   const shapeIds = removed.flatMap((l) => (l.type === "vector" ? l.shapes.map((s) => s.id) : []));
   return patchDocument(doc, "Delete layer", {
     layers: removeLayer(doc.layers, id),
-    animation: withoutDrawOrder(
+    animation: withoutLayerOrder(
       withoutBoneParents(
         withoutShapeChannels(
           {
@@ -437,7 +437,7 @@ export function moveLayer(
 export function setAnimatedOrder(doc: KareDocument, id: Id, on: boolean): Command {
   const layer = findLayer(doc, id);
   if (!layer || !isOrderable(layer)) throw new Error(`Not a group, bone or warp layer: ${id}`);
-  return editLayers(doc, on ? "Animate draw order" : "Stop animating draw order", (layers) =>
+  return editLayers(doc, on ? "Animate layer order" : "Stop animating layer order", (layers) =>
     mapLayer(layers, id, (l) => {
       if (!isOrderable(l)) return l;
       if (on) return { ...l, animatedOrder: true };
@@ -491,7 +491,7 @@ export function moveLayerAt(
     encodeOrder(next),
   );
   if (!channel) return moveLayer(doc, id, targetId, position);
-  return patchDocument(doc, "Change draw order", {
+  return patchDocument(doc, "Change layer order", {
     animation: withChannel(doc.animation, { kind: "order", layerId: parent.id }, channel),
   });
 }
