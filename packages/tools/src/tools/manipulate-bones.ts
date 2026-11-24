@@ -107,7 +107,7 @@ export function createManipulateBonesTool(): Tool {
     shortcut: "m",
     cursor: "default",
     showsPoints: false,
-    hint: "Click a bone to select it. Drag it to rotate (Shift: 15° steps), drag the handle at its tip to turn and stretch it (with Squash & stretch on, the drawing stretches too), Ctrl+drag to pull its tip with the parent bone following (IK), Alt+drag to change only its length, drag its round end to move it. Child bones follow.",
+    hint: "Click a bone to select it. Drag it to rotate (Shift: 15° steps), with Squash & stretch on, drag the handle at its tip to turn and stretch it together with the drawing, Ctrl+drag to pull its tip with the parent bone following (IK), Alt+drag to change only its length, drag its round end to move it. Child bones follow.",
 
     pointerDown(e, ctx) {
       const layer = ctx.resolvedBoneLayer();
@@ -153,7 +153,7 @@ export function createManipulateBonesTool(): Tool {
         return;
       }
       // Uç tutamağı (v2.6): uç imleci izler; açı ve boy birlikte (Shift: açı 15°'lik adımlar).
-      // Kemikte Squash & stretch açıksa bağlı çizim de uzar ya da kısalır.
+      // Yalnızca Squash & stretch açık kemikte (v2.10.1): bağlı çizim de uzar ya da kısalır.
       if (drag.part === "tip") {
         let angle = nearestAngle(
           angleOf(drag.origin, p) - matrixAngle(drag.parentWorld),

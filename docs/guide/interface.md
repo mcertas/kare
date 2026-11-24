@@ -103,7 +103,7 @@ Toggle Tablet Layout** switches it on or off on any device):
 
 - The **strip** at the edge of the canvas holds, from the top: the **active tool** (tap it to
   choose another tool from a large grid), the **line width** slider (drag up for thicker), **+**
-  and **−** for the size of brushes and erasers, and **Undo** and **Redo**.
+  and **−** (the size of brushes and erasers, or the line width with tools such as Pencil), and **Undo** and **Redo**.
 - The **options bar** above the canvas stays: the active tool's settings, colors and width. At its
   right end, next to the **Scenes** menu, the **Layers** button (two overlapping squares) opens the
   layer list and the layer settings as a drawer over the canvas; tap it again to close the drawer.

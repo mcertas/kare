@@ -106,7 +106,7 @@ her cihazda bu düzeni açar ya da kapatır):
 
 - Tuvalin kenarındaki **şerit**, yukarıdan aşağıya şunları tutar: **etkin araç** (dokunup büyük bir
   ızgaradan başka bir araç seçin), **çizgi kalınlığı** kaydırıcısı (kalınlaştırmak için yukarı
-  sürükleyin), fırça ve silgi boyu için **+** ve **−**, **Undo** ve **Redo**.
+  sürükleyin), **+** ve **−** (fırça ve silgi boyu; Pencil gibi araçlarda çizgi kalınlığı), **Undo** ve **Redo**.
 - Tuvalin üstündeki **seçenek çubuğu** kalır: etkin aracın ayarları, renkler ve kalınlık. Sağ
   ucunda, **Scenes** menüsünün yanındaki **Layers** düğmesi (üst üste iki kare) katman listesini ve
   katman ayarlarını tuvalin üstünde çekmece olarak açar; kapatmak için yeniden dokunun.

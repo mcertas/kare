@@ -46,8 +46,9 @@ Pick **Manipulate Bones** (M) with the bone layer active:
 - Drag a bone to rotate it around its start. Hold Shift for 15° steps. Child bones follow.
 - **Ctrl+drag** pulls the bone's tip toward the cursor, and the parent bone turns too
   (simple IK).
-- The selected bone has a round **handle at its tip**. Drag it and the tip follows the mouse:
-  the bone turns and gets longer or shorter at the same time (Shift: 15° steps).
+- When **Squash & stretch** is on for the selected bone (see below), it has a round **handle at
+  its tip**. Drag it and the tip follows the mouse: the bone turns and gets longer or shorter at
+  the same time, and the drawing stretches with it (Shift: 15° steps).
 - **Alt+drag** changes only the bone's length.
 - Drag a bone's round end to move it.
 

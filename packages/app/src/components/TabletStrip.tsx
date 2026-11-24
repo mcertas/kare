@@ -23,6 +23,9 @@ interface TabletStripProps {
 
 /** Kaydırıcının en kalın değeri; daha kalını seçenek çubuğundaki Width alanıyla. */
 const MAX_SLIDER_WIDTH = 60;
+/** + / − ile çizgi kalınlığının çarpanı ve üst sınırı (Width alanıyla aynı). */
+const SIZE_STEP = 1.25;
+const MAX_WIDTH = 500;
 
 export function TabletStrip({
   editor,
@@ -41,6 +44,16 @@ export function TabletStrip({
   const width = editorState.style.strokeWidth;
   const key = (k: string) =>
     editor.keyDown({ key: k, shiftKey: false, altKey: false, modKey: false });
+  /**
+   * + / −: kendi boyu olan araçlarda (Blob, Erase, Paint Brush…) fırça boyu ([ ve ]); diğerlerinde
+   * (Pencil, şekiller, seçim) çizgi kalınlığı (v2.10.1).
+   */
+  const resize = (bigger: boolean) => {
+    if (key(bigger ? "]" : "[")) return;
+    const next = bigger ? Math.max(1, width * SIZE_STEP) : width / SIZE_STEP;
+    const strokeWidth = Math.min(MAX_WIDTH, Math.round(next * 10) / 10);
+    if (strokeWidth !== width) editor.perform({ type: "style", patch: { strokeWidth } });
+  };
 
   // Araç seçici dışarı dokununca ya da Esc ile kapanır.
   const picker = useRef<HTMLDivElement>(null);
@@ -114,18 +127,18 @@ export function TabletStrip({
       <button
         type="button"
         className="strip-button"
-        aria-label="Larger brush"
-        title="Larger brush or eraser (])"
-        onClick={() => key("]")}
+        aria-label="Larger"
+        title="Larger brush or eraser (]), or a thicker line for line tools such as Pencil"
+        onClick={() => resize(true)}
       >
         +
       </button>
       <button
         type="button"
         className="strip-button"
-        aria-label="Smaller brush"
-        title="Smaller brush or eraser ([)"
-        onClick={() => key("[")}
+        aria-label="Smaller"
+        title="Smaller brush or eraser ([), or a thinner line for line tools such as Pencil"
+        onClick={() => resize(false)}
       >
         −
       </button>

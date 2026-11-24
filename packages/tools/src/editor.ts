@@ -1002,10 +1002,12 @@ export function createEditor(
         if (bone.hidden && !selected) continue;
         const ends = boneEnds(multiply(layer.matrix, bone.matrix), bone.values.length);
         const pin = findBone(bone.id)?.pin === true;
+        // Uç tutamağı (v2.6) yalnızca Squash & stretch açık kemikte (v2.10.1).
+        const squash = findBone(bone.id)?.squash !== undefined;
         out.push({
           ...ends,
           ...(pin ? { pin } : {}),
-          ...(tipHandle && selected && active && !pin ? { tipHandle: true } : {}),
+          ...(tipHandle && selected && active && !pin && squash ? { tipHandle: true } : {}),
           color: bone.color,
           state: selected
             ? "selected"

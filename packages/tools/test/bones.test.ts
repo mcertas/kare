@@ -9,6 +9,7 @@ import {
   findLayer,
   setBoneConstraints,
   setBoneValues,
+  updateBone,
   type Bone,
 } from "@kare/core";
 import { describe, expect, it } from "vitest";
@@ -106,8 +107,32 @@ describe("Manipulate Bones aracı", () => {
     expect(h.bones()[0]).toMatchObject({ x: 120, y: 80 });
   });
 
-  it("uç tutamağı (v2.6): uç imleci izler, açı ve boy birlikte; tek undo adımı", () => {
+  /** Kök kemikte Squash & stretch açık (uç tutamağı yalnızca onda, v2.10.1). */
+  function squashArm() {
     const h = arm();
+    const root = h.bones()[0];
+    if (root) {
+      h.store.execute(
+        updateBone(h.store.getState().doc, h.layerId, root.id, { squash: { volume: 1 } }),
+      );
+    }
+    return h;
+  }
+
+  it("uç tutamağı yalnızca Squash & stretch açık kemikte (v2.10.1)", () => {
+    const h = arm();
+    h.click(150, 100);
+    expect(h.editor.getOverlay().bones.some((b) => b.tipHandle)).toBe(false);
+    // Tutamak yoksa uçtaki nokta çocuk kemiğin başlangıcıdır: onu taşır, kök kemik değişmez.
+    const child = h.bones()[1];
+    h.drag([200, 100], [220, 130]);
+    expect(h.editor.getState().selectedBoneId).toBe(child?.id);
+    close(h.bones()[0]?.length, 100);
+    close(h.bones()[0]?.angle, 0);
+  });
+
+  it("uç tutamağı (v2.6): uç imleci izler, açı ve boy birlikte; tek undo adımı", () => {
+    const h = squashArm();
     // Kök kemiği seç: ucu çocuğun başlangıç noktasıyla aynı yerde, tutamak önceliklidir.
     h.click(150, 100);
     const root = h.bones()[0];
@@ -129,7 +154,7 @@ describe("Manipulate Bones aracı", () => {
   });
 
   it("uç tutamağı yalnızca seçili kemikte; başka kemiğin ucu döndürür", () => {
-    const h = arm();
+    const h = squashArm();
     h.click(150, 100);
     // Çocuğun ucu (300,100): çocuk seçili değil, gövdeden tutulur ve döndürülür (boy aynı).
     h.drag([300, 100], [200, 200]);

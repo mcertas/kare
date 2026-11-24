@@ -50,8 +50,9 @@ Kemik katmanı etkinken **Manipulate Bones** (M) aracını seçin:
 - Bir kemiği başlangıç noktası çevresinde döndürmek için sürükleyin. 15°'lik adımlar için
   Shift'e basılı tutun. Çocuk kemikler izler.
 - **Ctrl+sürükleme** kemiğin ucunu imlece doğru çeker, ebeveyn kemik de döner (basit IK).
-- Seçili kemiğin **ucunda yuvarlak bir tutamak** vardır. Sürükleyince uç fareyi izler: kemik
-  hem döner hem uzar ya da kısalır (Shift: 15°'lik adımlar).
+- Seçili kemikte **Squash & stretch** açıksa (aşağıya bakın) kemiğin **ucunda yuvarlak bir
+  tutamak** vardır. Sürükleyince uç fareyi izler: kemik hem döner hem uzar ya da kısalır, çizim de
+  onunla birlikte uzar (Shift: 15°'lik adımlar).
 - **Alt+sürükleme** kemiğin yalnızca uzunluğunu değiştirir.
 - Taşımak için kemiğin yuvarlak ucunu sürükleyin.
 

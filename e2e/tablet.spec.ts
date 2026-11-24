@@ -27,6 +27,11 @@ test("tablet layout: tool picker, drawer, timeline and back to desktop", async (
   // Kalınlık kaydırıcısı yeni şekillerin kalınlığını değiştirir (seçenek çubuğundaki Width).
   await strip.getByRole("slider", { name: "Line width" }).fill("12");
   await expect(page.getByRole("spinbutton", { name: "Width" })).toHaveValue("12");
+  // + ve −: Pencil'in kendi boyu yok; çizgi kalınlığını değiştirir (v2.10.1).
+  await strip.getByRole("button", { name: "Larger" }).click();
+  await expect(page.getByRole("spinbutton", { name: "Width" })).toHaveValue("15");
+  await strip.getByRole("button", { name: "Smaller" }).click();
+  await expect(page.getByRole("spinbutton", { name: "Width" })).toHaveValue("12");
 
   // Çekmece: katmanlar ve ayarlar; düğmesi sağ üstte, Scenes menüsünün sağında (v2.10.1).
   const layers = page.getByRole("button", { name: "Layers and settings" });

@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [2.10.1] — Unreleased · Layers button
+## [2.10.1] — Unreleased · Tablet and bone fixes
 
 ### Changed
 
@@ -11,6 +11,15 @@ follows [Semantic Versioning](https://semver.org/).
   strip to the top right, next to the **Scenes** menu, with a new layers icon (two overlapping
   squares). The drawer now opens below the options bar, so the button stays visible and closes
   it again.
+
+### Fixed
+
+- **Tablet layout:** **+** and **−** on the strip did nothing with **Pencil** and other tools
+  without a brush size; they now change the line width there (brushes and erasers still change
+  size).
+- **Manipulate Bones:** the round handle at a selected bone's tip only appears when **Squash &
+  stretch** is on for that bone. Without it, the point at the tip grabs the child bone's start as
+  before 2.6.
 
 ## [2.10.0] — 2026-11-24 · Touch
 
