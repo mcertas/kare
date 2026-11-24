@@ -72,6 +72,11 @@ export interface ActionContext {
   readonly help: { shortcuts(): void; tour(): void; openExample(id: string): void };
   /** Yüzen paneller (v2.2): açar ya da öne getirir. */
   readonly panels: { open(id: FloatingPanelId): void };
+  /**
+   * Etkin katmanı bir üste (1) ya da alta (-1) alır (v2.12); çizim sırası canlandırılan kapta
+   * geçerli kareye sıra anahtarı yazar.
+   */
+  readonly layerOrder: { step(delta: 1 | -1): void; canStep(delta: 1 | -1): boolean };
   readonly notify: (text: string) => void;
 }
 
@@ -394,6 +399,22 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: () => ctx.panels.open("effects"),
     },
     {
+      id: "layer.raise",
+      label: "Raise Layer",
+      category: "Layer",
+      shortcuts: ["Ctrl+]"],
+      run: () => ctx.layerOrder.step(1),
+      enabled: () => ctx.layerOrder.canStep(1),
+    },
+    {
+      id: "layer.lower",
+      label: "Lower Layer",
+      category: "Layer",
+      shortcuts: ["Ctrl+["],
+      run: () => ctx.layerOrder.step(-1),
+      enabled: () => ctx.layerOrder.canStep(-1),
+    },
+    {
       id: "layer.comps",
       label: "Layer Comps…",
       category: "Layer",
@@ -590,7 +611,17 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "edit.selectAll",
     "edit.deselect",
   ],
-  Layer: ["layer.effects", "layer.time", "layer.path", "layer.depth", "-", "layer.comps"],
+  Layer: [
+    "layer.raise",
+    "layer.lower",
+    "-",
+    "layer.effects",
+    "layer.time",
+    "layer.path",
+    "layer.depth",
+    "-",
+    "layer.comps",
+  ],
   Animation: [
     "playback.toggle",
     "-",

@@ -1,6 +1,8 @@
 import {
   addLayer,
   canMoveLayer,
+  childrenAt,
+  layerKeyFrame,
   copyLayer,
   pasteLayer,
   centeredTransform,
@@ -19,7 +21,7 @@ import {
   flattenLayers,
   isContainer,
   locateLayer,
-  moveLayer,
+  moveLayerAt,
   updateLayer,
   wrapInWarpLayer,
   type DocumentStore,
@@ -42,6 +44,11 @@ interface LayerPanelProps {
   store: DocumentStore;
   editor: Editor;
   activeLayerId: Id | null;
+  /**
+   * Geçerli kare (v2.12): çizim sırası canlandırılan kaplarda liste bu karedeki sırayı gösterir
+   * ve taşımak sıra anahtarı yazar. Aksiyon düzenlenirken `null`: asıl sıra.
+   */
+  frame?: number | null;
   /** Katmanın ayar panelini açar (v2.2: Layer menüsündeki yüzen paneller). */
   onOpenPanel?: (id: FloatingPanelId) => void;
 }
@@ -90,11 +97,24 @@ function nextName(doc: KareDocument, prefix: string): string {
   return `${prefix} ${flattenLayers(doc.layers).length + 1}`;
 }
 
-/** Görünüm sırası: üstteki katman listenin başında. Kapalı grupların içi gizlenir. */
-function visibleRows(layers: readonly Layer[], collapsed: ReadonlySet<Id>) {
-  return treeRows([...layers].reverse(), (layer) =>
-    isContainer(layer) && !collapsed.has(layer.id) ? [...layer.children].reverse() : [],
-  );
+/**
+ * Görünüm sırası: üstteki katman listenin başında. Kapalı grupların içi gizlenir. Çizim sırası
+ * canlandırılan kapta (v2.12) alt katmanlar `frame` karesindeki sırayla.
+ */
+function visibleRows(
+  doc: KareDocument,
+  layers: readonly Layer[],
+  collapsed: ReadonlySet<Id>,
+  frame: number | null,
+) {
+  return treeRows([...layers].reverse(), (layer) => {
+    if (!isContainer(layer) || collapsed.has(layer.id)) return [];
+    const children =
+      frame === null
+        ? layer.children
+        : childrenAt(layer, doc.animation, layerKeyFrame(doc, layer.id, frame));
+    return [...children].reverse();
+  });
 }
 
 function readImage(file: File): Promise<{ src: string; width: number; height: number }> {
@@ -112,7 +132,14 @@ function readImage(file: File): Promise<{ src: string; width: number; height: nu
   });
 }
 
-export function LayerPanel({ doc, store, editor, activeLayerId, onOpenPanel }: LayerPanelProps) {
+export function LayerPanel({
+  doc,
+  store,
+  editor,
+  activeLayerId,
+  frame = null,
+  onOpenPanel,
+}: LayerPanelProps) {
   const [collapsed, setCollapsed] = useState<ReadonlySet<Id>>(new Set());
   const [renaming, setRenaming] = useState<Id | null>(null);
   const [drop, setDrop] = useState<{ id: Id; position: DropPosition } | null>(null);
@@ -205,7 +232,7 @@ export function LayerPanel({ doc, store, editor, activeLayerId, onOpenPanel }: L
     transform: centeredTransform(doc.meta),
   });
 
-  const rows = visibleRows(doc.layers, collapsed);
+  const rows = visibleRows(doc, doc.layers, collapsed, frame);
 
   return (
     <PanelSection id="layers" title="Layers" className="layer-panel">
@@ -247,7 +274,7 @@ export function LayerPanel({ doc, store, editor, activeLayerId, onOpenPanel }: L
                 const position = dropPosition(e, layer);
                 setDrop(null);
                 if (source && canMoveLayer(doc, source, layer.id, position)) {
-                  store.execute(moveLayer(doc, source, layer.id, position));
+                  store.execute(moveLayerAt(doc, source, layer.id, position, frame));
                 }
               }}
               onDragEnd={() => {

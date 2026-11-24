@@ -3,6 +3,8 @@
 import {
   createId,
   getChannel,
+  isOrderable,
+  setAnimatedOrder,
   setGroupMask,
   setLayerValues,
   setLayerGuide,
@@ -95,6 +97,21 @@ export function LayerProperties({
             </label>
           )}
         </>
+      )}
+      {isOrderable(layer) && (
+        <label
+          className="check-row"
+          title="Lets the layers inside change their front-to-back order over time (e.g. an arm moves in front of the body). While on, moving a layer inside this one on a frame other than 0 sets a draw order key instead of changing the order for the whole animation."
+        >
+          <input
+            type="checkbox"
+            checked={layer.animatedOrder === true}
+            onChange={(e) =>
+              store.execute(setAnimatedOrder(store.getState().doc, layer.id, e.target.checked))
+            }
+          />
+          Animated draw order
+        </label>
       )}
       {layer.type === "vector" && (
         <label

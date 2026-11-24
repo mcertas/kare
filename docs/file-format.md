@@ -281,6 +281,13 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
 - Optional `pin` (boolean) and `squash` (`{ "volume": 0–1 }`) on a bone (kare 1.7). A pin bone has
   length 0. With `squash`, a bone whose length differs from its stored length deforms its bound
   points by `(length / stored, (length / stored)^-volume)` in bone coordinates.
+- Optional `animatedOrder` (boolean) on a group, bone or warp layer, and optional
+  `animation.drawOrder` (kare 2.12): `{ "<layerId>": channel }` with string values: the
+  container's child ids bottom to top, separated by single spaces; step keys. While
+  `animatedOrder` is true the children are drawn in that order: listed children fill the slots
+  of the listed children in the value's order, unlisted ones keep their slot, unknown ids are
+  ignored. In a masked group the bottom child stays the mask. Without the flag the keys are kept
+  but not applied (ADR 0053).
 - Optional `animation.boneParents` (kare 1.7): `{ "<boneId>": channel }` with values a bone id or
   `""` (root), step keys; it overrides the bone's `parentId` from that key on. The setup pose
   (rest) always uses `parentId`.

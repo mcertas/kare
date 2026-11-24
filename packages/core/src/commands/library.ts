@@ -27,7 +27,9 @@ function pickAnimation(
 ): Animation {
   const shapes = pick(animation.shapes, ids.shapes);
   const boneParents = pick(animation.boneParents, ids.bones);
+  const drawOrder = pick(animation.drawOrder, ids.layers);
   return {
+    ...(Object.keys(drawOrder).length > 0 ? { drawOrder } : {}),
     ...(Object.keys(boneParents).length > 0 ? { boneParents } : {}),
     layers: pick(animation.layers, ids.layers),
     points: pick(animation.points, ids.points),

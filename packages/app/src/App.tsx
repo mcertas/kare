@@ -17,6 +17,7 @@ import {
   type Id,
   type KareDocument,
   type Layer,
+  stepLayer,
 } from "@kare/core";
 import {
   createDefaultTools,
@@ -551,6 +552,23 @@ export function App({
   >("floatingPanels", {});
   const panelPositionsRef = useRef(panelPositions);
   panelPositionsRef.current = panelPositions;
+  /**
+   * Etkin katmanı bir üste / alta alma komutu (v2.12); yapılamıyorsa `null`. Aksiyon
+   * düzenlerken asıl sıra değişir (sıra anahtarı yalnızca ana zaman çizelgesinde).
+   */
+  const layerStep = useCallback(
+    (delta: 1 | -1) => {
+      const { activeLayerId, actionId, frame } = editor.getState();
+      if (activeLayerId === null) return null;
+      return stepLayer(
+        editStore.getState().doc,
+        activeLayerId,
+        delta,
+        actionId === null ? frame : null,
+      );
+    },
+    [editor, editStore],
+  );
   /** Paneli açar; açıksa öne getirir. */
   const openPanel = useCallback((id: FloatingPanelId) => {
     setOpenPanels((list) => [...list.filter((p) => p !== id), id]);
@@ -669,6 +687,13 @@ export function App({
         panels: {
           open: (id) => openPanel(id),
         },
+        layerOrder: {
+          step: (delta) => {
+            const command = layerStep(delta);
+            if (command) editStore.execute(command);
+          },
+          canStep: (delta) => layerStep(delta) !== null,
+        },
         help: {
           shortcuts: () => setDialog("shortcuts"),
           tour: () => setTouring(true),
@@ -681,6 +706,8 @@ export function App({
       }),
     [
       store,
+      editStore,
+      layerStep,
       openPanel,
       editor,
       clipboard,

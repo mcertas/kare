@@ -26,7 +26,9 @@ export type ChannelRef =
   | { readonly kind: "parent"; readonly boneId: Id }
   | { readonly kind: "style"; readonly shapeId: Id; readonly property: AnimatableStyleProperty }
   /** Sahne kamerası (v1.10). */
-  | { readonly kind: "camera"; readonly property: CameraProperty };
+  | { readonly kind: "camera"; readonly property: CameraProperty }
+  /** Grup, kemik ya da warp katmanının alt katmanlarının çizim sırası (v2.12). */
+  | { readonly kind: "order"; readonly layerId: Id };
 
 /** Kanal değeri: sayı, konum veya (switch kanalında) alt katman kimliği. */
 export type ChannelValue = number | Vec2 | string;
@@ -47,6 +49,8 @@ export function channelKey(ref: ChannelRef): string {
       return `style:${ref.shapeId}:${ref.property}`;
     case "camera":
       return `camera:${ref.property}`;
+    case "order":
+      return `order:${ref.layerId}`;
   }
 }
 
@@ -138,6 +142,8 @@ export function getChannel(
       return animation.shapes?.[ref.shapeId]?.[ref.property];
     case "camera":
       return animation.camera?.[ref.property];
+    case "order":
+      return animation.drawOrder?.[ref.layerId];
   }
 }
 
@@ -185,6 +191,16 @@ export function withChannel(
       : omitKeys(all, [ref.boneId]);
     if (Object.keys(boneParents).length > 0) return { ...animation, boneParents };
     const { boneParents: _removed, ...rest } = animation;
+    void _removed;
+    return rest;
+  }
+  if (ref.kind === "order") {
+    const all = animation.drawOrder ?? {};
+    const drawOrder = keep
+      ? { ...all, [ref.layerId]: channel as Channel<string> }
+      : omitKeys(all, [ref.layerId]);
+    if (Object.keys(drawOrder).length > 0) return { ...animation, drawOrder };
+    const { drawOrder: _removed, ...rest } = animation;
     void _removed;
     return rest;
   }
@@ -338,6 +354,13 @@ export function layerChannelRefs(doc: KareDocument, layer: Layer): ChannelRef[] 
     doc.animation.switches[layer.id]
   ) {
     refs.push({ kind: "switch", layerId: layer.id });
+  }
+  // Çizim sırası (v2.12); kanal kapalı katmanda da görünür ki anahtarlar silinebilsin.
+  if (
+    (layer.type === "group" || layer.type === "bone" || layer.type === "warp") &&
+    doc.animation.drawOrder?.[layer.id]
+  ) {
+    refs.push({ kind: "order", layerId: layer.id });
   }
   if (layer.type === "bone") {
     for (const bone of layer.bones) {

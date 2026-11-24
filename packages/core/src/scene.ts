@@ -1,3 +1,4 @@
+import { childrenAt } from "./draw-order";
 import {
   IDENTITY,
   invert,
@@ -1257,7 +1258,7 @@ function resolveLayers(
       }
       case "group":
         out.push({ ...base, kind: "group", mask: layer.mask ?? null });
-        resolveLayers(layer.children, state, animation, frame, actives, out);
+        resolveLayers(childrenAt(layer, animation, frame), state, animation, frame, actives, out);
         break;
       case "switch": {
         // Kemik setiyle aynı adlı alt katman, set değişince kendiliğinden seçilir (Vitruvian).
@@ -1290,7 +1291,14 @@ function resolveLayers(
         const warps = field
           ? [...parent.warps, { field, world: matrix, inverse: invert(matrix) ?? IDENTITY }]
           : parent.warps;
-        resolveLayers(layer.children, { ...state, warps }, animation, frame, actives, out);
+        resolveLayers(
+          childrenAt(layer, animation, frame),
+          { ...state, warps },
+          animation,
+          frame,
+          actives,
+          out,
+        );
         break;
       }
       case "bone": {
@@ -1300,7 +1308,7 @@ function resolveLayers(
         // İç içe kemik katmanında alt katmanlar en yakın iskelete bağlanır.
         const rig = createRig(layer, matrix, bones);
         resolveLayers(
-          layer.children,
+          childrenAt(layer, animation, frame),
           { ...state, rig, rigRest: IDENTITY, boneSet: activeSet },
           animation,
           frame,

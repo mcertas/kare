@@ -102,13 +102,15 @@ Ok tuşları seçili noktaları 1 birim kaydırır (<kbd>Shift</kbd>: 10).
 
 ## Layer (Katman)
 
-| Komut             | Kısayol |
-| ----------------- | ------- |
-| Follow Path…      | —       |
-| Layer Time…       | —       |
-| Depth (Parallax)… | —       |
-| Blend & Effects…  | —       |
-| Layer Comps…      | —       |
+| Komut             | Kısayol           |
+| ----------------- | ----------------- |
+| Follow Path…      | —                 |
+| Layer Time…       | —                 |
+| Depth (Parallax)… | —                 |
+| Blend & Effects…  | —                 |
+| Raise Layer       | <kbd>Ctrl+]</kbd> |
+| Lower Layer       | <kbd>Ctrl+[</kbd> |
+| Layer Comps…      | —                 |
 
 ## View (Görünüm)
 

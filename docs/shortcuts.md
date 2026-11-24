@@ -107,6 +107,8 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Layer Time… | — |
 | Depth (Parallax)… | — |
 | Blend & Effects… | — |
+| Raise Layer | <kbd>Ctrl+]</kbd> |
+| Lower Layer | <kbd>Ctrl+[</kbd> |
 | Layer Comps… | — |
 
 ## View

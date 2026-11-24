@@ -1,4 +1,5 @@
 import type { Vec2 } from "@kare/geometry";
+import { remapOrderChannel } from "../draw-order";
 import { omitKeys, withoutShapeChannels } from "../animation";
 import type { Command } from "../command";
 import type {
@@ -45,6 +46,8 @@ export interface LayerClip {
   readonly styleChannels?: Readonly<Record<Id, StyleChannels>>;
   /** Canlandırılmış kemik ebeveynleri (v1.7). */
   readonly parentChannels?: Readonly<Record<Id, Channel<string>>>;
+  /** Kapların çizim sırası kanalları (v2.12). */
+  readonly orderChannels?: Readonly<Record<Id, Channel<string>>>;
   /**
    * Katmanın içinde bulunduğu iskeletteki bağları (katı, nokta, esnek, ağırlık). Bağlar
    * kemik katmanında tutulur; aynı iskeletin içine yapıştırılınca kopyaya da uygulanır.
@@ -134,6 +137,7 @@ export function copyLayer(doc: KareDocument, layerId: Id): LayerClip | null {
       doc.animation.switches,
       subtree.map((l) => l.id),
     ),
+    orderChannels: pickChannels(doc.animation.drawOrder ?? {}, layerIds),
   };
 }
 
@@ -484,10 +488,21 @@ export function pasteLayer(
       return [[newId, { keys }]];
     }),
   );
-  const withParents: Animation =
+  const withParents0: Animation =
     Object.keys(parents).length > 0
       ? { ...merged, boneParents: { ...merged.boneParents, ...parents } }
       : merged;
+  // Çizim sırası kanallarının değerleri alt katman kimlikleridir; yenilerine taşınır.
+  const orders = Object.fromEntries(
+    Object.entries(clip.orderChannels ?? {}).flatMap(([oldId, channel]) => {
+      const newId = layerMap.get(oldId);
+      return newId ? [[newId, remapOrderChannel(channel, layerMap)]] : [];
+    }),
+  );
+  const withParents: Animation =
+    Object.keys(orders).length > 0
+      ? { ...withParents0, drawOrder: { ...withParents0.drawOrder, ...orders } }
+      : withParents0;
   const animation = withStyleChannels(
     withParents,
     remapStyleChannels(clip.styleChannels, shapeMap),

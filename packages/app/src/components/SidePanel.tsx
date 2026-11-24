@@ -101,6 +101,7 @@ export function SidePanel({
         store={store}
         editor={editor}
         activeLayerId={activeLayerId}
+        frame={editorState.actionId === null ? editorState.frame : null}
         onOpenPanel={onOpenPanel}
       />
       {/* Katman ayarları hemen katman listesinin altında; aksiyonlar ve kadranlar onun altında. */}

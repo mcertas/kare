@@ -230,6 +230,8 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
       ...layerBase,
       type: z.literal("group"),
       children: z.array(layer),
+      // Canlandırılmış çizim sırası (v2.12, isteğe bağlı).
+      animatedOrder: z.boolean().optional(),
       // Grup maskesi (v1.4, isteğe bağlı).
       mask: z.looseObject({ show: z.boolean() }).optional(),
     }),
@@ -246,6 +248,7 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
       type: z.literal("bone"),
       bones: z.array(bone),
       children: z.array(layer),
+      animatedOrder: z.boolean().optional(),
       // Bağlamalar: hedef (katman / nokta) kimliği → kemik kimliği. Yoksa boş sayılır.
       layerBindings: z.record(z.string(), id).optional(),
       pointBindings: z.record(z.string(), id).optional(),
@@ -280,6 +283,7 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
       ...layerBase,
       type: z.literal("warp"),
       children: z.array(layer),
+      animatedOrder: z.boolean().optional(),
       mesh: warpMesh,
     }),
     z.looseObject({
@@ -355,6 +359,8 @@ const animation = z.looseObject({
   switches: z.record(z.string(), channel(z.string())),
   // Canlandırılmış kemik ebeveyni (v1.7): kemik kimliği ya da "" (kök).
   boneParents: z.record(z.string(), channel(z.string())).optional(),
+  // Kapların çizim sırası kanalları (v2.12, isteğe bağlı): alt katman kimlikleri, boşlukla.
+  drawOrder: z.record(z.string(), channel(z.string())).optional(),
   // Sahne kamerası kanalları (v1.10, isteğe bağlı).
   camera: z
     .looseObject({

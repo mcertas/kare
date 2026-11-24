@@ -67,6 +67,9 @@ export function rowsFor(doc: KareDocument, layer: Layer): Row[] {
       layer.type === "bone" ? "Bone set" : layer.type === "raster" ? "Drawing" : "Switch";
     rows.push({ id: "switch", label, channels: [switchRef] });
   }
+  // Alt katmanların çizim sırası (v2.12).
+  const orderRef = refs.find((r) => r.kind === "order");
+  if (orderRef) rows.push({ id: "order", label: "Draw order", channels: [orderRef] });
   // Stil kanalları özelliğe göre birleşir (katmandaki bütün şekiller tek satırda).
   for (const [property, label] of STYLE_ROWS) {
     const channels = refs.filter((r) => r.kind === "style" && r.property === property);

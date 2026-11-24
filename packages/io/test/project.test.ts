@@ -93,6 +93,25 @@ describe("JSON proje", () => {
     expect(result).toEqual({ ok: true, doc });
   });
 
+  it("canlandırılmış çizim sırası (v2.12) gidip gelir; bozuk değer reddedilir", () => {
+    const a = { ...createVectorLayer("A"), id: "a" };
+    const b = { ...createVectorLayer("B"), id: "b" };
+    const group = { ...createGroupLayer("G", [a, b]), id: "g", animatedOrder: true };
+    const base = createDocument();
+    const doc: KareDocument = {
+      ...base,
+      layers: [group],
+      animation: {
+        ...base.animation,
+        drawOrder: { g: { keys: [{ frame: 4, value: "b a", interpolation: "linear" }] } },
+      },
+    };
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    const broken = JSON.parse(serializeJson(doc)) as { animation: { drawOrder: unknown } };
+    broken.animation.drawOrder = { g: { keys: [{ frame: 4, value: 7, interpolation: "linear" }] } };
+    expect(readJson(JSON.stringify(broken)).ok).toBe(false);
+  });
+
   it("bilinmeyen alanları korur (ileri uyumluluk)", () => {
     const doc = { ...richDocument(), gelecekAlan: { a: 1 } };
     const result = readJson(JSON.stringify(doc));

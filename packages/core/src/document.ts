@@ -398,6 +398,12 @@ export interface MaskSettings {
 export interface GroupLayer extends LayerBase {
   readonly type: "group";
   readonly children: readonly Layer[];
+  /**
+   * Canlandırılmış çizim sırası (v2.12): açıkken alt katmanların ön/arka sırası
+   * `animation.drawOrder` kanalından gelir ve karede değişebilir. Kanal yoksa ya da kapalıysa
+   * `children` sırası geçerlidir.
+   */
+  readonly animatedOrder?: boolean;
   /** Varsa grup, en alttaki katmanıyla maskelenir. */
   readonly mask?: MaskSettings;
 }
@@ -569,6 +575,12 @@ export interface BoneLayer extends LayerBase {
   readonly type: "bone";
   readonly bones: readonly Bone[];
   readonly children: readonly Layer[];
+  /**
+   * Canlandırılmış çizim sırası (v2.12): açıkken alt katmanların ön/arka sırası
+   * `animation.drawOrder` kanalından gelir ve karede değişebilir. Kanal yoksa ya da kapalıysa
+   * `children` sırası geçerlidir.
+   */
+  readonly animatedOrder?: boolean;
   /** Poz kütüphanesi (v1.6): kaydedilmiş kemik duruşları, eklenme sırasıyla. */
   readonly poses?: readonly SavedPose[];
   /**
@@ -644,6 +656,12 @@ export interface WarpMesh {
 export interface WarpLayer extends LayerBase {
   readonly type: "warp";
   readonly children: readonly Layer[];
+  /**
+   * Canlandırılmış çizim sırası (v2.12): açıkken alt katmanların ön/arka sırası
+   * `animation.drawOrder` kanalından gelir ve karede değişebilir. Kanal yoksa ya da kapalıysa
+   * `children` sırası geçerlidir.
+   */
+  readonly animatedOrder?: boolean;
   readonly mesh: WarpMesh;
 }
 
@@ -728,6 +746,12 @@ export interface Animation {
    * (`""` = kök). Değerler karışmaz; anahtar bir sonrakine kadar geçerlidir.
    */
   readonly boneParents?: Readonly<Record<Id, Channel<string>>>;
+  /**
+   * Çizim sırası kanalları (v2.12, isteğe bağlı): grup, kemik ya da warp katmanının kimliği →
+   * alt katman kimlikleri alttan üste, boşlukla ayrılmış. Değerler karışmaz; anahtar bir
+   * sonrakine kadar geçerlidir. Yalnızca katmanda `animatedOrder` açıkken uygulanır.
+   */
+  readonly drawOrder?: Readonly<Record<Id, Channel<string>>>;
   /** Sahne kamerasının kanalları (v1.10, isteğe bağlı). */
   readonly camera?: Readonly<Partial<Record<CameraProperty, Channel<number>>>>;
 }

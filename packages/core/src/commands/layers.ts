@@ -14,6 +14,7 @@ import type {
 } from "../document";
 import type { Id } from "../ids";
 import {
+  autoKey,
   isLayerTransformAnimated,
   omitKeys,
   withChannel,
@@ -22,11 +23,19 @@ import {
 } from "../animation";
 import { patchDocument } from "./animation";
 import {
+  activeOrderChannel,
+  childrenAt,
+  encodeOrder,
+  isOrderable,
+  withoutDrawOrder,
+} from "../draw-order";
+import {
   containsLayer,
   findLayer,
   flattenLayers,
   insertLayer,
   isContainer,
+  layerKeyFrame,
   layerPointIds,
   locateLayer,
   mapLayer,
@@ -70,24 +79,27 @@ export function deleteLayer(doc: KareDocument, id: Id): Command {
   const shapeIds = removed.flatMap((l) => (l.type === "vector" ? l.shapes.map((s) => s.id) : []));
   return patchDocument(doc, "Delete layer", {
     layers: removeLayer(doc.layers, id),
-    animation: withoutBoneParents(
-      withoutShapeChannels(
-        {
-          ...doc.animation,
-          layers: omitKeys(
-            doc.animation.layers,
-            removed.map((l) => l.id),
-          ),
-          points: omitKeys(doc.animation.points, pointIds),
-          switches: omitKeys(
-            doc.animation.switches,
-            removed.map((l) => l.id),
-          ),
-          bones: omitKeys(doc.animation.bones, boneIds),
-        },
-        shapeIds,
+    animation: withoutDrawOrder(
+      withoutBoneParents(
+        withoutShapeChannels(
+          {
+            ...doc.animation,
+            layers: omitKeys(
+              doc.animation.layers,
+              removed.map((l) => l.id),
+            ),
+            points: omitKeys(doc.animation.points, pointIds),
+            switches: omitKeys(
+              doc.animation.switches,
+              removed.map((l) => l.id),
+            ),
+            bones: omitKeys(doc.animation.bones, boneIds),
+          },
+          shapeIds,
+        ),
+        new Set(boneIds),
       ),
-      new Set(boneIds),
+      removed.map((l) => l.id),
     ),
   });
 }
@@ -416,4 +428,95 @@ export function moveLayer(
     const index = target.index + (position === "above" ? 1 : 0);
     return insertLayer(without, target.parent?.id ?? null, index, layer);
   });
+}
+
+/**
+ * Canlandırılmış çizim sırasını açar/kapar (v2.12; grup, kemik ve warp katmanı). Kapatınca
+ * anahtarlar silinmez, yalnızca uygulanmaz; yeniden açınca geri gelir.
+ */
+export function setAnimatedOrder(doc: KareDocument, id: Id, on: boolean): Command {
+  const layer = findLayer(doc, id);
+  if (!layer || !isOrderable(layer)) throw new Error(`Not a group, bone or warp layer: ${id}`);
+  return editLayers(doc, on ? "Animate draw order" : "Stop animating draw order", (layers) =>
+    mapLayer(layers, id, (l) => {
+      if (!isOrderable(l)) return l;
+      if (on) return { ...l, animatedOrder: true };
+      const { animatedOrder: _off, ...rest } = l;
+      void _off;
+      return rest;
+    }),
+  );
+}
+
+/**
+ * Katmanı taşır (v2.12). Kaynak ve hedef aynı kabın içindeyse ve kabın çizim sırası
+ * canlandırılıyorsa, ağaç değişmez: `frame` karesine (kabın zamanına çevrilerek) sıra anahtarı yazılır
+ * (kanal yokken 0. karede taşımak asıl sırayı değiştirir, Moho gibi). Diğer durumlarda
+ * `moveLayer`. Aksiyon düzenlerken çağıran `frame` yerine `null` verir: asıl sıra değişir.
+ */
+export function moveLayerAt(
+  doc: KareDocument,
+  id: Id,
+  targetId: Id,
+  position: DropPosition,
+  frame: number | null,
+): Command {
+  const source = locateLayer(doc.layers, id);
+  const target = locateLayer(doc.layers, targetId);
+  const parent = source?.parent;
+  if (
+    frame === null ||
+    position === "into" ||
+    !source ||
+    !target ||
+    !parent ||
+    target.parent?.id !== parent.id ||
+    !isOrderable(parent) ||
+    parent.animatedOrder !== true
+  ) {
+    return moveLayer(doc, id, targetId, position);
+  }
+  const local = layerKeyFrame(doc, parent.id, frame);
+  const current = childrenAt(parent, doc.animation, local).map((c) => c.id);
+  const without = current.filter((c) => c !== id);
+  const at = without.indexOf(targetId);
+  if (at === -1) return moveLayer(doc, id, targetId, position);
+  const next = [...without];
+  next.splice(position === "above" ? at + 1 : at, 0, id);
+  const base = encodeOrder(parent.children.map((c) => c.id));
+  const channel = autoKey(
+    activeOrderChannel(parent, doc.animation),
+    base,
+    local,
+    encodeOrder(next),
+  );
+  if (!channel) return moveLayer(doc, id, targetId, position);
+  return patchDocument(doc, "Change draw order", {
+    animation: withChannel(doc.animation, { kind: "order", layerId: parent.id }, channel),
+  });
+}
+
+/**
+ * Katmanı `frame` karesindeki çizim sırasında bir üste (`1`) ya da alta (`-1`) alır; zaten
+ * en üstte/altta ise `null`. Sıra canlandırılıyorsa anahtar yazar (bkz. `moveLayerAt`).
+ */
+export function stepLayer(
+  doc: KareDocument,
+  id: Id,
+  delta: 1 | -1,
+  frame: number | null,
+): Command | null {
+  const location = locateLayer(doc.layers, id);
+  if (!location) return null;
+  const parent = location.parent;
+  const siblings =
+    parent === null
+      ? doc.layers
+      : frame === null
+        ? parent.children
+        : childrenAt(parent, doc.animation, layerKeyFrame(doc, parent.id, frame));
+  const index = siblings.findIndex((l) => l.id === id);
+  const neighbor = siblings[index + delta];
+  if (index === -1 || !neighbor) return null;
+  return moveLayerAt(doc, id, neighbor.id, delta === 1 ? "above" : "below", frame);
 }

@@ -37,7 +37,8 @@ katmanının içine sarar; bu yüzden önce bükmek istediğiniz katmanı seçin
 ## Katmanları düzenleme
 
 1. Etkin katman yapmak için bir katmana tıklayın. Araçlar ve yan panel onun üzerinde çalışır.
-2. Sırasını değiştirmek için bir katmanı listede yukarı ya da aşağı sürükleyin.
+2. Sırasını değiştirmek için bir katmanı listede yukarı ya da aşağı sürükleyin ya da
+   **Layer → Raise Layer** (Ctrl+]) ve **Lower Layer** (Ctrl+[) komutlarını kullanın.
 3. Bir katmanı içine koymak için onu bir grup, kemik, switch ya da warp katmanının ortasına
    bırakın. ▸ / ▾ alt katmanları olan bir katmanı açar ve kapatır.
 4. Yeniden adlandırmak için katmanın adına çift tıklayın.
@@ -51,6 +52,25 @@ katmanı seçersiniz. **Transform Layer** (L) grubu içindeki her şeyle birlikt
 Hiç şekil seçili değilken Ctrl+C, Ctrl+X, Ctrl+V ve Ctrl+D etkin katmanı (alt katmanları ve
 animasyonuyla) kopyalar, keser, yapıştırır ve çoğaltır. Yapıştırılan katman etkin katmanın
 üstüne gelir.
+
+### Sırayı zamanla değiştirme
+
+Arkasını dönen bir karakterin kolu önce gövdenin arkasında, sonra önünde olmalıdır. Onları
+taşıyan grup ya da kemik katmanını seçin ve ayarlarında **Animated draw order** seçeneğini
+açın. Sonra sıranın değiştiği kareye gidin ve katmanı taşıyın (listede sürükleyin ya da Raise /
+Lower Layer): kare, sırayı bütün animasyon için değiştirmek yerine o kareye bir **çizim sırası
+anahtarı** koyar. Sıra bir sonraki anahtara kadar geçerlidir; ara değer üretilmez.
+
+- Katman listesi geçerli karedeki sırayı gösterir.
+- Anahtarlar zaman çizelgesinde kabın **Draw order** satırında görünür; diğer anahtarlar gibi
+  taşınabilir, kopyalanabilir ve silinebilir.
+- 0. karede, henüz anahtar yokken katmanı taşımak her zamanki gibi bütün animasyonun sırasını
+     değiştirir.
+- Sonradan eklenen katmanlar yerinde kalır; bir katmanı silmek anahtarları bozmaz.
+- **Animated draw order** kapatılınca anahtarlar silinmez ama uygulanmaz; yeniden açınca geri
+  gelir.
+- Maskeli grupta en alttaki katman maske olarak kalır. Aksiyon düzenlerken katman taşımak
+  bütün animasyonun sırasını değiştirir.
 
 ## Görünürlük ve kilit
 
