@@ -3,6 +3,18 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.11.0] — Unreleased · Rotate the view
+
+### Added
+
+- **Rotate the view:** twist two fingers on a touch screen to turn the page like a sheet of paper
+  on the desk. Rotation starts after a small twist, so pinch-zooming doesn't turn the page, and it
+  clicks into place at 0°, 90°, 180° and 270°. With a keyboard: **Shift+4** and **Shift+6** turn
+  the view 15° left and right, **Shift+5** turns it back (also in the **View** menu); with a
+  mouse, drag with **Shift** and the middle button. The angle appears next to the zoom; click it
+  to reset. Only the view turns: the drawing and the exported animation stay as they are, and
+  **Fit** keeps the angle.
+
 ## [2.10.1] — 2026-11-24 · Tablet and bone fixes
 
 ### Changed

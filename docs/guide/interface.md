@@ -83,12 +83,19 @@ or to add, rename, reorder and delete scenes (see [Scenes](animation.md#scenes))
 - **Pan:** drag with the middle mouse button.
 - **Zoom:** turn the mouse wheel; kare zooms around the cursor.
 - **Fit the page:** Shift+1 (View → Fit to Screen).
+- **Rotate the view:** Shift+4 and Shift+6 turn it 15° left and right, or drag with Shift and the
+  middle mouse button. Shift+5 (or the angle shown next to the zoom) turns it back. Rotating only
+  changes how you look at the page, like turning a sheet of paper on the desk: the drawing and the
+  exported animation are not rotated. Rectangle, Ellipse and the other shape tools still follow
+  the page's edges, so on a turned page they come out turned too.
 
 On a touch screen (tablet, touch laptop):
 
 - **One finger** draws with the active tool, like the mouse.
-- **Two fingers:** drag to pan, spread or pinch to zoom. A drawing started by the first finger is
-  cancelled when the second one touches.
+- **Two fingers:** drag to pan, spread or pinch to zoom, twist to rotate the view. Rotation starts
+  after a small twist, so zooming does not turn the page by accident, and it clicks into place at
+  0°, 90°, 180° and 270°. A drawing started by the first finger is cancelled when the second one
+  touches.
 - **Tap with two fingers** to undo, **with three fingers** to redo.
 - Once you have used a pen, fingers no longer draw: one finger pans too, so you can rest your hand
   on the screen while drawing (see [Drawing with a pen](drawing.md#drawing-with-a-pen)).

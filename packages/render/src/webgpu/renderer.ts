@@ -34,7 +34,7 @@ import {
 } from "../canvas2d";
 import { IMAGE_CACHE_LIMIT, staleKeys } from "../image-cache";
 import type { Renderer, SceneGhost } from "../renderer";
-import type { Viewport } from "../viewport";
+import { viewMatrix, type Viewport } from "../viewport";
 import { parseColor, type RGBA } from "./color";
 import {
   boundsOf,
@@ -1251,6 +1251,26 @@ export async function createWebGPURenderer(
   /** Kağıt (editör): gölge, beyaz sayfa ve ince kenar. */
   const buildPaper = (scene: ResolvedScene, view: Mat2D, viewport: Viewport) => {
     const dpr = viewport.pixelRatio;
+    if (view[1] !== 0 || view[2] !== 0) {
+      // Döndürülmüş görünüm (v2.11): sayfa eğik dörtgen olarak şablonla doldurulur; gölge
+      // gölgelendiricisi eksene hizalı kutu bildiğinden gölge çizilmez.
+      const fillFrom = stencilVerts.length;
+      pushFan(
+        stencilVerts,
+        transformPolygon(
+          [
+            { x: 0, y: 0 },
+            { x: scene.width, y: 0 },
+            { x: scene.width, y: scene.height },
+            { x: 0, y: scene.height },
+          ],
+          view,
+        ),
+      );
+      addFill("nonzero", fillFrom, { paint: solid(theme.paper, 1), texture: null });
+      paperBorder(scene, view, viewport);
+      return;
+    }
     const x0 = view[4];
     const y0 = view[5];
     const x1 = view[0] * scene.width + view[4];
@@ -1283,6 +1303,11 @@ export async function createWebGPURenderer(
       cover: coverQuad({ minX: x0, minY: y0, maxX: x1, maxY: y1 }, solid(theme.paper, 1), 0),
       texture: null,
     });
+    paperBorder(scene, view, viewport);
+  };
+
+  /** Sayfanın ince kenarı (bir ekran pikseli). */
+  const paperBorder = (scene: ResolvedScene, view: Mat2D, viewport: Viewport) => {
     const from = stencilVerts.length;
     const w = scene.width;
     const h = scene.height;
@@ -1316,8 +1341,9 @@ export async function createWebGPURenderer(
       if (!root) return;
       frameNumber++;
       brushSources = scene.brushes;
-      const { pixelRatio: dpr, zoom, panX, panY } = viewport;
-      const view: Mat2D = [dpr * zoom, 0, 0, dpr * zoom, dpr * panX, dpr * panY];
+      const dpr = viewport.pixelRatio;
+      const v = viewMatrix(viewport);
+      const view: Mat2D = [dpr * v[0], dpr * v[1], dpr * v[2], dpr * v[3], dpr * v[4], dpr * v[5]];
 
       stencilVerts.reset();
       coverVerts.reset();

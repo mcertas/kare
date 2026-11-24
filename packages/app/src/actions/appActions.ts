@@ -42,6 +42,9 @@ export interface ActionContext {
   };
   readonly view: {
     fit(): void;
+    /** Görünümü döndürür, derece (v2.11); dokümana dokunmaz. */
+    rotate(degrees: number): void;
+    resetRotation(): void;
     toggleTheme(): void;
     useSystemTheme(): void;
     togglePerfStats(): void;
@@ -407,6 +410,27 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: ctx.view.fit,
     },
     {
+      id: "view.rotateLeft",
+      label: "Rotate View Left",
+      category: "View",
+      shortcuts: ["Shift+4"],
+      run: () => ctx.view.rotate(-15),
+    },
+    {
+      id: "view.rotateRight",
+      label: "Rotate View Right",
+      category: "View",
+      shortcuts: ["Shift+6"],
+      run: () => ctx.view.rotate(15),
+    },
+    {
+      id: "view.resetRotation",
+      label: "Reset View Rotation",
+      category: "View",
+      shortcuts: ["Shift+5"],
+      run: ctx.view.resetRotation,
+    },
+    {
       id: "view.toggleTheme",
       label: "Toggle Light/Dark Theme",
       category: "View",
@@ -591,6 +615,9 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "view.commandPalette",
     "-",
     "view.fit",
+    "view.rotateLeft",
+    "view.rotateRight",
+    "view.resetRotation",
     "-",
     "view.toggleTheme",
     "view.systemTheme",

@@ -611,6 +611,8 @@ export function App({
         },
         view: {
           fit: () => canvasApi.current?.fit(),
+          rotate: (degrees) => canvasApi.current?.rotateBy(degrees),
+          resetRotation: () => canvasApi.current?.resetRotation(),
           toggleTheme: theme.toggle,
           useSystemTheme: theme.useSystem,
           togglePerfStats: () => setPerfStats(!perfStatsRef.current),

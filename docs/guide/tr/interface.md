@@ -86,12 +86,19 @@ sahne eklemek, yeniden adlandırmak, sıralamak ve silmek için tıklayın (bkz.
 - **Kaydırma:** farenin orta tuşuyla sürükleyin.
 - **Yakınlaştırma:** fare tekerleğini çevirin; kare imlecin çevresinde yakınlaştırır.
 - **Sayfayı sığdırma:** Shift+1 (View → Fit to Screen).
+- **Görünümü döndürme:** Shift+4 ve Shift+6 sola ve sağa 15° çevirir; Shift ile farenin orta
+  tuşuyla sürükleyerek de döndürebilirsiniz. Shift+5 (ya da yakınlaştırmanın yanında görünen açı)
+  geri düzeltir. Döndürmek yalnızca sayfaya bakışınızı değiştirir, masadaki kâğıdı çevirmek gibi:
+  çizim ve dışa aktarılan animasyon dönmez. Rectangle, Ellipse ve diğer şekil araçları yine
+  sayfanın kenarlarını izler; döndürülmüş sayfada onlar da dönük çıkar.
 
 Dokunmatik ekranda (tablet, dokunmatik dizüstü):
 
 - **Tek parmak**, fare gibi etkin araçla çizer.
-- **İki parmak:** sürükleyerek kaydırın, açıp kapatarak yakınlaştırın. İlk parmağın başlattığı
-  çizim ikinci parmak değince iptal edilir.
+- **İki parmak:** sürükleyerek kaydırın, açıp kapatarak yakınlaştırın, çevirerek görünümü
+  döndürün. Yakınlaştırırken sayfa kazara dönmesin diye döndürme biraz çevirdikten sonra başlar;
+  0°, 90°, 180° ve 270°'de yerine oturur. İlk parmağın başlattığı çizim ikinci parmak değince
+  iptal edilir.
 - **İki parmakla dokunmak** geri alır, **üç parmakla dokunmak** yineler.
 - Kalem bir kez kullanıldıktan sonra parmaklar artık çizmez: tek parmak da kaydırır; böylece
   çizerken elinizi ekrana koyabilirsiniz (bkz. [Kalemle çizim](drawing.md#kalemle-çizim)).

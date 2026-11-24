@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createGestureTracker, TAP_MAX_MS } from "../src/gestures";
+import { createGestureTracker, ROTATE_START, TAP_MAX_MS } from "../src/gestures";
 
 // Dokunma hareketleri (v2.10).
 
@@ -70,5 +70,53 @@ describe("dokunma hareketleri", () => {
     g.cancel(1);
     expect(g.up(2, 5050)).toBeNull();
     expect(g.count()).toBe(0);
+  });
+});
+
+describe("iki parmakla döndürme (v2.11)", () => {
+  const deg = Math.PI / 180;
+  /** İkinci parmağı birincinin çevresinde `angle` açısına götürür (uzaklık 100). */
+  const at = (angle: number) => ({
+    x: 100 + 100 * Math.cos(angle),
+    y: 100 + 100 * Math.sin(angle),
+  });
+
+  it("küçük dönüş yakınlaştırırken görünümü döndürmez", () => {
+    const g = createGestureTracker({ panWithOneFinger: () => false });
+    g.down(1, { x: 100, y: 100 }, 0);
+    g.down(2, at(0), 0);
+    expect(g.move(2, at(5 * deg))?.rotate).toBe(0);
+    expect(g.move(2, at(-3 * deg))?.rotate).toBe(0);
+  });
+
+  it("eşik aşılınca parmakların dönüşünü izler", () => {
+    const g = createGestureTracker({ panWithOneFinger: () => false });
+    g.down(1, { x: 100, y: 100 }, 0);
+    g.down(2, at(0), 0);
+    // Eşiği geçen hareket döndürmeyi başlatır; sonraki adımlar dönüşü verir.
+    expect(g.move(2, at(ROTATE_START + deg))?.rotate).toBe(0);
+    const change = g.move(2, at(ROTATE_START + 21 * deg));
+    expect(change?.rotate).toBeCloseTo(20 * deg, 9);
+    expect(change?.zoom).toBeCloseTo(1, 9);
+  });
+
+  it("açı ±180°'yi geçerken sıçramaz", () => {
+    const g = createGestureTracker({ panWithOneFinger: () => false });
+    g.down(1, { x: 100, y: 100 }, 0);
+    g.down(2, at(150 * deg), 0);
+    g.move(2, at(170 * deg));
+    expect(g.move(2, at(190 * deg))?.rotate).toBeCloseTo(20 * deg, 9);
+  });
+
+  it("yeni harekette eşik yeniden sayılır", () => {
+    const g = createGestureTracker({ panWithOneFinger: () => false });
+    g.down(1, { x: 100, y: 100 }, 0);
+    g.down(2, at(0), 0);
+    g.move(2, at(40 * deg));
+    g.up(1, 1000);
+    g.up(2, 1000);
+    g.down(1, { x: 100, y: 100 }, 2000);
+    g.down(2, at(0), 2000);
+    expect(g.move(2, at(5 * deg))?.rotate).toBe(0);
   });
 });

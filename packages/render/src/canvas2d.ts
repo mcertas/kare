@@ -31,7 +31,7 @@ import { drawImageMesh } from "./image-mesh";
 import { createScratchCanvas, scratchContext, type ScratchCanvas } from "./scratch-canvas";
 import { createBrushImages, drawStamps, shapeStamps, type BrushImages } from "./brushes";
 import type { Renderer } from "./renderer";
-import { worldToScreen, type Viewport } from "./viewport";
+import { viewMatrix, worldToScreen, type Viewport } from "./viewport";
 
 type Context2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -768,19 +768,35 @@ function drawGrid(
 ) {
   let step = size;
   while (step * viewport.zoom < MIN_GRID_PX) step *= 2;
-  const topLeft = worldToScreen(viewport, { x: 0, y: 0 });
-  const bottomRight = worldToScreen(viewport, { x: scene.width, y: scene.height });
   ctx.save();
   ctx.beginPath();
-  for (let x = 0; x <= scene.width + 1e-9; x += step) {
-    const sx = Math.round(worldToScreen(viewport, { x, y: 0 }).x) + 0.5;
-    ctx.moveTo(sx, topLeft.y);
-    ctx.lineTo(sx, bottomRight.y);
-  }
-  for (let y = 0; y <= scene.height + 1e-9; y += step) {
-    const sy = Math.round(worldToScreen(viewport, { x: 0, y }).y) + 0.5;
-    ctx.moveTo(topLeft.x, sy);
-    ctx.lineTo(bottomRight.x, sy);
+  if ((viewport.rotation ?? 0) === 0) {
+    const topLeft = worldToScreen(viewport, { x: 0, y: 0 });
+    const bottomRight = worldToScreen(viewport, { x: scene.width, y: scene.height });
+    for (let x = 0; x <= scene.width + 1e-9; x += step) {
+      const sx = Math.round(worldToScreen(viewport, { x, y: 0 }).x) + 0.5;
+      ctx.moveTo(sx, topLeft.y);
+      ctx.lineTo(sx, bottomRight.y);
+    }
+    for (let y = 0; y <= scene.height + 1e-9; y += step) {
+      const sy = Math.round(worldToScreen(viewport, { x: 0, y }).y) + 0.5;
+      ctx.moveTo(topLeft.x, sy);
+      ctx.lineTo(bottomRight.x, sy);
+    }
+  } else {
+    // Döndürülmüş görünümde (v2.11) çizgiler eğiktir; piksele yuvarlamak bir şey kazandırmaz.
+    const line = (a: Vec2, b: Vec2) => {
+      const sa = worldToScreen(viewport, a);
+      const sb = worldToScreen(viewport, b);
+      ctx.moveTo(sa.x, sa.y);
+      ctx.lineTo(sb.x, sb.y);
+    };
+    for (let x = 0; x <= scene.width + 1e-9; x += step) {
+      line({ x, y: 0 }, { x, y: scene.height });
+    }
+    for (let y = 0; y <= scene.height + 1e-9; y += step) {
+      line({ x: 0, y }, { x: scene.width, y });
+    }
   }
   ctx.strokeStyle = theme.accent;
   ctx.globalAlpha = 0.18;
@@ -1111,7 +1127,8 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
   return {
     render(scene, viewport, overlay = EMPTY_OVERLAY, ghosts = []) {
       brushSources = scene.brushes;
-      const { pixelRatio: dpr, zoom, panX, panY } = viewport;
+      const dpr = viewport.pixelRatio;
+      const view = viewMatrix(viewport);
 
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       if (output) {
@@ -1121,7 +1138,14 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
         ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
       }
 
-      ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, dpr * panX, dpr * panY);
+      ctx.setTransform(
+        dpr * view[0],
+        dpr * view[1],
+        dpr * view[2],
+        dpr * view[3],
+        dpr * view[4],
+        dpr * view[5],
+      );
       if (!output) {
         drawPaper(ctx, scene, theme, viewport);
       } else if (background !== null) {

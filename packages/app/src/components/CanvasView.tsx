@@ -11,6 +11,8 @@ import {
   fitRect,
   panBy,
   resizeViewport,
+  setRotation,
+  snapRotation,
   zoomAt,
   type Viewport,
 } from "@kare/render";
@@ -39,6 +41,16 @@ const NO_GHOSTS: readonly SceneGhost[] = [];
 /** Tuvalin dışarıdan (menü, komut paleti) çağrılabilen işlemleri. */
 export interface CanvasApi {
   fit(): void;
+  /** Görünümü tuvalin ortası çevresinde döndürür, derece (v2.11). */
+  rotateBy(degrees: number): void;
+  /** Görünümün dönüşünü sıfırlar. */
+  resetRotation(): void;
+}
+
+/** Görünüm açısı, ekranda yazılacak tam derece (-179…180). */
+export function rotationDegrees(viewport: Pick<Viewport, "rotation">): number {
+  const deg = Math.round(((viewport.rotation ?? 0) * 180) / Math.PI);
+  return deg === -180 ? 180 : deg === 0 ? 0 : deg;
 }
 
 /** Açık temada çalışma alanı ve kağıt gölgesi daha açık. */
@@ -92,7 +104,19 @@ export function CanvasView({
   const sceneRef = useRef(scene);
   const ghostsRef = useRef(ghosts);
   const frameRef = useRef(0);
-  const panPointerRef = useRef<{ id: number; x: number; y: number } | null>(null);
+  /**
+   * Kaydırma ya da (Shift ile, v2.11) döndürme sürüklemesi: orta tuş veya kalemin yan düğmesi.
+   * `raw`: döndürmede yapışmadan önceki açı.
+   */
+  const panPointerRef = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    rotate: boolean;
+    raw: number;
+  } | null>(null);
+  /** Parmakla döndürmede yapışmadan önceki açı; hareket başlarken görünümün açısı. */
+  const gestureRotationRef = useRef(0);
   const toolPointerRef = useRef<number | null>(null);
   /** Bu oturumda kalem kullanıldı mı (v2.9): kullanıldıysa dokunuşlar çizmez (avuç içi reddi). */
   const penSeenRef = useRef(false);
@@ -108,6 +132,7 @@ export function CanvasView({
   const [statsRecorder] = useState(createFrameStats);
   const [stats, setStats] = useState<FrameStatsSnapshot | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [rotation, setRotationDegrees] = useState(0);
   const [panCursor, setPanCursor] = useState<"grab" | "grabbing" | null>(null);
   const [backend, setBackend] = useState<RendererStatus | null>(null);
 
@@ -140,6 +165,7 @@ export function CanvasView({
     (viewport: Viewport) => {
       viewportRef.current = viewport;
       setZoom(viewport.zoom);
+      setRotationDegrees(rotationDegrees(viewport));
       requestRender();
     },
     [requestRender],
@@ -148,6 +174,22 @@ export function CanvasView({
   const fit = useCallback(() => {
     const viewport = viewportRef.current;
     if (viewport) setViewport(fitRect(viewport, sceneRect(sceneRef.current)));
+  }, [setViewport]);
+
+  const rotateBy = useCallback(
+    (degrees: number) => {
+      const viewport = viewportRef.current;
+      if (!viewport) return;
+      // Adımlar 90°'nin katlarına denk gelsin: 15° adımla 0'a dönülebilsin.
+      const target = ((rotationDegrees(viewport) + degrees) * Math.PI) / 180;
+      setViewport(setRotation(viewport, target));
+    },
+    [setViewport],
+  );
+
+  const resetRotation = useCallback(() => {
+    const viewport = viewportRef.current;
+    if (viewport) setViewport(setRotation(viewport, 0));
   }, [setViewport]);
 
   useEffect(() => {
@@ -216,6 +258,7 @@ export function CanvasView({
         : fitRect(createViewport(width, height, dpr), sceneRect(sceneRef.current));
       viewportRef.current = next;
       setZoom(next.zoom);
+      setRotationDegrees(rotationDegrees(next));
       // Boyut değişince tuval silinir; titremesin diye hemen çiz.
       draw(next);
     });
@@ -265,11 +308,11 @@ export function CanvasView({
   }, [showStats, statsRecorder]);
 
   useEffect(() => {
-    apiRef.current = { fit };
+    apiRef.current = { fit, rotateBy, resetRotation };
     return () => {
       apiRef.current = null;
     };
-  }, [apiRef, fit]);
+  }, [apiRef, fit, rotateBy, resetRotation]);
 
   const toToolEvent = (
     e: React.PointerEvent<HTMLCanvasElement>,
@@ -310,6 +353,7 @@ export function CanvasView({
       touchToolRef.current = null;
     }
     const first = gestures.count() === 0;
+    if (first) gestureRotationRef.current = viewport.rotation ?? 0;
     gestures.down(e.pointerId, localPoint(e), e.timeStamp);
     if (
       first &&
@@ -338,7 +382,13 @@ export function CanvasView({
     if (role === "pan") {
       e.preventDefault();
       capturePointer(e);
-      panPointerRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      panPointerRef.current = {
+        id: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        rotate: e.shiftKey,
+        raw: viewport.rotation ?? 0,
+      };
       setPanCursor("grabbing");
     } else if (role === "tool" || role === "eraser") {
       if (role === "eraser") {
@@ -370,7 +420,13 @@ export function CanvasView({
       const otherDrawing = toolPointerRef.current !== null && touchToolRef.current === null;
       if (change && !otherDrawing) {
         const moved = panBy(viewport, change.pan.x, change.pan.y);
-        setViewport(change.zoom === 1 ? moved : zoomAt(moved, change.center, change.zoom));
+        let next = change.zoom === 1 ? moved : zoomAt(moved, change.center, change.zoom);
+        if (change.rotate !== 0) {
+          // Açı ham olarak birikir; görünüm 90°'nin katlarına yakınken oraya yapışır.
+          gestureRotationRef.current += change.rotate;
+          next = setRotation(next, snapRotation(gestureRotationRef.current), change.center);
+        }
+        setViewport(next);
       }
       return;
     }
@@ -378,6 +434,21 @@ export function CanvasView({
     const pan = panPointerRef.current;
     if (pan) {
       if (pan.id !== e.pointerId) return;
+      if (pan.rotate) {
+        // Shift + orta tuş (v2.11): tuvalin ortası çevresinde, imlecin dönüşü kadar döner.
+        const rect = e.currentTarget.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const before = Math.atan2(pan.y - cy, pan.x - cx);
+        const after = Math.atan2(e.clientY - cy, e.clientX - cx);
+        let delta = after - before;
+        if (delta > Math.PI) delta -= 2 * Math.PI;
+        if (delta < -Math.PI) delta += 2 * Math.PI;
+        const raw = pan.raw + delta;
+        setViewport(setRotation(viewport, snapRotation(raw)));
+        panPointerRef.current = { ...pan, x: e.clientX, y: e.clientY, raw };
+        return;
+      }
       setViewport(panBy(viewport, e.clientX - pan.x, e.clientY - pan.y));
       panPointerRef.current = { ...pan, x: e.clientX, y: e.clientY };
       return;
@@ -467,6 +538,17 @@ export function CanvasView({
       )}
       <div className="canvas-status">
         <span>{Math.round(zoom * 100)}%</span>
+        {rotation !== 0 && (
+          <button
+            type="button"
+            className="canvas-rotation"
+            onClick={resetRotation}
+            title="Reset rotation (Shift+5)"
+            aria-label={`View rotated ${rotation}°, reset rotation`}
+          >
+            {rotation}° ↺
+          </button>
+        )}
         <button type="button" onClick={fit} title="Fit to screen (Shift+1)">
           Fit
         </button>
