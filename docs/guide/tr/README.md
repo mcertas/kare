@@ -11,6 +11,14 @@ Warp çizimleri bir ızgarayla büker).
 > Program arayüzü İngilizcedir. Bu kılavuzda menü, düğme ve araç adları ekranda göründüğü
 > gibi **kalın** ve İngilizce yazılır; örneğin **File → Save** (Dosya → Kaydet).
 
+## kare'yi başlatma
+
+[Node.js](https://nodejs.org) 20 ya da üstünü (LTS sürümü) bir kez kurun. Sonra kare klasörünü
+açın; Windows'ta **baslat.bat**, macOS'ta **baslat.command** dosyasına çift tıklayın (macOS'ta
+ilk seferde: sağ tıklayıp **Open**'ı seçin). İlk başlatma birkaç dakika sürer; sonra kare
+tarayıcıda açılır. Çalışırken onunla birlikte açılan küçük pencereyi açık bırakın: o pencere
+kapanınca kare de kapanır.
+
 ## Sayfalar
 
 - [Arayüz](interface.md) — üst çubuk, menüler, araç çubuğu, yan panel, zaman çizelgesi, komut

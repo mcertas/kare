@@ -28,6 +28,22 @@ tracking.
 
 ## Running kare
 
+### Double-click to start
+
+The only requirement is [Node.js](https://nodejs.org) 20 or later (the LTS version).
+
+- **Windows:** double-click `baslat.bat` in the kare folder.
+- **macOS:** double-click `baslat.command` in the kare folder. The first time, macOS may say it
+  is from an unidentified developer: right-click it, choose **Open**, then **Open** again.
+
+The first start downloads what kare needs and builds it, which takes a few minutes; later
+starts take seconds. kare then opens in your browser at http://localhost:4173. Keep the
+window that opened alongside it while you work; closing it stops kare. Double-clicking again
+while kare runs just opens it in the browser. After you update kare, the next start rebuilds
+it once.
+
+### From a terminal
+
 Requirements: Node.js 20 or later and pnpm 9 (`npm install -g pnpm@9`).
 
 ```bash

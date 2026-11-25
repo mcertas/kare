@@ -3,6 +3,15 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.15.1] — Unreleased · Double-click to start
+
+### Added
+
+- **Start files:** `baslat.bat` (Windows) and `baslat.command` (macOS) in the kare folder start
+  kare with a double-click: they check for Node.js 20+, install and build kare the first time
+  (and again after an update), serve it at http://localhost:4173 and open it in the browser.
+  If kare already runs, they just open it.
+
 ## [2.15.0] — 2026-11-25 · Bone constraints
 
 ### Added

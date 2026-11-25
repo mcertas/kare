@@ -7,6 +7,14 @@ pose for bones, smart bones drive actions, Smart Warp bends drawings with a mesh
 
 <img src="images/overview.png" alt="The kare window with the Waving Arm example open" width="1400">
 
+## Starting kare
+
+Install [Node.js](https://nodejs.org) 20 or later (the LTS version) once. Then open the kare
+folder and double-click **baslat.bat** on Windows or **baslat.command** on macOS (the first
+time on macOS: right-click it and choose **Open**). The first start takes a few minutes; kare
+then opens in your browser. Keep the small window that opened alongside it while you work:
+closing it stops kare.
+
 ## Pages
 
 - [The interface](interface.md) — top bar, menus, toolbar, side panel, timeline, command
