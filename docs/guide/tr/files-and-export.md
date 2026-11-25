@@ -163,7 +163,10 @@ PSD…** değişiklikleri çalışmanızı kaybetmeden getirir.
    [katman düzenleri](layers.md#katman-düzenleri-layer-comps) varsa **Layers** hangi
    katmanların çizileceğini seçer: görünen katmanlar ya da bir düzenin katmanları (adı dosya
    adına eklenir). İki ya da daha çok düzen varsa **Each comp (one file each)** bunları her
-   düzen için bir dosya olmak üzere art arda dışa aktarır. Projede birden çok
+   düzen için bir dosya olmak üzere art arda dışa aktarır. Bir karakterin
+   [kostümleri](switch-and-audio.md#kostümler-skins) varsa **Skins** onu seçtiğiniz kostümle
+   çizer (kostümün adı dosya adına eklenir) ya da **Each skin (one file each)** her kostüm için
+   bir dosya dışa aktarır. Projede birden çok
    [sahne](animation.md#sahneler) varsa **Scenes**, **This scene** (bu sahne) ya da **All
    scenes (one file)** (bütün sahneler tek dosyada) seçer: her sahne sırayla tek bir PNG
    dizisinde, GIF'te ya da videoda, her sahnenin sesi kendi yerinde (dosya adı `-all-scenes`

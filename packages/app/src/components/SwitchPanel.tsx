@@ -8,6 +8,11 @@ import {
   timeTextMouths,
   keySwitchFromMarkers,
   setSwitchChild,
+  addSwitchToSkins,
+  removeSwitchFromSkins,
+  setSkinChoice,
+  skinHolderFor,
+  skinOwnerFor,
   type DocumentStore,
   type KareDocument,
   type SwitchLayer,
@@ -34,6 +39,16 @@ interface SwitchPanelProps {
  */
 export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: SwitchPanelProps) {
   const visible = switchChildAt(doc, layer, frame);
+  // Kostüm (v2.12): etkin kostüm bu switch'i seçiyorsa tıklamak kostümü değiştirir.
+  const skinOwner = skinOwnerFor(doc, layer.id);
+  const skinHolder = skinOwner ? undefined : skinHolderFor(doc, layer.id);
+  const pick = (childId: string) => {
+    if (skinOwner) {
+      store.execute(setSkinChoice(doc, skinOwner.layer.id, skinOwner.skin.id, layer.id, childId));
+    } else if (!driver) {
+      store.execute(setSwitchChild(doc, layer.id, childId, frame));
+    }
+  };
   const bones = allBonesWithLayer(doc);
   const driver = layer.driver;
   const setDriver = (patch: { from?: number; to?: number }, tx?: string) => {
@@ -140,13 +155,13 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
               className={`layer-row ${child.id === visible ? "active" : ""}`}
               aria-selected={child.id === visible}
               title={
-                driver
-                  ? "This switch follows its bone; turn the bone (or its dial) to change layers"
-                  : "Show this layer from the current frame on"
+                skinOwner
+                  ? `Show this layer in the skin ${skinOwner.skin.name}`
+                  : driver
+                    ? "This switch follows its bone; turn the bone (or its dial) to change layers"
+                    : "Show this layer from the current frame on"
               }
-              onClick={() => {
-                if (!driver) store.execute(setSwitchChild(doc, layer.id, child.id, frame));
-              }}
+              onClick={() => pick(child.id)}
               onDoubleClick={() => editor.setActiveLayer(child.id)}
             >
               <span className="switch-mark" aria-hidden="true">
@@ -156,6 +171,32 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
             </li>
           ))}
         </ul>
+      )}
+      {skinOwner && (
+        <div className="skin-note">
+          <p className="hint">
+            Controlled by the skin <strong>{skinOwner.skin.name}</strong> of {skinOwner.layer.name}:
+            clicking a layer changes the skin, and this switch's keys are not used.
+          </p>
+          <button
+            type="button"
+            className="wide"
+            title="Let this switch follow its own keys again in every skin"
+            onClick={() => store.execute(removeSwitchFromSkins(doc, skinOwner.layer.id, layer.id))}
+          >
+            Remove from skins
+          </button>
+        </div>
+      )}
+      {skinHolder && visible !== null && (
+        <button
+          type="button"
+          className="wide"
+          title={`Let the skins of ${skinHolder.name} choose this switch's drawing (each skin starts with the one shown now)`}
+          onClick={() => store.execute(addSwitchToSkins(doc, skinHolder.id, layer.id, visible))}
+        >
+          Add to skins
+        </button>
       )}
       <label
         className="prop-row"

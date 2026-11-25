@@ -26,6 +26,30 @@ açıdan ikinciye döndürmek switch'in katmanlarını listenin üstünden altı
 Bir switch kemikle yönetilirken katmanlarına tıklamak anahtar oluşturmaz; anahtarlara dönmek
 için **None (keys)**'i seçin.
 
+## Kostümler (Skins)
+
+Kostüm bir karaktere bir çizim takımı giydirir: başka bir kıyafet, şapkalı ya da şapkasız,
+başın arkası. Animasyon aynı kalır; yalnızca çizimler değişir. Kostümler bir kemik katmanında ya
+da grupta (karakterde) durur ve her biri içerideki her switch katmanının hangi çizimi
+gösterdiğini hatırlar.
+
+1. Değişen her parçayı karakterin içinde bir switch katmanına koyun (örneğin mavi ve kırmızı
+   çizimli bir **Shirt**).
+2. Karakterin kemik ya da grup katmanını seçin. **Skins** bölümünde **New skin**'e tıklayın:
+   switch katmanlarının şu an gösterdiği çizimleri hatırlar.
+3. İkinci kostüm için yine **New skin**'e tıklayın. Sonra her switch katmanının **Switch**
+   bölümünde öteki çizimleri seçin: bir kostüm giyiliyken bir çizime tıklamak switch'in
+   anahtarlarını değil kostümü değiştirir.
+4. Giymek için listedeki bir kostüme, çıkarmak için **None**'a tıklayın. Yeniden adlandırmak
+   için kostüme çift tıklayın; × siler.
+
+Bir kostümün yönettiği switch bunu söyler (**Controlled by the skin …**) ve kendi anahtarlarını,
+kemiğini ve kemik setini yok sayar. **Remove from skins** onu yeniden anahtarlarına bırakır;
+örneğin dudak senkronu yapılan bir ağız için. Sonradan eklenen bir switch **Add to skins** ile
+kostümlere katılır. Hangi kostümün giyildiği canlandırılmaz: bütün animasyon boyunca aynıdır.
+**File → Export**'ta **Skins** karakteri başka bir kostümle çizer ya da **Each skin** her kostüm
+için bir dosya dışa aktarır.
+
 ## Kare kare çizim
 
 1. Bir switch katmanı ekleyin ve seçin.

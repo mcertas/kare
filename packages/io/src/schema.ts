@@ -163,6 +163,13 @@ const bone = z.looseObject({
     .optional(),
 });
 
+// Kostüm (v2.12): switch kimliği → görünen alt katman kimliği.
+const skin = z.looseObject({
+  id,
+  name: z.string(),
+  choices: z.record(z.string(), id),
+});
+
 // Warp ızgarası: (cols + 1) × (rows + 1) nokta, satır satır.
 const warpMesh = z
   .looseObject({
@@ -230,8 +237,11 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
       ...layerBase,
       type: z.literal("group"),
       children: z.array(layer),
-      // Canlandırılmış çizim sırası (v2.12, isteğe bağlı).
+      // Canlandırılmış katman sırası (v2.12, isteğe bağlı).
       animatedOrder: z.boolean().optional(),
+      // Kostümler (v2.12, isteğe bağlı).
+      skins: z.array(skin).optional(),
+      activeSkin: id.optional(),
       // Grup maskesi (v1.4, isteğe bağlı).
       mask: z.looseObject({ show: z.boolean() }).optional(),
     }),
@@ -249,6 +259,8 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
       bones: z.array(bone),
       children: z.array(layer),
       animatedOrder: z.boolean().optional(),
+      skins: z.array(skin).optional(),
+      activeSkin: id.optional(),
       // Bağlamalar: hedef (katman / nokta) kimliği → kemik kimliği. Yoksa boş sayılır.
       layerBindings: z.record(z.string(), id).optional(),
       pointBindings: z.record(z.string(), id).optional(),

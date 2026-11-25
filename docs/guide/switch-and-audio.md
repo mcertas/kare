@@ -26,6 +26,28 @@ example mouth shapes A, E, O on one dial). The bone gets a slider in the **Dials
 While a switch is driven, clicking its layers does not key it; choose **None (keys)** to go
 back to keys.
 
+## Skins
+
+A skin dresses a character in a set of drawings: another outfit, a hat or no hat, the back of
+the head. The animation stays the same; only the drawings change. Skins live on a bone layer or
+a group (the character), and each one remembers which drawing every switch layer inside shows.
+
+1. Put each part that changes in a switch layer inside the character (for example **Shirt**
+   with a blue and a red drawing).
+2. Select the character's bone or group layer. In the **Skins** section, click **New skin**:
+   it remembers the drawings the switch layers show now.
+3. Click **New skin** again for the second skin. Then pick the other drawings in the **Switch**
+   section of each switch layer: while a skin is worn, clicking a drawing changes the skin, not
+   the switch's keys.
+4. Click a skin in the list to wear it, or **None** to take it off. Double-click a skin to
+   rename it; × deletes it.
+
+A switch a skin controls says so (**Controlled by the skin …**) and ignores its own keys, its
+bone and its bone set. **Remove from skins** lets it follow its keys again, for example a mouth
+that is lip-synced. A switch added later joins the skins with **Add to skins**. Which skin is
+worn is not animated: it is the same for the whole animation. In **File → Export**, **Skins**
+renders the character in another skin, or **Each skin** exports one file per skin.
+
 ## Frame-by-frame drawing
 
 1. Add a switch layer and select it.

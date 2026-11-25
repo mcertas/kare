@@ -1,6 +1,7 @@
 import { rectCorners, transformPoint } from "@kare/geometry";
 import { omitKeys, withoutBoneParents, withoutShapeChannels } from "../animation";
 import { renameInLayerOrder, withoutLayerOrder } from "../layer-order";
+import { renameInSkins } from "./skins";
 import type { Command } from "../command";
 import {
   IDENTITY_TRANSFORM,
@@ -190,7 +191,11 @@ export function convertToSymbol(
   // Katmanın üst kaptaki sıra anahtarlarındaki yeri örneğe geçer.
   const rest = renameInLayerOrder(withoutLayerOrder(withoutOrder, layerIds), layerId, instance.id);
   const parentId = location.parent?.id ?? null;
-  const layers = insertLayer(removeLayer(doc.layers, layerId), parentId, location.index, instance);
+  const layers = renameInSkins(
+    insertLayer(removeLayer(doc.layers, layerId), parentId, location.index, instance),
+    layerId,
+    instance.id,
+  );
   return {
     command: patchDocument(doc, "Convert to symbol", { layers, animation: rest, symbols }),
     symbolId: def.id,

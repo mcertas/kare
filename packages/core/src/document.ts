@@ -394,10 +394,27 @@ export interface MaskSettings {
   readonly show: boolean;
 }
 
+/**
+ * Kostüm (v2.12, Spine'daki skin): aynı iskelete giydirilen bir çizim takımı. `choices`:
+ * switch katmanının kimliği → görünecek alt katmanın kimliği.
+ */
+export interface Skin {
+  readonly id: Id;
+  readonly name: string;
+  readonly choices: Readonly<Record<Id, Id>>;
+}
+
 /** Alt katmanlarını birlikte dönüştüren kap. `children` alttan üste çizim sırasıyla. */
 export interface GroupLayer extends LayerBase {
   readonly type: "group";
   readonly children: readonly Layer[];
+  /**
+   * Kostümler (v2.12): içerideki switch katmanlarının hangi çizimi göstereceği. Etkin kostümün
+   * seçtiği switch'ler kendi anahtarlarını değil kostümü izler.
+   */
+  readonly skins?: readonly Skin[];
+  /** Etkin kostümün kimliği; yoksa (ya da kostüm yoksa) switch'ler her zamanki gibi. */
+  readonly activeSkin?: Id;
   /**
    * Canlandırılmış çizim sırası (v2.12): açıkken alt katmanların ön/arka sırası
    * `animation.layerOrder` kanalından gelir ve karede değişebilir. Kanal yoksa ya da kapalıysa
@@ -575,6 +592,13 @@ export interface BoneLayer extends LayerBase {
   readonly type: "bone";
   readonly bones: readonly Bone[];
   readonly children: readonly Layer[];
+  /**
+   * Kostümler (v2.12): içerideki switch katmanlarının hangi çizimi göstereceği. Etkin kostümün
+   * seçtiği switch'ler kendi anahtarlarını değil kostümü izler.
+   */
+  readonly skins?: readonly Skin[];
+  /** Etkin kostümün kimliği; yoksa (ya da kostüm yoksa) switch'ler her zamanki gibi. */
+  readonly activeSkin?: Id;
   /**
    * Canlandırılmış çizim sırası (v2.12): açıkken alt katmanların ön/arka sırası
    * `animation.layerOrder` kanalından gelir ve karede değişebilir. Kanal yoksa ya da kapalıysa

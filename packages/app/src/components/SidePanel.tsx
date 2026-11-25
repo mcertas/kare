@@ -1,5 +1,7 @@
 import {
   findLayer,
+  isSkinnable,
+  locateLayer,
   layerKeyFrame,
   parentSwitch,
   rigOf,
@@ -25,6 +27,7 @@ import { SymbolsPanel } from "./SymbolsPanel";
 import { NotePanel } from "./NotePanel";
 import { TextPanel } from "./TextPanel";
 import { SwitchPanel } from "./SwitchPanel";
+import { SkinsPanel } from "./SkinsPanel";
 import { WarpPanel } from "./WarpPanel";
 import { NumberField } from "./NumberField";
 
@@ -115,6 +118,18 @@ export function SidePanel({
           interpolation={editorState.interpolation}
         />
       )}
+      {(() => {
+        // Kostümler (v2.12): etkin kemik/grup katmanınınki ya da içinde olunan karakterinki.
+        if (!layer) return null;
+        const holder = isSkinnable(layer)
+          ? layer
+          : [...(locateLayer(doc.layers, layer.id)?.ancestors ?? [])]
+              .reverse()
+              .find((a) => isSkinnable(a) && (a.skins?.length ?? 0) > 0);
+        return holder && isSkinnable(holder) ? (
+          <SkinsPanel doc={doc} store={store} layer={holder} frame={keyFrame} />
+        ) : null;
+      })()}
       {editorState.actionId === null && (
         <DialsPanel
           doc={mainDoc}

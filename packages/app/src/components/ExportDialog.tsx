@@ -1,4 +1,4 @@
-import { allSceneDocuments, type Id, type KareDocument } from "@kare/core";
+import { allSceneDocuments, skinnedLayers, type Id, type KareDocument } from "@kare/core";
 import { useEffect, useRef, useState } from "react";
 import { useFocusOnOpen } from "./focusOnOpen";
 import {
@@ -44,6 +44,12 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
   /** Kare aralığı (v1.13); `null` = bütün animasyon. */
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
   const comps = doc.comps ?? [];
+  /**
+   * Kostüm (v2.12): `""` = katmanlarda giyili olanlar; `"<katman>:<kostüm>"` tek kostüm;
+   * `"<katman>:each"` o katmanın her kostümü ayrı dosya.
+   */
+  const [skinChoice, setSkinChoice] = useState("");
+  const skinned = skinnedLayers(doc);
   /** Sahneler (v2.0): etkin sahne ya da bütün sahneler tek dosyada. */
   const [scenes, setScenes] = useState<"current" | "all">("current");
   const sceneDocs = allSceneDocuments(doc);
@@ -59,21 +65,34 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
     const controller = new AbortController();
     abort.current = controller;
     // Kuyruk: tek dosya ya da her düzen için bir dosya, sırayla.
-    const queue: (Id | null)[] =
+    const compQueue: (Id | null)[] =
       comp === "each" && format !== "json" && !allScenes
         ? comps.map((c) => c.id)
         : [comp === "each" ? null : comp];
+    // Kostümler: her düzen her kostümle (ikisi de "each" ise hepsinin birleşimi).
+    const [skinLayerId = "", skinId = ""] = skinChoice.split(":");
+    const skinLayer = skinned.find((l) => l.id === skinLayerId);
+    const skinQueue: ({ layerId: Id; skinId: Id } | null)[] =
+      !skinLayer || format === "json" || allScenes
+        ? [null]
+        : skinId === "each"
+          ? (skinLayer.skins ?? []).map((s) => ({ layerId: skinLayer.id, skinId: s.id }))
+          : [{ layerId: skinLayer.id, skinId }];
+    const queue = compQueue.flatMap((c) => skinQueue.map((k) => ({ comp: c, skin: k })));
     const results: ExportResult[] = [];
     try {
       for (const [i, target] of queue.entries()) {
-        const compName = comps.find((c) => c.id === target)?.name;
-        const label = queue.length > 1 ? `${compName} (${i + 1} of ${queue.length}) · ` : "";
+        const compName = comps.find((c) => c.id === target.comp)?.name;
+        const skinName = skinLayer?.skins?.find((s) => s.id === target.skin?.skinId)?.name;
+        const what = [compName, skinName].filter(Boolean).join(", ");
+        const label = queue.length > 1 ? `${what} (${i + 1} of ${queue.length}) · ` : "";
         setStatus({ kind: "running", done: 0, total: frameCount, label });
         const result = await exportDocument(doc, {
           format,
           scale,
           transparent,
-          comp: allScenes ? null : target,
+          comp: allScenes ? null : target.comp,
+          skin: allScenes ? null : target.skin,
           range: allScenes ? null : range,
           scenes: allScenes ? "all" : "current",
           signal: controller.signal,
@@ -216,6 +235,33 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                     </option>
                   ))}
                   {comps.length > 1 && <option value="each">Each comp (one file each)</option>}
+                </select>
+              </label>
+            )}
+            {skinned.length > 0 && !allScenes && (
+              <label
+                className="inline-field"
+                title="Export the characters in another skin (Skins section of a bone or group layer)"
+              >
+                Skins
+                <select
+                  value={skinChoice}
+                  disabled={running}
+                  onChange={(e) => setSkinChoice(e.target.value)}
+                >
+                  <option value="">As worn now</option>
+                  {skinned.map((l) => (
+                    <optgroup key={l.id} label={l.name}>
+                      {(l.skins ?? []).map((s) => (
+                        <option key={s.id} value={`${l.id}:${s.id}`}>
+                          {s.name}
+                        </option>
+                      ))}
+                      {(l.skins?.length ?? 0) > 1 && (
+                        <option value={`${l.id}:each`}>Each skin (one file each)</option>
+                      )}
+                    </optgroup>
+                  ))}
                 </select>
               </label>
             )}

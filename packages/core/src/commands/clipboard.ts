@@ -1,5 +1,6 @@
 import type { Vec2 } from "@kare/geometry";
 import { remapOrderChannel } from "../layer-order";
+import { remapSkins } from "./skins";
 import { omitKeys, withoutShapeChannels } from "../animation";
 import type { Command } from "../command";
 import type {
@@ -316,13 +317,17 @@ function cloneLayer(
         name,
         shapes: cloneShapes(layer.shapes, { x: 0, y: 0 }, pointMap, shapeMap),
       };
-    case "group":
+    case "group": {
+      const children = cloneChildren(layer.children);
+      // Kostümler (v2.12) yeni switch ve alt katman kimliklerini gösterir.
       return {
         ...layer,
         id,
         name,
-        children: cloneChildren(layer.children),
+        children,
+        ...(layer.skins ? { skins: remapSkins(layer.skins, layerMap) } : {}),
       };
+    }
     case "bone": {
       for (const bone of layer.bones) boneMap.set(bone.id, createId("bone"));
       const bones = layer.bones.map((bone) => {
@@ -380,6 +385,7 @@ function cloneLayer(
         name,
         bones,
         children,
+        ...(layer.skins ? { skins: remapSkins(layer.skins, layerMap) } : {}),
         layerBindings: remap(layer.layerBindings, layerMap),
         pointBindings: remap(layer.pointBindings, pointMap),
         flexiBindings,

@@ -1,4 +1,5 @@
 import { childrenAt } from "./layer-order";
+import { skinChoiceFor, withSkinChoices } from "./skins";
 import {
   IDENTITY,
   invert,
@@ -609,6 +610,8 @@ interface ParentState {
   drivenSwitches: ReadonlyMap<Id, Id | null>;
   /** En yakın üst kemik katmanının etkin kemik seti (v1.7); yoksa `null`. */
   boneSet: string | null;
+  /** Üst katmanların etkin kostümlerinin seçimleri (v2.12): switch → alt katman. */
+  skins: ReadonlyMap<Id, Id>;
   /** Çözülen doküman (sembolün içinde sembol görünümü); semboller buradan bulunur. */
   doc: KareDocument;
   /**
@@ -976,6 +979,8 @@ export function switchChildAt(
   layer: Layer & { type: "switch" },
   frame: number,
 ): Id | null {
+  const skin = skinChoiceFor(doc, layer.id);
+  if (skin !== undefined) return skin;
   const driven = drivenSwitchChild(doc, layer, frame);
   return driven === undefined ? activeSwitchChild(layer, doc.animation, frame) : driven;
 }
@@ -1169,6 +1174,7 @@ function resolveLayers(
       paths: parent.paths,
       drivenSwitches: parent.drivenSwitches,
       boneSet: parent.boneSet,
+      skins: withSkinChoices(parent.skins, layer),
       doc: parent.doc,
       symbolStack: parent.symbolStack,
     };
@@ -1266,9 +1272,14 @@ function resolveLayers(
           parent.boneSet === null
             ? undefined
             : layer.children.find((c) => c.name === parent.boneSet)?.id;
-        const activeChildId = parent.drivenSwitches.has(layer.id)
-          ? (parent.drivenSwitches.get(layer.id) ?? null)
-          : (setChild ?? activeSwitchChild(layer, animation, frame));
+        // Kostüm (v2.12) her şeyden önce gelir: seçtiği switch anahtarlarını izlemez.
+        const skinChild = parent.skins.get(layer.id);
+        const activeChildId =
+          skinChild !== undefined && layer.children.some((c) => c.id === skinChild)
+            ? skinChild
+            : parent.drivenSwitches.has(layer.id)
+              ? (parent.drivenSwitches.get(layer.id) ?? null)
+              : (setChild ?? activeSwitchChild(layer, animation, frame));
         out.push({ ...base, kind: "switch", activeChildId });
         // Seçili olmayan alt katmanlar da çözülür (düzenlenebilsinler) ama görünmez.
         for (const child of layer.children) {
@@ -1357,6 +1368,7 @@ function evaluateFrame(doc: KareDocument, frame: number): ResolvedScene {
     paths: null,
     drivenSwitches: drivenSwitches(doc, frame),
     boneSet: null,
+    skins: new Map(),
     doc,
     symbolStack: [],
   };

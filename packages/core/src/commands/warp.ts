@@ -7,6 +7,7 @@ import {
   type Vec2,
 } from "@kare/geometry";
 import { renameInLayerOrder } from "../layer-order";
+import { renameInSkins } from "./skins";
 import { omitKeys } from "../animation";
 import type { Command } from "../command";
 import {
@@ -87,6 +88,7 @@ export function wrapInWarpLayer(
             ? { ...p, children, current: p.current === null ? null : swap(p.current) }
             : { ...p, children };
         });
+  const skinned = renameInSkins(layers, layerId, warp.id);
   const switchChannel = parent?.type === "switch" ? doc.animation.switches[parent.id] : undefined;
   const switched =
     parent && switchChannel?.keys.some((k) => k.value === layerId)
@@ -112,7 +114,7 @@ export function wrapInWarpLayer(
     : undefined;
   return {
     command: patchDocument(doc, "Add warp layer", {
-      layers,
+      layers: skinned,
       ...(animation ? { animation } : {}),
       ...(comps ? { comps } : {}),
     }),

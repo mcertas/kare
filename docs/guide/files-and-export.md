@@ -158,6 +158,9 @@ Choose **File → Export…** (Ctrl+E) and pick a format:
    [layer comps](layers.md#layer-comps), **Layers** chooses which layers are rendered: the
    visible layers, or a comp's layers (its name is added to the file name). With two or more
    comps, **Each comp (one file each)** exports them one after another, a file per comp.
+   If a character has [skins](switch-and-audio.md#skins), **Skins** renders it in the skin you
+   choose (its name is added to the file name), or **Each skin (one file each)** exports a file
+   per skin.
    If the project has more than one [scene](animation.md#scenes), **Scenes** chooses **This
    scene** or **All scenes (one file)**: every scene in order in one PNG sequence, GIF or
    video, with each scene's sound in its place (the file name ends in `-all-scenes`).

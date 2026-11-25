@@ -281,6 +281,11 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
 - Optional `pin` (boolean) and `squash` (`{ "volume": 0–1 }`) on a bone (kare 1.7). A pin bone has
   length 0. With `squash`, a bone whose length differs from its stored length deforms its bound
   points by `(length / stored, (length / stored)^-volume)` in bone coordinates.
+- Optional `skins` and `activeSkin` on a group or bone layer (kare 2.12): `skins` is
+  `[{ "id", "name", "choices": { "<switchLayerId>": "<childLayerId>" } }]`; `activeSkin` is the
+  id of the skin worn (none if missing). The worn skin decides which child a listed switch layer
+  shows, before its keys, bone driver and bone set; a choice whose child is gone is ignored. An
+  inner layer's skin wins over an outer one's (ADR 0054).
 - Optional `animatedOrder` (boolean) on a group, bone or warp layer, and optional
   `animation.layerOrder` (kare 2.12): `{ "<layerId>": channel }` with string values: the
   container's child ids bottom to top, separated by single spaces; step keys. While

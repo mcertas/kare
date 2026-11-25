@@ -12,6 +12,12 @@ follows [Semantic Versioning](https://semver.org/).
   in front of the body as a character turns. On any frame but 0, moving a layer inside it sets
   a layer order key on that frame; the order holds until the next key. The layer list shows the
   current frame's order, and the timeline shows the keys in a **Layer order** row (ADR 0053).
+- **Skins:** a bone or group layer can hold skins, sets of drawings for the same character
+  (another outfit, the back of the head). Each skin picks the drawing of the switch layers
+  inside; wear one from the new **Skins** section, and picking a drawing in a switch the worn
+  skin controls changes the skin instead of setting keys. **Remove from skins** / **Add to
+  skins** choose which switches follow the skins. **File → Export** can render another skin or
+  **Each skin** as one file each (ADR 0054).
 - **Layer → Raise Layer** (Ctrl+]) and **Lower Layer** (Ctrl+[) move the active layer one step
   up or down, also handy on a tablet where dragging in the list is awkward.
 

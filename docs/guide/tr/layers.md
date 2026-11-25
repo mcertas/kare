@@ -65,7 +65,7 @@ anahtarı** koyar. Sıra bir sonraki anahtara kadar geçerlidir; ara değer üre
 - Anahtarlar zaman çizelgesinde kabın **Layer order** satırında görünür; diğer anahtarlar gibi
   taşınabilir, kopyalanabilir ve silinebilir.
 - 0. karede, henüz anahtar yokken katmanı taşımak her zamanki gibi bütün animasyonun sırasını
-  değiştirir.
+     değiştirir.
 - Sonradan eklenen katmanlar yerinde kalır; bir katmanı silmek anahtarları bozmaz.
 - **Animated layer order** kapatılınca anahtarlar silinmez ama uygulanmaz; yeniden açınca geri
   gelir.

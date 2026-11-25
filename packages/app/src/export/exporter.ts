@@ -5,6 +5,9 @@ import {
   type AudioTrack,
   type Id,
   type KareDocument,
+  findLayer,
+  isSkinnable,
+  withActiveSkin,
 } from "@kare/core";
 import { serializeJson } from "@kare/io";
 import { createCanvas2DRenderer, createScratchCanvas, scratchContext } from "@kare/render";
@@ -56,6 +59,11 @@ export interface ExportOptions {
    * adına eklenir. Proje (.json) dışa aktarmasını etkilemez.
    */
   readonly comp?: Id | null;
+  /**
+   * Kostüm (v2.12): verilirse o katmanda bu kostüm giyilmiş olarak çizilir ve kostümün adı
+   * dosya adına eklenir.
+   */
+  readonly skin?: { readonly layerId: Id; readonly skinId: Id } | null;
   /**
    * Kare aralığı (v1.13; ikisi de dahil, 0'dan). Yoksa bütün animasyon. Dokümanın dışına
    * taşan değerler sınırlara çekilir.
@@ -418,10 +426,12 @@ async function encodeVideo(
 
 const safeName = (name: string) => name.replace(/[\\/:*?"<>|]/g, "_");
 
-/** Dosya adı: doküman adı, düzen varsa ardından düzenin adı. */
-export function fileBaseName(doc: KareDocument, compName?: string): string {
+/** Dosya adı: doküman adı, düzen varsa düzenin, kostüm varsa kostümün adı. */
+export function fileBaseName(doc: KareDocument, compName?: string, skinName?: string): string {
   const base = safeName(doc.meta.name.trim() || "Untitled");
-  return compName === undefined ? base : `${base}-${safeName(compName.trim() || "Comp")}`;
+  const comp = compName === undefined ? "" : `-${safeName(compName.trim() || "Comp")}`;
+  const skin = skinName === undefined ? "" : `-${safeName(skinName.trim() || "Skin")}`;
+  return base + comp + skin;
 }
 
 export async function exportDocument(
@@ -446,13 +456,21 @@ export async function exportDocument(
   const comp =
     options.comp && !allScenes ? source.comps?.find((c) => c.id === options.comp) : undefined;
   if (options.comp && !allScenes && !comp) throw new Error("The layer comp was deleted");
-  const doc = comp ? withComp(source, comp.id) : source;
+  const skinLayer = options.skin ? findLayer(source, options.skin.layerId) : undefined;
+  const skin =
+    options.skin && skinLayer && isSkinnable(skinLayer)
+      ? skinLayer.skins?.find((s) => s.id === options.skin?.skinId)
+      : undefined;
+  if (options.skin && !skin) throw new Error("The skin was deleted");
+  const dressed =
+    options.skin && skin ? withActiveSkin(source, options.skin.layerId, skin.id) : source;
+  const doc = comp ? withComp(dressed, comp.id) : dressed;
   const list = exportFrames(doc.meta.duration, options.range);
   const sequence = allScenes ? allScenesSequence(source) : sceneSequence(doc, options.range);
   const partial = !allScenes && list.length < doc.meta.duration;
   // Aralık seçiliyse dosya adı hangi kareler olduğunu söyler.
   const range = partial ? `-frames-${list[0]}-${list.at(-1)}` : allScenes ? "-all-scenes" : "";
-  const base = fileBaseName(doc, comp?.name) + range;
+  const base = fileBaseName(doc, comp?.name, skin?.name) + range;
   const name = `${base}.${info.extension}`;
   const frames = sequence.entries.length;
 
@@ -468,7 +486,7 @@ export async function exportDocument(
       options.onProgress(1, 1);
       return {
         blob: new Blob([html], { type: "text/html" }),
-        name: `${fileBaseName(doc, comp?.name)}.html`,
+        name: `${fileBaseName(doc, comp?.name, skin?.name)}.html`,
         frames: doc.meta.duration,
         audio: doc.audio.length > 0 ? "included" : "none",
       };

@@ -114,6 +114,25 @@ describe("JSON proje", () => {
     expect(readJson(JSON.stringify(broken)).ok).toBe(false);
   });
 
+  it("kostümler (v2.12) gidip gelir; bozuk seçim reddedilir", () => {
+    const blue = { ...createVectorLayer("Blue"), id: "blue" };
+    const shirt = { ...createSwitchLayer("Shirt", [blue]), id: "shirt" };
+    const hero = {
+      ...createBoneLayer("Hero", [shirt]),
+      id: "hero",
+      skins: [{ id: "s1", name: "Casual", choices: { shirt: "blue" } }],
+      activeSkin: "s1",
+    };
+    const doc: KareDocument = { ...createDocument(), layers: [hero] };
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    const broken = JSON.parse(serializeJson(doc)) as {
+      layers: { skins: { choices: Record<string, unknown> }[] }[];
+    };
+    const first = broken.layers[0]?.skins[0];
+    if (first) first.choices = { shirt: 3 };
+    expect(readJson(JSON.stringify(broken)).ok).toBe(false);
+  });
+
   it("bilinmeyen alanları korur (ileri uyumluluk)", () => {
     const doc = { ...richDocument(), gelecekAlan: { a: 1 } };
     const result = readJson(JSON.stringify(doc));

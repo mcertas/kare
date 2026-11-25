@@ -50,3 +50,5 @@ export * from "./shape-tween";
 export * from "./symbol-view";
 export * from "./scenes";
 export * from "./layer-order";
+export * from "./skins";
+export * from "./commands/skins";
