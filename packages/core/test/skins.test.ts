@@ -191,3 +191,29 @@ describe("kostümler", () => {
     expect(withActiveSkin(doc, "missing", blue)).toBe(doc);
   });
 });
+
+describe("kostüm ve kare kare çizim (v2.14.1)", () => {
+  it("kostümün yönettiği switch'e yeni çizim kostüme yazılır ve görünür", async () => {
+    const { addDrawingAtFrame } = await import("../src");
+    const { doc } = dressed();
+    const { command, layerId } = addDrawingAtFrame(doc, "shirt", 12);
+    const next = command.apply(doc);
+    expect(switchChildAt(next, switchLayer(next, "shirt"), 12)).toBe(layerId);
+    // Anahtar yazılmaz: kostüm bütün animasyonda aynıdır.
+    expect(next.animation.switches["shirt"]).toEqual(doc.animation.switches["shirt"]);
+    expect(command.revert(next)).toEqual(doc);
+  });
+
+  it("Duplicate kostümün gösterdiği çizimi kopyalar", async () => {
+    const { addDrawingAtFrame, mapLayer } = await import("../src");
+    const { doc: base } = dressed();
+    // Kırmızı çizimi ayırt etmek için yerini değiştir.
+    const doc: KareDocument = {
+      ...base,
+      layers: mapLayer(base.layers, "red", (l) => ({ ...l, transform: { ...l.transform, x: 77 } })),
+    };
+    const { command, layerId } = addDrawingAtFrame(doc, "shirt", 0, { copyCurrent: true });
+    const next = command.apply(doc);
+    expect(findLayer(next, layerId)?.transform.x).toBe(77);
+  });
+});

@@ -9,7 +9,8 @@ import {
 } from "../document";
 import type { Id } from "../ids";
 import { findLayer, insertLayer, isContainer, mapLayer } from "../layers";
-import { activeSwitchChild } from "../scene";
+import { activeSwitchChild, switchChildAt } from "../scene";
+import { skinOwnerFor } from "../skins";
 import type { ActionDriver } from "../document";
 import { patchDocument } from "./animation";
 import { copyLayer, pasteLayer } from "./clipboard";
@@ -102,7 +103,8 @@ export function addDrawingAtFrame(
 ): { command: Command; layerId: Id } {
   const layer = switchLayer(doc, switchId);
   const name = `Frame ${frame + 1}`;
-  const visibleId = activeSwitchChild(layer, doc.animation, frame);
+  // Görünen çizim (kemik sürücüsü ve kostüm dahil): Duplicate onu kopyalar.
+  const visibleId = switchChildAt(doc, layer, frame);
   const clip = copyCurrent && visibleId ? copyLayer(doc, visibleId) : null;
   const end = layer.children.length;
 
@@ -120,14 +122,27 @@ export function addDrawingAtFrame(
     layerId = drawing.id;
     next = { ...doc, layers: insertLayer(doc.layers, switchId, end, drawing) };
   }
+  const label = copyCurrent ? "Duplicate drawing" : "New drawing";
+  // Switch'i bir kostüm yönetiyorsa (v2.12) yeni çizim anahtar değil kostümün seçimi olur;
+  // yoksa kostüm onu gizlerdi.
+  const owner = skinOwnerFor(doc, switchId);
+  if (owner) {
+    const layers = mapLayer(next.layers, owner.layer.id, (l) =>
+      (l.type === "group" || l.type === "bone") && l.skins
+        ? {
+            ...l,
+            skins: l.skins.map((s) =>
+              s.id === owner.skin.id ? { ...s, choices: { ...s.choices, [switchId]: layerId } } : s,
+            ),
+          }
+        : l,
+    );
+    return { command: patchDocument(doc, label, { layers, animation: next.animation }), layerId };
+  }
   // Kanal açılırsa 0. kareye, çizim eklenmeden önce görünen alt katman yazılır.
   const base = baseChild(layer, doc) ?? layerId;
   return {
-    command: patchDocument(
-      doc,
-      copyCurrent ? "Duplicate drawing" : "New drawing",
-      withSwitchChild(next, switchId, layerId, frame, base),
-    ),
+    command: patchDocument(doc, label, withSwitchChild(next, switchId, layerId, frame, base)),
     layerId,
   };
 }

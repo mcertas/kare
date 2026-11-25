@@ -3,6 +3,21 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.14.1] — Unreleased · Review of 2.11–2.14
+
+### Fixed
+
+- **Skins and frame-by-frame:** **New drawing** and **Duplicate drawing** on a switch layer that
+  the worn skin controls added a drawing nobody could see (the skin kept showing the old one).
+  The new drawing now goes into the skin, and **Duplicate** copies the drawing the skin shows
+  (also for switches driven by a bone).
+- **Skins section:** it no longer appears for every group or bone layer; only for a character
+  that has skins or switch layers inside. The count of switches a skin controls ignores deleted
+  switch layers.
+- **Ctrl+[ / Ctrl+]** (Lower / Raise Layer) changed the brush size instead with tools that use
+  `[` and `]` (Paint Weights, brushes, Warp Mesh). On keyboards where `[` and `]` need AltGr
+  (Turkish), those keys still change the brush size.
+
 ## [2.14.0] — 2026-11-25 · Game export
 
 ### Added

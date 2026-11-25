@@ -26,7 +26,11 @@ export function SkinsPanel({ doc, store, layer, frame }: SkinsPanelProps) {
   const [renaming, setRenaming] = useState<string | null>(null);
   const skins = layer.skins ?? [];
   const switches = switchesInside(layer);
-  const controlled = new Set(skins.flatMap((s) => Object.keys(s.choices)));
+  // Silinmiş switch'lerin eski seçimleri sayılmaz.
+  const inside = new Set(switches.map((s) => s.id));
+  const controlled = new Set(
+    skins.flatMap((s) => Object.keys(s.choices)).filter((id) => inside.has(id)),
+  );
   const active = skins.find((s) => s.id === layer.activeSkin);
 
   const create = () => {

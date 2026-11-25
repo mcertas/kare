@@ -778,8 +778,12 @@ export function App({
       const action = shortcut ? keymap.get(shortcut) : undefined;
       if (modalOpen && action?.id !== "view.commandPalette") return;
 
+      // Ctrl+[ / Ctrl+] (Raise/Lower Layer, v2.12) fırça boyutunun [ ] tuşlarına gitmesin.
+      // Türkçe klavyede AltGr (Ctrl+Alt) ile yazılan [ ] araçta kalır.
+      const layerOrderKey =
+        (e.key === "[" || e.key === "]") && (e.ctrlKey || e.metaKey) && !e.altKey;
       // Önce araca özgü tuşlar (ok tuşlarıyla kaydırma, Kalem'de Esc ile iptal...).
-      if (!typing && !modalOpen) {
+      if (!typing && !modalOpen && !layerOrderKey) {
         const handled = editor.keyDown({
           key: e.key,
           shiftKey: e.shiftKey,

@@ -2,6 +2,7 @@ import {
   findLayer,
   isSkinnable,
   locateLayer,
+  switchesInside,
   layerKeyFrame,
   parentSwitch,
   rigOf,
@@ -126,7 +127,12 @@ export function SidePanel({
           : [...(locateLayer(doc.layers, layer.id)?.ancestors ?? [])]
               .reverse()
               .find((a) => isSkinnable(a) && (a.skins?.length ?? 0) > 0);
-        return holder && isSkinnable(holder) ? (
+        // Kostüm yoksa bölüm yalnızca içinde switch olan karakterde görünür (panel kalabalıklaşmasın).
+        const useful =
+          holder &&
+          isSkinnable(holder) &&
+          ((holder.skins?.length ?? 0) > 0 || switchesInside(holder).length > 0);
+        return useful && holder && isSkinnable(holder) ? (
           <SkinsPanel doc={doc} store={store} layer={holder} frame={keyFrame} />
         ) : null;
       })()}
