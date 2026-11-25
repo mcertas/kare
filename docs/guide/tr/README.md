@@ -57,6 +57,8 @@ Keyboard Shortcuts…** (Ctrl+/) penceresinden değiştirebilirsiniz.
   esnek bağlı olduğu için dirsekte yumuşakça bükülür.
 - **Open Example: Head Turn** — tek bir kadran, iki aksiyon ve bir warp ızgarasıyla yüzü sağa
   sola çevirir.
+- **Open Example: Talking Head** — bir cümle söyleyen yüz: Mouth switch katmanında Preston
+  Blair setinin 10 ağız şekli var, anahtarları **From text…** ile metinden üretilmiş.
 - **Open Example: Camera Pan** — kamera bir manzaranın üzerinde kayar ve yakınlaşır; uzak
   tepeler ağaçlardan ve çimenden daha az hareket eder (paralaks), başlık ekranda sabit kalır.
 

@@ -6,6 +6,7 @@ import { bouncingBallExample } from "../src/examples/bouncingBall";
 import { cameraPanExample } from "../src/examples/cameraPan";
 import { candleFlameExample } from "../src/examples/candleFlame";
 import { headTurnExample } from "../src/examples/headTurn";
+import { talkingHeadExample } from "../src/examples/talkingHead";
 import { wavingArmExample } from "../src/examples/wavingArm";
 
 function noseX(doc: ReturnType<typeof headTurnExample>, frame: number): number {
@@ -87,6 +88,7 @@ describe("örnek listesi", () => {
       "Candle Flame",
       "Waving Arm",
       "Head Turn",
+      "Talking Head",
       "Camera Pan",
     ]);
   });
@@ -127,5 +129,28 @@ describe("Candle Flame örneği", () => {
     expect(shown(3)).toBe(flame.children[1]?.id);
     expect(shown(23)).toBe(flame.children[11]?.id);
     expect(shown(0)).not.toBe(shown(2));
+  });
+});
+
+describe("Talking Head örneği", () => {
+  it("ağız on Preston Blair şekliyle metinden anahtarlanır; kaydedilip aynen açılır", () => {
+    const doc = talkingHeadExample();
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    const mouth = doc.layers.find((l) => l.type === "switch");
+    if (mouth?.type !== "switch") throw new Error("ağız yok");
+    expect(mouth.children).toHaveLength(10);
+    const keys = doc.animation.switches[mouth.id]?.keys ?? [];
+    expect(keys.length).toBeGreaterThan(10);
+    // Her karede tek ağız görünür; başta dinlenme ağzı, konuşurken başka şekiller.
+    const shown = (frame: number) => {
+      const visible = evaluate(doc, frame).layers.filter(
+        (l) => l.visible && mouth.children.some((c) => c.id === l.id),
+      );
+      expect(visible).toHaveLength(1);
+      return mouth.children.find((c) => c.id === visible[0]?.id)?.name;
+    };
+    expect(shown(0)).toBe("rest");
+    const names = new Set(Array.from({ length: 84 }, (_, i) => shown(12 + i)));
+    expect(names.size).toBeGreaterThan(4);
   });
 });

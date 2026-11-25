@@ -89,6 +89,9 @@ karıştırılmış olarak içerir; GIF ve PNG'de ses yoktur.
 
 ## Dudak senkronu (Lip sync)
 
+Bitmiş bir örnek için **Help → Open Example: Talking Head**'i açın: 10 ağız şeklinin hepsini
+tutan, anahtarları metinden üretilmiş bir Mouth switch katmanı.
+
 Önce ağız şekillerini her şekil için bir çizim olacak biçimde bir switch katmanına koyun. Sesleri
 (fonemleri) kullanan yollar için katmanları Moho ve Papagayo'daki gibi **Preston Blair** ağız
 takımına göre adlandırın: **AI**, **E**, **O**, **U**, **etc**, **FV**, **L**, **MBP**, **WQ** ve

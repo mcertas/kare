@@ -573,7 +573,10 @@ Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Ara
 - Yeni başlayanlar için eksik örnekler: kare kare çizim (Candle Flame); sonra istenirse dudak
   eşleme, kostüm, fizik.
 
-#### v2.18 — Kurulabilir Uygulama (★★★★) — en son
+#### v2.18 — Dudak eşleme örneği (★★★)
+- Talking Head: Preston Blair ağız seti, metinden anahtarlanmış switch.
+
+#### v2.19 — Kurulabilir Uygulama (★★★★) — en son
 - Tarayıcı kurulumu (PWA): çevrimdışı çalışma, dosya açma — zaten var (pnpm app, Install).
 - Tauri ile Windows/macOS/Linux kurulum dosyaları; yerel dosya erişimi.
 - Tauri ile Android ve iOS (iOS derlemesi için Mac ve Apple geliştirici hesabı gerekir).

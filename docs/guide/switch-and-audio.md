@@ -86,6 +86,9 @@ mixed together; GIF and PNG have no sound.
 
 ## Lip sync
 
+Open **Help → Open Example: Talking Head** to see a finished one: a Mouth switch layer with all
+10 mouth shapes, keyed from text.
+
 First, put the mouth shapes into a switch layer, one drawing per shape. For the ways that use
 sounds (phonemes), name the layers after the **Preston Blair** mouth set, as in Moho and
 Papagayo: **AI**, **E**, **O**, **U**, **etc**, **FV**, **L**, **MBP**, **WQ** and **rest**

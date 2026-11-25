@@ -3,6 +3,7 @@ import { bouncingBallExample } from "./bouncingBall";
 import { candleFlameExample } from "./candleFlame";
 import { cameraPanExample } from "./cameraPan";
 import { headTurnExample } from "./headTurn";
+import { talkingHeadExample } from "./talkingHead";
 import { wavingArmExample } from "./wavingArm";
 
 /** Help menüsündeki örnek (eğitim) projeleri; menüde bu sırayla görünür. */
@@ -39,6 +40,12 @@ export const EXAMPLES: readonly Example[] = [
     title: "Head Turn",
     hint: "Opened the Head Turn example. Press Play, or turn the blue Head Turn bone with Manipulate Bones (M).",
     create: headTurnExample,
+  },
+  {
+    id: "talkingHead",
+    title: "Talking Head",
+    hint: "Opened the Talking Head example. Press Play: the Mouth switch layer holds 10 mouth shapes named after the Preston Blair set, keyed from text. Select Mouth and try From text… in its Switch section; import a recording first to time the words to it.",
+    create: talkingHeadExample,
   },
   {
     id: "cameraPan",

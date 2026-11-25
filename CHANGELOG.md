@@ -3,6 +3,14 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.18.0] — Unreleased · Lip sync example
+
+### Added
+
+- **Example: Talking Head** (Help menu): a face that says a sentence. Its Mouth switch layer
+  holds the 10 Preston Blair mouth shapes (AI, E, O, U, etc, FV, L, MBP, WQ, rest), keyed from
+  text the same way as **From text…** in the Switch section.
+
 ## [2.17.0] — 2026-11-25 · Examples
 
 ### Added
