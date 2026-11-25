@@ -14,8 +14,8 @@ runtime per engine and is out of scope.
 
 ## Decision
 
-1. **Clips and events live on markers.** A marker gets an optional `game`: `{ kind: "clip",
-loop, next? }` or `{ kind: "event" }`. A clip runs from its marker to the frame before the next
+1. **Clips and events live on markers.** A marker gets an optional `game`, either a clip
+   (`kind: "clip"` with `loop` and an optional `next`) or an event (`kind: "event"`). A clip runs from its marker to the frame before the next
    clip marker (the last one to the end); its name is the label (unnamed clips are numbered,
    duplicates get `-2`). `next` is the clip a game plays when this one ends (a transition graph:
    jump → idle). An event's name is the label and its data the note. Core's `gameClips` and
