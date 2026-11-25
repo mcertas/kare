@@ -119,3 +119,29 @@ describe("Paint Weights aracı", () => {
     expect(radius()).toBeCloseTo(50, 6);
   });
 });
+
+describe("Paint Weights resimde (v2.14)", () => {
+  it("esnek bağlı resmin ızgarasını boyar ve gösterir", async () => {
+    const { createImageLayer, imageGridPointId } = await import("@kare/core");
+    const h = rigged();
+    const doc = h.store.getState().doc;
+    const picture = {
+      ...createImageLayer("Resim", "data:image/png;base64,", 100, 10),
+      id: "resim",
+    };
+    h.store.execute(addLayer(doc, picture, "iskelet", 0));
+    h.store.execute(flexiBindLayer(h.store.getState().doc, "resim", null));
+    h.editor.setActiveLayer("resim");
+    h.editor.setSelectedBone("bacak");
+    h.editor.setTool("paint-weights");
+    const shown = h.editor.getOverlay().weightPoints;
+    expect(shown.length).toBeGreaterThan(0);
+    expect(shown.every((p) => p.weight === 0)).toBe(true);
+    const steps = h.undoSteps();
+    h.drag([0, 0], [10, 0]);
+    const painted = h.rig().pointWeights?.[imageGridPointId("resim", 0)];
+    expect(painted?.["bacak"]).toBeGreaterThan(0);
+    expect(h.undoSteps()).toBe(steps + 1);
+    expect(h.editor.getOverlay().weightPoints[0]?.weight).toBeGreaterThan(0);
+  });
+});

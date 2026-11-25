@@ -1,6 +1,6 @@
 # ADR 0046 — Bending images with bones
 
-- Status: Accepted
+- Status: Accepted; point 3 replaced by [ADR 0057](0057-image-weights.md) (2.14)
 - Date: 2026-11-23
 
 ## Context

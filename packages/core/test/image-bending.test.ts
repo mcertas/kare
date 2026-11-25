@@ -126,3 +126,25 @@ describe("resmi kemiklerle bükme", () => {
     expectNear(meshPoint(imageAt(doc, 10), 24, 0), 110, 100);
   });
 });
+
+describe("resimde boyanmış ağırlıklar (v2.14)", () => {
+  it("boyanmış ızgara noktası otomatik ağırlığın yerine geçer ve o kemiği izler", async () => {
+    const { imageGridPointId, setPointWeights } = await import("../src");
+    const base = arm();
+    const auto = imageAt(base, 0).boneWeights;
+    expect(auto?.length).toBeGreaterThan(0);
+    // Sol üst köşe (0. nokta) normalde üst kolu izler; alt kola boyanır.
+    const id = imageGridPointId("kol", 0);
+    const painted = setPointWeights(base, "kol", new Map([[id, { alt: 1 }]])).apply(base);
+    expect(imageAt(painted, 0).boneWeights?.[0]).toEqual({ alt: 1 });
+    // Alt kol 5. karede 90° döner: boyanan nokta onunla döner, öteki köşe yerinde kalır.
+    const bent = setBoneValues(painted, "iskelet", "alt", { angle: 90 }, 5).apply(painted);
+    const before = meshPoint(imageAt(bent, 0), 0, 0);
+    const after = meshPoint(imageAt(bent, 5), 0, 0);
+    expect(Math.hypot(after.x - before.x, after.y - before.y)).toBeGreaterThan(50);
+    const unpainted = setBoneValues(base, "iskelet", "alt", { angle: 90 }, 5).apply(base);
+    const still = meshPoint(imageAt(unpainted, 5), 0, 0);
+    // Boyanmamış hâlde köşe üst kolu izler; alt kolun otomatik payı küçüktür.
+    expect(Math.hypot(still.x - before.x, still.y - before.y)).toBeLessThan(5);
+  });
+});

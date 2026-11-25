@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [2.14.0] — Unreleased · Game export
+## [2.14.0] — 2026-11-25 · Game export
 
 ### Added
 
@@ -13,6 +13,10 @@ follows [Semantic Versioning](https://semver.org/).
   start (a named animation up to the next clip start, with **Loop** and **Then play**) or an
   event (footstep, sound, effect, with the note as data). The sprite sheet's .json lists them;
   the timeline marks them with ▶, ↻ and ⚡.
+- **Paint Weights on images:** images and raster layers bound to bones as **Flexible (bends)**
+  can now be painted with **Paint Weights** (W), on the grid points that bend them, to fix how a
+  painted limb bends at a joint. **Reset painted weights** in the image's Bones section goes
+  back to automatic weights (ADR 0057).
 
 ## [2.13.0] — 2026-11-25 · Physics
 

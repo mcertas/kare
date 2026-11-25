@@ -156,6 +156,11 @@ export interface ResolvedImageLayer extends ResolvedLayerBase {
   readonly height: number;
   /** Üstünde etkin warp varsa bükülmüş ızgara; yoksa `null` (düz çizilir). */
   readonly mesh: ImageMesh | null;
+  /**
+   * Esnek bağlıysa (v2.14) ızgara noktalarının kemik ağırlıkları, ızgara sırasıyla (noktaların
+   * kimliği `imageGridPointId`); Paint Weights bunları gösterir ve boyar.
+   */
+  readonly boneWeights?: readonly BoneWeights[];
   /** Raster katmanında (v2.0) görünen çizimin kimliği; resim katmanında alan yok. */
   readonly drawingId?: Id | null;
 }
@@ -767,6 +772,15 @@ function imageGrid(width: number, height: number): { cols: number; rows: number 
   };
 }
 
+/**
+ * Resim ızgarasının `k`. noktasının kimliği (v2.14): boyanmış ağırlıklar
+ * `BoneLayer.pointWeights` içinde bu kimlikle durur. Izgara resmin boyutundan çıktığı için
+ * resim aynı boyutta kaldıkça kimlikler de aynı kalır.
+ */
+export function imageGridPointId(layerId: Id, k: number): Id {
+  return `${layerId}#${k}`;
+}
+
 /** Izgaranın `k`. noktasının resimdeki (katman koordinatındaki) dinlenme yeri. */
 function imageGridPoint(width: number, height: number, cols: number, rows: number, k: number) {
   const i = k % (cols + 1);
@@ -804,10 +818,13 @@ interface ImageBoneDeforms {
   readonly rows: number;
   /** Izgara sırasıyla (satır satır); etkilenmeyen nokta için `null`. */
   readonly deforms: readonly (Mat2D | null)[];
+  /** Izgara noktalarının ağırlıkları, aynı sırayla. */
+  readonly weights: readonly BoneWeights[];
 }
 
 interface ImageWeightCache {
   readonly bones: readonly Bone[];
+  readonly painted: Readonly<Record<Id, BoneWeights>>;
   readonly ids: readonly Id[] | null;
   readonly rigRest: Mat2D;
   readonly weights: readonly BoneWeights[];
@@ -828,6 +845,7 @@ function imageGridWeights(
   if (
     cached &&
     cached.bones === rig.bones &&
+    cached.painted === rig.pointWeights &&
     cached.ids === ids &&
     sameMatrix(cached.rigRest, rigRest)
   ) {
@@ -837,10 +855,22 @@ function imageGridWeights(
   const weights: BoneWeights[] = [];
   const count = (cols + 1) * (rows + 1);
   for (let k = 0; k < count; k++) {
+    // Boyanmış ağırlık (v2.14) otomatiğin yerine geçer.
+    const painted = rig.pointWeights[imageGridPointId(layer.id, k)];
+    if (painted) {
+      weights.push(normalizeWeights(painted));
+      continue;
+    }
     const p = imageGridPoint(layer.width, layer.height, cols, rows, k);
     weights.push(autoWeights(transformPoint(rigRest, p), segments));
   }
-  imageWeightCache.set(layer, { bones: rig.bones, ids, rigRest, weights });
+  imageWeightCache.set(layer, {
+    bones: rig.bones,
+    painted: rig.pointWeights,
+    ids,
+    rigRest,
+    weights,
+  });
   return weights;
 }
 
@@ -866,7 +896,7 @@ function imageBoneDeforms(
     const world = worldDeform(rig, id);
     if (world) perBone.set(id, multiply(inverse, multiply(world, matrix)));
   }
-  return { cols, rows, deforms: weights.map((w) => blendDeforms(w, perBone)) };
+  return { cols, rows, deforms: weights.map((w) => blendDeforms(w, perBone)), weights };
 }
 
 /** Kemik katmanı koordinatındaki dönüşümü dünya koordinatına taşır: W · D · W⁻¹. */
@@ -1277,7 +1307,15 @@ function resolveLayers(
         const { src, width, height } = layer;
         const bones = imageBoneDeforms(layer, matrix, rigRest, parent.rig);
         const mesh = imageMesh(width, height, matrix, parent.warps, bones);
-        out.push({ ...base, kind: "image", src, width, height, mesh });
+        out.push({
+          ...base,
+          kind: "image",
+          src,
+          width,
+          height,
+          mesh,
+          ...(bones ? { boneWeights: bones.weights } : {}),
+        });
         break;
       }
       case "raster": {
@@ -1288,7 +1326,16 @@ function resolveLayers(
         const { width, height } = layer;
         const bones = imageBoneDeforms(layer, matrix, rigRest, parent.rig);
         const mesh = imageMesh(width, height, matrix, parent.warps, bones);
-        out.push({ ...base, kind: "image", src, width, height, mesh, drawingId });
+        out.push({
+          ...base,
+          kind: "image",
+          src,
+          width,
+          height,
+          mesh,
+          drawingId,
+          ...(bones ? { boneWeights: bones.weights } : {}),
+        });
         break;
       }
       case "symbol": {

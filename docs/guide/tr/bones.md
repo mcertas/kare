@@ -220,6 +220,13 @@ Noktalar ağırlığa göre renklenir: kırmızı kemiği tamamen izler, mavi hi
 painted weights** boyanmış ağırlıkları kaldırır (seçili nokta varsa yalnızca onlarınkini).
 Noktaları katı bağlamak boyanmış ağırlıklarını kaldırır; boyamak da katı bağlarını kaldırır.
 
+**Flexible (bends)** olarak bağlanan **resimler** de boyanabilir: resim (ya da raster) katmanını
+etkin yapın ve yukarıdaki gibi **Paint Weights** ile boyayın. Noktalar resmi büken ızgaranın
+noktalarıdır; onları gördüğünüz yerde, bükülmüş bir pozda da boyayabilirsiniz. Resmin **Bones**
+bölümündeki **Reset painted weights** onu kendiliğinden ağırlıklara döndürür. Izgara resmin
+boyutundan çıkar; resmi başka boyutta bir resimle değiştirmek (örneğin PSD'yi yeniden içe
+aktararak) boyanmış ağırlıkları kendiliğinden olanlara döndürür.
+
 ## Kısıtlar ve IK
 
 Kemik katmanında bir kemik seçin; Bones bölümünün **Constraints** kısmı şunları sunar:

@@ -61,6 +61,7 @@ import {
   type ResolvedLayer,
   type ResolvedScene,
   type ResolvedVectorLayer,
+  type ResolvedImageLayer,
   type ShapeStyle,
   type VectorLayer,
 } from "@kare/core";
@@ -426,6 +427,14 @@ export function createEditor(
     const layer = activeLayer();
     const resolved = layer && scene().layers.find((l) => l.id === layer.id);
     return resolved?.kind === "vector" ? resolved : null;
+  };
+
+  /** Etkin katman esnek bağlı resim ya da raster katmanıysa çözülmüş hâli (v2.14). */
+  const resolvedBentImage = (): ResolvedImageLayer | null => {
+    const layer = activeNode();
+    if (!layer || (layer.type !== "image" && layer.type !== "raster")) return null;
+    const resolved = scene().layers.find((l) => l.id === layer.id);
+    return resolved?.kind === "image" && resolved.boneWeights ? resolved : null;
   };
 
   const activeWarpLayer = (): WarpLayer | null => {
@@ -1365,6 +1374,24 @@ export function createEditor(
       };
     }
     const layer = resolvedLayer();
+    // Esnek bağlı resmin ızgarası (v2.14): Paint Weights noktaları ağırlığa göre renklendirir.
+    const image = toolOverlay.showWeights ? resolvedBentImage() : null;
+    if (!layer && image?.mesh && image.boneWeights) {
+      const boneId = state.selectedBoneId;
+      const weights = image.boneWeights;
+      return {
+        ...EMPTY_OVERLAY,
+        weightPoints: image.mesh.points.map((p, k) => ({
+          ...transformPoint(image.matrix, p),
+          weight: boneId === null ? 0 : (weights[k]?.[boneId] ?? 0),
+        })),
+        layerBox,
+        bones,
+        boneRegions,
+        boneLinks,
+        brush,
+      };
+    }
     if (!layer) {
       // Metin/not katmanının seçim çerçevesi (katman koordinatında) o katmanın matrisiyle çizilir.
       const node = activeNode();

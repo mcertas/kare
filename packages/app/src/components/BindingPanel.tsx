@@ -49,6 +49,8 @@ export function BindingPanel({
   const pointIds = layer.type === "vector" ? allPointIds(layer) : [];
   const boundCount = pointIds.filter((id) => pointBindings[id] !== undefined).length;
   const paintedCount = pointIds.filter((id) => pointWeights[id] !== undefined).length;
+  // Resmin ızgarasına boyanmış ağırlıklar (v2.14).
+  const imagePainted = Object.keys(pointWeights).filter((id) => id.startsWith(`${layer.id}#`));
   const selected = pointIds.filter((id) => selection.has(id));
   const influencing = new Set(flexi ?? rig.bones.map((b) => b.id));
   const paintBone = rig.bones.some((b) => b.id === selectedBoneId) ? selectedBoneId : null;
@@ -113,6 +115,32 @@ export function BindingPanel({
                 </label>
               ))}
             </fieldset>
+          )}
+          {isFlexi && layer.type !== "vector" && (
+            <>
+              {/* Resimde ağırlık boyama (v2.14): ızgara noktalarının kimlikleri "<katman>#<k>". */}
+              <label className="prop-row">
+                <span className="prop-label">Weights</span>
+                <select
+                  className="prop-wide"
+                  value={paintBone ?? ""}
+                  title="The bone whose weights the Paint Weights tool (W) shows and paints on this image's grid"
+                  onChange={(e) => editor.setSelectedBone(e.target.value || null)}
+                >
+                  {paintBone === null && <option value="">Pick a bone to paint</option>}
+                  {boneOptions}
+                </select>
+              </label>
+              <button
+                type="button"
+                className="wide"
+                disabled={imagePainted.length === 0}
+                title="Remove the weights painted on this image; it goes back to automatic weights"
+                onClick={() => store.execute(clearPointWeights(doc, layer.id, imagePainted))}
+              >
+                Reset painted weights
+              </button>
+            </>
           )}
           {layer.type === "vector" && (
             <>

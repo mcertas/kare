@@ -311,10 +311,10 @@ export function OptionsBar({
           </p>
         )}
         {tool.id === "paint-weights" &&
-          (layer?.type !== "vector" || !rigOf(doc, layer.id) ? (
+          (!paintableWeights(doc, layer) ? (
             <p className="hint warn">
-              Paint Weights works on a vector layer inside a bone layer. Select a drawing in a bone
-              layer first.
+              Paint Weights works on a vector layer inside a bone layer, or on an image bound to the
+              bones as Flexible (bends). Select one first.
             </p>
           ) : editorState.selectedBoneId === null ? (
             <p className="hint warn">
@@ -446,5 +446,20 @@ function PenFields({ editor, editorState }: { editor: Editor; editorState: Edito
         />
       </span>
     </div>
+  );
+}
+
+/**
+ * Paint Weights bu katmanda çalışır mı: kemik katmanının içindeki vektör katmanı ya da
+ * (v2.14) kemiklere esnek bağlı resim/raster katmanı.
+ */
+function paintableWeights(doc: KareDocument, layer: Layer | undefined): boolean {
+  if (!layer) return false;
+  const rig = rigOf(doc, layer.id);
+  if (!rig) return false;
+  if (layer.type === "vector") return true;
+  return (
+    (layer.type === "image" || layer.type === "raster") &&
+    rig.flexiBindings?.[layer.id] !== undefined
   );
 }

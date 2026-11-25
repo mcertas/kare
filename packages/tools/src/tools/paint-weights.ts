@@ -1,5 +1,12 @@
-import { paintWeight, setPointWeights, type BoneWeights, type Id } from "@kare/core";
-import { distance, type Vec2 } from "@kare/geometry";
+import {
+  imageGridPointId,
+  paintWeight,
+  setPointWeights,
+  type BoneWeights,
+  type Id,
+  type ResolvedImageLayer,
+} from "@kare/core";
+import { distance, transformPoint, type Vec2 } from "@kare/geometry";
 import { hitBone } from "../bones";
 import type { Tool, ToolContext, ToolPointerEvent } from "../tool";
 
@@ -19,8 +26,19 @@ interface Stroke {
   readonly boneId: Id;
   readonly mode: "add" | "remove";
   readonly transaction: string;
-  /** Son darbenin yeri, katman koordinatında. */
+  /** Son darbenin yeri, dünya koordinatında. */
   last: Vec2;
+}
+
+/**
+ * Etkin katman esnek bağlı bir resim ya da raster katmanıysa (v2.14) onun çözülmüş hâli:
+ * ızgara noktaları boyanır.
+ */
+export function activeBentImage(ctx: ToolContext): ResolvedImageLayer | null {
+  const node = ctx.activeNode();
+  if (!node || (node.type !== "image" && node.type !== "raster")) return null;
+  const resolved = ctx.resolvedNode(node.id);
+  return resolved?.kind === "image" && resolved.boneWeights && resolved.mesh ? resolved : null;
 }
 
 /**
@@ -36,6 +54,24 @@ export function createPaintWeightsTool(): Tool {
   let cursor: Vec2 | null = null;
 
   const dab = (ctx: ToolContext, s: Stroke, e: ToolPointerEvent) => {
+    s.last = e.worldPoint;
+    const image = activeBentImage(ctx);
+    if (image?.mesh && image.boneWeights) {
+      // Resmin ızgarası (v2.14): noktalar ekranda görünen (bükülmüş) yerlerinde boyanır.
+      const radius = brushPx * e.worldPixelSize;
+      const changes = new Map<Id, BoneWeights>();
+      image.mesh.points.forEach((p, k) => {
+        const d = distance(transformPoint(image.matrix, p), e.worldPoint);
+        if (d > radius) return;
+        const amount = DAB_AMOUNT * (1 - (d / radius) ** 2);
+        const current = image.boneWeights?.[k] ?? {};
+        changes.set(imageGridPointId(image.id, k), paintWeight(current, s.boneId, amount, s.mode));
+      });
+      if (changes.size > 0) {
+        ctx.execute(setPointWeights(ctx.doc(), s.layerId, changes), s.transaction);
+      }
+      return;
+    }
     const layer = ctx.resolvedLayer();
     if (!layer) return;
     const radius = brushPx * e.pixelSize;
@@ -52,7 +88,6 @@ export function createPaintWeightsTool(): Tool {
         }
       }
     }
-    s.last = e.point;
     if (changes.size > 0) {
       ctx.execute(setPointWeights(ctx.doc(), s.layerId, changes), s.transaction);
     }
@@ -67,7 +102,7 @@ export function createPaintWeightsTool(): Tool {
     hint: "On a layer inside a bone layer: paint to make the selected bone move these points more (Alt: less). Red = follows the bone fully, blue = not at all. Ctrl+click a bone to pick it; [ and ] change the brush size.",
 
     pointerDown(e, ctx) {
-      const layer = ctx.activeLayer();
+      const layer = ctx.activeLayer() ?? activeBentImage(ctx);
       const rig = ctx.resolvedRig();
       if (!layer || !rig) return;
       if (e.modKey || ctx.selectedBone() === null) {
@@ -84,7 +119,7 @@ export function createPaintWeightsTool(): Tool {
         boneId,
         mode: e.altKey ? "remove" : "add",
         transaction: ctx.beginTransaction(),
-        last: e.point,
+        last: e.worldPoint,
       };
       dab(ctx, stroke, e);
     },
@@ -93,7 +128,7 @@ export function createPaintWeightsTool(): Tool {
       cursor = e.worldPoint;
       ctx.invalidate();
       if (!stroke) return;
-      if (distance(stroke.last, e.point) < brushPx * e.pixelSize * DAB_SPACING) return;
+      if (distance(stroke.last, e.worldPoint) < brushPx * e.worldPixelSize * DAB_SPACING) return;
       dab(ctx, stroke, e);
     },
 
@@ -116,7 +151,7 @@ export function createPaintWeightsTool(): Tool {
 
     overlay(ctx) {
       const brush =
-        cursor && ctx.resolvedRig() && ctx.activeLayer()
+        cursor && ctx.resolvedRig() && (ctx.activeLayer() ?? activeBentImage(ctx))
           ? { center: cursor, radius: brushPx * ctx.viewPixelSize() }
           : undefined;
       return { showWeights: true, ...(brush ? { brush } : {}) };

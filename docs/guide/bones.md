@@ -209,6 +209,13 @@ Points are colored by weight: red follows the bone fully, blue not at all. **Res
 weights** removes painted weights (only of the selected points, if any are selected). Binding
 points rigidly removes their painted weights, and painting removes their rigid binding.
 
+**Images** bound as **Flexible (bends)** can be painted too: make the image (or raster) layer
+active and paint with **Paint Weights** as above. The dots are the points of the grid that bends
+the picture; paint them where you see them, also on a bent pose. **Reset painted weights** in the
+image's **Bones** section takes it back to automatic weights. The grid comes from the image's
+size, so replacing the image with one of another size (for example by PSD reimport) drops the
+painted weights back to automatic ones.
+
 ## Constraints and IK
 
 Select a bone on the bone layer; the **Constraints** part of the Bones section offers:

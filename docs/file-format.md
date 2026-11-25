@@ -396,7 +396,9 @@ null }`, the list cannot be empty, `null` means all bones) is flexi-binding, and
   (`{ "<pointId>": { "<boneId>": 0–1 } }`) are painted weights. A point's transformation is
   the weighted sum: `Σ wᵢ·Dᵢ + (1 − Σ wᵢ)·I` (if the sum exceeds 1, the weights are divided
   to sum to 1; the missing share keeps the point in place). Priority: `pointBindings` >
-  `pointWeights` > `flexiBindings`. For an unpainted point in a flexi-bound layer, the weights
+  `pointWeights` > `flexiBindings`. Since kare 2.14 a `pointWeights` key can also be
+  `<imageLayerId>#<k>`: the k-th point (row by row) of the grid that bends a flexi-bound image
+  or raster layer (ADR 0057). For an unpainted point in a flexi-bound layer, the weights
   are computed in the rest pose. Since 2.3 the layer may also be an image or raster layer
   (format unchanged): its grid points (the image divided into 24 cells along its longer side,
   the other side in proportion, points row by row) are weighted like unpainted points and
