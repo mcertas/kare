@@ -1,5 +1,6 @@
 import type { KareDocument } from "@kare/core";
 import { bouncingBallExample } from "./bouncingBall";
+import { candleFlameExample } from "./candleFlame";
 import { cameraPanExample } from "./cameraPan";
 import { headTurnExample } from "./headTurn";
 import { wavingArmExample } from "./wavingArm";
@@ -20,6 +21,12 @@ export const EXAMPLES: readonly Example[] = [
     title: "Bouncing Ball",
     hint: "Opened the Bouncing Ball example. Press Play, then select the Ball layer to see its keys and try the Curves view.",
     create: bouncingBallExample,
+  },
+  {
+    id: "candleFlame",
+    title: "Candle Flame",
+    hint: "Opened the Candle Flame example, drawn frame by frame: the Flame switch layer holds 12 drawings, a new one every 2 frames. Press Play. Select a drawing inside Flame and turn on onion skin (Shift+O) to see its neighbors; on a later frame, Shift+N adds a drawing of your own.",
+    create: candleFlameExample,
   },
   {
     id: "wavingArm",

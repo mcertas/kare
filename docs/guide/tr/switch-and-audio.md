@@ -52,6 +52,9 @@ için bir dosya dışa aktarır.
 
 ## Kare kare çizim
 
+Bitmiş bir örnek için **Help → Open Example: Candle Flame**'i açın: Flame switch katmanında her
+biri 2 kare görünen 12 çizim vardır.
+
 1. Bir switch katmanı ekleyin ve seçin.
 2. Çizimin başlaması gereken kareye gidin ve **Shift+N**'ye basın (**Animation → New Drawing at
    Frame** ya da Switch bölümünde **New drawing**). Boş bir çizim eklenir ve bu kareden itibaren

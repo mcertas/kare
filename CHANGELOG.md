@@ -3,6 +3,14 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.17.0] — Unreleased · Examples
+
+### Added
+
+- **Example: Candle Flame** (Help menu): a flickering flame drawn frame by frame, a switch
+  layer with 12 drawings shown 2 frames each. Select a drawing and turn on onion skin to see
+  how they follow each other, or add your own with Shift+N.
+
 ## [2.16.0] — 2026-11-25 · Usability
 
 ### Added

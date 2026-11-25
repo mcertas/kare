@@ -50,6 +50,9 @@ Keyboard Shortcuts…** (Ctrl+/) penceresinden değiştirebilirsiniz.
 - **Open Example: Bouncing Ball** — ezilip uzayarak (squash and stretch) zıplayan bir top;
   anahtarlar ana zaman çizelgesinde. Anahtarlara, ara değerlemeye ve **Curves** görünümüne
   ilk bakış için iyi bir başlangıç.
+- **Open Example: Candle Flame** — kare kare çizilmiş, titreyen bir mum alevi: 12 çizimli bir
+  switch katmanı, iki karede bir yeni çizim. Çizimlerin birbirini nasıl izlediğini görmek için
+  soğan kabuğunu açın.
 - **Open Example: Waving Arm** — üç kemikten oluşan, el sallayan bir kol. Çizim kemiklere
   esnek bağlı olduğu için dirsekte yumuşakça bükülür.
 - **Open Example: Head Turn** — tek bir kadran, iki aksiyon ve bir warp ızgarasıyla yüzü sağa

@@ -157,6 +157,7 @@ Ok tuşları seçili noktaları 1 birim kaydırır (<kbd>Shift</kbd>: 10).
 | Keyboard Shortcuts…         | <kbd>Ctrl+/</kbd> |
 | Show Tour                   | —                 |
 | Open Example: Bouncing Ball | —                 |
+| Open Example: Candle Flame  | —                 |
 | Open Example: Waving Arm    | —                 |
 | Open Example: Head Turn     | —                 |
 | Open Example: Camera Pan    | —                 |

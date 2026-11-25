@@ -46,6 +46,9 @@ The **Help** menu opens ready-made projects you can play and take apart:
 
 - **Open Example: Bouncing Ball** — a ball bouncing with squash and stretch, keyed on the
   main timeline. A good first look at keys, interpolation and the **Curves** view.
+- **Open Example: Candle Flame** — a flickering flame drawn frame by frame: a switch layer
+  with 12 drawings, a new one every 2 frames. Turn on onion skin to see how the drawings
+  follow each other.
 - **Open Example: Waving Arm** — an arm made of three bones that waves. The drawing is
   flexi-bound to the bones, so it bends smoothly at the elbow.
 - **Open Example: Head Turn** — one dial turns a face left and right using two actions and a

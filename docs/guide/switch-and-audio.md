@@ -50,6 +50,9 @@ renders the character in another skin, or **Each skin** exports one file per ski
 
 ## Frame-by-frame drawing
 
+Open **Help → Open Example: Candle Flame** to see a finished one: the Flame switch layer holds
+12 drawings, each shown for 2 frames.
+
 1. Add a switch layer and select it.
 2. Go to the frame where the drawing should start and press **Shift+N** (**Animation → New
    Drawing at Frame**, or **New drawing** in the Switch section). An empty drawing is added and

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { EXAMPLES } from "../src/examples";
 import { bouncingBallExample } from "../src/examples/bouncingBall";
 import { cameraPanExample } from "../src/examples/cameraPan";
+import { candleFlameExample } from "../src/examples/candleFlame";
 import { headTurnExample } from "../src/examples/headTurn";
 import { wavingArmExample } from "../src/examples/wavingArm";
 
@@ -83,6 +84,7 @@ describe("örnek listesi", () => {
   it("her örneğin Help menüsünde bir eylemi var", () => {
     expect(EXAMPLES.map((e) => e.title)).toEqual([
       "Bouncing Ball",
+      "Candle Flame",
       "Waving Arm",
       "Head Turn",
       "Camera Pan",
@@ -102,5 +104,28 @@ describe("Camera Pan örneği", () => {
     expect(moved("Trees")).toBeGreaterThan(moved("Far hills"));
     expect(moved("Grass")).toBeGreaterThan(moved("Trees"));
     expect(moved("Title")).toBeCloseTo(0);
+  });
+});
+
+describe("Candle Flame örneği", () => {
+  it("12 çizim ikişer karede bir değişir; adları kare numarasıyla aynı; kaydedilip aynen açılır", () => {
+    const doc = candleFlameExample();
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    const flame = doc.layers.find((l) => l.type === "switch");
+    if (flame?.type !== "switch") throw new Error("alev yok");
+    expect(flame.children.map((c) => c.name)).toEqual(
+      Array.from({ length: 12 }, (_, i) => `Frame ${i * 2}`),
+    );
+    // Her karede tek bir alev çizimi görünür: 3. karede 2. karenin çizimi.
+    const shown = (frame: number) => {
+      const layers = evaluate(doc, frame).layers.filter(
+        (l) => l.kind === "vector" && l.visible && l.shapes[0]?.style.fill === "#ff9f1c",
+      );
+      expect(layers).toHaveLength(1);
+      return layers[0]?.id;
+    };
+    expect(shown(3)).toBe(flame.children[1]?.id);
+    expect(shown(23)).toBe(flame.children[11]?.id);
+    expect(shown(0)).not.toBe(shown(2));
   });
 });
