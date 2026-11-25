@@ -84,7 +84,12 @@ or to add, rename, reorder and delete scenes (see [Scenes](animation.md#scenes))
 
 - **Pan:** drag with the middle mouse button.
 - **Zoom:** turn the mouse wheel; kare zooms around the cursor.
-- **Fit the page:** Shift+1 (View → Fit to Screen).
+- **Zoom with the keyboard:** = zooms in and − zooms out (also + and − on the number pad);
+  Shift+0 or a click on the zoom percentage shows the page at 100%.
+- **Fit the page:** Shift+1 (View → Fit to Screen). A new or opened document is fitted
+  automatically.
+- **Resize the timeline:** drag the short line on its top edge. Switching to **Curves** makes
+  the timeline taller if the curves would have too little room.
 - **Rotate the view:** Shift+4 and Shift+6 turn it 15° left and right, or drag with Shift and the
   middle mouse button. Shift+5 (or the angle shown next to the zoom) turns it back. Rotating only
   changes how you look at the page, like turning a sheet of paper on the desk: the drawing and the

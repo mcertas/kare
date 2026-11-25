@@ -296,6 +296,8 @@ export function App({
       if (top) editor.setActiveLayer(top.id);
       setProjectFile(file);
       setSavedDoc(next);
+      // Yeni ya da açılan belge sayfaya sığdırılır (v2.16); sahne bir sonraki çizimde gelir.
+      requestAnimationFrame(() => requestAnimationFrame(() => canvasApi.current?.fit()));
     },
     [store, editor, stopPlayback],
   );
@@ -638,6 +640,8 @@ export function App({
         },
         view: {
           fit: () => canvasApi.current?.fit(),
+          zoomBy: (factor: number) => canvasApi.current?.zoomBy(factor),
+          actualSize: () => canvasApi.current?.actualSize(),
           rotate: (degrees) => canvasApi.current?.rotateBy(degrees),
           resetRotation: () => canvasApi.current?.resetRotation(),
           toggleTheme: theme.toggle,
@@ -991,6 +995,9 @@ export function App({
             playback={playback}
             onion={onion}
             onOnionChange={setOnion}
+            onGrow={(pixels) =>
+              updateLayout({ timelineHeight: Math.min(480, layout.timelineHeight + pixels) })
+            }
             onEditMarker={setEditingMarker}
           />
         </div>

@@ -1,7 +1,18 @@
 import { createId } from "@kare/core";
 import { useEffect, useRef, useState } from "react";
 import { hexToHsv, hsvToHex, normalizeHex, type Hsv } from "../color";
+import { readRecentColors, rememberRecentColor } from "../recentColors";
 import { FillEditor, fillPreview, type FillOptions } from "./FillEditor";
+import { Icon } from "./Icon";
+
+/** Tarayıcının ekrandan renk alma aracı (Chrome ve Edge); yoksa damlalık düğmesi gizlenir. */
+interface EyeDropperApi {
+  open(): Promise<{ sRGBHex: string }>;
+}
+function eyeDropper(): EyeDropperApi | null {
+  const ctor = (window as unknown as { EyeDropper?: new () => EyeDropperApi }).EyeDropper;
+  return ctor ? new ctor() : null;
+}
 
 interface ColorSwatchProps {
   label: string;
@@ -34,17 +45,27 @@ export function ColorSwatch({ label, value, onChange, fill }: ColorSwatchProps) 
 
   useEffect(() => {
     if (!open) return;
+    // Yakalama aşamasında (v2.16): seçici kapanırken tıklama tuvaldeki araca, Escape de
+    // uygulamanın kısayollarına (ör. seçimi bırakma) gitmesin.
     const close = (e: PointerEvent) => {
-      if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
+      if (rootRef.current?.contains(e.target as Node)) return;
+      setOpen(false);
+      if ((e.target as Element | null)?.closest?.(".canvas-area")) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
     };
     const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      e.stopPropagation();
+      e.preventDefault();
     };
-    window.addEventListener("pointerdown", close);
-    window.addEventListener("keydown", escape);
+    window.addEventListener("pointerdown", close, true);
+    window.addEventListener("keydown", escape, true);
     return () => {
-      window.removeEventListener("pointerdown", close);
-      window.removeEventListener("keydown", escape);
+      window.removeEventListener("pointerdown", close, true);
+      window.removeEventListener("keydown", escape, true);
     };
   }, [open]);
 
@@ -77,9 +98,13 @@ export function ColorPicker({ label, value, onChange, allowNone = true }: ColorP
   // Gri tonlarda ton bilgisi kaybolmasın diye HSV ayrıca tutulur.
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(value ?? "#ffffff"));
   const [draft, setDraft] = useState<string | null>(null);
+  const [recent, setRecent] = useState<string[]>(readRecentColors);
   const transaction = useRef<string | undefined>(undefined);
   const areaRef = useRef<HTMLDivElement>(null);
   const hex = hsvToHex(hsv);
+  // Sürükleme bitince eklenecek renk: işaretçi bırakıldığında henüz yeniden çizilmemiş olabilir.
+  const lastHex = useRef(hex);
+  lastHex.current = hex;
 
   // Dışarıdan (ör. undo) değişen değeri izle; kendi ürettiğimiz değeri tekrar çevirme.
   useEffect(() => {
@@ -89,8 +114,23 @@ export function ColorPicker({ label, value, onChange, allowNone = true }: ColorP
 
   const apply = (next: Hsv) => {
     setHsv(next);
-    onChange(hsvToHex(next), transaction.current);
+    lastHex.current = hsvToHex(next);
+    onChange(lastHex.current, transaction.current);
   };
+
+  /** Kullanılan rengi son renklere ekler (sürükleme bitince, kod girilince, seçilince). */
+  const remember = (color: string) => setRecent(rememberRecentColor(color));
+
+  /** Hazır bir rengi uygular (son renkler, damlalık). */
+  const choose = (color: string) => {
+    const normalized = normalizeHex(color);
+    if (!normalized) return;
+    setHsv(hexToHsv(normalized));
+    onChange(normalized);
+    remember(normalized);
+  };
+
+  const dropper = typeof window !== "undefined" && "EyeDropper" in window;
 
   const pickFromArea = (clientX: number, clientY: number) => {
     const rect = areaRef.current?.getBoundingClientRect();
@@ -110,6 +150,7 @@ export function ColorPicker({ label, value, onChange, allowNone = true }: ColorP
     if (normalized) {
       setHsv(hexToHsv(normalized));
       onChange(normalized);
+      remember(normalized);
     }
   };
 
@@ -127,7 +168,10 @@ export function ColorPicker({ label, value, onChange, allowNone = true }: ColorP
         onPointerMove={(e) => {
           if (e.buttons === 1) pickFromArea(e.clientX, e.clientY);
         }}
-        onPointerUp={() => (transaction.current = undefined)}
+        onPointerUp={() => {
+          transaction.current = undefined;
+          remember(lastHex.current);
+        }}
       >
         <span
           className="sv-cursor"
@@ -142,9 +186,27 @@ export function ColorPicker({ label, value, onChange, allowNone = true }: ColorP
         value={Math.round(hsv.h)}
         aria-label="Hue"
         onPointerDown={() => (transaction.current = createId("tx"))}
-        onPointerUp={() => (transaction.current = undefined)}
+        onPointerUp={() => {
+          transaction.current = undefined;
+          remember(lastHex.current);
+        }}
         onChange={(e) => apply({ ...hsv, h: Number(e.target.value) })}
       />
+      {recent.length > 0 && (
+        <div className="recent-colors" role="group" aria-label="Recent colors">
+          {recent.map((color) => (
+            <button
+              key={color}
+              type="button"
+              className="recent-color"
+              style={{ background: color }}
+              aria-label={`Use ${color}`}
+              title={color}
+              onClick={() => choose(color)}
+            />
+          ))}
+        </div>
+      )}
       <div className="picker-footer">
         <span className="picker-preview" style={{ background: value === null ? undefined : hex }} />
         <input
@@ -162,6 +224,24 @@ export function ColorPicker({ label, value, onChange, allowNone = true }: ColorP
             e.stopPropagation();
           }}
         />
+        {dropper && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Pick a color from the screen"
+            title="Pick a color from the screen: click anywhere, on the canvas or elsewhere (Esc cancels)"
+            onClick={() => {
+              void eyeDropper()
+                ?.open()
+                .then((result) => choose(result.sRGBHex))
+                .catch(() => {
+                  // Vazgeçildi.
+                });
+            }}
+          >
+            <Icon name="eyedropper" size={16} />
+          </button>
+        )}
         {allowNone && (
           <button
             type="button"

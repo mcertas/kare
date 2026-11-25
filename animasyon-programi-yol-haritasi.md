@@ -560,7 +560,15 @@ Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Ara
   anahtarlara pişirme.
 - 2. bölüm: yol kısıtı (kemik zinciri bir vektör yolu boyunca, konumu canlandırılabilir).
 
-#### v2.16 — Kurulabilir Uygulama (★★★★) — en son
+#### v2.16 — Kullanılabilirlik (★★★★)
+- Sanatçı gözüyle gözden geçirmenin bulguları (v2.15.3 ciddi sorunları düzeltti).
+- 1. bölüm: seçenek çubuğu (çakışma, zıplama, kesik uyarılar), renk seçici (Esc, damlalık,
+  son renkler), klavyeyle yakınlaştırma, yeni belgeyi sığdırma, eğri alanı, katman adları,
+  koyu tema.
+- 2. bölüm: iskelete konan çizimi bağlama önerisi, tuvalde yazı, Layer menüsü, yumuşak
+  varsayılan ara değerleme.
+
+#### v2.17 — Kurulabilir Uygulama (★★★★) — en son
 - Tarayıcı kurulumu (PWA): çevrimdışı çalışma, dosya açma — zaten var (pnpm app, Install).
 - Tauri ile Windows/macOS/Linux kurulum dosyaları; yerel dosya erişimi.
 - Tauri ile Android ve iOS (iOS derlemesi için Mac ve Apple geliştirici hesabı gerekir).

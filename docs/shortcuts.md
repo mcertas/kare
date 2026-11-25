@@ -116,6 +116,9 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Command | Shortcut |
 | ------- | -------- |
 | Fit to Screen | <kbd>Shift+1</kbd> |
+| Zoom In | <kbd>=</kbd> |
+| Zoom Out | <kbd>-</kbd> |
+| Actual Size (100%) | <kbd>Shift+0</kbd> |
 | Rotate View Left | <kbd>Shift+4</kbd> |
 | Rotate View Right | <kbd>Shift+6</kbd> |
 | Reset View Rotation | <kbd>Shift+5</kbd> |

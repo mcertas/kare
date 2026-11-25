@@ -165,6 +165,20 @@ export function flattenLayers(
   ]);
 }
 
+/**
+ * Yeni katmanın adı (v2.16): türün kendi sayacıyla, "Layer 1", "Layer 2", "Text 1"… Aynı ön
+ * ekli adların en büyük numarasının bir fazlası; böylece silinen katmanın adı yeniden verilmez.
+ */
+export function nextLayerName(layers: readonly Layer[], prefix: string): string {
+  let max = 0;
+  for (const { layer } of flattenLayers(layers)) {
+    if (!layer.name.startsWith(`${prefix} `)) continue;
+    const rest = layer.name.slice(prefix.length + 1);
+    if (/^\d+$/.test(rest)) max = Math.max(max, Number(rest));
+  }
+  return `${prefix} ${max + 1}`;
+}
+
 /** Ortalama harf genişliği, font boyunun katı (çekirdek yazı ölçemez; yaklaşık). */
 const CHAR_WIDTH = 0.55;
 

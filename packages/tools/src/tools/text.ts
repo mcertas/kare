@@ -1,4 +1,4 @@
-import { addLayer, createTextLayer, flattenLayers, locateLayer } from "@kare/core";
+import { addLayer, createTextLayer, locateLayer, nextLayerName } from "@kare/core";
 import { invert, transformPoint } from "@kare/geometry";
 import type { Tool } from "../tool";
 
@@ -30,7 +30,7 @@ export function createTextTool(): Tool {
       const parentMatrix = parentId ? ctx.worldMatrix(parentId) : ctx.rootMatrix();
       const inverse = invert(parentMatrix);
       const at = inverse ? transformPoint(inverse, e.worldPoint) : e.worldPoint;
-      const name = `Text ${flattenLayers(doc.layers).length + 1}`;
+      const name = nextLayerName(doc.layers, "Text");
       const layer = createTextLayer(name, NEW_TEXT, at);
       ctx.execute(addLayer(doc, layer, parentId, index));
       ctx.setActiveLayer(layer.id);

@@ -1,4 +1,5 @@
 import {
+  nextLayerName,
   addLayer,
   canMoveLayer,
   childrenAt,
@@ -18,7 +19,6 @@ import {
   createSwitchLayer,
   createVectorLayer,
   deleteLayer,
-  flattenLayers,
   isContainer,
   locateLayer,
   moveLayerAt,
@@ -95,7 +95,7 @@ function typeBadge(layer: Layer): { title: string; kind: string } {
 }
 
 function nextName(doc: KareDocument, prefix: string): string {
-  return `${prefix} ${flattenLayers(doc.layers).length + 1}`;
+  return nextLayerName(doc.layers, prefix);
 }
 
 /**

@@ -3,6 +3,34 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.16.0] — Unreleased · Usability
+
+### Added
+
+- **Color picker:** your recent colors as a row of boxes, and in Chrome and Edge a dropper that
+  picks a color from anywhere on the screen.
+- **Keyboard zoom:** = and − (or + and − on the number pad) zoom in and out around the middle of
+  the canvas; Shift+0 or a click on the zoom percentage shows 100%.
+
+### Changed
+
+- **Options bar:** fields wrap to the next line instead of running under the Scenes menu, hints
+  are shown in full, and the drawing no longer jumps when the bar gets taller or shorter as you
+  switch tools.
+- **New and opened documents** fit the page in the view.
+- **Timeline:** switching to **Curves** makes the timeline taller when the curves would have
+  too little room; the resize handle on its top edge is always visible; the onion skin frames
+  list keeps its place, so the buttons next to it no longer shift.
+- **Layer names** count per kind: Layer 1, Layer 2, Text 1, Skeleton 1 (before: one counter for
+  all, as in Layer 1, Text 2, Skeleton 3).
+- **Dark theme:** the area around the page is mid gray, so dark lines that run off the page stay
+  visible.
+
+### Fixed
+
+- **Color picker:** Esc closes it, and the click that closes it on the canvas no longer also
+  uses the tool (for example the Paint Bucket).
+
 ## [2.15.3] — 2026-11-25 · Review fixes
 
 ### Fixed

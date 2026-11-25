@@ -86,7 +86,12 @@ sahne eklemek, yeniden adlandırmak, sıralamak ve silmek için tıklayın (bkz.
 
 - **Kaydırma:** farenin orta tuşuyla sürükleyin.
 - **Yakınlaştırma:** fare tekerleğini çevirin; kare imlecin çevresinde yakınlaştırır.
-- **Sayfayı sığdırma:** Shift+1 (View → Fit to Screen).
+- **Klavyeyle yakınlaştırma:** = yakınlaştırır, − uzaklaştırır (sayısal tuş takımındaki + ve −
+  de); Shift+0 ya da yakınlaştırma yüzdesine tıklamak sayfayı %100 gösterir.
+- **Sayfayı sığdırma:** Shift+1 (View → Fit to Screen). Yeni ya da açılan belge kendiliğinden
+  sığdırılır.
+- **Zaman çizelgesini boyutlandırma:** üst kenarındaki kısa çizgiyi sürükleyin. **Curves**'e
+  geçince eğrilere az yer kalıyorsa zaman çizelgesi kendiliğinden uzar.
 - **Görünümü döndürme:** Shift+4 ve Shift+6 sola ve sağa 15° çevirir; Shift ile farenin orta
   tuşuyla sürükleyerek de döndürebilirsiniz. Shift+5 (ya da yakınlaştırmanın yanında görünen açı)
   geri düzeltir. Döndürmek yalnızca sayfaya bakışınızı değiştirir, masadaki kâğıdı çevirmek gibi:

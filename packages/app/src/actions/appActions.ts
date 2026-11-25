@@ -42,6 +42,9 @@ export interface ActionContext {
   };
   readonly view: {
     fit(): void;
+    /** Tuvalin ortası çevresinde yakınlaştırır/uzaklaştırır (v2.16). */
+    zoomBy(factor: number): void;
+    actualSize(): void;
     /** Görünümü döndürür, derece (v2.11); dokümana dokunmaz. */
     rotate(degrees: number): void;
     resetRotation(): void;
@@ -431,6 +434,27 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: ctx.view.fit,
     },
     {
+      id: "view.zoomIn",
+      label: "Zoom In",
+      category: "View",
+      shortcuts: ["="],
+      run: () => ctx.view.zoomBy(1.25),
+    },
+    {
+      id: "view.zoomOut",
+      label: "Zoom Out",
+      category: "View",
+      shortcuts: ["-"],
+      run: () => ctx.view.zoomBy(0.8),
+    },
+    {
+      id: "view.actualSize",
+      label: "Actual Size (100%)",
+      category: "View",
+      shortcuts: ["Shift+0"],
+      run: ctx.view.actualSize,
+    },
+    {
       id: "view.rotateLeft",
       label: "Rotate View Left",
       category: "View",
@@ -646,6 +670,9 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "view.commandPalette",
     "-",
     "view.fit",
+    "view.zoomIn",
+    "view.zoomOut",
+    "view.actualSize",
     "view.rotateLeft",
     "view.rotateRight",
     "view.resetRotation",

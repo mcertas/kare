@@ -185,6 +185,11 @@ gösterir (o zaman çubuk kaç şekil seçili olduğunu yazar) ve değiştirmek 
    Alta bir onaltılık (hex) kod da yazabilir ya da dolgu ya da çizgi olmasın diye **None**'ı
    seçebilirsiniz.
 3. Değişiklik siz sürüklerken canlı görünür; bir sürükleme tek bir geri alma adımıdır.
+4. Küçük kutucuk satırı son kullandığınız renklerdir; birine tıklayınca o renk yeniden
+   kullanılır. Chrome ve Edge'de hex kodunun yanındaki damlalık düğmesi ekranın herhangi bir
+   yerinden renk alır.
+5. Seçiciyi kapatmak için Esc'ye basın ya da başka bir yere tıklayın. Tuvale tıklamak yalnızca
+   kapatır, çizim yapmaz.
 
 **Width** çizgi kalınlığını belirler.
 

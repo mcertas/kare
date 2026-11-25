@@ -95,6 +95,9 @@ function rowKeysAt(doc: KareDocument, row: Row, frame: number, timeOf: TimeOf): 
   });
 }
 
+/** Eğri görünümünde iz alanının en az yüksekliği (piksel, v2.16). */
+const CURVES_MIN_HEIGHT = 180;
+
 interface TimelineProps {
   doc: KareDocument;
   store: DocumentStore;
@@ -103,6 +106,11 @@ interface TimelineProps {
   playback: Playback;
   onion: OnionSettings;
   onOnionChange: (onion: OnionSettings) => void;
+  /**
+   * Eğri görünümüne geçerken iz alanı çok alçaksa zaman çizelgesini bu kadar piksel büyütür
+   * (v2.16); verilmezse büyütülmez.
+   */
+  onGrow?: (pixels: number) => void;
   /** İşaretçi düzenleme penceresini aç. */
   onEditMarker: (id: Id) => void;
 }
@@ -115,6 +123,7 @@ export function Timeline({
   playback,
   onion,
   onOnionChange,
+  onGrow,
   onEditMarker,
 }: TimelineProps) {
   const { frame, activeLayerId } = editorState;
@@ -448,22 +457,24 @@ export function Timeline({
         >
           <Icon name="onion" size={16} />
         </button>
-        {/* Kare sayısı yalnızca soğan kabuğu açıkken gösterilir. */}
-        {onion.enabled && (
-          <select
-            className="onion-frames"
-            aria-label="Onion skin frames"
-            title="Frames shown before and after"
-            value={onion.frames}
-            onChange={(e) => onOnionChange({ ...onion, frames: Number(e.target.value) })}
-          >
-            {[1, 2, 3, 4, 5].map((n) => (
-              <option key={n} value={n}>
-                ±{n}
-              </option>
-            ))}
-          </select>
-        )}
+        {/* Kare sayısı yalnızca soğan kabuğu açıkken görünür; yeri hep ayrılır ki yandaki
+            düğmeler kaymasın (v2.16). */}
+        <select
+          className={`onion-frames${onion.enabled ? "" : " hidden-keep-space"}`}
+          disabled={!onion.enabled}
+          aria-hidden={!onion.enabled}
+          tabIndex={onion.enabled ? undefined : -1}
+          aria-label="Onion skin frames"
+          title="Frames shown before and after"
+          value={onion.frames}
+          onChange={(e) => onOnionChange({ ...onion, frames: Number(e.target.value) })}
+        >
+          {[1, 2, 3, 4, 5].map((n) => (
+            <option key={n} value={n}>
+              ±{n}
+            </option>
+          ))}
+        </select>
         <div className="view-switch" role="group" aria-label="Timeline view">
           <button
             type="button"
@@ -477,7 +488,12 @@ export function Timeline({
             type="button"
             aria-pressed={view === "curves"}
             title="Motion curves: drag keys to change values, drag Bezier handles to shape the motion"
-            onClick={() => setView("curves")}
+            onClick={() => {
+              setView("curves");
+              // Eğriler alçak alanda okunmaz: iz alanı en az CURVES_MIN_HEIGHT olsun.
+              const body = bodyRef.current?.clientHeight ?? CURVES_MIN_HEIGHT;
+              if (body < CURVES_MIN_HEIGHT) onGrow?.(CURVES_MIN_HEIGHT - body);
+            }}
           >
             Curves
           </button>

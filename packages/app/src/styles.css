@@ -340,6 +340,31 @@ textarea:focus-visible,
   background-size: 100% 2px;
 }
 
+/* Tutamak her zaman görünsün (v2.16): ortada kısa bir çizgi. */
+.splitter::after {
+  content: "";
+  position: absolute;
+  border-radius: 1px;
+  background: var(--text-muted);
+  opacity: 0.45;
+}
+
+.splitter.horizontal::after {
+  left: 50%;
+  top: 3px;
+  width: 40px;
+  height: 2px;
+  margin-left: -20px;
+}
+
+.splitter.vertical::after {
+  top: 50%;
+  left: 3px;
+  width: 2px;
+  height: 40px;
+  margin-top: -20px;
+}
+
 /* --- Geçmiş paneli --- */
 
 .history-panel {
@@ -1269,6 +1294,11 @@ button.primary {
   width: auto;
 }
 
+/* Görünmez ama yerini korur (yanındakiler kaymasın). */
+.hidden-keep-space {
+  visibility: hidden;
+}
+
 /* Zaman çizelgesi düğme grupları arasında boşluk (oynatma | döngü | soğan kabuğu | görünüm |
    kare göstergesi | anahtar düğmeleri | ölçek | ara değerleme): gruplar karışmasın. */
 .timeline-controls > .loop-toggle,
@@ -1651,6 +1681,10 @@ button.primary {
   margin: 4px 0;
 }
 
+.hint-layers button {
+  white-space: nowrap;
+}
+
 .style-rows {
   display: grid;
   gap: 6px;
@@ -1812,6 +1846,20 @@ button.primary {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+/* Son kullanılan renkler (v2.16). */
+.recent-colors {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+}
+
+.recent-color {
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
 }
 
 .picker-preview {
@@ -2536,13 +2584,12 @@ kbd {
   grid-template-columns: auto 64px;
 }
 
+/* Uyarılar kesilmez, gerekirse alt satıra geçer (v2.16); tuval yerinde kaldığı için çubuk
+   uzayınca çizim zıplamaz. */
 .options-bar .hint {
-  flex: 0 1 auto;
+  flex: 1 1 260px;
   min-width: 0;
   margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .options-bar .hint.warn {
@@ -2553,8 +2600,6 @@ kbd {
 
 .options-bar .hint.warn p {
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .scenes-menu {
@@ -2698,9 +2743,13 @@ kbd {
 
 /* Seçenek çubuğundaki dönüşüm alanları (v2.5): satır içi, dar sayı kutuları. */
 .options-bar .transform-fields {
+  flex: 0 1 auto;
+  max-width: 100%;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 4px 14px;
+  min-width: 0;
 }
 .options-bar .transform-row {
   gap: 6px;
@@ -2714,10 +2763,16 @@ kbd {
 }
 
 /* Seçenek çubuğundaki renk ve fırça alanları (v2.5). */
+/* Dar pencerede renk ve fırça alanları da alt satıra geçer; sağdaki sahne menüsünün üstüne
+   taşmaz (v2.16). */
 .options-bar .style-fields {
+  flex: 0 1 auto;
+  max-width: 100%;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 4px 10px;
+  min-width: 0;
 }
 .options-bar .style-fields .style-target {
   color: var(--text-muted);

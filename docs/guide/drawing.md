@@ -178,6 +178,10 @@ are selected (then the bar says how many shapes), and changing them changes thos
 2. Drag in the square to choose saturation and brightness, and in the bar to choose the hue.
    You can also type a hex code at the bottom, or pick **None** for no fill or no stroke.
 3. The change shows live while you drag; one drag is one undo step.
+4. The row of small boxes holds your recent colors; click one to use it again. In Chrome and
+   Edge the dropper button next to the hex code picks a color from anywhere on the screen.
+5. Press Esc or click elsewhere to close the picker. A click on the canvas only closes it; it
+   does not draw.
 
 **Width** sets the stroke width.
 

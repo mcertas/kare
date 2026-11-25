@@ -41,6 +41,10 @@ const NO_GHOSTS: readonly SceneGhost[] = [];
 /** Tuvalin dışarıdan (menü, komut paleti) çağrılabilen işlemleri. */
 export interface CanvasApi {
   fit(): void;
+  /** Tuvalin ortası çevresinde yakınlaştırır (1'den büyük) ya da uzaklaştırır (v2.16). */
+  zoomBy(factor: number): void;
+  /** Gerçek boyut: %100 (v2.16). */
+  actualSize(): void;
   /** Görünümü tuvalin ortası çevresinde döndürür, derece (v2.11). */
   rotateBy(degrees: number): void;
   /** Görünümün dönüşünü sıfırlar. */
@@ -59,6 +63,15 @@ const LIGHT_CANVAS_THEME = {
   workspace: "#d9dbe0",
   paperShadow: "rgba(0, 0, 0, 0.18)",
   paperBorder: "rgba(0, 0, 0, 0.25)",
+};
+
+/**
+ * Koyu temada çalışma alanı orta gri (v2.16): sayfanın dışına taşan koyu çizgiler de açık
+ * renkliler de görünsün (eskiden neredeyse siyahtı, koyu çizgiler kayboluyordu).
+ */
+const DARK_CANVAS_THEME = {
+  ...DEFAULT_CANVAS_THEME,
+  workspace: "#45474e",
 };
 
 interface CanvasViewProps {
@@ -101,6 +114,8 @@ export function CanvasView({
   const rendererRef = useRef<HybridRenderer | null>(null);
   const gpuDrawingRef = useRef(gpuDrawing);
   const viewportRef = useRef<Viewport | null>(null);
+  /** Tuvalin penceredeki son sol üst köşesi (v2.16: üst kenar kayınca çizim yerinde kalsın). */
+  const lastBoxRef = useRef<{ top: number; left: number } | null>(null);
   const sceneRef = useRef(scene);
   const ghostsRef = useRef(ghosts);
   const frameRef = useRef(0);
@@ -176,6 +191,20 @@ export function CanvasView({
     if (viewport) setViewport(fitRect(viewport, sceneRect(sceneRef.current)));
   }, [setViewport]);
 
+  const zoomBy = useCallback(
+    (factor: number) => {
+      const viewport = viewportRef.current;
+      if (!viewport) return;
+      setViewport(zoomAt(viewport, { x: viewport.width / 2, y: viewport.height / 2 }, factor));
+    },
+    [setViewport],
+  );
+
+  const actualSize = useCallback(() => {
+    const viewport = viewportRef.current;
+    if (viewport) zoomBy(1 / viewport.zoom);
+  }, [zoomBy]);
+
   const rotateBy = useCallback(
     (degrees: number) => {
       const viewport = viewportRef.current;
@@ -214,7 +243,7 @@ export function CanvasView({
     const ctx = canvas?.getContext("2d");
     if (!container || !canvas || !gpuCanvas || !ctx) return;
 
-    const canvasTheme = theme === "light" ? LIGHT_CANVAS_THEME : DEFAULT_CANVAS_THEME;
+    const canvasTheme = theme === "light" ? LIGHT_CANVAS_THEME : DARK_CANVAS_THEME;
     const hybrid = createHybridRenderer(ctx, {
       onImageLoad: requestRender,
       theme: canvasTheme,
@@ -253,8 +282,23 @@ export function CanvasView({
       gpuCanvas.height = canvas.height;
 
       const current = viewportRef.current;
+      // Tuvalin üst/sol kenarı kaydıysa (ör. seçenek çubuğu araçla birlikte bir satır
+      // büyüdü/küçüldü) çizim pencerede yerinde kalır; yalnızca boyut değiştiyse ortası korunur.
+      const box = container.getBoundingClientRect();
+      const moved = lastBoxRef.current;
+      lastBoxRef.current = { top: box.top, left: box.left };
+      const shift = moved ? { x: box.left - moved.left, y: box.top - moved.top } : null;
       const next = current
-        ? resizeViewport(current, width, height, dpr)
+        ? shift && (Math.abs(shift.x) > 0.5 || Math.abs(shift.y) > 0.5)
+          ? {
+              ...current,
+              width,
+              height,
+              pixelRatio: dpr,
+              panX: current.panX - shift.x,
+              panY: current.panY - shift.y,
+            }
+          : resizeViewport(current, width, height, dpr)
         : fitRect(createViewport(width, height, dpr), sceneRect(sceneRef.current));
       viewportRef.current = next;
       setZoom(next.zoom);
@@ -308,11 +352,11 @@ export function CanvasView({
   }, [showStats, statsRecorder]);
 
   useEffect(() => {
-    apiRef.current = { fit, rotateBy, resetRotation };
+    apiRef.current = { fit, zoomBy, actualSize, rotateBy, resetRotation };
     return () => {
       apiRef.current = null;
     };
-  }, [apiRef, fit, rotateBy, resetRotation]);
+  }, [apiRef, fit, zoomBy, actualSize, rotateBy, resetRotation]);
 
   const toToolEvent = (
     e: React.PointerEvent<HTMLCanvasElement>,
@@ -537,7 +581,15 @@ export function CanvasView({
         </div>
       )}
       <div className="canvas-status">
-        <span>{Math.round(zoom * 100)}%</span>
+        <button
+          type="button"
+          className="canvas-zoom"
+          onClick={actualSize}
+          title="Actual size: 100% (Shift+0). Zoom in and out with = and −, or Ctrl + mouse wheel."
+          aria-label={`Zoom ${Math.round(zoom * 100)}%, set to 100%`}
+        >
+          {Math.round(zoom * 100)}%
+        </button>
         {rotation !== 0 && (
           <button
             type="button"

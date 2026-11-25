@@ -17,6 +17,9 @@ const CODE_NAMES: Record<string, string> = {
   Slash: "/",
   Minus: "-",
   Equal: "=",
+  // Sayısal tuş takımındaki + ve − yakınlaştırır (v2.16).
+  NumpadAdd: "=",
+  NumpadSubtract: "-",
   BracketLeft: "[",
   BracketRight: "]",
   Semicolon: ";",

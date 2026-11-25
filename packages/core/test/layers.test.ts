@@ -1,6 +1,7 @@
 import { transformPoint, vec2, type Vec2 } from "@kare/geometry";
 import { describe, expect, it } from "vitest";
 import {
+  nextLayerName,
   addLayer,
   canMoveLayer,
   createDocument,
@@ -145,5 +146,18 @@ describe("katman komutları", () => {
     expect(canMoveLayer(doc, g.id, g.id, "into")).toBe(false);
     expect(canMoveLayer(doc, g.id, a.id, "into")).toBe(false);
     expect(() => moveLayer(doc, g.id, a.id, "into")).toThrow();
+  });
+});
+
+describe("yeni katman adları (v2.16)", () => {
+  it("her tür kendi sayacıyla; en büyük numaranın bir fazlası", () => {
+    const layers = [
+      createVectorLayer("Layer 1"),
+      createVectorLayer("Text 4"),
+      createGroupLayer("Group", [createVectorLayer("Layer 3"), createVectorLayer("Layer x")]),
+    ];
+    expect(nextLayerName(layers, "Layer")).toBe("Layer 4");
+    expect(nextLayerName(layers, "Text")).toBe("Text 5");
+    expect(nextLayerName(layers, "Skeleton")).toBe("Skeleton 1");
   });
 });

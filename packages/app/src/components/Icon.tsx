@@ -352,6 +352,15 @@ const ICONS: Record<string, IconDef> = {
     s("M20 12.5 V14.5 a3 3 0 0 1 -3 3 H7", { width: 2.2 }),
     f("M8.4 14 L4 17.5 L8.4 21 Z"),
   ],
+  // Damlalık (v2.16): ekrandan renk alma.
+  eyedropper: [
+    f(
+      "M15.5 3.2a2.6 2.6 0 0 1 3.7 0l1.6 1.6a2.6 2.6 0 0 1 0 3.7l-2.3 2.3 1.1 1.1-1.8 1.8-6.2-6.2 1.8-1.8 1.1 1.1Z",
+    ),
+    s("M11.3 8.3 4.6 15a2 2 0 0 0-.5.9L3.5 19l-.5 1.5 1.5-.5 3.1-.6a2 2 0 0 0 .9-.5l6.7-6.7", {
+      width: 1.8,
+    }),
+  ],
   // Soğan kabuğu (onion skin): sivri uçlu, katmanlı bir soğan; altta kökler.
   onion: [
     soft(
