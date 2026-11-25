@@ -119,7 +119,7 @@ titrer. Noise anahtarları zaman çizelgesinde turuncudur.
 Etkin katmanın kanallarını renkli hareket eğrileri olarak görmek için **Curves**'e (**Keys**'in
 yanında) tıklayın. Burada gördüğünüz, tam olarak oynayandır.
 
-<img src="../images/curves.png" alt="Zaman çizelgesinin Curves görünümü" width="1100">
+<img src="../images/curves.png" alt="Zaman çizelgesinin Curves görünümü" width="1012">
 
 - Değerini değiştirmek için bir anahtarı yukarı ya da aşağı, karesini değiştirmek için sola ya
   da sağa sürükleyin.

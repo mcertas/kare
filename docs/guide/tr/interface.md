@@ -147,7 +147,7 @@ başlığına tıklayın; kare hangi bölümleri kapattığınızı hatırlar.
 
 ## Zaman çizelgesi
 
-<img src="../images/timeline-keys.png" alt="Bouncing Ball örneğinin anahtarlarıyla zaman çizelgesi" width="1100">
+<img src="../images/timeline-keys.png" alt="Bouncing Ball örneğinin anahtarlarıyla zaman çizelgesi" width="1012">
 
 Alttaki zaman çizelgesi kareleri soldan sağa, katmanları yukarıdan aşağı gösterir. Soldan
 sağa denetimleri:

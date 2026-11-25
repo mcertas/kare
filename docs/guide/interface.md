@@ -145,7 +145,7 @@ collapse or expand it; kare remembers which sections you closed.
 
 ## Timeline
 
-<img src="images/timeline-keys.png" alt="The timeline with the keys of the Bouncing Ball example" width="1100">
+<img src="images/timeline-keys.png" alt="The timeline with the keys of the Bouncing Ball example" width="1012">
 
 The timeline at the bottom shows frames from left to right and your layers from top to
 bottom. Its controls, from left to right:

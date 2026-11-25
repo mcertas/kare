@@ -116,7 +116,7 @@ orange in the timeline.
 Click **Curves** (next to **Keys**) to see the active layer's channels as colored motion
 curves. What you see here is exactly what plays.
 
-<img src="images/curves.png" alt="The Curves view of the timeline" width="1100">
+<img src="images/curves.png" alt="The Curves view of the timeline" width="1012">
 
 - Drag a key up or down to change its value, left or right to change its frame.
 - Select a Bezier key and drag its two handles to shape the speed of the motion.
