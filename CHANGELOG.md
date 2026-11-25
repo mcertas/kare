@@ -15,6 +15,8 @@ follows [Semantic Versioning](https://semver.org/).
 - **Copy transform:** a bone can take another bone's angle, place and size (**Copy from**), each
   mixed by a percentage and with an offset, for props in a hand or characters holding hands
   (ADR 0058).
+- **Path constraint:** a chain of bones can line up along the line of a shape (**Path**), with
+  an animated **Position** that slides it along, for snakes, ropes and tails (ADR 0059).
 - **Bake constraints to keys:** writes what a bone layer's constraints do as keys on every
   frame and removes them, for game export and other programs.
 

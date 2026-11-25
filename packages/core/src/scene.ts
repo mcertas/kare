@@ -22,7 +22,7 @@ import {
 } from "./actions";
 import { channelValue, evaluateLayerProperties } from "./animation";
 import { evaluateBoneValues, restBoneMatrices, type BoneValues } from "./bones";
-import { poseBones } from "./constraints";
+import { poseBones, type BonePathContext } from "./constraints";
 import { cameraMatrix, evaluateCamera, isCameraIdle } from "./camera";
 import { NO_COLOR, type CameraSettings } from "./document";
 import type {
@@ -48,7 +48,7 @@ import type {
 import type { Id } from "./ids";
 import { layerLocalBounds, layerMatrix, layerPointIds } from "./layers";
 import { resolveAutoHandles } from "./path";
-import { pathPose, trimContour } from "./follow";
+import { pathPose, pathSampler, trimContour, type PathSampler } from "./follow";
 import { hashSeed, seededRandom } from "./brush";
 import {
   autoWeights,
@@ -605,14 +605,15 @@ function resolveBones(
   actives: readonly ActiveAction[],
   activeSet: string | null = null,
   layer?: Layer & { type: "bone" },
+  paths?: BonePathContext,
 ): readonly ResolvedBone[] {
   // Canlandırılmış ebeveynler bu kareye uygulanır; dinlenme duruşu kayıtlı ebeveynlerle.
   const bones = bonesAtFrame(source, animation, frame);
   const { own, withActions } = ownWithActions(bones, animation, frame, actives);
   // Aksiyon farkları kemiğin kendi değerlerine eklenir; kısıtlar bunların üstüne uygulanır.
-  let { values, matrices } = poseBones(bones, withActions);
+  let { values, matrices } = poseBones(bones, withActions, paths);
   const delayed = applyDelays(bones, animation, frame, new Map(withActions), matrices);
-  if (delayed) ({ values, matrices } = poseBones(bones, delayed));
+  if (delayed) ({ values, matrices } = poseBones(bones, delayed, paths));
   // Fizik (v2.13): sallanan kemiklerin açı farkları, gecikmenin üstüne eklenir.
   if (layer && physicsBones(source).length > 0) {
     const offsets = physicsOffsets(
@@ -627,7 +628,7 @@ function resolveBones(
       const shifted = new Map(
         [...input].map(([id, v]) => [id, { ...v, angle: v.angle + (offsets.get(id) ?? 0) }]),
       );
-      ({ values, matrices } = poseBones(bones, shifted));
+      ({ values, matrices } = poseBones(bones, shifted, paths));
     }
   }
   // Dinlenme duruşu kayıtlı değerlerdir; kısıtlar kurulum duruşunu değiştirmez.
@@ -645,6 +646,67 @@ function resolveBones(
     matrix: matrices.get(bone.id) ?? IDENTITY,
     restMatrix: rest.get(bone.id) ?? IDENTITY,
   }));
+}
+
+/** Kemiklerde yol kısıtı (v2.15) var mı (iç içe katmanlar ve semboller dahil)? */
+function hasBonePaths(doc: KareDocument): boolean {
+  const visit = (layers: readonly Layer[]): boolean =>
+    layers.some(
+      (l) =>
+        (l.type === "bone" && l.bones.some((b) => b.constraints?.path)) ||
+        ("children" in l && visit(l.children)),
+    );
+  return visit(doc.layers) || (doc.symbols ?? []).some((s) => visit(s.layers));
+}
+
+/**
+ * Yol kısıtının bağlamı (v2.15): yollar ilk geçişte çözülmüş vektör katmanlarından, kemik
+ * katmanının (dünya matrisi `world`) koordinatına taşınarak okunur; konum kanalları bu karede.
+ */
+function bonePathContext(
+  paths: ReadonlyMap<Id, ResolvedVectorLayer>,
+  world: Mat2D,
+  animation: Animation,
+  frame: number,
+): BonePathContext {
+  const inverse = invert(world) ?? IDENTITY;
+  const cache = new Map<string, PathSampler | null>();
+  return {
+    sampler(layerId, shapeId) {
+      const key = `${layerId}/${shapeId}`;
+      if (!cache.has(key)) {
+        const layer = paths.get(layerId);
+        const contour = layer?.shapes.find((s) => s.id === shapeId)?.contours[0];
+        cache.set(
+          key,
+          layer && contour ? pathSampler(contour, multiply(inverse, layer.matrix)) : null,
+        );
+      }
+      return cache.get(key) ?? null;
+    },
+    position(boneId) {
+      const channel = animation.bones[boneId]?.path;
+      return channel && channelValue(channel, frame, `bone:${boneId}:path`);
+    },
+  };
+}
+
+/**
+ * Kemik katmanının `frame` karesindeki yol kısıtı bağlamı (pişirme için); yol kısıtı yoksa ya
+ * da katman bu karede çözülmüyorsa `undefined`.
+ */
+export function bonePathContextAt(
+  doc: KareDocument,
+  layerId: Id,
+  frame: number,
+): BonePathContext | undefined {
+  if (!hasBonePaths(doc)) return undefined;
+  const scene = evaluate(doc, frame);
+  const rig = scene.layers.find((l) => l.id === layerId);
+  if (rig?.kind !== "bone") return undefined;
+  const paths = new Map<Id, ResolvedVectorLayer>();
+  for (const l of scene.layers) if (l.kind === "vector") paths.set(l.id, l);
+  return bonePathContext(paths, rig.matrix, doc.animation, frame);
 }
 
 /** En yakın üst kemik katmanının bağlama bilgisi. */
@@ -1429,7 +1491,11 @@ function resolveLayers(
       }
       case "bone": {
         const activeSet = activeBoneSet(layer, animation, frame);
-        const bones = resolveBones(layer.bones, animation, frame, actives, activeSet, layer);
+        const paths =
+          parent.paths && layer.bones.some((b) => b.constraints?.path)
+            ? bonePathContext(parent.paths, matrix, animation, frame)
+            : undefined;
+        const bones = resolveBones(layer.bones, animation, frame, actives, activeSet, layer, paths);
         out.push({ ...base, kind: "bone", bones });
         // İç içe kemik katmanında alt katmanlar en yakın iskelete bağlanır.
         const rig = createRig(layer, matrix, bones);
@@ -1490,8 +1556,9 @@ function evaluateFrame(doc: KareDocument, frame: number): ResolvedScene {
   // Aksiyonların karesi bir kez, ana kanallardaki sürücü açılarından hesaplanır.
   const actives = activeActions(doc, frame);
   resolveLayers(doc.layers, root, doc.animation, frame, actives, layers);
-  // Yol izleyen katman varsa ikinci geçiş: yollar ilk geçişteki hallerinden okunur.
-  if (layers.some((l) => findFollow(doc.layers, l.id))) {
+  // Yol izleyen katman ya da yol kısıtlı kemik (v2.15) varsa ikinci geçiş: yollar ilk
+  // geçişteki hallerinden okunur.
+  if (layers.some((l) => findFollow(doc.layers, l.id)) || hasBonePaths(doc)) {
     const paths = new Map<Id, ResolvedVectorLayer>();
     for (const l of layers) if (l.kind === "vector") paths.set(l.id, l);
     layers.length = 0;

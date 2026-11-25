@@ -20,12 +20,20 @@ export interface PathPose {
   readonly angle: number;
 }
 
-/**
- * Konturun dünya koordinatındaki yolu boyunca `progress` (0–1) kadar ilerlemiş nokta ve yön.
- * Uzunluğa göre ölçülür (eşit ilerleme eşit mesafe). Açık yolda 0–1 dışı uçlara sabitlenir,
- * kapalı yolda sarar (1,25 = bir tur + çeyrek).
- */
-export function pathPose(contour: Contour, matrix: Mat2D, progress: number): PathPose | null {
+/** Yolun uzunluğa göre örneklenmesi (v2.15): yol kısıtı ve yol izleme kullanır. */
+export interface PathSampler {
+  /** Yolun uzunluğu (matrisin koordinatında). */
+  readonly length: number;
+  readonly closed: boolean;
+  /**
+   * Baştan `distance` uzaklıktaki nokta ve yön. Açık yolda uçlara sabitlenir, kapalı yolda
+   * sarar.
+   */
+  at(distance: number): PathPose;
+}
+
+/** Konturu `matrix` ile taşınmış, düzleştirilmiş yol olarak örnekler; yol yoksa `null`. */
+export function pathSampler(contour: Contour, matrix: Mat2D): PathSampler | null {
   const points: Vec2[] = [];
   for (let i = 0; i < segmentCount(contour); i++) {
     const ends = segmentEnds(contour, i);
@@ -42,19 +50,39 @@ export function pathPose(contour: Contour, matrix: Mat2D, progress: number): Pat
     lengths.push((lengths[i - 1] ?? 0) + Math.hypot(b.x - a.x, b.y - a.y));
   }
   const total = lengths.at(-1) ?? 0;
-  if (total <= 0) return { point: world[0] as Vec2, angle: 0 };
-  const t = contour.closed ? ((progress % 1) + 1) % 1 : Math.min(1, Math.max(0, progress));
-  const target = t * total;
-  let i = 1;
-  while (i < world.length - 1 && (lengths[i] ?? 0) < target) i++;
-  const a = world[i - 1] as Vec2;
-  const b = world[i] as Vec2;
-  const span = (lengths[i] ?? 0) - (lengths[i - 1] ?? 0);
-  const f = span > 0 ? (target - (lengths[i - 1] ?? 0)) / span : 0;
+  const closed = contour.closed;
   return {
-    point: { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f },
-    angle: Math.atan2(b.y - a.y, b.x - a.x),
+    length: total,
+    closed,
+    at(distance: number): PathPose {
+      if (total <= 0) return { point: world[0] as Vec2, angle: 0 };
+      const target = closed
+        ? ((distance % total) + total) % total
+        : Math.min(total, Math.max(0, distance));
+      let i = 1;
+      while (i < world.length - 1 && (lengths[i] ?? 0) < target) i++;
+      const a = world[i - 1] as Vec2;
+      const b = world[i] as Vec2;
+      const span = (lengths[i] ?? 0) - (lengths[i - 1] ?? 0);
+      const f = span > 0 ? (target - (lengths[i - 1] ?? 0)) / span : 0;
+      return {
+        point: { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f },
+        angle: Math.atan2(b.y - a.y, b.x - a.x),
+      };
+    },
   };
+}
+
+/**
+ * Konturun dünya koordinatındaki yolu boyunca `progress` (0–1) kadar ilerlemiş nokta ve yön.
+ * Uzunluğa göre ölçülür (eşit ilerleme eşit mesafe). Açık yolda 0–1 dışı uçlara sabitlenir,
+ * kapalı yolda sarar (1,25 = bir tur + çeyrek).
+ */
+export function pathPose(contour: Contour, matrix: Mat2D, progress: number): PathPose | null {
+  const sampler = pathSampler(contour, matrix);
+  if (!sampler) return null;
+  const t = contour.closed ? ((progress % 1) + 1) % 1 : Math.min(1, Math.max(0, progress));
+  return sampler.at(t * sampler.length);
 }
 
 /** Kübik eğrinin uzunluk oranındaki parametresi (yaklaşık; ikiye bölmeyle). */

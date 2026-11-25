@@ -380,11 +380,22 @@ function cloneLayer(
           return [[newTarget, Object.fromEntries(remapped)]];
         }),
       );
+      // Yol kısıtının (v2.15) yolu kopyalanan alt katmanlardaysa yeni kimliklere taşınır.
+      const pathed = bones.map((bone) => {
+        const path = bone.constraints?.path;
+        const layerId = path && layerMap.get(path.layerId);
+        const shapeId = path && shapeMap.get(path.shapeId);
+        if (!path || !bone.constraints || !layerId || !shapeId) return bone;
+        return {
+          ...bone,
+          constraints: { ...bone.constraints, path: { ...path, layerId, shapeId } },
+        };
+      });
       return {
         ...layer,
         id,
         name,
-        bones,
+        bones: pathed,
         children,
         ...(layer.skins ? { skins: remapSkins(layer.skins, layerMap) } : {}),
         layerBindings: remap(layer.layerBindings, layerMap),

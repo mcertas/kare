@@ -254,6 +254,14 @@ Kemik katmanında bir kemik seçin; Bones bölümünün **Constraints** kısmı 
   yönünde), ek açı (°) ve boyut (×) ile. **Snap to target** kemiği tam üstüne koyar; **Keep
   setup offset** kurulum uzaklığına döner. Kesik bir çizgi iki kemiği birleştirir. IK'dan sonra
   çalışır; böylece IK'nın taşıdığı bir eli izleyebilir.
+- **Path:** kemik ve ebeveynleri bir şeklin çizgisi boyunca, en üstteki başta olmak üzere ve her
+  biri kendi boyu kadar yer kaplayarak dizilir (yılan, ip, kuyruk). Önce yolu herhangi bir
+  vektör katmanına çizin; görünmemesi gerekiyorsa o katmanı gizleyin. **Bones** bu kemik dahil
+  kaç kemiğin dizileceğini belirler. **Position** zincirin yolda nereden başladığıdır (yol
+  boyunun yüzdesi); diğer değerler gibi canlandırılır (0'dan sonraki karelerde anahtar), yani
+  %0'dan %100'e anahtarlanınca zincir yol boyunca kayar. Kapalı yolda tur atar. **Rotate**
+  kemiklerin yolla ne kadar döneceğini belirler (%0: yalnızca yer değiştirirler). Yol şekli
+  taşınır ya da canlandırılırsa zincir onu izler.
 
 Bir kısıt bir kemiği kendi değerinden uzağa döndürdüğünde panel o karede aldığı açıyı
 gösterir. Kısıtlar anahtarlara yazılmaz; **Bake constraints to keys** bunu bütün kemik katmanı

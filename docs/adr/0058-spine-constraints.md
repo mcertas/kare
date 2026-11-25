@@ -40,4 +40,4 @@ other programs do not know kare's constraints, so they also need to be baked.
 
 - Constraints still are not animated; a mix cannot be keyed yet.
 - Constraint order is fixed (follow, limit, IK, transform), not user-ordered as in Spine.
-- A path constraint follows in the second part of v2.15.
+- The path constraint is ADR 0059.

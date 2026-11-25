@@ -1,7 +1,7 @@
 import { lerp, type Vec2 } from "@kare/geometry";
 import { DEFAULT_INTERPOLATION, ease, getInterpolation, keyParams } from "./interpolation";
 import type {
-  AnimatableBoneProperty,
+  BoneChannelProperty,
   AnimatableStyleProperty,
   StyleChannels,
   CameraProperty,
@@ -20,7 +20,7 @@ import { flattenLayers, layerPointIds } from "./layers";
 export type ChannelRef =
   | { readonly kind: "layer"; readonly layerId: Id; readonly property: AnimatableLayerProperty }
   | { readonly kind: "point"; readonly pointId: Id }
-  | { readonly kind: "bone"; readonly boneId: Id; readonly property: AnimatableBoneProperty }
+  | { readonly kind: "bone"; readonly boneId: Id; readonly property: BoneChannelProperty }
   | { readonly kind: "switch"; readonly layerId: Id }
   /** Kemiğin canlandırılmış ebeveyni (v1.7). */
   | { readonly kind: "parent"; readonly boneId: Id }
@@ -370,7 +370,7 @@ export function layerChannelRefs(doc: KareDocument, layer: Layer): ChannelRef[] 
   if (layer.type === "bone") {
     for (const bone of layer.bones) {
       const boneChannels = doc.animation.bones[bone.id] ?? {};
-      for (const property of Object.keys(boneChannels) as AnimatableBoneProperty[]) {
+      for (const property of Object.keys(boneChannels) as BoneChannelProperty[]) {
         refs.push({ kind: "bone", boneId: bone.id, property });
       }
     }

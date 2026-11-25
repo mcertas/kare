@@ -133,7 +133,7 @@ describe("JSON proje", () => {
     expect(readJson(JSON.stringify(broken)).ok).toBe(false);
   });
 
-  it("IK bükülme/esneme ve dönüşüm kısıtı (v2.15) gidip gelir; bozuk oran reddedilir", () => {
+  it("IK bükülme/esneme, dönüşüm ve yol kısıtı (v2.15) gidip gelir; bozuk oran reddedilir", () => {
     const hand = createBone({ length: 50 }, "hand");
     const sword = {
       ...createBone({ x: 100, length: 80 }, "sword"),
@@ -154,10 +154,19 @@ describe("JSON proje", () => {
       ...createBone({ parentId: "hand", x: 50, length: 40 }, "foot"),
       constraints: {
         target: { boneId: "sword", chain: 2, bend: "counterclockwise" as const, stretch: true },
+        path: { layerId: "track", shapeId: "line", chain: 2, position: 0.25, rotate: 1 },
       },
     };
     const rig = { ...createBoneLayer("Rig"), bones: [hand, sword, foot] };
-    const doc: KareDocument = { ...createDocument(), layers: [rig] };
+    const base = createDocument();
+    const doc: KareDocument = {
+      ...base,
+      layers: [rig],
+      animation: {
+        ...base.animation,
+        bones: { foot: { path: { keys: [{ frame: 3, value: 0.5, interpolation: "linear" }] } } },
+      },
+    };
     expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
     const broken = JSON.parse(serializeJson(doc)) as {
       layers: { bones: { constraints?: { transform?: { rotate: number } } }[] }[];

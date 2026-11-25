@@ -19,7 +19,8 @@ import {
   solveBones,
   type BoneValues,
 } from "./bones";
-import type { Bone, IkBend, TransformConstraint } from "./document";
+import type { Bone, IkBend, PathConstraint, TransformConstraint } from "./document";
+import type { PathSampler } from "./follow";
 import type { Id } from "./ids";
 
 // Kemik kısıtları: açı takibi, açı sınırı ve ters kinematik (IK). Kısıtlar kemiklerin kendi
@@ -262,7 +263,11 @@ export interface BonePose {
  * kemiğin kendi açısına göre), sonra açı sınırı, sonra dizideki sırayla IK hedefleri.
  * Geçersiz kısıt (olmayan kemik, kendi alt kemiğini hedefleme) yok sayılır.
  */
-export function poseBones(bones: readonly Bone[], own: ReadonlyMap<Id, BoneValues>): BonePose {
+export function poseBones(
+  bones: readonly Bone[],
+  own: ReadonlyMap<Id, BoneValues>,
+  paths?: BonePathContext,
+): BonePose {
   const byId = new Map(bones.map((b) => [b.id, b]));
   let values = new Map<Id, BoneValues>();
   for (const bone of bones) {
@@ -292,6 +297,21 @@ export function poseBones(bones: readonly Bone[], own: ReadonlyMap<Id, BoneValue
       ...(target.stretch ? { stretch: true } : {}),
     });
     matrices = solve();
+  }
+
+  // Yol kısıtları (v2.15), IK'dan sonra. Yollar yalnızca sahne çözümünün ikinci geçişinde
+  // bilinir; yoksa yok sayılır.
+  if (paths) {
+    for (const bone of bones) {
+      const path = bone.constraints?.path;
+      const sampler = path && paths.sampler(path.layerId, path.shapeId);
+      if (!path || !sampler) continue;
+      values = alongPath(bones, values, boneChain(bones, bone.id, path.chain), sampler, {
+        ...path,
+        position: paths.position(bone.id) ?? path.position,
+      });
+      matrices = solve();
+    }
   }
 
   // Dönüşüm kısıtları (v2.15), IK'dan sonra: hedef kemiğin son duruşunu kopyalar.
@@ -376,4 +396,58 @@ export function restTransformOffsets(
     offsetY: round(inTarget.y),
     offsetScale: round(matrixScale(bone) / Math.max(1e-9, matrixScale(target))),
   };
+}
+
+/**
+ * Yol kısıtının çözümü için sahneden gelen bilgiler: yollar kemik katmanının koordinatında,
+ * konum kanalları bu karede.
+ */
+export interface BonePathContext {
+  sampler(layerId: Id, shapeId: Id): PathSampler | null;
+  /** Kemiğin `path` kanalının bu karedeki değeri; kanal yoksa `undefined`. */
+  position(boneId: Id): number | undefined;
+}
+
+/**
+ * Zinciri yola dizer: üst uçtaki kemiğin başlangıcı yolun `position` oranındaki noktasına
+ * gelir, her kemik kendi (kemik katmanındaki) boyu kadar ilerideki yol noktasına doğru
+ * `rotate` oranında döner, sonraki kemik oradan başlar. Kemiklerin boyları değişmez.
+ */
+function alongPath(
+  bones: readonly Bone[],
+  values: ReadonlyMap<Id, BoneValues>,
+  chain: readonly Id[],
+  sampler: PathSampler,
+  path: Pick<PathConstraint, "position" | "rotate">,
+): Map<Id, BoneValues> {
+  const out = new Map(values);
+  const byId = new Map(bones.map((b) => [b.id, b]));
+  let matrices = solveBones(bones, (b) => out.get(b.id) ?? baseBoneValues(b));
+  let distance = path.position * sampler.length;
+  for (const id of [...chain].reverse()) {
+    const bone = byId.get(id);
+    const v = out.get(id);
+    if (!bone || !v) continue;
+    const current = matrices.get(id) ?? IDENTITY;
+    const scale = matrixScale(current);
+    const length = v.length * scale;
+    const start = sampler.at(distance).point;
+    const end = sampler.at(distance + length).point;
+    const fromAngle = matrixAngle(current);
+    const toAngle =
+      Math.hypot(end.x - start.x, end.y - start.y) > 1e-9
+        ? (Math.atan2(end.y - start.y, end.x - start.x) * 180) / Math.PI
+        : fromAngle;
+    const angle = fromAngle + wrapAngle(toAngle - fromAngle) * path.rotate;
+    const world = multiply(
+      translation(start.x, start.y),
+      multiply(rotation((angle * Math.PI) / 180), scaling(scale)),
+    );
+    const parent = bone.parentId === null ? undefined : matrices.get(bone.parentId);
+    const local = localValuesFor(world, parent ?? IDENTITY);
+    out.set(id, { ...v, ...local, angle: v.angle + wrapAngle(local.angle - v.angle) });
+    matrices = solveBones(bones, (b) => out.get(b.id) ?? baseBoneValues(b));
+    distance += length;
+  }
+  return out;
 }

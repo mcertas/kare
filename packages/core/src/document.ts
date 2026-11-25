@@ -596,6 +596,27 @@ export interface BoneConstraints {
    * kemiğin kendisi ya da alt kemiği olamaz.
    */
   readonly transform?: TransformConstraint;
+  /**
+   * Yol kısıtı (v2.15): kemik ve `chain - 1` üst kemiği, kemik katmanının içindeki bir vektör
+   * şeklin ilk konturu boyunca, üstten başlayarak kendi boyları aralığıyla dizilir. IK'dan
+   * sonra, dönüşüm kısıtından önce uygulanır.
+   */
+  readonly path?: PathConstraint;
+}
+
+/** Yol kısıtı (v2.15). */
+export interface PathConstraint {
+  /** Yolun vektör katmanı ve şekli. */
+  readonly layerId: Id;
+  readonly shapeId: Id;
+  readonly chain: number;
+  /**
+   * Zincirin üst ucunun yoldaki yeri (0–1, yol boyunun oranı; kapalı yolda sarar). Kemiğin
+   * `path` kanalı varsa değer oradan gelir.
+   */
+  readonly position: number;
+  /** Kemiklerin yolun yönüne dönme oranı (0–1). */
+  readonly rotate: number;
 }
 
 /** IK bükülme yönü: saat yönü ya da tersi (ekranda, y aşağı). */
@@ -810,7 +831,7 @@ export interface Animation {
   readonly switches: Readonly<Record<Id, Channel<Id>>>;
   /** Kemik kanalları; kemik kimlikleri doküman genelinde tekildir. */
   readonly bones: Readonly<
-    Record<Id, Readonly<Partial<Record<AnimatableBoneProperty, Channel<number>>>>>
+    Record<Id, Readonly<Partial<Record<BoneChannelProperty, Channel<number>>>>>
   >;
   /** Şekil stili kanalları (v1.3, isteğe bağlı): şekil kimliği → dolgu, çizgi, kalınlık. */
   readonly shapes?: Readonly<Record<Id, StyleChannels>>;
@@ -867,6 +888,9 @@ export const NO_COLOR = "none";
 
 /** Kemiğin canlandırılabilen özellikleri. */
 export type AnimatableBoneProperty = "x" | "y" | "angle" | "length" | "scale";
+
+/** Kemik kanallarının özellikleri: kemik değerleri ve (v2.15) yol kısıtının konumu. */
+export type BoneChannelProperty = AnimatableBoneProperty | "path";
 
 export const ANIMATABLE_BONE_PROPERTIES: readonly AnimatableBoneProperty[] = [
   "x",

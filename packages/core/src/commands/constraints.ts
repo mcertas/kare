@@ -5,7 +5,7 @@ import { poseBones } from "../constraints";
 import type { AnimatableBoneProperty, Bone, Channel, KareDocument } from "../document";
 import type { Id } from "../ids";
 import { findLayer, mapLayer } from "../layers";
-import { bonesAtFrame } from "../scene";
+import { bonePathContextAt, bonesAtFrame } from "../scene";
 import { patchDocument } from "./animation";
 
 // Kısıtları pişirme (v2.15): oyun çıktısı ve kısıt tanımayan programlar için.
@@ -13,8 +13,8 @@ import { patchDocument } from "./animation";
 const PROPERTIES: readonly AnimatableBoneProperty[] = ["x", "y", "angle", "length", "scale"];
 
 /**
- * Kemik katmanının kısıtlarını (açı sınırı, takip, IK, dönüşüm) anahtarlara pişirir: kısıtların
- * değiştirdiği her kemik özelliğine her karede, kısıtlı değeriyle doğrusal anahtar yazılır ve
+ * Kemik katmanının kısıtlarını (açı sınırı, takip, IK, yol, dönüşüm) anahtarlara pişirir:
+ * kısıtların değiştirdiği her kemik özelliğine her karede, kısıtlı değeriyle doğrusal anahtar yazılır ve
  * katmanın bütün kısıtları kaldırılır. Aksiyonlar, gecikme ve fizik pişirilmez; onlar yeni
  * anahtarların üstüne eskisi gibi uygulanır. Kareler kemik katmanının kendi zamanındadır.
  */
@@ -27,7 +27,7 @@ export function bakeBoneConstraints(doc: KareDocument, layerId: Id): Command {
   for (let f = 0; f < frames; f++) {
     const bones = bonesAtFrame(layer.bones, doc.animation, f);
     const own = new Map(bones.map((b) => [b.id, evaluateBoneValues(doc.animation, b, f)]));
-    poses.push({ own, posed: poseBones(bones, own).values });
+    poses.push({ own, posed: poseBones(bones, own, bonePathContextAt(doc, layerId, f)).values });
   }
   let animation = doc.animation;
   for (const bone of layer.bones) {
@@ -48,6 +48,16 @@ export function bakeBoneConstraints(doc: KareDocument, layerId: Id): Command {
         });
       }
       animation = withChannel(animation, { kind: "bone", boneId: bone.id, property }, channel);
+    }
+  }
+  // Yol konumu kanalları da kalkar (kısıtla birlikte anlamsız).
+  for (const bone of layer.bones) {
+    if (animation.bones[bone.id]?.path) {
+      animation = withChannel(
+        animation,
+        { kind: "bone", boneId: bone.id, property: "path" },
+        undefined,
+      );
     }
   }
   const bones = layer.bones.map((b): Bone => {

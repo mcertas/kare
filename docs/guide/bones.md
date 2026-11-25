@@ -243,6 +243,13 @@ Select a bone on the bone layer; the **Constraints** part of the Bones section o
   direction, with the extra angle (°) and size (×). **Snap to target** puts the bone right on
   it; **Keep setup offset** goes back to the setup distance. A dashed line joins the two bones.
   It runs after IK, so it can follow a hand that IK moves.
+- **Path:** the bone and its parents line up along the line of a shape, the top one first, each
+  as long as it is (a snake, a rope, a tail). Draw the path on any vector layer first; hide
+  that layer if it should not show. **Bones** sets how many bones line up, counting this one.
+  **Position** is where the chain starts on the path, as a share of its length; it is animated
+  like other values (a key on frames after 0), so keying it from 0% to 100% slides the chain
+  along the path. On a closed path it goes round. **Rotate** sets how much the bones turn with
+  the path (0%: they only move). If the path shape moves or is animated, the chain follows.
 
 When a constraint turns a bone away from its own value, the panel shows the angle it gets on
 this frame. Constraints are not written into keys; **Bake constraints to keys** does that for

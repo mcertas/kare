@@ -265,8 +265,12 @@ migration to `packages/io/src/migrate.ts`.
 "translate", "scale", "offsetAngle", "offsetX", "offsetY", "offsetScale" }` (kare 2.15+: the
   bone takes the target bone's angle, origin and uniform scale in the bone layer, mixed by
   `rotate` / `translate` / `scale` in 0–1; the offsets are in the target bone's coordinates,
-  `offsetScale` > 0 multiplies its scale). Order: follow, limit, IK (in array order), transform
-  (in array order). The IK target cannot be a bone in the chain or a child of the top of the
+  `offsetScale` > 0 multiplies its scale), `path: { "layerId", "shapeId", "chain", "position",
+"rotate" }` (kare 2.15+: the bone and its `chain − 1` ancestors line up along the first
+  contour of that shape, in the bone layer's coordinates, top bone first at `position` (share
+  of the path length; wraps on a closed path, clamps on an open one), each spaced by its own
+  length and turned toward the path by `rotate` in 0–1; a missing path is ignored). Order:
+  follow, limit, IK (in array order), path (in array order), transform (in array order). The IK target cannot be a bone in the chain or a child of the top of the
   chain; the transform target cannot be the bone or its descendant; a constraint that refers to
   an invalid or nonexistent bone is ignored. Channels give the
   bone's own values; constraints do not change the rest pose.
@@ -393,6 +397,8 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   (seed: point ID and `floor(frame / every)`), after bones and warps and before auto handles
   are computed. kare 1.0–1.2 ignore it.
 - `animation.bones`: `{ "<boneId>": { "x": Channel, "y", "angle", "length", "scale" } }`.
+  kare 2.15+: optional `"path"`, the bone's path constraint position (overrides
+  `constraints.path.position`).
   The stored values are the rest pose.
 - Optional `layerBindings` (`{ "<layerId>": "<boneId>" }`) and `pointBindings`
   (`{ "<pointId>": "<boneId>" }`) on a bone layer: rigid binding. A bound layer or point is

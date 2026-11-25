@@ -213,13 +213,14 @@ function cleanConstraints(
   exists: (id: Id) => boolean,
 ): BoneConstraints | undefined {
   if (!constraints) return undefined;
-  const { minAngle, maxAngle, follow, target, transform } = constraints;
+  const { minAngle, maxAngle, follow, target, transform, path } = constraints;
   const out: BoneConstraints = {
     ...(minAngle !== undefined ? { minAngle } : {}),
     ...(maxAngle !== undefined ? { maxAngle } : {}),
     ...(follow && exists(follow.boneId) ? { follow } : {}),
     ...(target && exists(target.boneId) ? { target } : {}),
     ...(transform && exists(transform.boneId) ? { transform } : {}),
+    ...(path ? { path } : {}),
   };
   return Object.keys(out).length > 0 ? out : undefined;
 }
@@ -259,9 +260,30 @@ export function setBoneConstraints(
   if (transform && !canTransformBone(layer.bones, boneId, transform.boneId)) {
     throw new Error(`Bone ${boneId} cannot copy the transform of ${transform.boneId}`);
   }
+  const path = constraints?.path;
+  if (path) {
+    const pathLayer = findLayer(doc, path.layerId);
+    if (pathLayer?.type !== "vector" || !pathLayer.shapes.some((s) => s.id === path.shapeId)) {
+      throw new Error(`Path not found: ${path.layerId}/${path.shapeId}`);
+    }
+    if (path.chain < 1) throw new Error("Path chain needs at least one bone");
+  }
   const cleaned = cleanConstraints(constraints, (id) => findBone(layer, id) !== undefined);
   const bones = layer.bones.map((b) => (b.id === bone.id ? withConstraints(b, cleaned) : b));
-  return patchDocument(doc, label, { layers: withBones(doc, layerId, bones) });
+  // Yol kısıtı kalkınca konum kanalı da kalkar.
+  const dropPath = !path && doc.animation.bones[boneId]?.path !== undefined;
+  return patchDocument(doc, label, {
+    layers: withBones(doc, layerId, bones),
+    ...(dropPath
+      ? {
+          animation: withChannel(
+            doc.animation,
+            { kind: "bone", boneId, property: "path" },
+            undefined,
+          ),
+        }
+      : {}),
+  });
 }
 
 export type BoneValuePatch = Partial<BoneValues>;
@@ -297,6 +319,34 @@ export function setBoneValues(
     ...(animation !== doc.animation ? { animation } : {}),
     ...(nextBase !== bone ? { layers: withBones(doc, layerId, bones) } : {}),
   });
+}
+
+/**
+ * Yol kısıtının konumunu (0–1) `frame` karesinde ayarlar (v2.15, otomatik anahtar): kanal
+ * yoksa 0. karede kısıtın kayıtlı konumu değişir, başka karede kemiğin `path` kanalı açılır.
+ */
+export function setBonePathPosition(
+  doc: KareDocument,
+  layerId: Id,
+  boneId: Id,
+  position: number,
+  frame: number,
+  interpolation = DEFAULT_INTERPOLATION,
+): Command {
+  const layer = boneLayer(doc, layerId);
+  const bone = requireBone(layer, boneId);
+  const path = bone.constraints?.path;
+  if (!bone.constraints || !path) throw new Error(`Bone ${boneId} has no path constraint`);
+  const channel = doc.animation.bones[boneId]?.path;
+  const keyed = autoKey(channel, path.position, frame, position, interpolation);
+  if (keyed) {
+    return patchDocument(doc, "Move along path", {
+      animation: withChannel(doc.animation, { kind: "bone", boneId, property: "path" }, keyed),
+    });
+  }
+  const constraints = { ...bone.constraints, path: { ...path, position } };
+  const bones = layer.bones.map((b) => (b.id === boneId ? { ...b, constraints } : b));
+  return patchDocument(doc, "Move along path", { layers: withBones(doc, layerId, bones) });
 }
 
 /** Katmanın en yakın üst kemik katmanı (bağlanabileceği iskelet); yoksa `null`. */

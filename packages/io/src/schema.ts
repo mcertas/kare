@@ -183,6 +183,16 @@ const bone = z.looseObject({
           offsetScale: z.number().positive(),
         })
         .optional(),
+      // Yol kısıtı (v2.15).
+      path: z
+        .looseObject({
+          layerId: id,
+          shapeId: id,
+          chain: z.number().int().min(1),
+          position: z.number(),
+          rotate: z.number().min(0).max(1),
+        })
+        .optional(),
     })
     .optional(),
 });
@@ -414,6 +424,8 @@ const animation = z.looseObject({
       angle: numberChannel.optional(),
       length: numberChannel.optional(),
       scale: numberChannel.optional(),
+      // Yol kısıtının konumu (v2.15).
+      path: numberChannel.optional(),
     }),
   ),
   // Şekil stili kanalları (v1.3, isteğe bağlı): renk "#rrggbb" ya da "none".

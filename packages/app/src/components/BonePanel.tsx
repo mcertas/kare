@@ -16,6 +16,11 @@ import {
   activeBoneSet,
   bakeBonePhysics,
   bakeBoneConstraints,
+  channelValue,
+  flattenLayers,
+  setBonePathPosition,
+  type Channel,
+  type PathConstraint,
   canTransformBone,
   restTransformOffsets,
   type TransformConstraint,
@@ -749,6 +754,17 @@ export function BonePanel({
               Stretch to reach
             </label>
           )}
+          <PathFields
+            doc={doc}
+            store={store}
+            layer={layer}
+            bone={bone}
+            constraints={constraints}
+            frame={frame}
+            interpolation={interpolation}
+            setConstraints={setConstraints}
+            replace={(next, label) => replaceConstraints(next, label)}
+          />
           <TransformFields
             layer={layer}
             bone={bone}
@@ -1028,4 +1044,168 @@ function TransformFields({
       )}
     </>
   );
+}
+
+/**
+ * Yol kısıtı (v2.15): kemik ve üst kemikleri bir vektör şeklin yolu boyunca dizilir. Konum
+ * canlandırılır (otomatik anahtar, kemiğin `path` kanalı).
+ */
+function PathFields({
+  doc,
+  store,
+  layer,
+  bone,
+  constraints,
+  frame,
+  interpolation,
+  setConstraints,
+  replace,
+}: {
+  doc: KareDocument;
+  store: DocumentStore;
+  layer: BoneLayer;
+  bone: Bone;
+  constraints: BoneConstraints;
+  frame: number;
+  interpolation: string;
+  setConstraints: (patch: Partial<BoneConstraints>, label?: string, tx?: string) => void;
+  replace: (next: BoneConstraints, label: string) => void;
+}) {
+  const path = constraints.path;
+  const choices = flattenLayers(doc.layers).flatMap(({ layer: l }) =>
+    l.type === "vector"
+      ? l.shapes.map((shape, i) => ({
+          value: `${l.id}/${shape.id}`,
+          label: `${l.name} · shape ${i + 1}`,
+          layerId: l.id,
+          shapeId: shape.id,
+        }))
+      : [],
+  );
+  const channel = getChannel(doc.animation, { kind: "bone", boneId: bone.id, property: "path" });
+  const position =
+    channel && channel.keys.length > 0
+      ? (channelValue(channel as Channel<number>, frame) ?? path?.position ?? 0)
+      : (path?.position ?? 0);
+  const mark = channel ? (channel.keys.some((k) => k.frame === frame) ? "◆" : "◇") : "";
+  const set = (patch: Partial<PathConstraint>, tx?: string) =>
+    path && setConstraints({ path: { ...path, ...patch } }, "Follow path", tx);
+  return (
+    <>
+      <div
+        className="prop-row"
+        title="Follow path: this bone and its parents line up along the line of a shape, the top one first (a snake, a rope, a tail). Draw the path on a vector layer."
+      >
+        <span className="prop-label">Path</span>
+        <select
+          className="prop-wide"
+          aria-label="Bone path"
+          value={path ? `${path.layerId}/${path.shapeId}` : ""}
+          onChange={(e) => {
+            const choice = choices.find((c) => c.value === e.target.value);
+            if (!choice) {
+              const { path: removed, ...rest } = constraints;
+              void removed;
+              replace(rest, "Stop following path");
+              return;
+            }
+            setConstraints(
+              {
+                path: {
+                  layerId: choice.layerId,
+                  shapeId: choice.shapeId,
+                  chain: path?.chain ?? Math.max(1, boneDepth(layer.bones, bone.id)),
+                  position: path?.position ?? 0,
+                  rotate: path?.rotate ?? 1,
+                },
+              },
+              "Follow path",
+            );
+          }}
+        >
+          <option value="">None</option>
+          {path && !choices.some((c) => c.value === `${path.layerId}/${path.shapeId}`) && (
+            <option value={`${path.layerId}/${path.shapeId}`}>(missing path)</option>
+          )}
+          {choices.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
+            </option>
+          ))}
+        </select>
+      </div>
+      {choices.length === 0 && !path && (
+        <p className="hint">Draw the path as a shape on a vector layer first.</p>
+      )}
+      {path && (
+        <div className="prop-row" title="How many bones line up on the path, counting this one">
+          <span className="prop-label" />
+          <NumberField
+            className="axis-field"
+            label="Bones"
+            value={path.chain}
+            min={1}
+            max={50}
+            onCommit={(chain, tx) => set({ chain: Math.round(chain) }, tx)}
+          />
+        </div>
+      )}
+      {path && (
+        <div
+          className="prop-row"
+          title="Where the chain starts on the path, as a share of its length. Animate it to move the chain along the path; on a closed path it goes round."
+        >
+          <span className="prop-label">Position {mark}</span>
+          <NumberField
+            className="axis-field"
+            label="%"
+            value={Math.round(position * 1000) / 10}
+            min={-10000}
+            max={10000}
+            onCommit={(value, tx) =>
+              store.execute(
+                setBonePathPosition(
+                  store.getState().doc,
+                  layer.id,
+                  bone.id,
+                  value / 100,
+                  frame,
+                  interpolation,
+                ),
+                tx,
+              )
+            }
+          />
+        </div>
+      )}
+      {path && (
+        <div
+          className="prop-row"
+          title="How much the bones turn to follow the direction of the path (0: they only move)"
+        >
+          <span className="prop-label">Rotate</span>
+          <NumberField
+            className="axis-field"
+            label="%"
+            value={Math.round(path.rotate * 100)}
+            min={0}
+            max={100}
+            onCommit={(value, tx) => set({ rotate: value / 100 }, tx)}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Kemiğin kökten derinliği (kök 1). */
+function boneDepth(bones: readonly Bone[], id: Id): number {
+  const byId = new Map(bones.map((b) => [b.id, b]));
+  let depth = 0;
+  let current = byId.get(id);
+  while (current && depth < bones.length) {
+    depth++;
+    current = current.parentId === null ? undefined : byId.get(current.parentId);
+  }
+  return depth;
 }

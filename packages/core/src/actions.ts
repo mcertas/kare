@@ -5,7 +5,7 @@ import type {
   Action,
   ActionClip,
   ActionDriver,
-  AnimatableBoneProperty,
+  BoneChannelProperty,
   AnimatableLayerProperty,
   Bone,
   Channel,
@@ -128,7 +128,9 @@ export function applyBoneActions(
     const channels = action.animation.bones[boneId];
     if (!channels) continue;
     const next = { ...out };
-    for (const property of Object.keys(channels) as AnimatableBoneProperty[]) {
+    for (const property of Object.keys(channels) as BoneChannelProperty[]) {
+      // Yol konumu (v2.15) aksiyonla eklenmez.
+      if (property === "path") continue;
       next[property] += delta(channels[property], frame, `bone:${boneId}:${property}`);
     }
     out = next;
