@@ -515,6 +515,17 @@ const baseDocument = z.looseObject({
         frame: z.number().int().min(0),
         label: z.string(),
         note: z.string(),
+        // Oyun çıktısındaki rolü (v2.14, isteğe bağlı).
+        game: z
+          .union([
+            z.looseObject({
+              kind: z.literal("clip"),
+              loop: z.boolean(),
+              next: z.string().optional(),
+            }),
+            z.looseObject({ kind: z.literal("event") }),
+          ])
+          .optional(),
       }),
     )
     .default([]),

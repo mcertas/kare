@@ -48,7 +48,10 @@ export function addMarker(doc: KareDocument, marker: Marker): Command {
   return patchDocument(doc, "Add marker", { markers: [...doc.markers, marker] });
 }
 
-export type MarkerPatch = Partial<Pick<Marker, "frame" | "label" | "note">>;
+/** `game: null` oyun rolünü kaldırır. */
+export type MarkerPatch = Partial<Pick<Marker, "frame" | "label" | "note">> & {
+  readonly game?: Marker["game"] | null;
+};
 
 export function updateMarker(
   doc: KareDocument,
@@ -57,9 +60,18 @@ export function updateMarker(
   label = "Edit marker",
 ): Command {
   if (!doc.markers.some((m) => m.id === id)) throw new Error(`Marker not found: ${id}`);
-  const markers = doc.markers.map((m) =>
-    m.id === id ? { ...m, ...patch, frame: Math.max(0, Math.round(patch.frame ?? m.frame)) } : m,
-  );
+  const markers = doc.markers.map((m): Marker => {
+    if (m.id !== id) return m;
+    const { game, ...rest } = patch;
+    const { game: oldGame, ...base } = m;
+    const nextGame = game === undefined ? oldGame : (game ?? undefined);
+    return {
+      ...base,
+      ...rest,
+      frame: Math.max(0, Math.round(patch.frame ?? m.frame)),
+      ...(nextGame ? { game: nextGame } : {}),
+    };
+  });
   return patchDocument(doc, label, { markers });
 }
 

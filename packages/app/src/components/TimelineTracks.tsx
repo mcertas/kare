@@ -9,6 +9,8 @@ import {
   type Id,
   type KareDocument,
   type Marker,
+  gameClips,
+  type MarkerGame,
 } from "@kare/core";
 import { useEffect, useRef, useState } from "react";
 import { WAVEFORM_SAMPLES_PER_FRAME, type Waveform } from "../audio/useWaveforms";
@@ -95,7 +97,17 @@ function MarkerFlag({
     (start, delta, tx) => onMove(Math.max(0, start + delta), tx),
     onClick,
   );
-  const title = [marker.label || "(no label)", marker.note].filter(Boolean).join("\n");
+  // Oyun rolü (v2.14): ▶ klip başlangıcı (↻ döngülü), ⚡ olay.
+  const game = marker.game;
+  const role =
+    game?.kind === "clip" ? (game.loop ? "↻ " : "▶ ") : game?.kind === "event" ? "⚡ " : "";
+  const roleText =
+    game?.kind === "clip"
+      ? `Clip start${game.loop ? " (loops)" : ""}${game.next ? `, then ${game.next}` : ""}`
+      : game?.kind === "event"
+        ? "Event"
+        : "";
+  const title = [marker.label || "(no label)", roleText, marker.note].filter(Boolean).join("\n");
   return (
     <button
       type="button"
@@ -105,6 +117,7 @@ function MarkerFlag({
       onPointerDown={(e) => drag(e, marker.frame)}
       onDoubleClick={onEdit}
     >
+      {role}
       {marker.label || "•"}
     </button>
   );
@@ -237,20 +250,36 @@ export function MarkerDialog({ doc, store, markerId, onClose }: MarkerDialogProp
   const [label, setLabel] = useState(marker?.label ?? "");
   const [note, setNote] = useState(marker?.note ?? "");
   const [frame, setFrame] = useState(String(marker?.frame ?? 0));
+  /** Oyun çıktısındaki rolü (v2.14). */
+  const [role, setRole] = useState<"none" | "clip" | "event">(marker?.game?.kind ?? "none");
+  const [loop, setLoop] = useState(marker?.game?.kind === "clip" ? marker.game.loop : true);
+  const [next, setNext] = useState(marker?.game?.kind === "clip" ? (marker.game.next ?? "") : "");
   if (!marker) return null;
+  // Geçilecek klip seçenekleri: öteki klip işaretçilerinin adları.
+  const otherClips = gameClips(doc)
+    .filter((c) => c.from !== marker.frame)
+    .map((c) => c.name);
 
   const save = () => {
     const parsed = Number(frame);
+    const game: MarkerGame | null =
+      role === "clip"
+        ? { kind: "clip", loop, ...(next ? { next } : {}) }
+        : role === "event"
+          ? { kind: "event" }
+          : null;
     const patch = {
       label: label.trim(),
       note,
       // Boş alan 0 sayılmasın: değer yoksa ya da geçersizse işaretçi yerinde kalır.
       frame: frame.trim() !== "" && Number.isFinite(parsed) ? parsed : marker.frame,
+      game,
     };
     if (
       patch.label !== marker.label ||
       patch.note !== marker.note ||
-      patch.frame !== marker.frame
+      patch.frame !== marker.frame ||
+      JSON.stringify(game) !== JSON.stringify(marker.game ?? null)
     ) {
       store.execute(updateMarker(store.getState().doc, marker.id, patch));
     }
@@ -297,6 +326,46 @@ export function MarkerDialog({ doc, store, markerId, onClose }: MarkerDialogProp
             onChange={(e) => setFrame(e.target.value)}
           />
         </label>
+        <label
+          className="field"
+          title="For the sprite sheet export (games): a clip start begins a named animation that runs to the next clip start; an event (footstep, sound, effect) fires on this frame"
+        >
+          <span>In games</span>
+          <select
+            className="text-input"
+            value={role}
+            onChange={(e) => setRole(e.target.value as "none" | "clip" | "event")}
+          >
+            <option value="none">Just a marker</option>
+            <option value="clip">Clip start (label = clip name)</option>
+            <option value="event">Event (label = event name, note = data)</option>
+          </select>
+        </label>
+        {role === "clip" && (
+          <>
+            <label className="check-row">
+              <input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} />
+              Loop (walk, idle)
+            </label>
+            {otherClips.length > 0 && (
+              <label className="field" title="The clip a game plays when this one ends">
+                <span>Then play</span>
+                <select
+                  className="text-input"
+                  value={next}
+                  onChange={(e) => setNext(e.target.value)}
+                >
+                  <option value="">—</option>
+                  {otherClips.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </>
+        )}
         <label className="field">
           <span>Note</span>
           <textarea

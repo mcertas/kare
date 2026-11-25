@@ -223,6 +223,12 @@ işe yarar.
 - **Label** (etiket), **Frame** (kare) ve **Note** (not) değerlerini düzenlemek için bir
   işaretçiye çift tıklayın.
 - Alt+. ve Alt+, sonraki ve önceki işaretçiye atlar.
+- İşaretçi penceresindeki **In games** (oyunlarda) [sprite sheet çıktısını](files-and-export.md#oyunlar-için-sprite-sheet)
+  hazırlar: **Clip start** (klip başlangıcı) bir sonraki klip başlangıcına kadar süren adlı bir
+  animasyon başlatır (adı işaretçinin etiketidir); **Loop** (döngü) ve **Then play** (oyunun
+  ardından oynatacağı klip, örneğin zıplama → bekleme) ayarlanabilir. **Event** (olay: adım
+  sesi, efekt) kendi karesinde tetiklenir; notu olayın verisidir. Zaman çizelgesi klip
+  başlangıcını ▶, döngülüsünü ↻, olayı ⚡ ile gösterir.
 
 ## Kamera
 

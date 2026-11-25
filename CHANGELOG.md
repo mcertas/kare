@@ -3,6 +3,17 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.14.0] — Unreleased · Game export
+
+### Added
+
+- **Sprite sheet for games:** a new export format puts every frame in one transparent PNG with a
+  .json in Aseprite's format, which Phaser, Godot, Unity and Defold read (ADR 0056).
+- **Clips and events for games:** in the marker dialog, **In games** turns a marker into a clip
+  start (a named animation up to the next clip start, with **Loop** and **Then play**) or an
+  event (footstep, sound, effect, with the note as data). The sprite sheet's .json lists them;
+  the timeline marks them with ▶, ↻ and ⚡.
+
 ## [2.13.0] — 2026-11-25 · Physics
 
 ### Added

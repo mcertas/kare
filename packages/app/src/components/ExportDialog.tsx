@@ -1,4 +1,11 @@
-import { allSceneDocuments, skinnedLayers, type Id, type KareDocument } from "@kare/core";
+import {
+  allSceneDocuments,
+  gameClips,
+  gameEvents,
+  skinnedLayers,
+  type Id,
+  type KareDocument,
+} from "@kare/core";
 import { useEffect, useRef, useState } from "react";
 import { useFocusOnOpen } from "./focusOnOpen";
 import {
@@ -133,9 +140,14 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
 
   const isFrames = format !== "json";
   /** Kare kare çizilen biçimler (boyut ve saydam zemin seçeneği olanlar). */
-  const isRaster = format === "png" || format === "gif" || format === "mp4" || format === "webm";
-  // Bütün sahneler yalnızca kare kare çizilen biçimlerde.
-  const allScenes = scenes === "all" && sceneDocs.length > 1 && isRaster;
+  const isRaster =
+    format === "png" ||
+    format === "sheet" ||
+    format === "gif" ||
+    format === "mp4" ||
+    format === "webm";
+  // Bütün sahneler yalnızca kare kare çizilen biçimlerde (sprite sheet hariç: tek sahne).
+  const allScenes = scenes === "all" && sceneDocs.length > 1 && isRaster && format !== "sheet";
   const frameList = exportFrames(duration, range);
   const frameCount = allScenes
     ? sceneDocs.reduce((n, d) => n + d.meta.duration, 0)
@@ -175,6 +187,11 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                 onChange={() => {
                   setFormat(f.id);
                   if (f.id === "gif" && scale > 0.5) setScale(0.5);
+                  // Sprite sheet: oyunlarda saydam zemin ve küçük kareler olağandır.
+                  if (f.id === "sheet") {
+                    setTransparent(true);
+                    if (scale > 0.5) setScale(0.5);
+                  }
                 }}
               />
               {f.label}
@@ -311,7 +328,15 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                 )}
               </div>
             )}
-            {format === "png" && (
+            {format === "sheet" && (
+              <p className="hint">
+                All frames in one PNG and a .json that game engines read (Aseprite format: Phaser,
+                Godot, Unity, Defold). Markers set as a clip start or an event in the marker dialog
+                become animations and events. Clips: {gameClips(doc).length}, events:{" "}
+                {gameEvents(doc).length}.
+              </p>
+            )}
+            {(format === "png" || format === "sheet") && (
               <label className="inline-field">
                 <input
                   type="checkbox"

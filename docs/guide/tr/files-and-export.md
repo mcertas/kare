@@ -201,6 +201,23 @@ Notlar:
   oluşturur.
 - Sayfa boyutu, kare hızı ve uzunluk **File → Document Settings…**'den gelir.
 
+### Oyunlar için sprite sheet
+
+**Sprite sheet for games (.png + .json)** bütün kareleri aralarında biraz boşlukla bir ızgara
+hâlinde tek bir PNG'ye koyar ve yanına Aseprite'ın kullandığı biçimde, Phaser, Godot, Unity ve
+Defold içe aktarıcılarının okuduğu bir .json yazar. İkisi tek bir .zip içinde gelir.
+
+- Zemin saydamdır ve boyut %50'den başlar; bir sayfa en çok 8192 × 8192 piksel olabilir, bu
+  yüzden uzun animasyonlarda daha küçük bir boyut ya da bir kare aralığı seçin.
+- **Clip start** olarak ayarlanan işaretçiler animasyonlar olur (`frameTags`); döngüsüz klip
+  bir kez oynar. **Olaylar** ile her klibin döngüsü ve sonraki klibi `meta.kare` altındadır
+  (`clips`, `events`, `fps`); başka okuyucular bunları yok sayar. Bkz.
+  [İşaretçiler](animation.md#işaretçiler).
+- .json'daki kare numaraları sayfadaki ilk kareden sayılır; kare aralığı seçildiğinde klipler ve
+  olaylar buna göre kaydırılır.
+- **Skins** ve **Layers** (düzenler) öteki biçimlerdeki gibi çalışır: her kostüm için bir sayfa
+  dışa aktarabilirsiniz.
+
 ## Önizleme ve oynatıcı
 
 **File → Preview** animasyonunuzu editör olmadan, yeni bir sekmede kare oynatıcısında açar.

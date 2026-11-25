@@ -11,17 +11,18 @@ import {
 } from "@kare/core";
 import { serializeJson } from "@kare/io";
 import { createCanvas2DRenderer, createScratchCanvas, scratchContext } from "@kare/render";
-import { zipSync, type Zippable } from "fflate";
+import { strToU8, zipSync, type Zippable } from "fflate";
 import { applyPalette, GIFEncoder, quantize } from "gifenc";
 import { ArrayBufferTarget as Mp4Target, Muxer as Mp4Muxer } from "mp4-muxer";
 import { ArrayBufferTarget as WebmTarget, Muxer as WebmMuxer } from "webm-muxer";
 import { audioEngine } from "../audio/engine";
 import { encodePng } from "./png";
+import { sheetJson, sheetLayout, MAX_SHEET_SIZE } from "./spritesheet";
 import { exportFrames } from "./frames";
 
 export { exportFrames };
 
-export type ExportFormat = "png" | "gif" | "webm" | "mp4" | "html" | "lottie" | "json";
+export type ExportFormat = "png" | "sheet" | "gif" | "webm" | "mp4" | "html" | "lottie" | "json";
 
 export interface ExportFormatInfo {
   readonly id: ExportFormat;
@@ -38,6 +39,12 @@ export const EXPORT_FORMATS: readonly ExportFormatInfo[] = [
   { id: "webm", label: "Video (WebM)", extension: "webm", supported: hasVideoEncoder },
   { id: "gif", label: "GIF", extension: "gif", supported: () => true },
   { id: "png", label: "PNG sequence (.zip)", extension: "zip", supported: () => true },
+  {
+    id: "sheet",
+    label: "Sprite sheet for games (.png + .json)",
+    extension: "zip",
+    supported: () => true,
+  },
   {
     id: "html",
     label: "Web page (.html, with player)",
@@ -187,6 +194,53 @@ async function exportPng(
     options.onProgress(i + 1, frames.length);
     if (i % 4 === 3) await breathe();
   }
+  return new Blob([zipSync(files)], { type: "application/zip" });
+}
+
+/**
+ * Sprite sheet (v2.14): bütün kareler tek bir saydam PNG'de ızgara hâlinde ve yanında oyun
+ * motorlarının okuduğu JSON (klipler ve olaylar işaretçilerden), bir .zip içinde.
+ */
+async function exportSpriteSheet(
+  doc: KareDocument,
+  options: ExportOptions,
+  sequence: Sequence,
+  base: string,
+): Promise<Blob> {
+  const frames = sequence.entries;
+  const renderer = createFrameRenderer(doc, options.scale, options.transparent ? null : "#ffffff");
+  const layout = sheetLayout(frames.length, renderer.width, renderer.height);
+  if (!layout) {
+    throw new Error(
+      `The sheet would be larger than ${MAX_SHEET_SIZE} × ${MAX_SHEET_SIZE} px. Choose a smaller size or fewer frames.`,
+    );
+  }
+  const sheet = createScratchCanvas(layout.width, layout.height);
+  const ctx = sheet && scratchContext(sheet, { willReadFrequently: true });
+  if (!sheet || !ctx) throw new Error("Couldn't create a drawing context");
+  for (const [i, entry] of frames.entries()) {
+    throwIfAborted(options.signal);
+    await renderer.render(entry);
+    const cell = layout.cells[i];
+    if (cell) ctx.drawImage(renderer.canvas, cell.x, cell.y);
+    options.onProgress(i + 1, frames.length);
+    if (i % 4 === 3) await breathe();
+  }
+  const { data } = ctx.getImageData(0, 0, layout.width, layout.height);
+  const image = `${base}.png`;
+  const json = sheetJson(
+    doc,
+    layout,
+    frames.map((e) => e.frame),
+    { w: renderer.width, h: renderer.height },
+    image,
+    __APP_VERSION__,
+    options.scale,
+  );
+  const files: Zippable = {
+    [image]: [encodePng(data, layout.width, layout.height), { level: 0 }],
+    [`${base}.json`]: strToU8(JSON.stringify(json, null, 2)),
+  };
   return new Blob([zipSync(files)], { type: "application/zip" });
 }
 
@@ -507,6 +561,13 @@ export async function exportDocument(
       return {
         blob: await exportPng(doc, options, sequence),
         name: `${base}-png.zip`,
+        frames,
+        audio: "none",
+      };
+    case "sheet":
+      return {
+        blob: await exportSpriteSheet(doc, options, sequence, base),
+        name: `${base}-sheet.zip`,
         frames,
         audio: "none",
       };

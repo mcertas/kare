@@ -865,7 +865,23 @@ export interface Marker {
   readonly frame: number;
   readonly label: string;
   readonly note: string;
+  /**
+   * Oyun çıktısındaki rolü (v2.14): bir klibin başlangıcı (etiketi klibin adı; bir sonraki klip
+   * işaretçisine ya da sona kadar sürer) ya da bir olay (etiketi olayın adı, notu verisi).
+   */
+  readonly game?: MarkerGame;
 }
+
+/** İşaretçinin oyun çıktısındaki rolü (v2.14). */
+export type MarkerGame =
+  | {
+      readonly kind: "clip";
+      /** Klip bitince başa döner (yürüme); yoksa son karesinde kalır ya da `next`'e geçer. */
+      readonly loop: boolean;
+      /** Klip bitince geçilecek klibin adı (ör. zıplama → bekleme). */
+      readonly next?: string;
+    }
+  | { readonly kind: "event" };
 
 /**
  * Aksiyonu süren kemik: kemiğin kendi açısı (kanallardan, kısıtsız) `from`'dan `to`'ya

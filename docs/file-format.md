@@ -233,6 +233,10 @@ migration to `packages/io/src/migrate.ts`.
   m4a, aac, weba, flac). `startFrame` is the frame where the audio starts (≥ 0), `volume` is
   0–1. Audio is not drawn; it is played during playback.
 - `markers`: timeline markers, `{ "id", "frame", "label", "note" }`. Order is irrelevant.
+  Optional `game` (kare 2.14): `{ "kind": "clip", "loop": boolean, "next"?: string }` (the
+  marker starts a named clip for game exports, running to the next clip marker; `next` names the
+  clip to play after it) or `{ "kind": "event" }` (an event named by the label, with the note as
+  data) (ADR 0056).
 - Switch layer: `{ "type": "switch", "children": [...], "current": "<layerId>" | null }`. On
   each frame only one of its child layers is visible: the value (a child layer ID) of the
   `animation.switches[<switchId>]` channel on that frame if there is one, otherwise `current`,

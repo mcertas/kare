@@ -192,6 +192,21 @@ Notes:
   Long or detailed animations make large files.
 - The page size, frame rate and length come from **File → Document Settings…**.
 
+### Sprite sheets for games
+
+**Sprite sheet for games (.png + .json)** puts every frame in one PNG, in a grid with a little
+space between frames, and writes a .json beside it in the format Aseprite uses, which Phaser,
+Godot, Unity and Defold importers read. Both come in one .zip.
+
+- The background is transparent and the size starts at 50%; a sheet can be at most 8192 × 8192
+  pixels, so for long animations choose a smaller size or a frame range.
+- Markers set as a **Clip start** become the animations (`frameTags`); a clip that doesn't
+  loop plays once. **Events** and each clip's loop and next clip are under `meta.kare`
+  (`clips`, `events`, `fps`), which other readers ignore. See [Markers](animation.md#markers).
+- Frame numbers in the .json count from the first frame on the sheet, so with a frame range
+  the clips and events are shifted to match.
+- **Skins** and **Layers** (comps) work as for other formats: export a sheet per skin.
+
 ## Preview and the player
 
 **File → Preview** opens your animation in the kare player in a new tab, without the editor.

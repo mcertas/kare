@@ -210,6 +210,11 @@ Markers are labeled flags above the frames, useful for timing notes and lip sync
 - Click a marker to go to its frame; drag it to move it.
 - Double-click a marker to edit its **Label**, **Frame** and **Note**.
 - Alt+. and Alt+, jump to the next and previous marker.
+- **In games** in the marker dialog prepares the [sprite sheet export](files-and-export.md#sprite-sheets-for-games):
+  a **Clip start** begins a named animation (the marker's label) that runs until the next clip
+  start, with **Loop** and **Then play** (the clip a game plays next, such as jump → idle); an
+  **Event** (footstep, sound, effect) fires on its frame, with the note as its data. The
+  timeline shows ▶ for a clip start, ↻ for a looping one and ⚡ for an event.
 
 ## Camera
 
