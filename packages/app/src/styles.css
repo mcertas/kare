@@ -93,7 +93,7 @@ textarea:focus-visible,
     "top top top"
     "tools options panel"
     "tools canvas panel"
-    "timeline timeline panel";
+    "tools timeline panel";
 }
 
 .topbar {
@@ -126,11 +126,13 @@ textarea:focus-visible,
   text-align: center;
 }
 
-/* Proje adı menülerden uzakta, üst çubuğun ortasında. */
+/* Proje adı: menülerle sağdaki dosya adı arasındaki boşluğun ortasında durur; dar pencerede
+   küçülür ama menülerin üstüne binmez (v2.15.3: 1024 px'te Window ve Help örtülüyordu). */
 .topbar .doc-name {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  flex: 0 1 240px;
+  min-width: 72px;
+  margin-inline: auto;
+  text-overflow: ellipsis;
 }
 
 .doc-name:hover,
@@ -170,6 +172,26 @@ textarea:focus-visible,
   padding: 8px 0;
   border-right: 1px solid var(--border);
   overflow-y: auto;
+  overflow-x: hidden;
+}
+
+/* Alçak ekranda (ör. 1024 × 768 tablet) araçlar sıklaşır ki hepsi kaydırmadan görünsün
+   (v2.15.3). Araç çubuğu zaman çizelgesinin yanından da aşağı uzanır. */
+@media (max-height: 900px) {
+  .toolbar {
+    grid-template-columns: repeat(2, 32px);
+    gap: 2px;
+    padding: 6px 0;
+  }
+
+  .toolbar .tool-button {
+    width: 32px;
+    height: 32px;
+  }
+
+  .toolbar .tool-separator {
+    margin: 2px;
+  }
 }
 
 /* Araç grupları arasında soluk yatay çizgi. */
@@ -183,7 +205,6 @@ textarea:focus-visible,
 
 .tool-button {
   width: 36px;
-  height: 36px;
   height: 36px;
   padding: 0;
   display: grid;

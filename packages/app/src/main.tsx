@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { loadAutosave, loadProjectFile } from "./autosave";
+import { loadAutosave, loadProjectFile, loadUnsaved } from "./autosave";
 import { CrashGuard } from "./components/CrashGuard";
 import "./styles.css";
 
@@ -26,12 +26,20 @@ if ("serviceWorker" in navigator) {
 }
 
 // Önceki çalışma varsa onunla ve (kaydedildiyse) dosyasıyla başla.
-void Promise.all([loadAutosave(), loadProjectFile()]).then(([restored, file]) => {
-  createRoot(root).render(
-    <StrictMode>
-      <CrashGuard version={__APP_VERSION__}>
-        <App initialDoc={restored} initialFile={restored ? file : null} />
-      </CrashGuard>
-    </StrictMode>,
-  );
-});
+void Promise.all([loadAutosave(), loadProjectFile(), loadUnsaved()]).then(
+  ([restored, file, unsaved]) => {
+    createRoot(root).render(
+      <StrictMode>
+        <CrashGuard version={__APP_VERSION__}>
+          <App
+            initialDoc={restored}
+            initialFile={restored ? file : null}
+            // Dosyası olmayan geri gelmiş çalışma hiç kaydedilmemiştir; eski sürümün kaydında
+            // durum bilgisi yoksa böyle varsayılır.
+            initialUnsaved={restored !== null && (unsaved ?? !file)}
+          />
+        </CrashGuard>
+      </StrictMode>,
+    );
+  },
+);

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   blobPaint,
+  createBone,
+  createBoneLayer,
+  createDocument,
+  createVectorLayer,
+  findLayer,
+  type BoneLayer,
+  type KareDocument,
+  type VectorLayer,
   createPoint,
   createShape,
   deleteEdge,
@@ -170,5 +178,52 @@ describe("Erase", () => {
     const { doc, layerId } = docWithShapes(rect(0, 0, 10, 10));
     const next = eraseRegion(doc, layerId, square(100, 100, 5), PRECISION).apply(doc);
     expect(shapesIn(next)[0]).toBe(shapesIn(doc)[0]);
+  });
+});
+
+describe("silgi ve Blob kemik bağlarını korur (v2.15.3)", () => {
+  /** İki dikdörtgen: sol yarı "a" kemiğine, sağ yarı "b" kemiğine nokta nokta bağlı. */
+  function rigged() {
+    const shape = rect(0, 0, 100, 40);
+    const art = { ...createVectorLayer("Art"), id: "art", shapes: [shape] };
+    const rig: BoneLayer = {
+      ...createBoneLayer("Rig", [art]),
+      id: "rig",
+      bones: [createBone({ length: 50 }, "a"), createBone({ x: 50, length: 50 }, "b")],
+      pointBindings: { r0: "a", r3: "a", r1: "b", r2: "b" },
+      pointWeights: { r0: { a: 1 } },
+    };
+    return { ...createDocument(), layers: [rig] } as KareDocument;
+  }
+
+  it("yeni noktalar bağı en yakın eski noktadan alır, gidenlerin bağı silinir", () => {
+    const doc = rigged();
+    // Ortadan bir delik açılır: kenar noktaları yeniden üretilir.
+    const erased = eraseRegion(doc, "art", square(40, -10, 20), PRECISION).apply(doc);
+    const rig = findLayer(erased, "rig") as BoneLayer;
+    const art = findLayer(erased, "art") as VectorLayer;
+    const points = art.shapes.flatMap((s) => s.contours.flatMap((c) => c.points));
+    expect(points.length).toBeGreaterThan(4);
+    for (const p of points) {
+      expect(rig.pointBindings?.[p.id]).toBe(p.x < 50 ? "a" : "b");
+    }
+    // Eski kimliklerden bugün olmayanların bağı kalmaz.
+    const ids = new Set(points.map((p) => p.id));
+    for (const id of Object.keys(rig.pointBindings ?? {})) expect(ids.has(id)).toBe(true);
+    // Ağırlık da en yakın noktadan gelir (yalnızca r0'ın vardı: sol üst köşe).
+    const corner = points.find((p) => p.x === 0 && p.y === 0);
+    expect(corner && rig.pointWeights?.[corner.id]).toEqual({ a: 1 });
+  });
+
+  it("bağsız çizimde kemik katmanı değişmez", () => {
+    const doc = rigged();
+    const plain = {
+      ...doc,
+      layers: doc.layers.map((l) =>
+        l.type === "bone" ? { ...l, pointBindings: {}, pointWeights: {} } : l,
+      ),
+    } as KareDocument;
+    const erased = eraseRegion(plain, "art", square(40, -10, 20), PRECISION).apply(plain);
+    expect((findLayer(erased, "rig") as BoneLayer).pointBindings).toEqual({});
   });
 });

@@ -3,6 +3,22 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.15.3] — Unreleased · Review fixes
+
+### Fixed
+
+- **Erase and Blob on rigged drawings:** points that the brush recreates now take the bone
+  binding and painted weights of the nearest old point. Before, erasing part of a drawing
+  bound point by point to bones unbound most of it, so it tore apart when the bones moved.
+- **Window and Help menus** were covered by the project name field when the window was about
+  1024 px wide; clicking Help started renaming the project. The name now shrinks instead.
+- **Unsaved work after a reload:** work that was never saved to a file (or had unsaved
+  changes) counted as saved once the page was reloaded, so **New** and **Open** replaced it
+  without asking. They ask again now, and the title shows the unsaved mark.
+- **Toolbar on short screens** (1024 × 768 tablets): about 40% of the tools were below the
+  edge. The toolbar now runs the full height beside the timeline and uses smaller buttons when
+  the window is under 900 px tall, so every tool shows without scrolling.
+
 ## [2.15.2] — 2026-11-25 · Fixes
 
 ### Fixed

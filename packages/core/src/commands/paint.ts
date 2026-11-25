@@ -11,15 +11,17 @@ import {
   type Region,
 } from "../boolean";
 import type { Command } from "../command";
-import { DEFAULT_STYLE, type KareDocument, type Shape } from "../document";
+import { DEFAULT_STYLE, type KareDocument, type PathPoint, type Shape } from "../document";
 import { createId, type Id } from "../ids";
 import { findFillArea, type FillAreaOptions, type FillBoundaryShape } from "../fill-region";
 import { findLayer, mapLayer } from "../layers";
 import { patchDocument } from "./animation";
+import { rigOf } from "./bones";
 
 // Blob fırça ve silgi (v1.1). Fırçanın izi (katman koordinatında kapalı çokgenler) bölgeye
 // çevrilir; Blob aynı renkteki çizgisiz şekillerle birleşir, Erase değdiği şekillerden keser.
-// Değişen şekillerin noktaları yeniden üretilir; eski noktaların kanalları silinir.
+// Değişen şekillerin noktaları yeniden üretilir; eski noktaların kanalları silinir. Kemiğe
+// nokta nokta bağlı çizimlerde yeni noktalar bağı en yakın eski noktadan alır (v2.15.3).
 
 /** Örnekleme aralığı ve sadeleştirme payı, katman biriminde (araç ekran pikselinden çevirir). */
 export interface PaintPrecision {
@@ -46,10 +48,62 @@ function patch(
 ): Command {
   const kept = new Set(pointIds(shapes));
   const gone = pointIds(before).filter((id) => !kept.has(id));
+  let layers = mapLayer(doc.layers, layerId, (l) => (l.type === "vector" ? { ...l, shapes } : l));
+  const rig = rigOf(doc, layerId);
+  if (rig) {
+    const bindings = inheritBindings(rig, before, shapes, new Set(gone));
+    if (bindings) {
+      layers = mapLayer(layers, rig.id, (l) => (l.type === "bone" ? { ...l, ...bindings } : l));
+    }
+  }
   return patchDocument(doc, label, {
-    layers: mapLayer(doc.layers, layerId, (l) => (l.type === "vector" ? { ...l, shapes } : l)),
+    layers,
     animation: { ...doc.animation, points: omitKeys(doc.animation.points, gone) },
   });
+}
+
+const allPoints = (shapes: readonly Shape[]): PathPoint[] =>
+  shapes.flatMap((s) => s.contours.flatMap((c) => c.points));
+
+/**
+ * Yeniden üretilen noktaların kemik bağları (nokta bağı ve boyanmış ağırlık): her yeni nokta
+ * bağını eski noktaların en yakınından alır (o bağsızsa bağsız kalır); giden noktaların bağları
+ * silinir. Bağlı nokta yoksa `null`.
+ */
+function inheritBindings(
+  rig: NonNullable<ReturnType<typeof rigOf>>,
+  before: readonly Shape[],
+  after: readonly Shape[],
+  gone: ReadonlySet<string>,
+) {
+  const bound = rig.pointBindings ?? {};
+  const weights = rig.pointWeights ?? {};
+  const old = allPoints(before);
+  if (!old.some((p) => bound[p.id] !== undefined || weights[p.id] !== undefined)) return null;
+  const known = new Set(old.map((p) => p.id));
+  const fresh = allPoints(after).filter((p) => !known.has(p.id));
+  const pointBindings: Record<string, string> = omitKeys(bound, [...gone]);
+  const pointWeights: Record<string, (typeof weights)[string]> = omitKeys(weights, [...gone]);
+  for (const point of fresh) {
+    let nearest: PathPoint | undefined;
+    let best = Infinity;
+    for (const candidate of old) {
+      const d = (candidate.x - point.x) ** 2 + (candidate.y - point.y) ** 2;
+      if (d < best) {
+        best = d;
+        nearest = candidate;
+      }
+    }
+    if (!nearest) continue;
+    const bone = bound[nearest.id];
+    const weight = weights[nearest.id];
+    if (bone !== undefined) pointBindings[point.id] = bone;
+    if (weight !== undefined) pointWeights[point.id] = weight;
+  }
+  return {
+    pointBindings,
+    ...(rig.pointWeights || Object.keys(pointWeights).length > 0 ? { pointWeights } : {}),
+  };
 }
 
 /**

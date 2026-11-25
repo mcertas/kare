@@ -37,8 +37,9 @@ süresini ayarlar; projede kaç katman, şekil, nokta ve anahtar olduğunu da g�
 ## Araç çubuğu
 
 Araç çubuğu iki sütundur. Birbiriyle ilgili araçlar yan yana durur, gruplar arasında ince bir
-çizgi vardır. Aracın adını, kısayol harfini ve kısa bir ipucunu görmek için fareyle üzerinde
-durun.
+çizgi vardır. Pencerenin tüm yüksekliği boyunca, zaman çizelgesinin yanından aşağı uzanır;
+alçak ekranlarda (900 pikselden kısa) bütün araçlar sığsın diye düğmeleri biraz küçülür.
+Aracın adını, kısayol harfini ve kısa bir ipucunu görmek için fareyle üzerinde durun.
 
 <img src="../images/toolbar.png" alt="Araç çubuğu" width="88">
 

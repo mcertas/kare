@@ -43,7 +43,7 @@ import {
   type TabletPreference,
 } from "./tablet";
 import { eventToShortcut } from "./actions/shortcuts";
-import { saveDraft, startAutosave, rememberProjectFile } from "./autosave";
+import { saveDraft, startAutosave, rememberProjectFile, rememberUnsaved } from "./autosave";
 import { createClipboard } from "./clipboard";
 import { CanvasView, type CanvasApi } from "./components/CanvasView";
 import { CommandPalette } from "./components/CommandPalette";
@@ -135,10 +135,13 @@ type Dialog = "export" | "document" | "palette" | "shortcuts" | null;
 export function App({
   initialDoc,
   initialFile = null,
+  initialUnsaved = false,
 }: {
   initialDoc: KareDocument | null;
   /** Geri yüklenen çalışmanın kaydedildiği dosya (varsa). */
   initialFile?: ProjectFile | null;
+  /** Geri gelen çalışmada dosyaya kaydedilmemiş değişiklik var mı (v2.15.3). */
+  initialUnsaved?: boolean;
 }) {
   const [store] = useState(() =>
     createDocumentStore(initialDoc ?? createDocument({ name: "Untitled project" })),
@@ -171,7 +174,8 @@ export function App({
   // Save sayfa yenilense de aynı dosyaya yazsın: dosya tarayıcının deposunda hatırlanır.
   useEffect(() => void rememberProjectFile(projectFile), [projectFile]);
   // Son dosya kaydındaki doküman; şimdiki dokümanla aynı nesne değilse değişiklik var demektir.
-  const [savedDoc, setSavedDoc] = useState(doc);
+  // Kaydedilmemiş geri gelmiş çalışmada kayıtlı doküman yoktur (null): New/Open sorar.
+  const [savedDoc, setSavedDoc] = useState<KareDocument | null>(initialUnsaved ? null : doc);
   const dirty = doc !== savedDoc;
   const savedDocRef = useRef(savedDoc);
   savedDocRef.current = savedDoc;
@@ -258,6 +262,11 @@ export function App({
   useEffect(() => {
     document.title = `${dirty ? "• " : ""}${projectFile?.name ?? doc.meta.name} — kare`;
   }, [dirty, projectFile, doc.meta.name]);
+
+  // Sayfa yenilenince geri gelen çalışma kaydedilmemişse New/Open yine sorsun (v2.15.3).
+  useEffect(() => {
+    void rememberUnsaved(dirty);
+  }, [dirty]);
 
   /** Dosya işlemleri üst üste binmesin; beklenmeyen hatalar bildirime dönsün. */
   const runFileTask = useCallback(async (task: () => Promise<void>) => {

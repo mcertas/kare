@@ -36,7 +36,9 @@ duration, and shows how many layers, shapes, points and keys the project has.
 ## Toolbar
 
 The toolbar has two columns. Related tools sit side by side, and a faint line separates the
-groups. Hover a tool to see its name, shortcut letter and a short hint.
+groups. It runs the full height of the window, beside the timeline; on short screens (under
+900 px tall) its buttons get a little smaller so every tool fits. Hover a tool to see its name,
+shortcut letter and a short hint.
 
 <img src="images/toolbar.png" alt="The toolbar" width="88">
 

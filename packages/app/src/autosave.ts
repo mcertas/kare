@@ -52,9 +52,34 @@ export async function saveDraft(doc: KareDocument): Promise<void> {
 /** Kaydedilen dosyanın kaydı (ad, biçim ve dosya erişimi); sayfa yenilenince geri gelir. */
 const FILE_KEY = "project-file";
 
+/**
+ * Kaydedilmemiş değişiklik var mı (v2.15.3): sayfa yenilenince geri gelen çalışma dosyaya
+ * kaydedilmemişse New ve Open yine sorsun.
+ */
+const DIRTY_KEY = "unsaved-changes";
+
+export async function rememberUnsaved(unsaved: boolean): Promise<void> {
+  try {
+    await run("readwrite", (store) => store.put(unsaved, DIRTY_KEY));
+  } catch {
+    // Kaydedilemezse yalnızca uyarı eksik kalır.
+  }
+}
+
+/** Kayıtlı durum; hiç yazılmamışsa (eski sürüm) `null`. */
+export async function loadUnsaved(): Promise<boolean | null> {
+  try {
+    const value = await run<unknown>("readonly", (store) => store.get(DIRTY_KEY));
+    return typeof value === "boolean" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function clearAutosave(): Promise<void> {
   await run("readwrite", (store) => store.delete(KEY));
   await run("readwrite", (store) => store.delete(FILE_KEY));
+  await run("readwrite", (store) => store.delete(DIRTY_KEY));
 }
 
 /**
