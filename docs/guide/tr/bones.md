@@ -111,6 +111,26 @@ kemik arkada kalır, sonra yetişir. **fr** kaç kare geriden izlediği, **%** g
 güçlü olduğudur. Gecikmeler zincir boyunca toplanır (bir kuyruğun her kemiğine gecikme verin).
 Önceki karelerden hesaplanır; böylece her oynatışta aynı görünür.
 
+## Fizik
+
+Kemiğin ayarlarındaki **Physics**, ucunu bir yaya bağlı ağırlık gibi hareketin arkasından
+sallar: saç, kuyruk, kulaklar ya da at kuyruğu, karakter hareket ettiğinde, döndüğünde ya da
+durduğunda kendiliğinden hareket eder. Siz gövdeyi canlandırırsınız; sallanmayı kare hesaplar.
+
+- **Stiffness** (sertlik): yayın ucu animasyonun koyduğu yere ne kadar güçlü çektiği. Düşük
+  değerler gevşek sallanır ve daha çok geride kalır.
+- **Damping** (sönüm): sallanmanın ne kadar çabuk durduğu. 0'da uzun süre sallanır.
+- **Gravity** (yerçekimi): ucu aşağı çeker (negatif değer yukarı), ağır bir at kuyruğu gibi.
+
+Benzetim 0. karede (kurulum pozu) durgun başlar ve ileri doğru ilerler; bu yüzden bir kare, ona
+nasıl gelirseniz gelin hep aynı görünür. Kemik katmanının kendisini taşımak (**Move**
+anahtarları) da kemikleri sallar. Sallanan bir zincir için bir kuyruğun her kemiğine fizik
+verin. Kendi doğrultusunda giden bir kemik sallanmaz; yana ya da dönerek giden hareket sallar.
+
+**Bake physics to keys** sallanmayı o kemiğin her karesine bir açı anahtarı olarak yazar ve
+fiziğini kapatır; böylece elle ince ayar yapabilir ya da fiziği olmayan bir programa
+gönderebilirsiniz.
+
 ## Poz kütüphanesi
 
 Bir kemik katmanı seçiliyken **Animation → Poses…** tekrar tekrar kullandığınız pozları

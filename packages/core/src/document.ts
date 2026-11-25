@@ -534,6 +534,21 @@ export interface Bone {
    * `amount` (0–1) gecikmenin gücü. Saç, kuyruk, kulak gibi ikincil hareket için.
    */
   readonly delay?: { readonly frames: number; readonly amount: number };
+  /**
+   * Fizik (v2.13): kemiğin ucu bir yaya bağlı kütle gibi animasyonun arkasından sallanır (saç,
+   * kuyruk, kulak). Benzetim 0. kareden başlar; sonuç açıya eklenir.
+   */
+  readonly physics?: BonePhysics;
+}
+
+/** Kemiğin fizik ayarları (0–1; yerçekimi −1–1). */
+export interface BonePhysics {
+  /** Yayın sertliği: 1 ucu hemen yerine döndürür, küçük değerler gevşek sallanır. */
+  readonly stiffness: number;
+  /** Sönüm: 1 salınımı hızla durdurur, 0 uzun süre sallanır. */
+  readonly damping: number;
+  /** Yerçekimi: pozitif aşağı, negatif yukarı (kemik boyuna göre). */
+  readonly gravity: number;
 }
 
 /**

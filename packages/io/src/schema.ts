@@ -146,6 +146,14 @@ const bone = z.looseObject({
   delay: z
     .looseObject({ frames: z.number().int().min(0).max(60), amount: z.number().min(0).max(1) })
     .optional(),
+  // Fizik (v2.13, isteğe bağlı).
+  physics: z
+    .looseObject({
+      stiffness: z.number().min(0).max(1),
+      damping: z.number().min(0).max(1),
+      gravity: z.number().min(-1).max(1),
+    })
+    .optional(),
   // Kısıtlar (v0.11): açı sınırı, açı takibi, IK hedefi. Hepsi isteğe bağlı.
   constraints: z
     .looseObject({

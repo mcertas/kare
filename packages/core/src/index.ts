@@ -52,3 +52,5 @@ export * from "./scenes";
 export * from "./layer-order";
 export * from "./skins";
 export * from "./commands/skins";
+export * from "./physics";
+export * from "./commands/physics";

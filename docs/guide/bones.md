@@ -105,6 +105,25 @@ catches up. **fr** is how many frames behind it follows, **%** how strong the la
 add up along a chain (give each bone of a tail a delay). It is computed from the earlier
 frames, so it looks the same every time you play.
 
+## Physics
+
+**Physics** in a bone's settings makes its tip swing behind the motion like a weight on a
+spring: hair, a tail, ears or a ponytail move on their own when the character moves, turns or
+stops. You animate the body; kare works out the swing.
+
+- **Stiffness**: how hard the spring pulls the tip back to where the animation puts it. Low
+  values swing loosely and lag more.
+- **Damping**: how fast the swinging dies down. At 0 it keeps swinging for a long time.
+- **Gravity**: pulls the tip down (a negative value pulls it up), like a heavy ponytail.
+
+The simulation starts at rest on frame 0 (the setup pose) and runs forward, so a frame always
+looks the same however you reach it. Moving the bone layer itself (its **Move** keys) shakes the
+bones too. Give each bone of a tail physics for a chain that waves. A bone moving along its own
+direction doesn't swing; a sideways or turning motion does.
+
+**Bake physics to keys** writes the swing as an angle key on every frame of that bone and turns
+its physics off, so you can fine-tune it by hand or send it to a program without physics.
+
 ## Pose library
 
 With a bone layer selected, **Animation → Poses…** keeps poses you use again and again: a sitting pose, a hand

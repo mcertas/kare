@@ -1,5 +1,6 @@
 import { childrenAt } from "./layer-order";
 import { skinChoiceFor, withSkinChoices } from "./skins";
+import { physicsBones, physicsOffsets, type KinematicPose } from "./physics";
 import {
   IDENTITY,
   invert,
@@ -543,12 +544,62 @@ function applyDelays(
   return next;
 }
 
+/**
+ * Fizik (v2.13) için kinematik duruş: `f` karesinde aksiyonsuz kendi değerler, verilen açı
+ * farklarıyla; matrisler kemik katmanının üstünün koordinatında (katmanın kendi hareketi de
+ * kemikleri sallasın).
+ */
+function kinematicPose(
+  source: readonly Bone[],
+  animation: Animation,
+  layer: Layer & { type: "bone" },
+): KinematicPose {
+  return (f, offsets) => {
+    const bones = bonesAtFrame(source, animation, f);
+    const own = ownWithActions(bones, animation, f, []).own;
+    const shifted =
+      offsets.size === 0
+        ? own
+        : new Map(
+            [...own].map(([id, v]) => [id, { ...v, angle: v.angle + (offsets.get(id) ?? 0) }]),
+          );
+    const { values, matrices } = poseBones(bones, shifted);
+    const outer = layerMatrix(evaluateLayerProperties(animation, layer, f).transform);
+    return new Map(
+      [...matrices].map(([id, m]) => [
+        id,
+        { matrix: multiply(outer, m), length: values.get(id)?.length ?? 0 },
+      ]),
+    );
+  };
+}
+
+/**
+ * Kemik katmanındaki fizikli kemiklerin `frame` (katmanın kendi karesi) karesindeki açı
+ * farkları, derece (v2.13). Pişirme ve araçlar için.
+ */
+export function bonePhysicsAt(
+  layer: Layer & { type: "bone" },
+  animation: Animation,
+  frame: number,
+): ReadonlyMap<Id, number> {
+  if (physicsBones(layer.bones).length === 0) return new Map();
+  return physicsOffsets(
+    layer,
+    animation,
+    layer.bones,
+    frame,
+    kinematicPose(layer.bones, animation, layer),
+  );
+}
+
 function resolveBones(
   source: readonly Bone[],
   animation: Animation,
   frame: number,
   actives: readonly ActiveAction[],
   activeSet: string | null = null,
+  layer?: Layer & { type: "bone" },
 ): readonly ResolvedBone[] {
   // Canlandırılmış ebeveynler bu kareye uygulanır; dinlenme duruşu kayıtlı ebeveynlerle.
   const bones = bonesAtFrame(source, animation, frame);
@@ -557,6 +608,23 @@ function resolveBones(
   let { values, matrices } = poseBones(bones, withActions);
   const delayed = applyDelays(bones, animation, frame, new Map(withActions), matrices);
   if (delayed) ({ values, matrices } = poseBones(bones, delayed));
+  // Fizik (v2.13): sallanan kemiklerin açı farkları, gecikmenin üstüne eklenir.
+  if (layer && physicsBones(source).length > 0) {
+    const offsets = physicsOffsets(
+      layer,
+      animation,
+      source,
+      frame,
+      kinematicPose(source, animation, layer),
+    );
+    if (offsets.size > 0) {
+      const input = delayed ?? withActions;
+      const shifted = new Map(
+        [...input].map(([id, v]) => [id, { ...v, angle: v.angle + (offsets.get(id) ?? 0) }]),
+      );
+      ({ values, matrices } = poseBones(bones, shifted));
+    }
+  }
   // Dinlenme duruşu kayıtlı değerlerdir; kısıtlar kurulum duruşunu değiştirmez.
   const rest = restBoneMatrices(source);
   return bones.map((bone) => ({
@@ -1314,7 +1382,7 @@ function resolveLayers(
       }
       case "bone": {
         const activeSet = activeBoneSet(layer, animation, frame);
-        const bones = resolveBones(layer.bones, animation, frame, actives, activeSet);
+        const bones = resolveBones(layer.bones, animation, frame, actives, activeSet, layer);
         out.push({ ...base, kind: "bone", bones });
         // İç içe kemik katmanında alt katmanlar en yakın iskelete bağlanır.
         const rig = createRig(layer, matrix, bones);

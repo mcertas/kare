@@ -296,6 +296,10 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
 - Optional `animation.boneParents` (kare 1.7): `{ "<boneId>": channel }` with values a bone id or
   `""` (root), step keys; it overrides the bone's `parentId` from that key on. The setup pose
   (rest) always uses `parentId`.
+- Optional `physics` on a bone (kare 2.13): `{ "stiffness": 0–1, "damping": 0–1, "gravity": −1–1 }`.
+  The bone's tip is simulated as a damped spring toward its animated tip from frame 0 (at rest)
+  onward, with the bone length kept; the resulting angle is added after delays. Pin bones and
+  bones of length 0 are not simulated (ADR 0055).
 - Optional `set` (string) and `delay` (`{ "frames": integer 0–60, "amount": 0–1 }`) on a bone, and
   `activeSet` on a bone layer (kare 1.7). The active set is the bone layer's switch channel
   (`animation.switches[<boneLayerId>]`, values set names), else `activeSet`, else the first set;

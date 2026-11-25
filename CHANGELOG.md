@@ -3,6 +3,17 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.13.0] — 2026-11-25 · Physics
+
+### Added
+
+- **Bone physics:** turn on **Physics** in a bone's settings and its tip swings behind the
+  motion like a weight on a spring: hair, tails, ears and ponytails move on their own when the
+  character moves, turns or stops. **Stiffness**, **Damping** and **Gravity** set the feel. The
+  simulation starts at rest on frame 0, so every frame always looks the same, and moving the
+  bone layer itself shakes the bones too. **Bake physics to keys** writes the swing as an angle
+  key on every frame and turns the physics off for hand tuning (ADR 0055).
+
 ## [2.12.0] — 2026-11-25 · Layer order and skins
 
 ### Added

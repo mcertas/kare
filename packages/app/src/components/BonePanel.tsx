@@ -14,6 +14,10 @@ import {
   setActiveBoneSet,
   bonesAtFrame,
   activeBoneSet,
+  bakeBonePhysics,
+  DEFAULT_PHYSICS,
+  setBonePhysics,
+  type BonePhysics,
   updateBone,
   type AnimatableBoneProperty,
   type Bone,
@@ -447,6 +451,7 @@ export function BonePanel({
               }
             />
           </div>
+          <PhysicsFields doc={doc} store={store} layer={layer} bone={bone} />
           <label
             className="check-row"
             title="A pin bone has no length: it holds the points around it and moves them on its own (eyebrows, cheeks). Alt+click with Add Bone adds one."
@@ -706,5 +711,94 @@ export function BonePanel({
         </>
       )}
     </PanelSection>
+  );
+}
+
+/**
+ * Kemik fiziği (v2.13): uç, animasyonun arkasından bir yay gibi sallanır. Sertlik, sönüm ve
+ * yerçekimi yüzde olarak; Bake her kareye açı anahtarı yazıp fiziği kapatır.
+ */
+function PhysicsFields({
+  doc,
+  store,
+  layer,
+  bone,
+}: {
+  doc: KareDocument;
+  store: DocumentStore;
+  layer: BoneLayer;
+  bone: Bone;
+}) {
+  const physics = bone.physics;
+  const set = (patch: Partial<BonePhysics> | null, tx?: string) =>
+    store.execute(
+      setBonePhysics(
+        store.getState().doc,
+        layer.id,
+        bone.id,
+        patch === null ? null : { ...(physics ?? DEFAULT_PHYSICS), ...patch },
+      ),
+      tx,
+    );
+  const field = (key: keyof BonePhysics, label: string, min: number, title: string) =>
+    physics && (
+      <div className="prop-row" title={title}>
+        <span className="prop-label">{label}</span>
+        <NumberField
+          className="axis-field"
+          label="%"
+          value={Math.round(physics[key] * 100)}
+          min={min}
+          max={100}
+          onCommit={(value, tx) => set({ [key]: value / 100 }, tx)}
+        />
+      </div>
+    );
+  return (
+    <>
+      <label
+        className="check-row"
+        title="Physics: the bone's tip swings behind the motion like a weight on a spring (hair, a tail, ears). It starts at rest on frame 0."
+      >
+        <input
+          type="checkbox"
+          checked={physics !== undefined}
+          disabled={bone.pin === true}
+          onChange={(e) => set(e.target.checked ? {} : null)}
+        />
+        Physics
+      </label>
+      {field(
+        "stiffness",
+        "Stiffness",
+        1,
+        "How hard the spring pulls the tip back where the animation wants it: low values swing loosely and lag more",
+      )}
+      {field(
+        "damping",
+        "Damping",
+        0,
+        "How fast the swinging dies down: 0 keeps swinging for a long time",
+      )}
+      {field(
+        "gravity",
+        "Gravity",
+        -100,
+        "Pulls the tip down (negative: up), like a heavy ponytail",
+      )}
+      {physics && (
+        <button
+          type="button"
+          className="wide"
+          title="Write the swing as an angle key on every frame of this bone and turn its physics off, so you can adjust it by hand"
+          onClick={() => store.execute(bakeBonePhysics(store.getState().doc, layer.id, [bone.id]))}
+        >
+          Bake physics to keys
+        </button>
+      )}
+      {physics && doc.meta.duration > 600 && (
+        <p className="hint">Long animations take a moment to simulate when the bone changes.</p>
+      )}
+    </>
   );
 }
