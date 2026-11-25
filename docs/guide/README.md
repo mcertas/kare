@@ -57,6 +57,8 @@ The **Help** menu opens ready-made projects you can play and take apart:
   the 10 Preston Blair mouth shapes, keyed from text with **From text…**.
 - **Open Example: Dress Up** — a character with three skins (outfits): select the Character
   layer and click a skin in its **Skins** section to change the shirt and hat.
+- **Open Example: Cat Tail** — a cat runs and stops while its tail swings by itself: the three
+  tail bones have **Physics**, and only the skeleton layer is keyed.
 - **Open Example: Camera Pan** — the camera moves and zooms over a landscape; far hills move
   less than the trees and the grass (parallax), and the title stays fixed on the screen.
 

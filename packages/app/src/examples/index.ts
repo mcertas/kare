@@ -1,6 +1,7 @@
 import type { KareDocument } from "@kare/core";
 import { bouncingBallExample } from "./bouncingBall";
 import { candleFlameExample } from "./candleFlame";
+import { catTailExample } from "./catTail";
 import { cameraPanExample } from "./cameraPan";
 import { dressUpExample } from "./dressUp";
 import { headTurnExample } from "./headTurn";
@@ -53,6 +54,12 @@ export const EXAMPLES: readonly Example[] = [
     title: "Dress Up",
     hint: "Opened the Dress Up example. Select the Character layer: its Skins section holds three outfits (Casual, Party, Plain); click one to wear it. Each skin remembers which drawing the Shirt and Hat switch layers show; the sway animation stays the same.",
     create: dressUpExample,
+  },
+  {
+    id: "catTail",
+    title: "Cat Tail",
+    hint: "Opened the Cat Tail example. Press Play: only the Skeleton layer moves, and the tail swings by itself because its three bones have Physics. Select a Tail bone with Manipulate Bones (M) to change its Stiffness, Damping and Gravity.",
+    create: catTailExample,
   },
   {
     id: "cameraPan",

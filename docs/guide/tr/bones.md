@@ -113,6 +113,9 @@ güçlü olduğudur. Gecikmeler zincir boyunca toplanır (bir kuyruğun her kemi
 
 ## Fizik
 
+Görmek için **Help → Open Example: Cat Tail**'i açın: yalnızca iskelet katmanının anahtarları var,
+kuyruk kendiliğinden sallanır.
+
 Kemiğin ayarlarındaki **Physics**, ucunu bir yaya bağlı ağırlık gibi hareketin arkasından
 sallar: saç, kuyruk, kulaklar ya da at kuyruğu, karakter hareket ettiğinde, döndüğünde ya da
 durduğunda kendiliğinden hareket eder. Siz gövdeyi canlandırırsınız; sallanmayı kare hesaplar.

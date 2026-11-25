@@ -11,6 +11,7 @@ import { EXAMPLES } from "../src/examples";
 import { bouncingBallExample } from "../src/examples/bouncingBall";
 import { cameraPanExample } from "../src/examples/cameraPan";
 import { candleFlameExample } from "../src/examples/candleFlame";
+import { catTailExample } from "../src/examples/catTail";
 import { dressUpExample } from "../src/examples/dressUp";
 import { headTurnExample } from "../src/examples/headTurn";
 import { talkingHeadExample } from "../src/examples/talkingHead";
@@ -97,6 +98,7 @@ describe("örnek listesi", () => {
       "Head Turn",
       "Talking Head",
       "Dress Up",
+      "Cat Tail",
       "Camera Pan",
     ]);
   });
@@ -186,5 +188,33 @@ describe("Dress Up örneği", () => {
     expect(wearing(character.skins[0]?.id)).toEqual(["Blue", "Body", "Cap"]);
     expect(wearing(character.skins[1]?.id)).toEqual(["Body", "Red", "Top hat"]);
     expect(wearing(character.skins[2]?.id)).toEqual(["Body", "No hat", "Striped"]);
+  });
+});
+
+describe("Cat Tail örneği", () => {
+  it("kuyruk kemiklerinde anahtar yok ama fizikle sallanır; kaydedilip aynen açılır", () => {
+    const doc = catTailExample();
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    const rig = doc.layers[0];
+    if (rig?.type !== "bone") throw new Error("iskelet yok");
+    const tail = rig.bones.filter((b) => b.physics);
+    expect(tail).toHaveLength(3);
+    expect(tail.some((b) => doc.animation.bones[b.id])).toBe(false);
+    const still: typeof doc = {
+      ...doc,
+      layers: [{ ...rig, bones: rig.bones.map(({ physics: _p, ...b }) => (void _p, b)) }],
+    };
+    const tip = (d: typeof doc, frame: number) => {
+      const layer = evaluate(d, frame).layers.find(
+        (l): l is ResolvedVectorLayer => l.kind === "vector" && l.boneWeights.size > 0,
+      );
+      const p = layer?.shapes[0]?.contours[0]?.points[9];
+      if (!p) throw new Error("kuyruk yok");
+      return p;
+    };
+    // Koşup durduktan sonra kuyruk fizik olmadan duracağı yerden belirgin biçimde sapar.
+    const swing = Math.hypot(tip(doc, 24).x - tip(still, 24).x, tip(doc, 24).y - tip(still, 24).y);
+    expect(swing).toBeGreaterThan(10);
+    expect(tip(doc, 0)).toEqual(tip(still, 0));
   });
 });

@@ -3,6 +3,13 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.20.0] — 2026-11-25 · Physics example
+
+### Added
+
+- **Example: Cat Tail** (Help menu): a cat runs and stops while its tail swings by itself. The
+  three tail bones have Physics; only the skeleton layer has keys.
+
 ## [2.19.0] — 2026-11-25 · Skins example
 
 ### Added

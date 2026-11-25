@@ -107,6 +107,9 @@ frames, so it looks the same every time you play.
 
 ## Physics
 
+Open **Help → Open Example: Cat Tail** to see it: only the skeleton layer is keyed, and the tail
+swings on its own.
+
 **Physics** in a bone's settings makes its tip swing behind the motion like a weight on a
 spring: hair, a tail, ears or a ponytail move on their own when the character moves, turns or
 stops. You animate the body; kare works out the swing.

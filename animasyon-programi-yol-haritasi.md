@@ -580,7 +580,7 @@ Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Ara
 - Dress Up: üç kostüm, Shirt ve Hat switch'leri.
 
 #### v2.20 — Fizik örneği (★★★)
-- Fizik (sallanma) örneği.
+- Cat Tail: üç kemikli fizikli kuyruk; yalnızca iskelet katmanı anahtarlı.
 
 #### v2.21 — Kurulabilir Uygulama (★★★★) — en son
 - Tarayıcı kurulumu (PWA): çevrimdışı çalışma, dosya açma — zaten var (pnpm app, Install).
