@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [2.15.1] — Unreleased · Double-click to start
+## [2.15.1] — 2026-11-25 · Double-click to start
 
 ### Added
 
