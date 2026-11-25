@@ -3,6 +3,14 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.15.2] — Unreleased · Fixes
+
+### Fixed
+
+- **More layer types menu** (the + next to the new layer buttons) opened upward and was cut
+  off when the layer list was short. It now opens downward when there is room, upward
+  otherwise, and scrolls if neither side has room.
+
 ## [2.15.1] — 2026-11-25 · Double-click to start
 
 ### Added

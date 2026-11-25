@@ -1215,12 +1215,12 @@ button.primary {
   display: flex;
 }
 
-/* Çubuk listenin altında: menü yukarı açılır. */
+/* Sabit konumlu: yer ve yön açılırken hesaplanır (menuPlacement); panel kesmez. */
 .add-layer-menu .menu-popup {
-  left: 0;
-  top: auto;
-  bottom: calc(100% + 4px);
+  position: fixed;
   min-width: 170px;
+  overflow-y: auto;
+  z-index: 60;
 }
 
 .add-layer-menu .menu-item {

@@ -37,7 +37,8 @@ import { Icon } from "./Icon";
 import { FLOATING_PANEL_TITLES, type FloatingPanelId } from "./LayerPanels";
 import { PanelSection } from "./PanelSection";
 import { TreeGuides } from "./TreeGuides";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { menuPlacement, type MenuPlacement } from "../menuPlacement";
 
 interface LayerPanelProps {
   doc: KareDocument;
@@ -544,6 +545,28 @@ interface AddLayerItem {
 function AddLayerMenu({ items }: { items: readonly AddLayerItem[] }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
+  // Menü sabit konumlu açılır (panelin kaydırma alanı kesmesin) ve sığdığı yöne: önce aşağı,
+  // sığmazsa yukarı, ikisi de yetmezse geniş taraf ve kendi içinde kayar.
+  const [placement, setPlacement] = useState<MenuPlacement | null>(null);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setPlacement(null);
+      return;
+    }
+    const button = buttonRef.current?.getBoundingClientRect();
+    const popup = popupRef.current;
+    if (!button || !popup) return;
+    setPlacement(
+      menuPlacement(
+        { top: button.top, bottom: button.bottom, left: button.left },
+        { width: popup.scrollWidth, height: popup.scrollHeight },
+        { width: window.innerWidth, height: window.innerHeight },
+      ),
+    );
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -553,17 +576,26 @@ function AddLayerMenu({ items }: { items: readonly AddLayerItem[] }) {
     const escape = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
+    // Panel kayınca ya da pencere boyutu değişince sabit konumlu menü düğmeden kopmasın.
+    const dismiss = (e: Event) => {
+      if (!popupRef.current?.contains(e.target as Node)) setOpen(false);
+    };
     window.addEventListener("pointerdown", close);
     window.addEventListener("keydown", escape);
+    window.addEventListener("scroll", dismiss, true);
+    window.addEventListener("resize", dismiss);
     return () => {
       window.removeEventListener("pointerdown", close);
       window.removeEventListener("keydown", escape);
+      window.removeEventListener("scroll", dismiss, true);
+      window.removeEventListener("resize", dismiss);
     };
   }, [open]);
 
   return (
     <div className="add-layer-menu" ref={rootRef}>
       <button
+        ref={buttonRef}
         type="button"
         className="icon-button add-more"
         aria-haspopup="menu"
@@ -576,7 +608,20 @@ function AddLayerMenu({ items }: { items: readonly AddLayerItem[] }) {
         <Icon name="chevron-down" size={10} />
       </button>
       {open && (
-        <div className="menu-popup" role="menu">
+        <div
+          ref={popupRef}
+          className="menu-popup"
+          role="menu"
+          style={
+            placement
+              ? {
+                  top: placement.top,
+                  left: placement.left,
+                  maxHeight: placement.maxHeight,
+                }
+              : { visibility: "hidden" }
+          }
+        >
           {items.map((item) => (
             <button
               key={item.label}
