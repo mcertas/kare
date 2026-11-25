@@ -759,17 +759,17 @@ button.primary {
 }
 
 .frame-readout {
-  margin-left: 6px;
+  margin-left: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--text-muted);
-  min-width: 150px;
+  min-width: 120px;
 }
 
 .divider {
   width: 1px;
   height: 20px;
   background: var(--border);
-  margin: 0 6px;
+  margin: 0 10px;
 }
 
 .inline-field {
@@ -1248,9 +1248,14 @@ button.primary {
   width: auto;
 }
 
-/* Soğan kabuğu düğmesi Loop'tan biraz ayrı dursun (oynatma düğmeleri değil). */
-.timeline-controls > .onion-toggle {
-  margin-left: 10px;
+/* Zaman çizelgesi düğme grupları arasında boşluk (oynatma | döngü | soğan kabuğu | görünüm |
+   kare göstergesi | anahtar düğmeleri | ölçek | ara değerleme): gruplar karışmasın. */
+.timeline-controls > .loop-toggle,
+.timeline-controls > .onion-toggle,
+.timeline-controls > .view-switch,
+.timeline-controls > .scale-field,
+.timeline-controls > .interpolation-field {
+  margin-left: 12px;
 }
 
 /* Katman listesi panelden biraz açık zeminde; 10 satırdan sonra kendi içinde kayar ki

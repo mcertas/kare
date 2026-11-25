@@ -430,7 +430,7 @@ export function Timeline({
         </button>
         <button
           type="button"
-          className="transport"
+          className="transport loop-toggle"
           title="Loop"
           aria-label="Loop"
           aria-pressed={playback.loop}
@@ -523,7 +523,10 @@ export function Timeline({
             store.execute(scaleKeys(doc, selection, firstSelectedFrame, percent / 100))
           }
         />
-        <label className="inline-field" title="Interpolation for new keys and the selected keys">
+        <label
+          className="inline-field interpolation-field"
+          title="Interpolation for new keys and the selected keys"
+        >
           Interpolation
           <select
             value={editorState.interpolation}
