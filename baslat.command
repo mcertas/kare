@@ -26,6 +26,9 @@ fi
 
 # kare zaten çalışıyorsa yalnızca tarayıcıda aç.
 if curl -s -o /dev/null "$URL"; then
+  if ! node scripts/launcher.mjs check; then
+    fail "kare has changed since it was started. To use the new version, close the other kare window and double-click baslat.command again."
+  fi
   echo "kare is already running. Opening it in the browser..."
   [ -z "$KARE_NO_OPEN" ] && open "$URL"
   exit 0
@@ -37,14 +40,14 @@ else
   PNPM=(npx --yes pnpm@9.15.0)
 fi
 
-# Sürüm değişince (ilk açılış ya da güncelleme) bağımlılıklar kurulur ve uygulama derlenir.
-if ! node -e "const fs=require('fs');const v=require('./package.json').version;let m='';try{m=fs.readFileSync('packages/app/dist/.kare-version','utf8')}catch{};process.exit(m===v?0:1)"; then
+# İlk açılışta ve kaynaklar değişince (güncelleme, düzenleme) kurulur ve derlenir.
+if ! node scripts/launcher.mjs check; then
   echo "Preparing kare. The first time this takes a few minutes..."
   "${PNPM[@]}" install --frozen-lockfile ||
     fail "kare could not be prepared. See the messages above; check the internet connection and try again."
   "${PNPM[@]}" --filter @kare/app build ||
     fail "kare could not be prepared. See the messages above and try again."
-  node -e "require('fs').writeFileSync('packages/app/dist/.kare-version',require('./package.json').version)"
+  node scripts/launcher.mjs mark
 fi
 
 echo

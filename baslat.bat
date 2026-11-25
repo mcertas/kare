@@ -27,6 +27,13 @@ if %NODE_MAJOR% LSS 20 (
 rem kare zaten calisiyorsa yalnizca tarayicida ac.
 curl -s -o nul "%URL%" >nul 2>nul
 if not errorlevel 1 (
+  node scripts\launcher.mjs check
+  if errorlevel 1 (
+    echo kare has changed since it was started. To use the new version, close the other
+    echo kare window and double-click baslat.bat again.
+    pause
+    exit /b 0
+  )
   echo kare is already running. Opening it in the browser...
   if not defined KARE_NO_OPEN start "" "%URL%"
   exit /b 0
@@ -36,15 +43,15 @@ set "PNPM=pnpm"
 where pnpm >nul 2>nul
 if errorlevel 1 set "PNPM=npx --yes pnpm@9.15.0"
 
-rem Surum degisince (ilk acilis ya da guncelleme) bagimliliklar kurulur ve uygulama derlenir.
-node -e "const fs=require('fs');const v=require('./package.json').version;let m='';try{m=fs.readFileSync('packages/app/dist/.kare-version','utf8')}catch{};process.exit(m===v?0:1)"
+rem Ilk acilista ve kaynaklar degisince (guncelleme, duzenleme) kurulur ve derlenir.
+node scripts\launcher.mjs check
 if errorlevel 1 (
   echo Preparing kare. The first time this takes a few minutes...
   call %PNPM% install --frozen-lockfile
   if errorlevel 1 goto failed
   call %PNPM% --filter @kare/app build
   if errorlevel 1 goto failed
-  node -e "require('fs').writeFileSync('packages/app/dist/.kare-version',require('./package.json').version)"
+  node scripts\launcher.mjs mark
 )
 
 echo.

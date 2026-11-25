@@ -18,8 +18,8 @@ export default tseslint.config(
     languageOptions: { globals: globals.serviceworker },
   },
   {
-    // Örnek dosya üreten betikler Node'da çalışır.
-    files: ["packages/*/fixtures/**/*.mjs"],
+    // Örnek dosya üreten betikler ve başlatıcı yardımcısı Node'da çalışır.
+    files: ["packages/*/fixtures/**/*.mjs", "scripts/**/*.mjs"],
     languageOptions: { globals: globals.node },
   },
   {

@@ -39,8 +39,9 @@ The only requirement is [Node.js](https://nodejs.org) 20 or later (the LTS versi
 The first start downloads what kare needs and builds it, which takes a few minutes; later
 starts take seconds. kare then opens in your browser at http://localhost:4173. Keep the
 window that opened alongside it while you work; closing it stops kare. Double-clicking again
-while kare runs just opens it in the browser. After you update kare, the next start rebuilds
-it once.
+while kare runs just opens it in the browser. When kare has changed (after an update), the
+next start rebuilds it once; if the old kare is still running, it asks you to close its window
+first.
 
 ### From a terminal
 
