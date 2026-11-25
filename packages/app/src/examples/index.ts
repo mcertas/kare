@@ -2,6 +2,7 @@ import type { KareDocument } from "@kare/core";
 import { bouncingBallExample } from "./bouncingBall";
 import { candleFlameExample } from "./candleFlame";
 import { cameraPanExample } from "./cameraPan";
+import { dressUpExample } from "./dressUp";
 import { headTurnExample } from "./headTurn";
 import { talkingHeadExample } from "./talkingHead";
 import { wavingArmExample } from "./wavingArm";
@@ -46,6 +47,12 @@ export const EXAMPLES: readonly Example[] = [
     title: "Talking Head",
     hint: "Opened the Talking Head example. Press Play: the Mouth switch layer holds 10 mouth shapes named after the Preston Blair set, keyed from text. Select Mouth and try From text… in its Switch section; import a recording first to time the words to it.",
     create: talkingHeadExample,
+  },
+  {
+    id: "dressUp",
+    title: "Dress Up",
+    hint: "Opened the Dress Up example. Select the Character layer: its Skins section holds three outfits (Casual, Party, Plain); click one to wear it. Each skin remembers which drawing the Shirt and Hat switch layers show; the sway animation stays the same.",
+    create: dressUpExample,
   },
   {
     id: "cameraPan",

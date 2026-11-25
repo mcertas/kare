@@ -1,10 +1,17 @@
-import { evaluate, findLayer, setBoneValues, type ResolvedVectorLayer } from "@kare/core";
+import {
+  evaluate,
+  findLayer,
+  flattenLayers,
+  setBoneValues,
+  type ResolvedVectorLayer,
+} from "@kare/core";
 import { serializeJson, readJson } from "@kare/io";
 import { describe, expect, it } from "vitest";
 import { EXAMPLES } from "../src/examples";
 import { bouncingBallExample } from "../src/examples/bouncingBall";
 import { cameraPanExample } from "../src/examples/cameraPan";
 import { candleFlameExample } from "../src/examples/candleFlame";
+import { dressUpExample } from "../src/examples/dressUp";
 import { headTurnExample } from "../src/examples/headTurn";
 import { talkingHeadExample } from "../src/examples/talkingHead";
 import { wavingArmExample } from "../src/examples/wavingArm";
@@ -89,6 +96,7 @@ describe("örnek listesi", () => {
       "Waving Arm",
       "Head Turn",
       "Talking Head",
+      "Dress Up",
       "Camera Pan",
     ]);
   });
@@ -152,5 +160,31 @@ describe("Talking Head örneği", () => {
     expect(shown(0)).toBe("rest");
     const names = new Set(Array.from({ length: 84 }, (_, i) => shown(12 + i)));
     expect(names.size).toBeGreaterThan(4);
+  });
+});
+
+describe("Dress Up örneği", () => {
+  it("üç kostüm Shirt ve Hat switch'lerinde farklı çizim gösterir; kaydedilip aynen açılır", () => {
+    const doc = dressUpExample();
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    const character = doc.layers[0];
+    if (character?.type !== "group" || !character.skins) throw new Error("karakter yok");
+    expect(character.skins.map((s) => s.name)).toEqual(["Casual", "Party", "Plain"]);
+    const wearing = (skinId: string | undefined) => {
+      const worn = { ...doc, layers: [{ ...character, activeSkin: skinId }] };
+      const ids = new Set(
+        evaluate(worn, 5)
+          .layers.filter((l) => l.visible)
+          .map((l) => l.id),
+      );
+      return [...flattenLayers(character.children)]
+        .map((e) => e.layer)
+        .filter((l) => l.type === "vector" && ids.has(l.id))
+        .map((l) => l.name)
+        .sort();
+    };
+    expect(wearing(character.skins[0]?.id)).toEqual(["Blue", "Body", "Cap"]);
+    expect(wearing(character.skins[1]?.id)).toEqual(["Body", "Red", "Top hat"]);
+    expect(wearing(character.skins[2]?.id)).toEqual(["Body", "No hat", "Striped"]);
   });
 });

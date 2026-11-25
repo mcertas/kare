@@ -28,6 +28,9 @@ back to keys.
 
 ## Skins
 
+Open **Help → Open Example: Dress Up** to try it: select the Character layer and click Casual,
+Party or Plain in its **Skins** section.
+
 A skin dresses a character in a set of drawings: another outfit, a hat or no hat, the back of
 the head. The animation stays the same; only the drawings change. Skins live on a bone layer or
 a group (the character), and each one remembers which drawing every switch layer inside shows.

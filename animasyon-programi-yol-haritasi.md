@@ -576,7 +576,13 @@ Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Ara
 #### v2.18 — Dudak eşleme örneği (★★★)
 - Talking Head: Preston Blair ağız seti, metinden anahtarlanmış switch.
 
-#### v2.19 — Kurulabilir Uygulama (★★★★) — en son
+#### v2.19 — Kostüm örneği (★★★)
+- Dress Up: üç kostüm, Shirt ve Hat switch'leri.
+
+#### v2.20 — Fizik örneği (★★★)
+- Fizik (sallanma) örneği.
+
+#### v2.21 — Kurulabilir Uygulama (★★★★) — en son
 - Tarayıcı kurulumu (PWA): çevrimdışı çalışma, dosya açma — zaten var (pnpm app, Install).
 - Tauri ile Windows/macOS/Linux kurulum dosyaları; yerel dosya erişimi.
 - Tauri ile Android ve iOS (iOS derlemesi için Mac ve Apple geliştirici hesabı gerekir).

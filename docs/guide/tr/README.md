@@ -59,6 +59,8 @@ Keyboard Shortcuts…** (Ctrl+/) penceresinden değiştirebilirsiniz.
   sola çevirir.
 - **Open Example: Talking Head** — bir cümle söyleyen yüz: Mouth switch katmanında Preston
   Blair setinin 10 ağız şekli var, anahtarları **From text…** ile metinden üretilmiş.
+- **Open Example: Dress Up** — üç kostümlü (skin) bir karakter: Character katmanını seçip
+  **Skins** bölümünde bir kostüme tıklayınca gömlek ve şapka değişir.
 - **Open Example: Camera Pan** — kamera bir manzaranın üzerinde kayar ve yakınlaşır; uzak
   tepeler ağaçlardan ve çimenden daha az hareket eder (paralaks), başlık ekranda sabit kalır.
 

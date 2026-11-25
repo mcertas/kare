@@ -55,6 +55,8 @@ The **Help** menu opens ready-made projects you can play and take apart:
   warp mesh.
 - **Open Example: Talking Head** — a face that says a sentence: its Mouth switch layer holds
   the 10 Preston Blair mouth shapes, keyed from text with **From text…**.
+- **Open Example: Dress Up** — a character with three skins (outfits): select the Character
+  layer and click a skin in its **Skins** section to change the shirt and hat.
 - **Open Example: Camera Pan** — the camera moves and zooms over a landscape; far hills move
   less than the trees and the grass (parallax), and the title stays fixed on the screen.
 

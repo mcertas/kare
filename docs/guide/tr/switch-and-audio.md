@@ -28,6 +28,9 @@ için **None (keys)**'i seçin.
 
 ## Kostümler (Skins)
 
+Denemek için **Help → Open Example: Dress Up**'ı açın: Character katmanını seçip **Skins**
+bölümünde Casual, Party ya da Plain'e tıklayın.
+
 Kostüm bir karaktere bir çizim takımı giydirir: başka bir kıyafet, şapkalı ya da şapkasız,
 başın arkası. Animasyon aynı kalır; yalnızca çizimler değişir. Kostümler bir kemik katmanında ya
 da grupta (karakterde) durur ve her biri içerideki her switch katmanının hangi çizimi

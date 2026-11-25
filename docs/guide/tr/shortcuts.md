@@ -161,4 +161,5 @@ Ok tuşları seçili noktaları 1 birim kaydırır (<kbd>Shift</kbd>: 10).
 | Open Example: Waving Arm    | —                 |
 | Open Example: Head Turn     | —                 |
 | Open Example: Talking Head  | —                 |
+| Open Example: Dress Up      | —                 |
 | Open Example: Camera Pan    | —                 |

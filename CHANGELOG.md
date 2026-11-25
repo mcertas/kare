@@ -3,6 +3,14 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.19.0] — 2026-11-25 · Skins example
+
+### Added
+
+- **Example: Dress Up** (Help menu): a character with three skins (Casual, Party, Plain). Each
+  skin picks a drawing in the Shirt and Hat switch layers; the sway animation is the same in
+  all of them.
+
 ## [2.18.0] — 2026-11-25 · Lip sync example
 
 ### Added

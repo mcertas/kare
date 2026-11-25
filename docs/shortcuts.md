@@ -160,4 +160,5 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Open Example: Waving Arm | — |
 | Open Example: Head Turn | — |
 | Open Example: Talking Head | — |
+| Open Example: Dress Up | — |
 | Open Example: Camera Pan | — |
