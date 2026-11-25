@@ -331,7 +331,7 @@ function cloneLayer(
     case "bone": {
       for (const bone of layer.bones) boneMap.set(bone.id, createId("bone"));
       const bones = layer.bones.map((bone) => {
-        const { follow, target } = bone.constraints ?? {};
+        const { follow, target, transform } = bone.constraints ?? {};
         const remapped = <T extends { readonly boneId: Id }>(ref: T): T => ({
           ...ref,
           boneId: boneMap.get(ref.boneId) ?? ref.boneId,
@@ -346,6 +346,7 @@ function cloneLayer(
                   ...bone.constraints,
                   ...(follow ? { follow: remapped(follow) } : {}),
                   ...(target ? { target: remapped(target) } : {}),
+                  ...(transform ? { transform: remapped(transform) } : {}),
                 },
               }
             : {}),

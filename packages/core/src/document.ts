@@ -578,7 +578,41 @@ export interface BoneConstraints {
      * gibi: ulaşabildiği her hedefe tam ulaşır).
      */
     readonly softness?: number;
+    /**
+     * Bükülme yönü (v2.15, iki kemikli zincirde): eklem hep bu yöne bükülür. Yoksa yön şimdiki
+     * duruştan alınır (otomatik).
+     */
+    readonly bend?: IkBend;
+    /**
+     * Esneme (v2.15): hedef zincirin boyundan uzaksa zincirin kemikleri aynı oranda uzar ve uç
+     * hedefe ulaşır. Yoksa zincir hedefe doğru uzanır, kemikler uzamaz.
+     */
+    readonly stretch?: boolean;
   };
+  /**
+   * Dönüşüm kısıtı (v2.15): kemik, hedef kemiğin dünyadaki (kemik katmanındaki) açısını,
+   * konumunu ve ölçeğini `rotate`/`translate`/`scale` (0–1) oranında kopyalar. Kaydırmalar
+   * hedef kemiğin koordinatındadır (ör. elde tutulan kılıç). IK'dan sonra uygulanır. Hedef
+   * kemiğin kendisi ya da alt kemiği olamaz.
+   */
+  readonly transform?: TransformConstraint;
+}
+
+/** IK bükülme yönü: saat yönü ya da tersi (ekranda, y aşağı). */
+export type IkBend = "clockwise" | "counterclockwise";
+
+/** Dönüşüm kısıtı (v2.15). */
+export interface TransformConstraint {
+  readonly boneId: Id;
+  /** Açının, konumun ve ölçeğin karışım oranları (0: kendi değeri, 1: hedefinki). */
+  readonly rotate: number;
+  readonly translate: number;
+  readonly scale: number;
+  /** Hedefe göre kaydırmalar: açı (derece), konum (hedef kemiğin koordinatında), ölçek katı. */
+  readonly offsetAngle: number;
+  readonly offsetX: number;
+  readonly offsetY: number;
+  readonly offsetScale: number;
 }
 
 /**

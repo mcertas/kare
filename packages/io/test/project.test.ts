@@ -133,6 +133,40 @@ describe("JSON proje", () => {
     expect(readJson(JSON.stringify(broken)).ok).toBe(false);
   });
 
+  it("IK bükülme/esneme ve dönüşüm kısıtı (v2.15) gidip gelir; bozuk oran reddedilir", () => {
+    const hand = createBone({ length: 50 }, "hand");
+    const sword = {
+      ...createBone({ x: 100, length: 80 }, "sword"),
+      constraints: {
+        transform: {
+          boneId: "hand",
+          rotate: 1,
+          translate: 0.5,
+          scale: 0,
+          offsetAngle: 10,
+          offsetX: 100,
+          offsetY: 0,
+          offsetScale: 1,
+        },
+      },
+    };
+    const foot = {
+      ...createBone({ parentId: "hand", x: 50, length: 40 }, "foot"),
+      constraints: {
+        target: { boneId: "sword", chain: 2, bend: "counterclockwise" as const, stretch: true },
+      },
+    };
+    const rig = { ...createBoneLayer("Rig"), bones: [hand, sword, foot] };
+    const doc: KareDocument = { ...createDocument(), layers: [rig] };
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    const broken = JSON.parse(serializeJson(doc)) as {
+      layers: { bones: { constraints?: { transform?: { rotate: number } } }[] }[];
+    };
+    const t = broken.layers[0]?.bones[1]?.constraints?.transform;
+    if (t) t.rotate = 2;
+    expect(readJson(JSON.stringify(broken)).ok).toBe(false);
+  });
+
   it("bilinmeyen alanları korur (ileri uyumluluk)", () => {
     const doc = { ...richDocument(), gelecekAlan: { a: 1 } };
     const result = readJson(JSON.stringify(doc));

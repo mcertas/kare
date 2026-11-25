@@ -1,6 +1,25 @@
-import { IDENTITY, type Mat2D, type Vec2 } from "@kare/geometry";
-import { baseBoneValues, boneDescendants, boneEnds, solveBones, type BoneValues } from "./bones";
-import type { Bone } from "./document";
+import {
+  IDENTITY,
+  invert,
+  multiply,
+  rotation,
+  scaling,
+  transformPoint,
+  translation,
+  type Mat2D,
+  type Vec2,
+} from "@kare/geometry";
+import {
+  baseBoneValues,
+  boneDescendants,
+  boneEnds,
+  localValuesFor,
+  matrixAngle,
+  restBoneMatrices,
+  solveBones,
+  type BoneValues,
+} from "./bones";
+import type { Bone, IkBend, TransformConstraint } from "./document";
 import type { Id } from "./ids";
 
 // Kemik kısıtları: açı takibi, açı sınırı ve ters kinematik (IK). Kısıtlar kemiklerin kendi
@@ -60,7 +79,9 @@ export function canTargetBone(
  * Zinciri döndürür: `chain[0]` kemiğinin ucu `target`'a (kemik katmanı koordinatında) uzanır.
  * İki kemikli zincir önce kesin çözülür, sonra (açı sınırları ya da daha uzun zincirler için)
  * CCD ile inceltilir. Hedefe ulaşılamıyorsa zincir ona doğru uzanır; tam uzanmaya yakın
- * isteğe bağlı yumuşak IK (`softness`) tam uzanmaya yakın diz/dirseğin birden bükülmesini önler. Açı sınırları uygulanır. Yeni değerleri
+ * isteğe bağlı yumuşak IK (`softness`) tam uzanmaya yakın diz/dirseğin birden bükülmesini önler.
+ * `stretch` (v2.15) ulaşılamayan hedefte zincirin kemiklerini aynı oranda uzatır; `bend`
+ * (v2.15) iki kemikli zincirin bükülme yönünü sabitler. Açı sınırları uygulanır. Yeni değerleri
  * döndürür.
  */
 export function reachToward(
@@ -68,8 +89,13 @@ export function reachToward(
   values: ReadonlyMap<Id, BoneValues>,
   chain: readonly Id[],
   target: Vec2,
-  softness = 0,
+  options: IkOptions | number = {},
 ): Map<Id, BoneValues> {
+  const {
+    softness = 0,
+    bend,
+    stretch = false,
+  } = typeof options === "number" ? { softness: options } : options;
   const out = new Map(values);
   const byId = new Map(bones.map((b) => [b.id, b]));
   const effector = chain[0];
@@ -81,7 +107,21 @@ export function reachToward(
     const v = out.get(effectorBone.id);
     return boneEnds(matrices.get(effectorBone.id) ?? IDENTITY, v?.length ?? 0).tip;
   };
-  const goal = softness > 0 ? softGoal(chain, matrices, tip(), target, softness) : target;
+  if (stretch) {
+    const ratio = stretchRatio(chain, matrices, tip(), target);
+    if (ratio > 1) {
+      // Zincirin her kemiği boyunca uzar; zincirdeki çocuğun başlangıcı da aynı oranda kayar.
+      for (const [i, id] of chain.entries()) {
+        const v = out.get(id);
+        if (!v) continue;
+        const moved = i < chain.length - 1 ? { x: v.x * ratio, y: v.y * ratio } : {};
+        out.set(id, { ...v, ...moved, length: v.length * ratio });
+      }
+      matrices = solve();
+    }
+  }
+  const goal =
+    softness > 0 && !stretch ? softGoal(chain, matrices, tip(), target, softness) : target;
 
   /** Kemiği, `from` noktasından `to` doğrultusunu `want` doğrultusuna çevirecek kadar döndür. */
   const turn = (id: Id, from: Vec2, to: Vec2, want: Vec2) => {
@@ -114,7 +154,7 @@ export function reachToward(
       const cos = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d);
       const inner = Math.acos(Math.min(1, Math.max(-1, cos)));
       const cross = (p.x - o.x) * (t.y - p.y) - (p.y - o.y) * (t.x - p.x);
-      const side = cross < 0 ? -1 : 1;
+      const side = bend ? (bend === "clockwise" ? 1 : -1) : cross < 0 ? -1 : 1;
       const base = Math.atan2(goal.y - o.y, goal.x - o.x) - side * inner;
       turn(upperId, o, p, { x: o.x + Math.cos(base), y: o.y + Math.sin(base) });
       const joint = boneEnds(matrices.get(effectorBone.id) ?? IDENTITY, 0).origin;
@@ -146,6 +186,43 @@ export function reachToward(
   return out;
 }
 
+/** IK çözümünün seçenekleri. */
+export interface IkOptions {
+  readonly softness?: number;
+  readonly bend?: IkBend;
+  readonly stretch?: boolean;
+}
+
+/** Eklemler ve uçtan geçen noktalar: zincirin kökünden uca. */
+function chainPoints(chain: readonly Id[], matrices: ReadonlyMap<Id, Mat2D>, tip: Vec2): Vec2[] {
+  const joints = [...chain].reverse().map((id) => boneEnds(matrices.get(id) ?? IDENTITY, 0).origin);
+  return [...joints, tip];
+}
+
+function polylineLength(points: readonly Vec2[]): number {
+  let length = 0;
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    if (a && b) length += Math.hypot(b.x - a.x, b.y - a.y);
+  }
+  return length;
+}
+
+/** Esneme oranı: kökten hedefe uzaklık / zincirin boyu (ulaşılabiliyorsa 1 ya da küçük). */
+function stretchRatio(
+  chain: readonly Id[],
+  matrices: ReadonlyMap<Id, Mat2D>,
+  tip: Vec2,
+  target: Vec2,
+): number {
+  const points = chainPoints(chain, matrices, tip);
+  const root = points[0];
+  const length = polylineLength(points);
+  if (!root || length <= 1e-9) return 1;
+  return Math.hypot(target.x - root.x, target.y - root.y) / length;
+}
+
 /**
  * Yumuşak IK: hedef zincirin boyunun son `softness` oranlık bölümüne girince uç ona
  * yumuşakça (üstel) yaklaşır ve zincir tam düzleşmez. Böylece tam uzanmaya yaklaşırken diz
@@ -159,15 +236,9 @@ function softGoal(
   softness: number,
 ): Vec2 {
   // Zincirin boyu: eklemden ekleme uzaklıklar ve son kemik.
-  const joints = [...chain].reverse().map((id) => boneEnds(matrices.get(id) ?? IDENTITY, 0).origin);
-  const points = [...joints, tip];
-  let length = 0;
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1];
-    const b = points[i];
-    if (a && b) length += Math.hypot(b.x - a.x, b.y - a.y);
-  }
-  const root = joints[0];
+  const points = chainPoints(chain, matrices, tip);
+  const length = polylineLength(points);
+  const root = points[0];
   if (!root || length <= 0) return target;
   const d = Math.hypot(target.x - root.x, target.y - root.y);
   const soft = softness * length;
@@ -215,8 +286,94 @@ export function poseBones(bones: readonly Bone[], own: ReadonlyMap<Id, BoneValue
     if (!target || !canTargetBone(bones, bone.id, target.boneId, target.chain)) continue;
     const goal = boneEnds(matrices.get(target.boneId) ?? IDENTITY, 0).origin;
     const chain = boneChain(bones, bone.id, target.chain);
-    values = reachToward(bones, values, chain, goal, target.softness ?? 0);
+    values = reachToward(bones, values, chain, goal, {
+      ...(target.softness ? { softness: target.softness } : {}),
+      ...(target.bend ? { bend: target.bend } : {}),
+      ...(target.stretch ? { stretch: true } : {}),
+    });
+    matrices = solve();
+  }
+
+  // Dönüşüm kısıtları (v2.15), IK'dan sonra: hedef kemiğin son duruşunu kopyalar.
+  for (const bone of bones) {
+    const transform = bone.constraints?.transform;
+    const v = values.get(bone.id);
+    if (!transform || !v || !canTransformBone(bones, bone.id, transform.boneId)) continue;
+    const parent = bone.parentId === null ? undefined : matrices.get(bone.parentId);
+    const local = transformedValues(
+      matrices.get(bone.id) ?? IDENTITY,
+      matrices.get(transform.boneId) ?? IDENTITY,
+      parent ?? IDENTITY,
+      transform,
+    );
+    // Yerel açı kemiğin kendi açısına en yakın turda kalsın (pişirilen anahtarlar sıçramasın).
+    const angle = v.angle + wrapAngle(local.angle - v.angle);
+    values.set(bone.id, { ...v, ...local, angle });
     matrices = solve();
   }
   return { values, matrices };
+}
+
+/** Matrisin eşit ölçeği. */
+function matrixScale(m: Mat2D): number {
+  return Math.hypot(m[0], m[1]);
+}
+
+/**
+ * `boneId`'nin dönüşüm kısıtının hedefi `targetId` olabilir mi? Hedef var olmalı; kemiğin
+ * kendisi ya da alt kemiği olamaz (yoksa kemik döndükçe hedef de döner).
+ */
+export function canTransformBone(bones: readonly Bone[], boneId: Id, targetId: Id): boolean {
+  if (boneId === targetId || !bones.some((b) => b.id === targetId)) return false;
+  return !boneDescendants(bones, boneId).has(targetId);
+}
+
+/**
+ * Dönüşüm kısıtının yerel değerleri: kemiğin dünyadaki (kemik katmanındaki) şimdiki duruşu
+ * hedefin kaydırılmış duruşuna oranlarla yaklaştırılır, sonra ebeveynin koordinatına çevrilir.
+ */
+function transformedValues(
+  current: Mat2D,
+  target: Mat2D,
+  parent: Mat2D,
+  t: TransformConstraint,
+): Pick<BoneValues, "x" | "y" | "angle" | "scale"> {
+  const from = transformPoint(current, { x: 0, y: 0 });
+  const to = transformPoint(target, { x: t.offsetX, y: t.offsetY });
+  const fromAngle = matrixAngle(current);
+  const toAngle = matrixAngle(target) + t.offsetAngle;
+  const fromScale = matrixScale(current);
+  const toScale = matrixScale(target) * t.offsetScale;
+  const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+  const angle = fromAngle + wrapAngle(toAngle - fromAngle) * t.rotate;
+  const world = multiply(
+    translation(mix(from.x, to.x, t.translate), mix(from.y, to.y, t.translate)),
+    multiply(
+      rotation((angle * Math.PI) / 180),
+      scaling(Math.max(1e-6, mix(fromScale, toScale, t.scale))),
+    ),
+  );
+  return localValuesFor(world, parent);
+}
+
+/**
+ * Kemiğin dinlenme duruşunu koruyan kaydırmalar: kısıt açılınca kemik yerinden oynamaz ve
+ * hedefle birlikte hareket eder (ör. elin tuttuğu kılıç).
+ */
+export function restTransformOffsets(
+  bones: readonly Bone[],
+  boneId: Id,
+  targetId: Id,
+): Pick<TransformConstraint, "offsetAngle" | "offsetX" | "offsetY" | "offsetScale"> {
+  const rest = restBoneMatrices(bones);
+  const bone = rest.get(boneId) ?? IDENTITY;
+  const target = rest.get(targetId) ?? IDENTITY;
+  const inTarget = transformPoint(invert(target) ?? IDENTITY, transformPoint(bone, { x: 0, y: 0 }));
+  const round = (n: number) => Math.round(n * 1e6) / 1e6;
+  return {
+    offsetAngle: round(wrapAngle(matrixAngle(bone) - matrixAngle(target))),
+    offsetX: round(inTarget.x),
+    offsetY: round(inTarget.y),
+    offsetScale: round(matrixScale(bone) / Math.max(1e-9, matrixScale(target))),
+  };
 }

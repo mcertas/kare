@@ -258,9 +258,17 @@ migration to `packages/io/src/migrate.ts`.
   difference from its rest angle × `ratio` is added to the angle), `target: { "boneId",
 "chain", "softness"? }` (IK: the bone and its `chain − 1` ancestors rotate so that the bone's
   tip reaches the target bone's origin; `softness` is 0–0.5, and the tip approaches the target
-  softly within this fraction of the chain length at its end). Order: follow, limit, IK (in
-  array order). The target cannot be a bone in the chain or a child of the top of the chain; a
-  constraint that refers to an invalid or nonexistent bone is ignored. Channels give the
+  softly within this fraction of the chain length at its end; kare 2.15+: optional `bend`
+  `"clockwise"` | `"counterclockwise"` fixes which way a two-bone chain bends, and
+  `stretch: true` lengthens every bone of the chain by the same ratio, moving each chain
+  child's origin with it, when the target is beyond reach), `transform: { "boneId", "rotate",
+"translate", "scale", "offsetAngle", "offsetX", "offsetY", "offsetScale" }` (kare 2.15+: the
+  bone takes the target bone's angle, origin and uniform scale in the bone layer, mixed by
+  `rotate` / `translate` / `scale` in 0–1; the offsets are in the target bone's coordinates,
+  `offsetScale` > 0 multiplies its scale). Order: follow, limit, IK (in array order), transform
+  (in array order). The IK target cannot be a bone in the chain or a child of the top of the
+  chain; the transform target cannot be the bone or its descendant; a constraint that refers to
+  an invalid or nonexistent bone is ignored. Channels give the
   bone's own values; constraints do not change the rest pose.
 - Optional `animation.shapes` (kare 1.1+ / 1.3): `{ "<shapeId>": { "fill": Channel, "stroke":
 Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrggbb` or

@@ -15,6 +15,10 @@ import {
   bonesAtFrame,
   activeBoneSet,
   bakeBonePhysics,
+  bakeBoneConstraints,
+  canTransformBone,
+  restTransformOffsets,
+  type TransformConstraint,
   DEFAULT_PHYSICS,
   setBonePhysics,
   type BonePhysics,
@@ -692,10 +696,80 @@ export function BonePanel({
               Soften full stretch
             </label>
           )}
+          {constraints.target && constraints.target.chain === 2 && (
+            <div
+              className="prop-row"
+              title="Which way the joint (knee, elbow) bends. Auto keeps the way it bends now."
+            >
+              <span className="prop-label">Bend</span>
+              <select
+                className="prop-wide"
+                aria-label="IK bend direction"
+                value={constraints.target.bend ?? ""}
+                onChange={(e) => {
+                  if (!constraints.target) return;
+                  const { bend: removed, ...rest } = constraints.target;
+                  void removed;
+                  const bend = e.target.value;
+                  setConstraints(
+                    {
+                      target:
+                        bend === "clockwise" || bend === "counterclockwise"
+                          ? { ...rest, bend }
+                          : rest,
+                    },
+                    "Set IK bend",
+                  );
+                }}
+              >
+                <option value="">Auto</option>
+                <option value="clockwise">Clockwise ↻</option>
+                <option value="counterclockwise">Counterclockwise ↺</option>
+              </select>
+            </div>
+          )}
+          {constraints.target && (
+            <label
+              className="check-row"
+              title="When the target is farther than the chain can reach, the bones grow longer so the tip still touches it"
+            >
+              <input
+                type="checkbox"
+                checked={constraints.target.stretch === true}
+                onChange={(e) => {
+                  if (!constraints.target) return;
+                  const { stretch: removed, ...rest } = constraints.target;
+                  void removed;
+                  setConstraints(
+                    { target: e.target.checked ? { ...rest, stretch: true } : rest },
+                    "Set IK stretch",
+                  );
+                }}
+              />
+              Stretch to reach
+            </label>
+          )}
+          <TransformFields
+            layer={layer}
+            bone={bone}
+            constraints={constraints}
+            setConstraints={setConstraints}
+            replace={(next, label) => replaceConstraints(next, label)}
+          />
           {resolvedBone && Math.abs(resolvedBone.values.angle - values.angle) > 1e-6 && (
             <p className="hint">
               Constraints turn it to {round(resolvedBone.values.angle)}° on this frame.
             </p>
+          )}
+          {layer.bones.some((b) => b.constraints) && (
+            <button
+              type="button"
+              className="wide"
+              title="Write what the constraints do as keys on every frame, then remove all constraints of this bone layer (for game export and other programs)"
+              onClick={() => store.execute(bakeBoneConstraints(doc, layer.id))}
+            >
+              Bake constraints to keys
+            </button>
           )}
           <button
             type="button"
@@ -798,6 +872,159 @@ function PhysicsFields({
       )}
       {physics && doc.meta.duration > 600 && (
         <p className="hint">Long animations take a moment to simulate when the bone changes.</p>
+      )}
+    </>
+  );
+}
+
+/**
+ * Dönüşüm kısıtı (v2.15): kemik hedef kemiğin açısını, konumunu ve ölçeğini oranlarla kopyalar.
+ * Hedef seçilince kaydırmalar dinlenme duruşundan alınır; kemik yerinden oynamaz.
+ */
+function TransformFields({
+  layer,
+  bone,
+  constraints,
+  setConstraints,
+  replace,
+}: {
+  layer: BoneLayer;
+  bone: Bone;
+  constraints: BoneConstraints;
+  setConstraints: (patch: Partial<BoneConstraints>, label?: string, tx?: string) => void;
+  replace: (next: BoneConstraints, label: string) => void;
+}) {
+  const transform = constraints.transform;
+  const set = (patch: Partial<TransformConstraint>, tx?: string) =>
+    transform &&
+    setConstraints({ transform: { ...transform, ...patch } }, "Copy bone transform", tx);
+  const percent = (key: "rotate" | "translate" | "scale", label: string, title: string) =>
+    transform && (
+      <div className="prop-row" title={title}>
+        <span className="prop-label">{label}</span>
+        <NumberField
+          className="axis-field"
+          label="%"
+          value={Math.round(transform[key] * 100)}
+          min={0}
+          max={100}
+          onCommit={(value, tx) => set({ [key]: value / 100 }, tx)}
+        />
+      </div>
+    );
+  return (
+    <>
+      <div
+        className="prop-row"
+        title="Copy transform: this bone takes the angle, place and size of the chosen bone (a sword in a hand, two characters holding hands). It keeps its distance from it as it is now."
+      >
+        <span className="prop-label">Copy from</span>
+        <select
+          className="prop-wide"
+          aria-label="Copy transform from bone"
+          value={transform?.boneId ?? ""}
+          onChange={(e) => {
+            const targetId = e.target.value;
+            if (!targetId) {
+              const { transform: removed, ...rest } = constraints;
+              void removed;
+              replace(rest, "Stop copying transform");
+              return;
+            }
+            setConstraints(
+              {
+                transform: {
+                  boneId: targetId,
+                  rotate: transform?.rotate ?? 1,
+                  translate: transform?.translate ?? 1,
+                  scale: transform?.scale ?? 1,
+                  ...restTransformOffsets(layer.bones, bone.id, targetId),
+                },
+              },
+              "Copy bone transform",
+            );
+          }}
+        >
+          <option value="">None</option>
+          {layer.bones
+            .filter((b) => canTransformBone(layer.bones, bone.id, b.id))
+            .map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+        </select>
+      </div>
+      {percent(
+        "rotate",
+        "Rotate",
+        "How much of the target's angle the bone takes (0: none, 100: all)",
+      )}
+      {percent("translate", "Move", "How much of the target's position the bone takes")}
+      {percent("scale", "Scale", "How much of the target's size the bone takes")}
+      {transform && (
+        <div
+          className="prop-row"
+          title="Offset from the target, in the target bone's own direction"
+        >
+          <span className="prop-label">Offset</span>
+          <NumberField
+            className="axis-field"
+            label="X"
+            value={round(transform.offsetX)}
+            min={-100000}
+            max={100000}
+            onCommit={(offsetX, tx) => set({ offsetX }, tx)}
+          />
+          <NumberField
+            className="axis-field"
+            label="Y"
+            value={round(transform.offsetY)}
+            min={-100000}
+            max={100000}
+            onCommit={(offsetY, tx) => set({ offsetY }, tx)}
+          />
+        </div>
+      )}
+      {transform && (
+        <div className="prop-row">
+          <span className="prop-label" />
+          <NumberField
+            className="axis-field"
+            label="°"
+            value={round(transform.offsetAngle)}
+            min={-36000}
+            max={36000}
+            onCommit={(offsetAngle, tx) => set({ offsetAngle }, tx)}
+          />
+          <NumberField
+            className="axis-field"
+            label="×"
+            value={round(transform.offsetScale)}
+            min={0.01}
+            max={100}
+            onCommit={(offsetScale, tx) => set({ offsetScale }, tx)}
+          />
+        </div>
+      )}
+      {transform && (
+        <div className="prop-row">
+          <span className="prop-label" />
+          <button
+            type="button"
+            title="Put the bone right on the target bone (no offset)"
+            onClick={() => set({ offsetX: 0, offsetY: 0, offsetAngle: 0, offsetScale: 1 })}
+          >
+            Snap to target
+          </button>
+          <button
+            type="button"
+            title="Keep the distance and angle the bone has from the target in the setup pose"
+            onClick={() => set(restTransformOffsets(layer.bones, bone.id, transform.boneId))}
+          >
+            Keep setup offset
+          </button>
+        </div>
       )}
     </>
   );

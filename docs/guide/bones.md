@@ -230,9 +230,24 @@ Select a bone on the bone layer; the **Constraints** part of the Bones section o
 - **Soften full stretch** (with an IK target): near full stretch the tip eases toward the
   target instead of snapping straight, so the knee does not pop. The limb then never gets
   fully straight.
+- **Bend** (with an IK target of 2 bones): which way the knee or elbow bends. **Auto** keeps
+  the way it bends now; **Clockwise ↻** and **Counterclockwise ↺** never flip, even when the
+  target crosses to the other side.
+- **Stretch to reach** (with an IK target): when the target is farther than the chain can
+  reach, every bone of the chain grows by the same ratio so the tip still touches it. With
+  **Squash & stretch** on, the drawings stretch along.
+- **Copy from:** the bone takes the angle, place and size of the chosen bone, like a sword in a
+  hand or two characters holding hands. Choosing the bone keeps the distance the two have in
+  the setup pose, so nothing jumps. **Rotate**, **Move** and **Scale** set how much of each it
+  takes (100%: all, 0%: none). **Offset** is the distance from the chosen bone, in that bone's
+  direction, with the extra angle (°) and size (×). **Snap to target** puts the bone right on
+  it; **Keep setup offset** goes back to the setup distance. A dashed line joins the two bones.
+  It runs after IK, so it can follow a hand that IK moves.
 
 When a constraint turns a bone away from its own value, the panel shows the angle it gets on
-this frame. Constraints are not written into keys.
+this frame. Constraints are not written into keys; **Bake constraints to keys** does that for
+the whole bone layer: it writes what the constraints do on every frame as keys and removes the
+constraints, for game export and programs that do not know them.
 
 ### Pin a foot to the ground
 

@@ -241,9 +241,24 @@ Kemik katmanında bir kemik seçin; Bones bölümünün **Constraints** kısmı 
 - **Soften full stretch** (IK hedefiyle): tam gerilmeye yakın uç, aniden düzleşmek yerine
   hedefe yumuşakça yaklaşır; böylece diz fırlamaz. Uzuv bu durumda hiçbir zaman tamamen
   düzleşmez.
+- **Bend** (2 kemikli IK hedefiyle): dizin ya da dirseğin hangi yana büküleceği. **Auto**
+  şimdiki bükülme yönünü korur; **Clockwise ↻** (saat yönü) ve **Counterclockwise ↺** (saat
+  yönünün tersi) hedef öbür yana geçse de hiç ters dönmez.
+- **Stretch to reach** (IK hedefiyle): hedef zincirin uzanabileceğinden uzaktaysa zincirin her
+  kemiği aynı oranda uzar ve uç yine hedefe değer. **Squash & stretch** açıksa çizimler de
+  uzar.
+- **Copy from:** kemik, seçilen kemiğin açısını, yerini ve boyutunu alır; eldeki bir kılıç ya da
+  el ele tutuşan iki karakter gibi. Kemik seçilince ikisinin kurulum duruşundaki uzaklığı
+  korunur, hiçbir şey sıçramaz. **Rotate**, **Move** ve **Scale** her birinden ne kadar
+  alınacağını belirler (%100: tamamı, %0: hiç). **Offset** seçilen kemiğe uzaklıktır (o kemiğin
+  yönünde), ek açı (°) ve boyut (×) ile. **Snap to target** kemiği tam üstüne koyar; **Keep
+  setup offset** kurulum uzaklığına döner. Kesik bir çizgi iki kemiği birleştirir. IK'dan sonra
+  çalışır; böylece IK'nın taşıdığı bir eli izleyebilir.
 
 Bir kısıt bir kemiği kendi değerinden uzağa döndürdüğünde panel o karede aldığı açıyı
-gösterir. Kısıtlar anahtarlara yazılmaz.
+gösterir. Kısıtlar anahtarlara yazılmaz; **Bake constraints to keys** bunu bütün kemik katmanı
+için yapar: kısıtların her karede yaptığını anahtar olarak yazar ve kısıtları kaldırır (oyun
+çıktısı ve kısıtları tanımayan programlar için).
 
 ### Bir ayağı yere sabitleme
 

@@ -165,6 +165,22 @@ const bone = z.looseObject({
           boneId: id,
           chain: z.number().int().min(1),
           softness: z.number().min(0).max(0.5).optional(),
+          // v2.15: bükülme yönü ve esneme.
+          bend: z.enum(["clockwise", "counterclockwise"]).optional(),
+          stretch: z.boolean().optional(),
+        })
+        .optional(),
+      // Dönüşüm kısıtı (v2.15).
+      transform: z
+        .looseObject({
+          boneId: id,
+          rotate: z.number().min(0).max(1),
+          translate: z.number().min(0).max(1),
+          scale: z.number().min(0).max(1),
+          offsetAngle: z.number(),
+          offsetX: z.number(),
+          offsetY: z.number(),
+          offsetScale: z.number().positive(),
         })
         .optional(),
     })

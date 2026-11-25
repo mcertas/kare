@@ -1032,7 +1032,10 @@ export function createEditor(
     return out;
   };
 
-  /** IK kısıtlı kemiklerin uçlarından hedeflerine (dünya koordinatında). */
+  /**
+   * IK kısıtlı kemiklerin uçlarından hedeflerine; dönüşüm kısıtlılarda başlangıçtan kopyalanan
+   * kemiğe (dünya koordinatında).
+   */
   const linkOverlay = (): Segment[] => {
     const layer = resolvedBoneLayer() ?? resolvedRig();
     const source = layer && findLayer(viewDoc(), layer.id);
@@ -1047,6 +1050,16 @@ export function createEditor(
       const a = boneEnds(multiply(layer.matrix, from.matrix), from.values.length).tip;
       const b = boneEnds(multiply(layer.matrix, to.matrix), 0).origin;
       out.push({ a, b });
+    }
+    // Dönüşüm kısıtı (v2.15): kemiğin başlangıcından kopyaladığı kemiğin başlangıcına.
+    for (const bone of source.bones) {
+      const transform = bone.constraints?.transform;
+      const from = resolved.get(bone.id);
+      const to = transform && resolved.get(transform.boneId);
+      if (!from || !to || bone.hidden) continue;
+      const a = boneEnds(multiply(layer.matrix, from.matrix), 0).origin;
+      const b = boneEnds(multiply(layer.matrix, to.matrix), 0).origin;
+      if (Math.hypot(b.x - a.x, b.y - a.y) > 1e-6) out.push({ a, b });
     }
     return out;
   };

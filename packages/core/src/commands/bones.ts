@@ -15,7 +15,7 @@ import {
   type BoneValues,
 } from "../bones";
 import type { Command } from "../command";
-import { canTargetBone } from "../constraints";
+import { canTargetBone, canTransformBone } from "../constraints";
 import type {
   AnimatableBoneProperty,
   Animation,
@@ -213,12 +213,13 @@ function cleanConstraints(
   exists: (id: Id) => boolean,
 ): BoneConstraints | undefined {
   if (!constraints) return undefined;
-  const { minAngle, maxAngle, follow, target } = constraints;
+  const { minAngle, maxAngle, follow, target, transform } = constraints;
   const out: BoneConstraints = {
     ...(minAngle !== undefined ? { minAngle } : {}),
     ...(maxAngle !== undefined ? { maxAngle } : {}),
     ...(follow && exists(follow.boneId) ? { follow } : {}),
     ...(target && exists(target.boneId) ? { target } : {}),
+    ...(transform && exists(transform.boneId) ? { transform } : {}),
   };
   return Object.keys(out).length > 0 ? out : undefined;
 }
@@ -245,7 +246,7 @@ export function setBoneConstraints(
 ): Command {
   const layer = boneLayer(doc, layerId);
   const bone = requireBone(layer, boneId);
-  const { minAngle, maxAngle, follow, target } = constraints ?? {};
+  const { minAngle, maxAngle, follow, target, transform } = constraints ?? {};
   if (minAngle !== undefined && maxAngle !== undefined && minAngle > maxAngle) {
     throw new Error("Minimum angle is larger than maximum angle");
   }
@@ -254,6 +255,9 @@ export function setBoneConstraints(
   }
   if (target && !canTargetBone(layer.bones, boneId, target.boneId, target.chain)) {
     throw new Error(`Bone ${boneId} cannot target ${target.boneId}`);
+  }
+  if (transform && !canTransformBone(layer.bones, boneId, transform.boneId)) {
+    throw new Error(`Bone ${boneId} cannot copy the transform of ${transform.boneId}`);
   }
   const cleaned = cleanConstraints(constraints, (id) => findBone(layer, id) !== undefined);
   const bones = layer.bones.map((b) => (b.id === bone.id ? withConstraints(b, cleaned) : b));

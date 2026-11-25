@@ -3,6 +3,21 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.15.0] — Unreleased · Bone constraints
+
+### Added
+
+- **IK bend direction:** with a two-bone IK target, **Bend** fixes which way the knee or elbow
+  bends (**Clockwise** or **Counterclockwise**); it no longer flips when the target crosses
+  over. **Auto** keeps the old behaviour.
+- **IK stretch:** **Stretch to reach** lets the chain's bones grow so the tip reaches a target
+  that is too far away; with Squash & stretch the drawings stretch along.
+- **Copy transform:** a bone can take another bone's angle, place and size (**Copy from**), each
+  mixed by a percentage and with an offset, for props in a hand or characters holding hands
+  (ADR 0058).
+- **Bake constraints to keys:** writes what a bone layer's constraints do as keys on every
+  frame and removes them, for game export and other programs.
+
 ## [2.14.1] — 2026-11-25 · Review of 2.11–2.14
 
 ### Fixed

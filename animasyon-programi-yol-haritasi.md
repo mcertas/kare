@@ -555,7 +555,12 @@ Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Ara
 - Sprite sheet (+ JSON), klip geçişleri ve olaylar (adım sesi, efekt tetikleme işaretleri).
 - Resimlerde ağırlık boyama (bükülen resimde kemik etkisini fırçayla ayarlama).
 
-#### v2.15 — Kurulabilir Uygulama (★★★★) — en son
+#### v2.15 — Spine Tarzı Kemik Kısıtları (★★★★)
+- 1. bölüm: IK bükülme yönü ve esneme, dönüşüm kısıtı (açı/konum/ölçek kopyalama), kısıtları
+  anahtarlara pişirme.
+- 2. bölüm: yol kısıtı (kemik zinciri bir vektör yolu boyunca, konumu canlandırılabilir).
+
+#### v2.16 — Kurulabilir Uygulama (★★★★) — en son
 - Tarayıcı kurulumu (PWA): çevrimdışı çalışma, dosya açma — zaten var (pnpm app, Install).
 - Tauri ile Windows/macOS/Linux kurulum dosyaları; yerel dosya erişimi.
 - Tauri ile Android ve iOS (iOS derlemesi için Mac ve Apple geliştirici hesabı gerekir).
