@@ -237,6 +237,10 @@ export interface ToolContext {
   polygonSides(): number;
   /** Lasso aracının seçim biçimi (v2.5, editör durumu). */
   lassoShape(): LassoShape;
+  /** Metin katmanının yazısını tuvalde düzenlemeye başlar ya da bitirir (v2.16). */
+  editText(id: Id | null): void;
+  /** Tuvalde yazısı düzenlenen metin katmanı; yoksa `null`. */
+  editingText(): Id | null;
   /** Paint Bucket'ın kapattığı en geniş boşluk, ekran pikseli. */
   fillGap(): number;
   /** Kalem ayarları (v2.9): araçlar çizgi dengeleyicisini (Smoothing) buradan okur. */

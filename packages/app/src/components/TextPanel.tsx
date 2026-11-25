@@ -81,8 +81,6 @@ export function TextPanel({ doc, store, layer, reveal, frame, interpolation }: T
         aria-label="Text"
         rows={3}
         value={text.content}
-        // Yeni eklenen metin hemen yazılabilsin: içerik seçili gelir.
-        autoFocus={text.content === "Text"}
         onFocus={(e) => {
           typing.current = createId("tx");
           if (text.content === "Text") e.currentTarget.select();

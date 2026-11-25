@@ -69,19 +69,19 @@ inside groups. A closed row summarizes all the keys beneath it.
 Each key has an interpolation type. It decides how the value travels from that key to the
 next one.
 
-| Type                 | Motion                                           |
-| -------------------- | ------------------------------------------------ |
-| **Linear**           | Constant speed (the default).                    |
-| **Ease in-out**      | Starts slowly, speeds up, slows down at the end. |
-| **Ease in**          | Starts slowly and speeds up.                     |
-| **Ease out**         | Starts fast and slows down.                      |
-| **Step**             | No in-between: the value jumps at the next key.  |
-| **Bezier**           | Your own curve, shaped with two handles.         |
-| **Bounce**           | Falls to the target and bounces.                 |
-| **Elastic**          | Overshoots and wobbles like a spring.            |
-| **Back (overshoot)** | Goes a little past the target and comes back.    |
-| **Noise**            | Travels linearly and shakes randomly on the way. |
-| **Cycle**            | Repeats the frames before this key, forever.     |
+| Type                 | Motion                                                                      |
+| -------------------- | --------------------------------------------------------------------------- |
+| **Linear**           | Constant speed.                                                             |
+| **Ease in-out**      | Starts slowly, speeds up, slows down at the end (the default for new keys). |
+| **Ease in**          | Starts slowly and speeds up.                                                |
+| **Ease out**         | Starts fast and slows down.                                                 |
+| **Step**             | No in-between: the value jumps at the next key.                             |
+| **Bezier**           | Your own curve, shaped with two handles.                                    |
+| **Bounce**           | Falls to the target and bounces.                                            |
+| **Elastic**          | Overshoots and wobbles like a spring.                                       |
+| **Back (overshoot)** | Goes a little past the target and comes back.                               |
+| **Noise**            | Travels linearly and shakes randomly on the way.                            |
+| **Cycle**            | Repeats the frames before this key, forever.                                |
 
 1. Select one or more keys.
 2. Choose a type from the **Interpolation** list. The same list also sets the type for keys

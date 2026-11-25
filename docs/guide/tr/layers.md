@@ -23,16 +23,23 @@ bölümünde listelenir; listenin en üstündeki katman en önde çizilir.
 Katman listesinin altındaki düğmeler çoğu çizim ve animasyon programındaki gibi çalışır; adını
 görmek için fareyle bir düğmenin üzerinde durun:
 
-| Düğme                          | Ne yapar                                                                                                                                                                                                                                                          |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **New vector layer** (sayfa +) | Boş bir vektör katmanı ekler.                                                                                                                                                                                                                                     |
-| **New group** (klasör +)       | Boş bir grup ekler; katmanları içine sürükleyin.                                                                                                                                                                                                                  |
-| **More layer types** (+ ▾)     | **Bone layer**, **Switch layer**, **Warp**, [**Convert to symbol**](#semboller), [**Raster layer**](drawing.md#raster-katmanlar), [**Guide layer**](#kılavuz-katmanlar), [**Note**](#notlar) ve **Image…** (sayfaya sığacak biçimde ortalanan bir PNG ya da JPG). |
-| **Duplicate layer**            | Etkin katmanı (alt katmanları, anahtarları ve kemik bağıyla) üstüne kopyalar.                                                                                                                                                                                     |
-| **Delete layer** (çöp kutusu)  | Etkin katmanı siler (geri alma onu geri getirir).                                                                                                                                                                                                                 |
+| Düğme                          | Ne yapar                                                                                                                                                                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **New vector layer** (sayfa +) | Boş bir vektör katmanı ekler.                                                                                                                                                                                                |
+| **New group** (klasör +)       | Boş bir grup ekler; katmanları içine sürükleyin.                                                                                                                                                                             |
+| **More layer types** (+ ▾)     | **Bone layer**, **Switch layer**, **Warp**, [**Raster layer**](drawing.md#raster-katmanlar), [**Guide layer**](#kılavuz-katmanlar), [**Note**](#notlar) ve **Image…** (sayfaya sığacak biçimde ortalanan bir PNG ya da JPG). |
+| **Duplicate layer**            | Etkin katmanı (alt katmanları, anahtarları ve kemik bağıyla) üstüne kopyalar.                                                                                                                                                |
+| **Delete layer** (çöp kutusu)  | Etkin katmanı siler (geri alma onu geri getirir).                                                                                                                                                                            |
 
 Yeni katman etkin katmanın üstüne eklenir. **Warp** farklı çalışır: etkin katmanı bir warp
 katmanının içine sarar; bu yüzden önce bükmek istediğiniz katmanı seçin.
+
+**Layer** menüsünde aynı komutlar (**New Layer**, **New Group**, **Duplicate Layer**,
+**Delete Layer**) ve etkin katmanla çalışan iki komut daha vardır:
+
+- **Group Layer** (Ctrl+G) etkin katmanı aynı yerde yeni bir grubun içine alır. Katman tuvalde
+  yerinden oynamaz. Switch katmanının içindeki katmanlar gruplanamaz.
+- [**Convert to Symbol…**](#semboller) etkin katmanı yeniden kullanılabilir bir sembole çevirir.
 
 ## Katmanları düzenleme
 
@@ -150,8 +157,10 @@ döner; katman olduğu yerde kalır.
 ## Metin
 
 **Text** aracını (F) seçip tuvale tıklayın: orada bir metin katmanı başlar (etkin katmanın
-üstünde, katman listesinde **T** ile işaretli) ve **Text** bölümü "Text" sözcüğü seçili olarak
-açılır; hemen yazmaya başlayabilirsiniz. Text bölümünde:
+üstünde, katman listesinde **T** ile işaretli) ve hemen altında "Text" sözcüğü seçili bir yazma
+kutusu açılır; hemen yazmaya başlayabilirsiniz. Tuvaldeki metin siz yazdıkça değişir; Enter ya
+da Esc bitirir, Shift+Enter yeni satır açar, tuvalde başka bir yere tıklamak da bitirir. Bir
+metni sonradan değiştirmek için ona Text aracıyla tıklayın. Metnin **Text** bölümünde:
 
 - metnin kendisi (Enter yeni satır başlatır);
 - **Font** — çoğu bilgisayarda bulunan yaygın yazı tipleri;
@@ -175,8 +184,8 @@ Sembol, birden çok kez kullandığınız bir parçadır: kalabalıkta yürüyen
 tekerlek, yanıp sönen bir ışık. Onu bir kez yaparsınız; her kopyası (bir **örnek**, instance)
 aynı çizimi ve animasyonu gösterir ve sembolü değiştirdiğinizde bütün örnekler değişir.
 
-1. Bir katman seçin (bir çizim, bir grup ya da iskeletli bir karakterin tamamı) ve **More
-   layer types (+ ▾) → Convert to symbol**'ı seçin. Katman ve animasyonu sembolün içine taşınır,
+1. Bir katman seçin (bir çizim, bir grup ya da iskeletli bir karakterin tamamı) ve **Layer →
+   Convert to Symbol…** komutunu seçin. Katman ve animasyonu sembolün içine taşınır,
    yerini tıpatıp aynı görünen bir örnek alır.
 2. **Symbols** bölümü projenin sembollerini örnek sayılarıyla (×2, ×3…) listeler. **Insert**
    katman listesinin en üstüne bir örnek daha ekler.
@@ -203,7 +212,7 @@ içinde dört tekerlek örneği olan bir araba sembolü. Önce tekerleği sembol
 zaten tekerlek örnekleri olan bir grubu sembole çevirin ya da araba sembolünü düzenleyip Symbols
 listesinde tekerleğin yanındaki **Insert**'e tıklayın (bir sembolü düzenlerken **Insert** örneği
 onun içine ekler). İçeriden de kurabilirsiniz: araba sembolünü düzenlerken içindeki bir katmanı
-seçip **Convert to symbol**'ı seçin; katman, arabanın içinde bir örneği olan yeni bir sembole
+seçip **Layer → Convert to Symbol…** komutunu seçin; katman, arabanın içinde bir örneği olan yeni bir sembole
 dönüşür. İç içe her sembol dıştakinin içinde kendi zaman çizelgesinde oynar. İç örneği döngüye
 almak, ayırmak ya da sembolünü düzenlemek için düzenlerken onu seçin. Bir sembolü başka bir
 sembolün içinden düzenlediğinizde tuvalin üstündeki yazı yolu gösterir (örneğin "Car › Wheel"),

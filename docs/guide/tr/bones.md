@@ -148,7 +148,14 @@ katman pozlarını korur). × bir pozu siler.
 ## Çizimleri kemiklere bağlama
 
 Kemik katmanının içindeki bir katmanı seçin. **Bones · _iskelet adı_** bölümü nasıl bağlı
-olduğunu gösterir. Üç yol vardır:
+olduğunu gösterir.
+
+Hiç bağlanmamış bir çizim ya da resim kemikler oynayınca yerinde kalır. kare bunu belirtir:
+böyle bir katmanın **Bones** bölümü **Bend with bones** (esnek bağ) ve **Points to nearest
+bones** düğmelerini önerir; **Manipulate Bones** ile seçenek çubuğu iskeletteki kemikle
+gitmeyen çizimleri listeler, birine tıklamak onu seçer.
+
+Bağlamanın üç yolu vardır:
 
 ### Katmanın tamamı tek bir kemiği izler (katı)
 

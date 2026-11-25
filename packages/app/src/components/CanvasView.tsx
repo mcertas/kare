@@ -19,6 +19,7 @@ import {
 import type { Editor, EditorPointerEvent } from "@kare/tools";
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { createFrameStats, type FrameStatsSnapshot } from "../perf";
+import { TextEditBox } from "./TextEditBox";
 import { createGestureTracker } from "../gestures";
 import {
   coalescedBefore,
@@ -147,6 +148,7 @@ export function CanvasView({
   const [statsRecorder] = useState(createFrameStats);
   const [stats, setStats] = useState<FrameStatsSnapshot | null>(null);
   const [zoom, setZoom] = useState(1);
+  const [, setViewTick] = useState(0);
   const [rotation, setRotationDegrees] = useState(0);
   const [panCursor, setPanCursor] = useState<"grab" | "grabbing" | null>(null);
   const [backend, setBackend] = useState<RendererStatus | null>(null);
@@ -179,6 +181,8 @@ export function CanvasView({
   const setViewport = useCallback(
     (viewport: Viewport) => {
       viewportRef.current = viewport;
+      // Tuvaldeki yazma kutusu (v2.16) kaydırınca yazıyla birlikte gitsin.
+      setViewTick((t) => t + 1);
       setZoom(viewport.zoom);
       setRotationDegrees(rotationDegrees(viewport));
       requestRender();
@@ -563,9 +567,13 @@ export function CanvasView({
         // Orta tuşun Windows'taki otomatik kaydırma moduna geçmesini engelle.
         onMouseDown={(e) => {
           if (e.button === 1) e.preventDefault();
+          // Yazı düzenlenirken (v2.16) tuvale tıklamak odağı yazma kutusundan almasın; kutuyu
+          // kapatıp kapatmamaya Text aracı karar verir.
+          if (editor.getState().editingTextId !== null) e.preventDefault();
         }}
         onContextMenu={(e) => e.preventDefault()}
       />
+      <TextEditBox editor={editor} viewport={viewportRef.current} />
       {banner && (
         <div className="canvas-banner" role="status">
           {banner}

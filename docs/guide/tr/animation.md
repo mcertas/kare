@@ -72,19 +72,19 @@ altındaki bütün anahtarları özetler.
 Her anahtarın bir ara değerleme (interpolation) türü vardır. Değerin o anahtardan bir
 sonrakine nasıl gideceğine o karar verir.
 
-| Tür                  | Hareket                                              |
-| -------------------- | ---------------------------------------------------- |
-| **Linear**           | Sabit hız (varsayılan).                              |
-| **Ease in-out**      | Yavaş başlar, hızlanır, sonda yavaşlar.              |
-| **Ease in**          | Yavaş başlar ve hızlanır.                            |
-| **Ease out**         | Hızlı başlar ve yavaşlar.                            |
-| **Step**             | Ara kare yok: değer bir sonraki anahtarda sıçrar.    |
-| **Bezier**           | İki tutamakla biçimlendirdiğiniz kendi eğriniz.      |
-| **Bounce**           | Hedefe düşer ve zıplar.                              |
-| **Elastic**          | Hedefi aşar ve yay gibi sallanır.                    |
-| **Back (overshoot)** | Hedefin biraz ötesine gider ve geri gelir.           |
-| **Noise**            | Doğrusal ilerler ve yolda rastgele titrer.           |
-| **Cycle**            | Bu anahtardan önceki kareleri sonsuza dek tekrarlar. |
+| Tür                  | Hareket                                                                 |
+| -------------------- | ----------------------------------------------------------------------- |
+| **Linear**           | Sabit hız.                                                              |
+| **Ease in-out**      | Yavaş başlar, hızlanır, sonda yavaşlar (yeni anahtarların varsayılanı). |
+| **Ease in**          | Yavaş başlar ve hızlanır.                                               |
+| **Ease out**         | Hızlı başlar ve yavaşlar.                                               |
+| **Step**             | Ara kare yok: değer bir sonraki anahtarda sıçrar.                       |
+| **Bezier**           | İki tutamakla biçimlendirdiğiniz kendi eğriniz.                         |
+| **Bounce**           | Hedefe düşer ve zıplar.                                                 |
+| **Elastic**          | Hedefi aşar ve yay gibi sallanır.                                       |
+| **Back (overshoot)** | Hedefin biraz ötesine gider ve geri gelir.                              |
+| **Noise**            | Doğrusal ilerler ve yolda rastgele titrer.                              |
+| **Cycle**            | Bu anahtardan önceki kareleri sonsuza dek tekrarlar.                    |
 
 1. Bir ya da daha çok anahtar seçin.
 2. **Interpolation** listesinden bir tür seçin. Aynı liste bundan sonra oluşturacağınız

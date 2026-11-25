@@ -27,8 +27,10 @@ import {
   childrenAt,
   encodeOrder,
   isOrderable,
+  renameInLayerOrder,
   withoutLayerOrder,
 } from "../layer-order";
+import { createGroupLayer } from "../document";
 import {
   containsLayer,
   findLayer,
@@ -519,4 +521,48 @@ export function stepLayer(
   const neighbor = siblings[index + delta];
   if (index === -1 || !neighbor) return null;
   return moveLayerAt(doc, id, neighbor.id, delta === 1 ? "above" : "below", frame);
+}
+
+/**
+ * Katman gruplanabilir mi (v2.16)? Switch katmanının alt katmanları gruplanamaz: switch'in
+ * anahtarları ve kostümleri doğrudan alt katmanları gösterir.
+ */
+export function canGroupLayer(doc: KareDocument, id: Id): boolean {
+  const location = locateLayer(doc.layers, id);
+  return location !== null && location.parent?.type !== "switch";
+}
+
+/**
+ * Katmanı yerinde yeni bir grubun içine alır (v2.16, Layer → Group Layer). Grup katmanın
+ * yerini alır: çizim sırası anahtarlarında ve katmanı gösteren layer comp'larda da. Grubun
+ * dönüşümü birimdir; katman ekranda yerinden oynamaz.
+ */
+export function groupLayer(
+  doc: KareDocument,
+  id: Id,
+  name: string,
+): { command: Command; layerId: Id } {
+  const location = locateLayer(doc.layers, id);
+  if (!location || !canGroupLayer(doc, id)) throw new Error(`Cannot group layer: ${id}`);
+  const group = createGroupLayer(name, [location.layer]);
+  const replace = (list: LayerList) => list.map((l) => (l.id === id ? group : l));
+  const parent = location.parent;
+  const layers =
+    parent === null
+      ? replace(doc.layers)
+      : mapLayer(doc.layers, parent.id, (p) =>
+          isContainer(p) ? { ...p, children: replace(p.children) } : p,
+        );
+  const renamed = renameInLayerOrder(doc.animation, id, group.id);
+  const comps = doc.comps?.some((c) => c.layers.includes(id))
+    ? doc.comps.map((c) => (c.layers.includes(id) ? { ...c, layers: [...c.layers, group.id] } : c))
+    : undefined;
+  return {
+    command: patchDocument(doc, "Group layer", {
+      layers,
+      ...(renamed === doc.animation ? {} : { animation: renamed }),
+      ...(comps ? { comps } : {}),
+    }),
+    layerId: group.id,
+  };
 }

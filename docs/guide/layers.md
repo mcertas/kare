@@ -23,16 +23,23 @@ the side panel; the top of the list is drawn in front.
 The buttons under the layer list work like in most drawing and animation programs; hover a
 button to see its name:
 
-| Button                        | What it does                                                                                                                                                                                                                               |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **New vector layer** (page +) | Adds an empty vector layer.                                                                                                                                                                                                                |
-| **New group** (folder +)      | Adds an empty group; drag layers into it.                                                                                                                                                                                                  |
-| **More layer types** (+ ▾)    | **Bone layer**, **Switch layer**, **Warp**, [**Convert to symbol**](#symbols), [**Raster layer**](drawing.md#raster-layers), [**Guide layer**](#guide-layers), [**Note**](#notes) and **Image…** (a PNG or JPG, centered to fit the page). |
-| **Duplicate layer**           | Copies the active layer (with its children, keys and bone binding) above it.                                                                                                                                                               |
-| **Delete layer** (trash)      | Deletes the active layer (undo brings it back).                                                                                                                                                                                            |
+| Button                        | What it does                                                                                                                                                                                            |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **New vector layer** (page +) | Adds an empty vector layer.                                                                                                                                                                             |
+| **New group** (folder +)      | Adds an empty group; drag layers into it.                                                                                                                                                               |
+| **More layer types** (+ ▾)    | **Bone layer**, **Switch layer**, **Warp**, [**Raster layer**](drawing.md#raster-layers), [**Guide layer**](#guide-layers), [**Note**](#notes) and **Image…** (a PNG or JPG, centered to fit the page). |
+| **Duplicate layer**           | Copies the active layer (with its children, keys and bone binding) above it.                                                                                                                            |
+| **Delete layer** (trash)      | Deletes the active layer (undo brings it back).                                                                                                                                                         |
 
 A new layer is added above the active layer. **Warp** works differently: it wraps the active
 layer in a warp layer, so select the layer you want to bend first.
+
+The **Layer** menu has the same commands (**New Layer**, **New Group**, **Duplicate Layer**,
+**Delete Layer**) and two more that work on the active layer:
+
+- **Group Layer** (Ctrl+G) puts the active layer into a new group, in the same place. The
+  layer doesn't move on the canvas. Layers inside a switch layer can't be grouped.
+- [**Convert to Symbol…**](#symbols) turns the active layer into a reusable symbol.
 
 ## Organizing layers
 
@@ -146,8 +153,10 @@ is not available on a layer whose position, angle or scale is animated).
 ## Text
 
 Pick the **Text** tool (F) and click on the canvas: a text layer starts there (above the active
-layer, marked **T** in the layer list) and its **Text** section opens with the word "Text"
-selected, so you can type right away. In the Text section:
+layer, marked **T** in the layer list) and a typing box opens right below it with the word
+"Text" selected, so you can type right away. The text on the canvas changes as you type; Enter
+or Esc finishes, Shift+Enter starts a new line, and a click elsewhere on the canvas finishes
+too. To change a text later, click it with the Text tool. The text's **Text** section has:
 
 - the text itself (Enter starts a new line);
 - **Font** — common fonts found on most computers;
@@ -170,8 +179,8 @@ A symbol is a part you use more than once: a walking character in a crowd, a spi
 a blinking light. You make it once; every copy of it (an **instance**) shows the same drawing
 and animation, and when you change the symbol, all instances change.
 
-1. Select a layer (a drawing, a group, or a whole rigged character) and choose **More layer
-   types (+ ▾) → Convert to symbol**. The layer and its animation move into the symbol, and an
+1. Select a layer (a drawing, a group, or a whole rigged character) and choose **Layer →
+   Convert to Symbol…**. The layer and its animation move into the symbol, and an
    instance takes its place, looking exactly the same.
 2. The **Symbols** section lists the project's symbols with their number of instances
    (×2, ×3…). **Insert** adds another instance on top of the layer list.
@@ -197,7 +206,7 @@ with four instances of a wheel symbol. Make the wheel a symbol first; then eithe
 group that already holds wheel instances, or edit the car symbol and click **Insert** next to
 the wheel in the Symbols list (while you edit a symbol, **Insert** adds the instance inside it).
 You can also build it from the inside: while editing the car symbol, select a layer in it and
-choose **Convert to symbol**; the layer becomes a new symbol with an instance inside the car.
+choose **Layer → Convert to Symbol…**; the layer becomes a new symbol with an instance inside the car.
 Each nested symbol plays on its own timeline inside the outer one. Select a nested instance
 while editing to loop it, detach it or edit its symbol. When you edit a symbol from inside
 another one, the canvas banner shows the path (for example "Car › Wheel"), **Done** goes back to

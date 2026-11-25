@@ -235,6 +235,23 @@ textarea:focus-visible,
 }
 
 /* Tuvalin üstünde ortada kısa durum uyarısı. */
+/* Tuvalde yazı düzenleme kutusu (v2.16): metnin hemen altında. */
+.canvas-text-editor {
+  position: absolute;
+  z-index: 5;
+  min-width: 200px;
+  max-width: 420px;
+  padding: 4px 6px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--text);
+  background: var(--bg-raised);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 30%);
+  resize: none;
+}
+
 .canvas-banner {
   position: absolute;
   top: 12px;
@@ -574,8 +591,9 @@ textarea:focus-visible,
 
 .notice {
   position: fixed;
-  left: 50%;
-  bottom: 210px;
+  /* Tuvalin ortasında, zaman çizelgesinin hemen üstünde: düğmelerini örtmez (v2.16). */
+  left: calc((100vw - var(--panel-width, 0px)) / 2);
+  bottom: calc(var(--timeline-height, 190px) + 16px);
   transform: translateX(-50%);
   z-index: 20;
   display: flex;

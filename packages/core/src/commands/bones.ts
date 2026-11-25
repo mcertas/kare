@@ -27,7 +27,14 @@ import type {
 } from "../document";
 import type { Id } from "../ids";
 import { DEFAULT_INTERPOLATION } from "../interpolation";
-import { findLayer, layerMatrix, locateLayer, mapLayer } from "../layers";
+import {
+  findLayer,
+  isContainer,
+  layerMatrix,
+  layerPointIds,
+  locateLayer,
+  mapLayer,
+} from "../layers";
 import { patchDocument } from "./animation";
 import type { BoneWeights } from "../weights";
 import type { DropPosition } from "./layers";
@@ -358,6 +365,29 @@ export function rigOf(doc: KareDocument, layerId: Id): BoneLayer | null {
     if (ancestor?.type === "bone") return ancestor;
   }
   return null;
+}
+
+/**
+ * İskeletin içinde olup kemiklere hiç bağlanmamış çizimler ve resimler (v2.16): kemik
+ * oynatılınca yerinde kalırlar. Bir katman bütün olarak (katı ya da esnek) bağlıysa altındakiler
+ * de onunla gider; noktalarından biri bağlı ya da ağırlıklıysa çizim bağlı sayılır. Noktasız
+ * vektörler (boş katman, metin, not) ve iç içe iskeletler sayılmaz.
+ */
+export function unboundRigLayers(rig: BoneLayer): Layer[] {
+  if (rig.bones.length === 0) return [];
+  const layerBound = (id: Id) =>
+    rig.layerBindings?.[id] !== undefined || rig.flexiBindings?.[id] !== undefined;
+  const pointBound = (id: Id) =>
+    rig.pointBindings?.[id] !== undefined || rig.pointWeights?.[id] !== undefined;
+  const walk = (layer: Layer): Layer[] => {
+    if (layerBound(layer.id) || layer.type === "bone") return [];
+    if (isContainer(layer)) return layer.children.flatMap(walk);
+    if (layer.type === "image" || layer.type === "raster") return [layer];
+    if (layer.type !== "vector") return [];
+    const ids = layerPointIds(layer);
+    return ids.length > 0 && !ids.some(pointBound) ? [layer] : [];
+  };
+  return rig.children.flatMap(walk);
 }
 
 function requireRig(doc: KareDocument, layerId: Id, boneId: Id | null): BoneLayer {

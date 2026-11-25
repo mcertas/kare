@@ -45,6 +45,7 @@ import {
 import { eventToShortcut } from "./actions/shortcuts";
 import { saveDraft, startAutosave, rememberProjectFile, rememberUnsaved } from "./autosave";
 import { createClipboard } from "./clipboard";
+import { createLayerOps } from "./layerOps";
 import { CanvasView, type CanvasApi } from "./components/CanvasView";
 import { CommandPalette } from "./components/CommandPalette";
 import { DocumentDialog } from "./components/DocumentDialog";
@@ -156,6 +157,7 @@ export function App({
   // Paneller ve zaman çizelgesi düzenlenen dokümanla (aksiyon düzenlenirken aksiyonla) çalışır.
   const [editStore] = useState(() => createEditingStore(store, editor));
   const [clipboard] = useState(() => createClipboard(editStore, editor));
+  const [layerOps] = useState(() => createLayerOps(editStore, editor));
   const state = useSyncExternalStore(store.subscribe, store.getState);
   const editorState = useSyncExternalStore(editor.subscribe, editor.getState);
   const { doc } = state;
@@ -700,6 +702,7 @@ export function App({
         panels: {
           open: (id) => openPanel(id),
         },
+        layers: layerOps,
         layerOrder: {
           step: (delta) => {
             const command = layerStep(delta);
@@ -720,6 +723,7 @@ export function App({
     [
       store,
       editStore,
+      layerOps,
       layerStep,
       openPanel,
       editor,

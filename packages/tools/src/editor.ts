@@ -8,7 +8,6 @@ import {
   type Command,
   createId,
   DEFAULT_STYLE,
-  DEFAULT_INTERPOLATION,
   boneEnds,
   deleteBone,
   rigOf,
@@ -154,6 +153,11 @@ export interface EditorState {
   readonly showMotionPath: boolean;
   /** Kalem ayarları (v2.9; arayüz tercihi): basınç eğrisi ve yatıklık. */
   readonly pen: PenSettings;
+  /**
+   * Tuvalde yazısı düzenlenen metin katmanı (v2.16, Text aracı); `null`: yok. Arayüz bu katman
+   * etkinken yazının yanında bir yazma kutusu açar. Araç ya da etkin katman değişince kapanır.
+   */
+  readonly editingTextId: Id | null;
 }
 
 /** Boya kovasının boşluk kapatma payı (v1.14). */
@@ -216,6 +220,8 @@ export interface Editor {
   setPolygonSides(sides: number): void;
   /** Lasso aracının seçim biçimi. */
   setLassoShape(shape: LassoShape): void;
+  /** Metin katmanının yazısını tuvalde düzenlemeye başlar ya da (`null`) bitirir (v2.16). */
+  editText(id: Id | null): void;
   /** Paint Bucket'ın boşluk kapatma payı. */
   setFillGap(gap: FillGap): void;
   /** Kalem ayarları (v2.9). */
@@ -305,6 +311,12 @@ export interface EditorOptions {
   readonly rasterPainter?: RasterPainter;
 }
 
+/**
+ * Yeni anahtarların varsayılan ara değerlemesi (v2.16): yumuşak başlayıp yumuşak biter, Moho'nun
+ * "Smooth" varsayılanı gibi. Çekirdeğin varsayılanı (dosyadaki anahtarlar) doğrusal kalır.
+ */
+export const NEW_KEY_INTERPOLATION = "ease";
+
 export function createEditor(
   store: DocumentStore,
   tools: ToolRegistry,
@@ -320,12 +332,13 @@ export function createEditor(
     selectedBoneId: null,
     style: DEFAULT_CURRENT_STYLE,
     frame: 0,
-    interpolation: DEFAULT_INTERPOLATION,
+    interpolation: NEW_KEY_INTERPOLATION,
     actionId: null,
     symbolId: null,
     grid: DEFAULT_GRID,
     polygonSides: 5,
     lassoShape: "freehand",
+    editingTextId: null,
     fillGap: "small",
     showMotionPath: false,
     pen: DEFAULT_PEN,
@@ -396,6 +409,11 @@ export function createEditor(
     state = next;
     for (const listener of stateListeners) listener();
     invalidate();
+  };
+
+  const editText = (id: Id | null) => {
+    if (id === state.editingTextId) return;
+    setState({ ...state, editingTextId: id });
   };
 
   const activeTool = (): Tool => tools.get(state.toolId) ?? firstTool;
@@ -602,6 +620,8 @@ export function createEditor(
     snap,
     polygonSides: () => state.polygonSides,
     lassoShape: () => state.lassoShape,
+    editText: (id) => editText(id),
+    editingText: () => state.editingTextId,
     fillGap: () => FILL_GAP_PX[state.fillGap],
     pen: () => state.pen,
     notify: (text) => {
@@ -1135,7 +1155,7 @@ export function createEditor(
     setTool(id) {
       if (id === state.toolId || !tools.get(id)) return;
       activeTool().deactivate?.(ctx);
-      setState({ ...state, toolId: id });
+      setState({ ...state, toolId: id, editingTextId: null });
     },
 
     setActiveLayer(id) {
@@ -1145,7 +1165,13 @@ export function createEditor(
       // Aynı iskeletin içinde kalınıyorsa (ör. kemik seçip çizime geçmek) kemik seçili kalır.
       const bone = state.selectedBoneId;
       const selectedBoneId = bone !== null && skeletonHas(id, bone) ? bone : null;
-      setState({ ...state, activeLayerId: id, selection: new Set(), selectedBoneId });
+      setState({
+        ...state,
+        activeLayerId: id,
+        selection: new Set(),
+        selectedBoneId,
+        editingTextId: id === state.editingTextId ? id : null,
+      });
     },
 
     setViewPixelSize(pixelSize) {
@@ -1266,6 +1292,8 @@ export function createEditor(
       }
       setState({ ...state, pen: next });
     },
+
+    editText,
 
     setLassoShape(shape) {
       if (!LASSO_SHAPES.includes(shape) || shape === state.lassoShape) return;

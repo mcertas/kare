@@ -21,7 +21,7 @@ on macOS, <kbd>Ctrl</kbd> means <kbd>Cmd</kbd>. Every command is also in the com
 | Ellipse | <kbd>E</kbd> | Drag to draw an ellipse. Shift: circle. Alt: draw from the center. |
 | Triangle | <kbd>Z</kbd> | Drag to draw a triangle. Shift: as wide as tall. Alt: draw from the center. |
 | Polygon | <kbd>Y</kbd> | Drag to draw a regular polygon; set the number of sides in the panel. Shift: even size. Alt: draw from the center. |
-| Text | <kbd>F</kbd> | Click on the canvas to add a text layer there; type the text in its Text section. Font, size, color and Reveal (typewriter) are there too. |
+| Text | <kbd>F</kbd> | Click on the canvas to add a text there and type it; click a text to edit it. Enter or Esc finishes, Shift+Enter starts a new line. Font, size, color and Reveal (typewriter) are in the text's Text section. |
 | Move | <kbd>T</kbd> | Drag anywhere: move the selected points. With no selection, the clicked point, shape, text or note is moved (on a text or note layer, drag anywhere). Arrow keys: 1 unit, 10 with Shift. |
 | Rotate | <kbd>2</kbd> | Drag to rotate the selected points around their center (Shift: 15° steps). With nothing selected, click a shape to select it, or drag elsewhere to rotate the active layer around its pivot. |
 | Paint Bucket | <kbd>B</kbd> | Click inside a shape: apply the fill color. Click an empty area enclosed by lines: fill it with a new shape (small gaps in the lines are closed). Click a line or hold Shift: apply the stroke color. Alt+click: pick up the shape's colors. |
@@ -103,6 +103,12 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 
 | Command | Shortcut |
 | ------- | -------- |
+| New Layer | — |
+| New Group | — |
+| Duplicate Layer | — |
+| Delete Layer | — |
+| Group Layer | <kbd>Ctrl+G</kbd> |
+| Convert to Symbol… | — |
 | Follow Path… | — |
 | Layer Time… | — |
 | Depth (Parallax)… | — |

@@ -4,6 +4,7 @@ import {
   canFlexiBind,
   clearPointWeights,
   flexiBindLayer,
+  unboundRigLayers,
   type BoneLayer,
   type DocumentStore,
   type Id,
@@ -54,6 +55,8 @@ export function BindingPanel({
   const selected = pointIds.filter((id) => selection.has(id));
   const influencing = new Set(flexi ?? rig.bones.map((b) => b.id));
   const paintBone = rig.bones.some((b) => b.id === selectedBoneId) ? selectedBoneId : null;
+  // Hiç bağlı değilse (v2.16) kemikler oynayınca yerinde kalır: bağlamayı öner.
+  const unbound = unboundRigLayers(rig).some((l) => l.id === layer.id);
 
   const boneOptions = rig.bones.map((bone) => (
     <option key={bone.id} value={bone.id}>
@@ -86,6 +89,31 @@ export function BindingPanel({
         </p>
       ) : (
         <>
+          {unbound && (
+            <div className="hint warn bind-suggest">
+              <p>
+                {layer.name} is not bound to the bones yet, so it stays put when they move. Bind it:
+              </p>
+              <div className="hint-layers">
+                <button
+                  type="button"
+                  title="Each point follows the nearby bones, so the drawing bends with the skeleton"
+                  onClick={() => store.execute(flexiBindLayer(doc, layer.id, null))}
+                >
+                  Bend with bones
+                </button>
+                {layer.type === "vector" && (
+                  <button
+                    type="button"
+                    title="Bind every point to the nearest bone (in the rest pose)"
+                    onClick={() => store.execute(autoBindPoints(doc, layer.id))}
+                  >
+                    Points to nearest bones
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
           <label className="prop-row">
             <span className="prop-label">Layer</span>
             <select

@@ -98,7 +98,7 @@ describe("kare kare çizim", () => {
     const { command, layerId } = addDrawingAtFrame(doc, "agiz", 12);
     const d = command.apply(doc);
     expect(switchOf(d).children.at(-1)?.id).toBe(layerId);
-    expect(findLayer(d, layerId)?.name).toBe("Frame 13");
+    expect(findLayer(d, layerId)?.name).toBe("Frame 12");
     expect(visibleAt(d, 11)).toEqual(["o"]);
     expect(visibleAt(d, 12)).toEqual([layerId]);
     expect(command.revert(d)).toEqual(doc);

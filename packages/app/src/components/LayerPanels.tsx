@@ -47,10 +47,23 @@ interface LayerPanelsProps {
   editorState: EditorState;
 }
 
-/** Varsayılan konum: tuvalin sağ üstüne yakın, açılan her panel biraz kaymış. */
+/** Yüzen panelin genişliği (styles.css .floating-panel). */
+const FLOATING_PANEL_WIDTH = 300;
+/** Varsayılan üst kenar: seçenek çubuğunun ve tuvalin üstündeki uyarı şeridinin altında. */
+const PANEL_TOP = 150;
+
+/**
+ * Varsayılan konum: tuvalin sağ kenarına yaslı, seçenek çubuğunun altında; açılan her panel biraz
+ * kaymış. Tuvalin ortasındaki çizimi ve üstteki uyarı şeridini örtmesin diye (v2.16) sağ paneli
+ * hesaba katar.
+ */
 function defaultPosition(index: number): PanelPosition {
-  const width = typeof window === "undefined" ? 1200 : window.innerWidth;
-  return { x: Math.max(100, width - 680) + index * 24, y: 110 + index * 24 };
+  if (typeof window === "undefined") return { x: 600, y: PANEL_TOP };
+  const app = document.querySelector(".app");
+  const panel = app ? parseFloat(getComputedStyle(app).getPropertyValue("--panel-width")) : 0;
+  const right = window.innerWidth - (Number.isFinite(panel) ? panel : 0);
+  const x = Math.max(100, right - FLOATING_PANEL_WIDTH - 12 - index * 24);
+  return { x, y: PANEL_TOP + index * 24 };
 }
 
 /** Menüden açılan yüzen paneller; her biri etkin katmanı (ya da dokümanı) izler. */

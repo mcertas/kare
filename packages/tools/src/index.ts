@@ -29,6 +29,7 @@ export * from "./editor";
 export * from "./editing-store";
 export * from "./points";
 export * from "./bones";
+export { NEW_TEXT } from "./tools/text";
 export {
   createAddBoneTool,
   createAddPointTool,

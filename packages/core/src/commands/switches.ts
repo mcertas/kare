@@ -102,7 +102,8 @@ export function addDrawingAtFrame(
   { copyCurrent = false }: { copyCurrent?: boolean } = {},
 ): { command: Command; layerId: Id } {
   const layer = switchLayer(doc, switchId);
-  const name = `Frame ${frame + 1}`;
+  // Zaman çizelgesi kareleri 0'dan sayar; ad da aynı numarayı taşır (v2.16).
+  const name = `Frame ${frame}`;
   // Görünen çizim (kemik sürücüsü ve kostüm dahil): Duplicate onu kopyalar.
   const visibleId = switchChildAt(doc, layer, frame);
   const clip = copyCurrent && visibleId ? copyLayer(doc, visibleId) : null;

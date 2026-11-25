@@ -2,6 +2,7 @@ import type { DocumentStore } from "@kare/core";
 import type { FloatingPanelId } from "../components/LayerPanels";
 import type { Editor } from "@kare/tools";
 import type { Clipboard } from "../clipboard";
+import type { LayerOps } from "../layerOps";
 import type { Menu, MenuEntry } from "../components/MenuBar";
 import { EXAMPLES } from "../examples";
 import { effectiveShortcuts, type AppAction, type ShortcutOverrides } from "./actions";
@@ -80,6 +81,8 @@ export interface ActionContext {
    * geçerli kareye sıra anahtarı yazar.
    */
   readonly layerOrder: { step(delta: 1 | -1): void; canStep(delta: 1 | -1): boolean };
+  /** Katman ekleme, çoğaltma, silme, gruplama, sembole çevirme (v2.16, Layer menüsü). */
+  readonly layers: LayerOps;
   readonly notify: (text: string) => void;
 }
 
@@ -370,6 +373,52 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
 
     // Katman (v2.2): katman ayarları yüzen panellerde.
     {
+      id: "layer.new",
+      label: "New Layer",
+      category: "Layer",
+      shortcuts: [],
+      run: () => ctx.layers.newVectorLayer(),
+    },
+    {
+      id: "layer.newGroup",
+      label: "New Group",
+      category: "Layer",
+      shortcuts: [],
+      run: () => ctx.layers.newGroup(),
+    },
+    {
+      id: "layer.duplicate",
+      label: "Duplicate Layer",
+      category: "Layer",
+      shortcuts: [],
+      enabled: hasLayer,
+      run: () => ctx.layers.duplicate(),
+    },
+    {
+      id: "layer.delete",
+      label: "Delete Layer",
+      category: "Layer",
+      shortcuts: [],
+      enabled: hasLayer,
+      run: () => ctx.layers.remove(),
+    },
+    {
+      id: "layer.group",
+      label: "Group Layer",
+      category: "Layer",
+      shortcuts: ["Ctrl+G"],
+      enabled: () => ctx.layers.canGroup(),
+      run: () => ctx.layers.group(),
+    },
+    {
+      id: "layer.convertToSymbol",
+      label: "Convert to Symbol…",
+      category: "Layer",
+      shortcuts: [],
+      enabled: hasLayer,
+      run: () => void ctx.layers.convertToSymbol(),
+    },
+    {
       id: "layer.path",
       label: "Follow Path…",
       category: "Layer",
@@ -636,6 +685,14 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "edit.deselect",
   ],
   Layer: [
+    "layer.new",
+    "layer.newGroup",
+    "layer.duplicate",
+    "layer.delete",
+    "-",
+    "layer.group",
+    "layer.convertToSymbol",
+    "-",
     "layer.raise",
     "layer.lower",
     "-",

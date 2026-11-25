@@ -326,7 +326,8 @@ export function SidePanel({
         </PanelSection>
       )}
 
-      {editorState.selection.size > 0 && (
+      {/* Smooth/Sharpen yalnızca vektör noktalarında; warp ızgara noktalarının tutamağı yok (v2.16). */}
+      {editorState.selection.size > 0 && layer?.type === "vector" && (
         <PanelSection id="points" title={`Points · ${editorState.selection.size} selected`}>
           <div className="button-grid">
             <button

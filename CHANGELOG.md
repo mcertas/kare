@@ -11,6 +11,14 @@ follows [Semantic Versioning](https://semver.org/).
   picks a color from anywhere on the screen.
 - **Keyboard zoom:** = and − (or + and − on the number pad) zoom in and out around the middle of
   the canvas; Shift+0 or a click on the zoom percentage shows 100%.
+- **Text on the canvas:** the Text tool opens a typing box right below the new text, and a click
+  on a text edits it; the text changes as you type. Enter or Esc finishes, Shift+Enter starts a
+  new line.
+- **Layer menu:** New Layer, New Group, Duplicate Layer, Delete Layer, **Group Layer** (Ctrl+G:
+  puts the active layer into a new group in the same place) and Convert to Symbol….
+- **Binding hint:** a drawing or picture in a skeleton that isn't bound to the bones offers
+  **Bend with bones** and **Points to nearest bones** in its Bones section; with Manipulate Bones
+  the options bar lists those drawings.
 
 ### Changed
 
@@ -25,11 +33,21 @@ follows [Semantic Versioning](https://semver.org/).
   all, as in Layer 1, Text 2, Skeleton 3).
 - **Dark theme:** the area around the page is mid gray, so dark lines that run off the page stay
   visible.
+- **New keys ease in and out** by default (Ease in-out, like Moho's Smooth); before they were
+  Linear. Keys already in a file keep their interpolation.
+- **Convert to symbol** moved from the More layer types (+ ▾) menu to the Layer menu.
+- **Frame-by-frame drawings** are named after the timeline frame they start on: the drawing
+  added at frame 3 is "Frame 3" (before "Frame 4", as frames were counted from 1).
+- **Notices** appear just above the timeline instead of over its buttons, and floating panels
+  such as Actions open at the right edge of the canvas instead of over the drawing.
 
 ### Fixed
 
 - **Color picker:** Esc closes it, and the click that closes it on the canvas no longer also
   uses the tool (for example the Paint Bucket).
+- **Warp Mesh** no longer tells you to pick a vector layer when a warp layer is selected.
+- **Smooth and Sharpen** are no longer offered for selected warp mesh points, which have no
+  handles.
 
 ## [2.15.3] — 2026-11-25 · Review fixes
 

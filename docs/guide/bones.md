@@ -141,7 +141,14 @@ poses). × deletes a pose.
 ## Binding drawings to bones
 
 Select a layer that is inside the bone layer. The **Bones · _skeleton name_** section shows how
-it is bound. There are three ways:
+it is bound.
+
+A drawing or picture that isn't bound at all stays put when the bones move. kare points this
+out: the **Bones** section of such a layer offers **Bend with bones** (flexible binding) and
+**Points to nearest bones**, and with **Manipulate Bones** the options bar lists the drawings in
+the skeleton that don't follow the bones yet; click one to select it.
+
+There are three ways to bind:
 
 ### The whole layer follows one bone (rigid)
 

@@ -3,6 +3,7 @@ import {
   isContainer,
   layerKeyFrame,
   rigOf,
+  unboundRigLayers,
   type DocumentStore,
   type KareDocument,
   type Layer,
@@ -45,8 +46,11 @@ const SELECTION_TOOLS = new Set(["select", "lasso"]);
  * olmayan katmanda öbürleri gibi uyarı gösterir (önceden sessizce hiçbir şey yapmıyorlardı).
  */
 const VECTOR_TOOLS = new Set(["blob", "erase", "gradient", "hide-edge", "delete-edge", "magnet"]);
-/** Katmanın kendisiyle de çalışan araçlar: vektör katmanı uyarısı göstermez (Rotate katmanı döndürür). */
-const LAYER_TOOLS = new Set(["rotate"]);
+/**
+ * Katmanın kendisiyle de çalışan ya da kendi katman uyarısı olan araçlar: vektör katmanı uyarısı
+ * göstermez (Rotate katmanı döndürür; Warp Mesh warp katmanında çalışır, v2.16).
+ */
+const LAYER_TOOLS = new Set(["rotate", "warp-mesh"]);
 
 /**
  * Araca göre seçenek çubuğundaki dönüşüm alanları (v2.5). Move aracında nokta seçiliyse
@@ -304,6 +308,33 @@ export function OptionsBar({
               existing bone layer.
             </p>
           )}
+        {/* İskeletteki bağsız çizimler (v2.16): kemikle gitmezler; seçince Bones bölümü bağlamayı önerir. */}
+        {layer?.type === "bone" &&
+          tool.id === "manipulate-bones" &&
+          (() => {
+            const unbound = unboundRigLayers(layer);
+            if (unbound.length === 0) return null;
+            return (
+              <div className="hint warn">
+                <p>
+                  {unbound.length === 1
+                    ? "This drawing doesn't follow the bones yet. Select it to bind it under Bones:"
+                    : "These drawings don't follow the bones yet. Select one to bind it under Bones:"}
+                </p>
+                <div className="hint-layers">
+                  {unbound.map((child) => (
+                    <button
+                      key={child.id}
+                      type="button"
+                      onClick={() => editor.setActiveLayer(child.id)}
+                    >
+                      {child.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
         {tool.id === "warp-mesh" && layer?.type !== "warp" && (
           <p className="hint warn">
             Warp Mesh works on warp layers. Select a layer and choose More layer types (+ ▾) ▸ Warp

@@ -1,0 +1,114 @@
+import {
+  addLayer,
+  canGroupLayer,
+  centeredTransform,
+  convertToSymbol,
+  convertToSymbolIssues,
+  copyLayer,
+  createGroupLayer,
+  createVectorLayer,
+  deleteLayer,
+  groupLayer,
+  locateLayer,
+  nextLayerName,
+  pasteLayer,
+  type DocumentStore,
+  type Layer,
+} from "@kare/core";
+import type { Editor } from "@kare/tools";
+import { askConfirm, showAlert } from "./components/ConfirmDialog";
+
+/**
+ * Katman işlemleri (v2.16): hem katman panelinin düğmeleri hem Layer menüsü bunları kullanır.
+ * Her biri deponun o anki dokümanıyla ve editörün etkin katmanıyla çalışır; sembol ya da aksiyon
+ * düzenlenirken `store` onun görünümüdür.
+ */
+export interface LayerOps {
+  /** Yeni katmanı etkin katmanın hemen üstüne ekler ve etkin yapar. */
+  insert(layer: Layer): void;
+  newVectorLayer(): void;
+  newGroup(): void;
+  duplicate(): void;
+  remove(): void;
+  /** Etkin katmanı yeni bir grubun içine alır. */
+  group(): void;
+  canGroup(): boolean;
+  /** Etkin katmanı sembole çevirir; engel varsa söyler, uyarı varsa sorar. */
+  convertToSymbol(): Promise<void>;
+  hasLayer(): boolean;
+}
+
+export function createLayerOps(store: DocumentStore, editor: Editor): LayerOps {
+  const active = () => editor.getState().activeLayerId;
+  const doc = () => store.getState().doc;
+  const centered = <T extends Layer>(layer: T): T => ({
+    ...layer,
+    transform: centeredTransform(doc().meta),
+  });
+
+  const insert = (layer: Layer) => {
+    const d = doc();
+    const id = active();
+    const location = id === null ? null : locateLayer(d.layers, id);
+    const parentId = location?.parent?.id ?? null;
+    const index = location ? location.index + 1 : d.layers.length;
+    store.execute(addLayer(d, layer, parentId, index));
+    editor.setActiveLayer(layer.id);
+  };
+
+  return {
+    insert,
+    hasLayer: () => active() !== null,
+    newVectorLayer: () => insert(centered(createVectorLayer(nextLayerName(doc().layers, "Layer")))),
+    newGroup: () => insert(centered(createGroupLayer(nextLayerName(doc().layers, "Group")))),
+    duplicate: () => {
+      const id = active();
+      if (id === null) return;
+      const d = doc();
+      const clip = copyLayer(d, id);
+      const location = locateLayer(d.layers, id);
+      if (!clip || !location) return;
+      const { command, layerId } = pasteLayer(
+        d,
+        clip,
+        location.parent?.id ?? null,
+        location.index + 1,
+      );
+      store.execute(command);
+      editor.setActiveLayer(layerId);
+    },
+    remove: () => {
+      const id = active();
+      if (id !== null && locateLayer(doc().layers, id)) store.execute(deleteLayer(doc(), id));
+    },
+    canGroup: () => {
+      const id = active();
+      return id !== null && canGroupLayer(doc(), id);
+    },
+    group: () => {
+      const id = active();
+      if (id === null || !canGroupLayer(doc(), id)) return;
+      const { command, layerId } = groupLayer(doc(), id, nextLayerName(doc().layers, "Group"));
+      store.execute(command);
+      editor.setActiveLayer(layerId);
+    },
+    convertToSymbol: async () => {
+      const id = active();
+      if (id === null) return;
+      const { blocking, warnings } = convertToSymbolIssues(doc(), id);
+      if (blocking.length > 0) {
+        await showAlert(blocking.join(" "));
+        return;
+      }
+      if (warnings.length > 0) {
+        const ok = await askConfirm(`${warnings.join(" ")} Convert to a symbol anyway?`, {
+          confirm: "Convert",
+        });
+        if (!ok) return;
+      }
+      const { command, instanceId } = convertToSymbol(doc(), id);
+      store.execute(command);
+      editor.setActiveLayer(instanceId);
+    },
+  };
+}

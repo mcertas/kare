@@ -1,26 +1,18 @@
 import {
   nextLayerName,
-  addLayer,
   canMoveLayer,
   childrenAt,
   layerKeyFrame,
-  copyLayer,
-  pasteLayer,
   centeredTransform,
   createBoneLayer,
-  createGroupLayer,
   createImageLayer,
   createNoteLayer,
   createRasterLayer,
-  convertToSymbol,
-  convertToSymbolIssues,
   noteBoxSize,
   DEFAULT_NOTE,
   createSwitchLayer,
   createVectorLayer,
-  deleteLayer,
   isContainer,
-  locateLayer,
   moveLayerAt,
   updateLayer,
   wrapInWarpLayer,
@@ -32,12 +24,12 @@ import {
 } from "@kare/core";
 import type { Editor } from "@kare/tools";
 import { treeRows } from "../tree";
-import { askConfirm, showAlert } from "./ConfirmDialog";
 import { Icon } from "./Icon";
 import { FLOATING_PANEL_TITLES, type FloatingPanelId } from "./LayerPanels";
 import { PanelSection } from "./PanelSection";
 import { TreeGuides } from "./TreeGuides";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createLayerOps } from "../layerOps";
 import { menuPlacement, type MenuPlacement } from "../menuPlacement";
 
 interface LayerPanelProps {
@@ -148,35 +140,9 @@ export function LayerPanel({
   const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
 
-  /** Yeni katmanı etkin katmanın hemen üstüne ekler ve etkin yapar. */
-  const insert = (layer: Layer) => {
-    const location = activeLayerId === null ? null : locateLayer(doc.layers, activeLayerId);
-    const parentId = location?.parent?.id ?? null;
-    const index = location ? location.index + 1 : doc.layers.length;
-    store.execute(addLayer(doc, layer, parentId, index));
-    editor.setActiveLayer(layer.id);
-  };
-
-  /** Etkin katmanı bağlı sembole çevirir (v2.0); engel varsa söyler, uyarı varsa sorar. */
-  const convert = async () => {
-    if (activeLayerId === null) return;
-    // Sembol düzenlenirken (v2.7) `store` sembolün görünümüdür: katman sembolün içinde yeni
-    // bir sembole çevrilir (iç içe).
-    const { blocking, warnings } = convertToSymbolIssues(store.getState().doc, activeLayerId);
-    if (blocking.length > 0) {
-      await showAlert(blocking.join(" "));
-      return;
-    }
-    if (warnings.length > 0) {
-      const ok = await askConfirm(`${warnings.join(" ")} Convert to a symbol anyway?`, {
-        confirm: "Convert",
-      });
-      if (!ok) return;
-    }
-    const { command, instanceId } = convertToSymbol(store.getState().doc, activeLayerId);
-    store.execute(command);
-    editor.setActiveLayer(instanceId);
-  };
+  // Ekleme, çoğaltma, silme Layer menüsüyle ortak (v2.16).
+  const ops = useMemo(() => createLayerOps(store, editor), [store, editor]);
+  const insert = ops.insert;
 
   const importImage = async (file: File) => {
     setError(null);
@@ -388,7 +354,7 @@ export function LayerPanel({
           className="icon-button"
           title="New vector layer"
           aria-label="New vector layer"
-          onClick={() => insert(withCenter(createVectorLayer(nextName(doc, "Layer"))))}
+          onClick={ops.newVectorLayer}
         >
           <Icon name="add-layer" />
         </button>
@@ -397,7 +363,7 @@ export function LayerPanel({
           className="icon-button"
           title="New group: drag layers into it"
           aria-label="New group"
-          onClick={() => insert(withCenter(createGroupLayer(nextName(doc, "Group"))))}
+          onClick={ops.newGroup}
         >
           <Icon name="add-group" />
         </button>
@@ -434,16 +400,6 @@ export function LayerPanel({
                 editor.setActiveLayer(layerId);
                 editor.setTool("warp-mesh");
               },
-            },
-            {
-              label: "Convert to symbol",
-              icon: "layer-symbol",
-              hint:
-                activeLayerId === null
-                  ? "Select a layer first: it becomes a symbol you can reuse; editing it changes every copy"
-                  : "Turns the active layer into a symbol you can reuse; editing the symbol changes every instance",
-              disabled: activeLayerId === null,
-              onSelect: () => void convert(),
             },
             {
               label: "Raster layer",
@@ -490,20 +446,7 @@ export function LayerPanel({
           title="Duplicate the active layer"
           aria-label="Duplicate layer"
           disabled={activeLayerId === null}
-          onClick={() => {
-            if (activeLayerId === null) return;
-            const clip = copyLayer(doc, activeLayerId);
-            const location = locateLayer(doc.layers, activeLayerId);
-            if (!clip || !location) return;
-            const { command, layerId } = pasteLayer(
-              doc,
-              clip,
-              location.parent?.id ?? null,
-              location.index + 1,
-            );
-            store.execute(command);
-            editor.setActiveLayer(layerId);
-          }}
+          onClick={ops.duplicate}
         >
           <Icon name="duplicate" />
         </button>
@@ -513,7 +456,7 @@ export function LayerPanel({
           title="Delete the active layer"
           aria-label="Delete layer"
           disabled={activeLayerId === null}
-          onClick={() => activeLayerId && store.execute(deleteLayer(doc, activeLayerId))}
+          onClick={ops.remove}
         >
           <Icon name="trash" />
         </button>
@@ -601,7 +544,7 @@ function AddLayerMenu({ items }: { items: readonly AddLayerItem[] }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="More layer types"
-        title="More layer types: bone, switch, warp, symbol, raster, guide, note, image"
+        title="More layer types: bone, switch, warp, raster, guide, note, image"
         onClick={() => setOpen(!open)}
       >
         <Icon name="add-more" size={16} />

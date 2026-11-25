@@ -227,6 +227,30 @@ describe("Text aracı", () => {
     h.store.undo();
     expect(h.store.getState().doc.layers).toHaveLength(before);
   });
+
+  it("tuvalde yazma (v2.16): yeni metin düzenlemeye açılır, metne tıklamak onu düzenler", () => {
+    const h = createHarness();
+    h.editor.setTool("text");
+    h.click(300, 400);
+    const text = h.editor.getState().activeLayerId;
+    expect(h.editor.getState().editingTextId).toBe(text);
+    const count = h.store.getState().doc.layers.length;
+    // Yazarken boş yere tıklamak yalnızca bitirir: yeni metin açılmaz.
+    h.click(900, 900);
+    expect(h.editor.getState().editingTextId).toBeNull();
+    expect(h.store.getState().doc.layers).toHaveLength(count);
+    // Var olan metne tıklamak onu yeniden düzenlemeye açar.
+    h.click(305, 405);
+    expect(h.editor.getState().editingTextId).toBe(text);
+    expect(h.store.getState().doc.layers).toHaveLength(count);
+    // Araç değişince düzenleme biter.
+    h.editor.setTool("select");
+    expect(h.editor.getState().editingTextId).toBeNull();
+  });
+
+  it("yeni anahtarlar varsayılan olarak yumuşak (ease) ara değerlemeyle yazılır (v2.16)", () => {
+    expect(createHarness().editor.getState().interpolation).toBe("ease");
+  });
 });
 
 describe("metni seçme ve taşıma", () => {

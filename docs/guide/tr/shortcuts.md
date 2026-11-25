@@ -22,7 +22,7 @@ paletinde de vardır.
 | Ellipse          | <kbd>E</kbd> | Elips çizmek için sürükleyin. Shift: daire. Alt: merkezden çizer.                                                                                                                                                                                                                                                                                                        |
 | Triangle         | <kbd>Z</kbd> | Üçgen çizmek için sürükleyin. Shift: eni boyuna eşit. Alt: merkezden çizer.                                                                                                                                                                                                                                                                                              |
 | Polygon          | <kbd>Y</kbd> | Düzgün çokgen çizmek için sürükleyin; kenar sayısını panelde ayarlayın. Shift: eşit boyut. Alt: merkezden çizer.                                                                                                                                                                                                                                                         |
-| Text             | <kbd>F</kbd> | Oraya bir metin katmanı eklemek için tuvale tıklayın; metni Text bölümüne yazın. Yazı tipi, boyut, renk ve Reveal (daktilo) de oradadır.                                                                                                                                                                                                                                 |
+| Text             | <kbd>F</kbd> | Yeni metin için tuvale tıklayıp yazın; var olan metni düzenlemek için ona tıklayın. Enter ya da Esc bitirir, Shift+Enter yeni satır açar. Yazı tipi, boyut, renk ve Reveal (daktilo) metnin Text bölümündedir.                                                                                                                                                           |
 | Move             | <kbd>T</kbd> | Herhangi bir yerde sürükleme: seçili noktaları taşır. Seçim yoksa tıklanan nokta, şekil, metin ya da not taşınır (metin ya da not katmanında herhangi bir yerde sürükleyin). Ok tuşları: 1 birim, Shift ile 10.                                                                                                                                                          |
 | Rotate           | <kbd>2</kbd> | Seçili noktaları merkezlerinin çevresinde döndürmek için sürükleyin (Shift: 15°'lik adımlar). Hiçbir şey seçili değilse seçmek için bir şekle tıklayın ya da etkin katmanı pivotunun çevresinde döndürmek için başka bir yerde sürükleyin.                                                                                                                               |
 | Paint Bucket     | <kbd>B</kbd> | Şeklin içine tıklama: dolgu rengini uygular. Çizgilerle çevrili boş bir alana tıklama: onu yeni bir şekille doldurur (çizgilerdeki küçük boşluklar kapatılır). Bir çizgiye tıklama ya da Shift: çizgi rengini uygular. Alt+tıklama: şeklin renklerini alır.                                                                                                              |
@@ -102,15 +102,21 @@ Ok tuşları seçili noktaları 1 birim kaydırır (<kbd>Shift</kbd>: 10).
 
 ## Layer (Katman)
 
-| Komut             | Kısayol           |
-| ----------------- | ----------------- |
-| Follow Path…      | —                 |
-| Layer Time…       | —                 |
-| Depth (Parallax)… | —                 |
-| Blend & Effects…  | —                 |
-| Raise Layer       | <kbd>Ctrl+]</kbd> |
-| Lower Layer       | <kbd>Ctrl+[</kbd> |
-| Layer Comps…      | —                 |
+| Komut              | Kısayol           |
+| ------------------ | ----------------- |
+| New Layer          | —                 |
+| New Group          | —                 |
+| Duplicate Layer    | —                 |
+| Delete Layer       | —                 |
+| Group Layer        | <kbd>Ctrl+G</kbd> |
+| Convert to Symbol… | —                 |
+| Follow Path…       | —                 |
+| Layer Time…        | —                 |
+| Depth (Parallax)…  | —                 |
+| Blend & Effects…   | —                 |
+| Raise Layer        | <kbd>Ctrl+]</kbd> |
+| Lower Layer        | <kbd>Ctrl+[</kbd> |
+| Layer Comps…       | —                 |
 
 ## View (Görünüm)
 

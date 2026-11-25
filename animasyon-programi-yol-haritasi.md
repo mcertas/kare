@@ -566,7 +566,8 @@ Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Ara
   son renkler), klavyeyle yakınlaştırma, yeni belgeyi sığdırma, eğri alanı, katman adları,
   koyu tema.
 - 2. bölüm: iskelete konan çizimi bağlama önerisi, tuvalde yazı, Layer menüsü, yumuşak
-  varsayılan ara değerleme.
+  varsayılan ara değerleme; ikinci sınama turunun bulguları (Warp Mesh uyarısı, warp
+  noktalarında Smooth/Sharpen, switch çizim adları, bildirim ve yüzen panel yeri).
 
 #### v2.17 — Kurulabilir Uygulama (★★★★) — en son
 - Tarayıcı kurulumu (PWA): çevrimdışı çalışma, dosya açma — zaten var (pnpm app, Install).
