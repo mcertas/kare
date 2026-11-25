@@ -150,12 +150,13 @@ bottom. Its controls, from left to right:
 
 - the playback buttons: go to start (Home), previous frame (,), play / pause (Space or Enter), next
   frame (.), go to end (End) and **Loop** (two circling arrows).
-- **Onion** and the ±1 to ±5 list: onion skin (Shift+O).
+- The onion button: onion skin (Shift+O). While it is on, the ±1 to ±5 list next to it sets
+  how many frames show.
 - **Keys** / **Curves**: switch between key rows and the curve editor.
 - The frame readout: current frame / last frame and the time in seconds.
 - **◆ Add key**, **Delete key**, **Ripple**, **Scale %**, **Interpolation** and the settings
   of the selected interpolation type.
-- **FPS** and **Duration** (in frames).
+- **Duration** (in frames). The frame rate is in **File → Document Settings**.
 
 Below the controls are the frame ruler (click or drag to change frames), the **Markers** row,
 one row per audio track, and the layer tree. All of this is explained in

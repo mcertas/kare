@@ -440,25 +440,30 @@ export function Timeline({
         </button>
         <button
           type="button"
+          className="transport onion-toggle"
           title="Onion skin: show nearby frames faintly (Shift+O)"
+          aria-label="Onion skin"
           aria-pressed={onion.enabled}
           onClick={() => onOnionChange({ ...onion, enabled: !onion.enabled })}
         >
-          Onion
+          <Icon name="onion" size={16} />
         </button>
-        <select
-          className="onion-frames"
-          aria-label="Onion skin frames"
-          title="Frames shown before and after"
-          value={onion.frames}
-          onChange={(e) => onOnionChange({ ...onion, frames: Number(e.target.value) })}
-        >
-          {[1, 2, 3, 4, 5].map((n) => (
-            <option key={n} value={n}>
-              ±{n}
-            </option>
-          ))}
-        </select>
+        {/* Kare sayısı yalnızca soğan kabuğu açıkken gösterilir. */}
+        {onion.enabled && (
+          <select
+            className="onion-frames"
+            aria-label="Onion skin frames"
+            title="Frames shown before and after"
+            value={onion.frames}
+            onChange={(e) => onOnionChange({ ...onion, frames: Number(e.target.value) })}
+          >
+            {[1, 2, 3, 4, 5].map((n) => (
+              <option key={n} value={n}>
+                ±{n}
+              </option>
+            ))}
+          </select>
+        )}
         <div className="view-switch" role="group" aria-label="Timeline view">
           <button
             type="button"
@@ -599,17 +604,7 @@ export function Timeline({
 
         <span className="divider" />
         <div className="meta-fields">
-          {/* FPS ana dokümanın ayarıdır; aksiyon düzenlerken değiştirilemez. */}
-          {editorState.actionId === null && (
-            <NumberField
-              label="FPS"
-              live={false}
-              value={fps}
-              min={1}
-              max={120}
-              onCommit={(value) => store.execute(updateMeta(doc, { fps: Math.round(value) }))}
-            />
-          )}
+          {/* FPS yalnızca File → Document Settings'te (kullanıcı isteğiyle, v2.15.1). */}
           <NumberField
             label="Duration"
             live={false}

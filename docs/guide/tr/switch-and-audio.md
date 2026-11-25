@@ -61,7 +61,7 @@ için bir dosya dışa aktarır.
    bunun yerine **Alt+Shift+N**'ye basın (**Duplicate Drawing at Frame** ya da **Duplicate
    drawing**).
 5. Komşu çizimleri soluk görmek için **Shift+O** ile soğan kabuğunu açın: önceki kareler yeşil,
-   sonrakiler gri. Zaman çizelgesindeki **Onion** ve ±1–±5 kaç tane gösterileceğini belirler.
+   sonrakiler gri. Zaman çizelgesinde soğan düğmesinin yanındaki ±1–±5 kaç tane gösterileceğini belirler.
 
 Bu komutlar, etkin katman bir switch katmanıysa ya da onun içindeki bir katmansa çalışır.
 

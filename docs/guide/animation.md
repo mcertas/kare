@@ -13,7 +13,8 @@ layer to see its keys, then switch the timeline to **Curves**.
   the project has audio.
 - Home and End jump to the first and last frame.
 - Space (or Enter) plays and pauses. **Loop** (two circling arrows) repeats the animation.
-- **FPS** sets the frame rate and **Duration** the length in frames. Frames are counted from
+- **Duration** in the timeline sets the length in frames; the frame rate is in **File →
+  Document Settings**. Frames are counted from
   0, so a duration of 48 gives frames 0 to 47.
 
 ## Keys are created automatically
@@ -196,8 +197,9 @@ frame-by-frame drawing.
 
 <img src="images/onion-skin.png" alt="Onion skin shows the frames before and after" width="1012">
 
-1. Click **Onion** in the timeline (or press Shift+O, **Animation → Toggle Onion Skin**).
-2. Choose how many frames to show before and after: ±1 to ±5.
+1. Click the onion button next to **Loop** in the timeline (or press Shift+O, **Animation →
+   Toggle Onion Skin**).
+2. While it is on, the ±1 to ±5 list next to it sets how many frames show before and after.
 
 Earlier frames are tinted green and later frames gray. Onion skin shows the active layer and
 is hidden during playback.

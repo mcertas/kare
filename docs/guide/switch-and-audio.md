@@ -58,7 +58,7 @@ renders the character in another skin, or **Each skin** exports one file per ski
 4. Go a few frames further and repeat. To start from a copy of the drawing you see, press
    **Alt+Shift+N** (**Duplicate Drawing at Frame**, or **Duplicate drawing**) instead.
 5. Turn on onion skin with **Shift+O** to see the neighboring drawings faintly: earlier frames
-   in green, later ones in gray. **Onion** and ±1 to ±5 in the timeline set how many.
+   in green, later ones in gray. The ±1 to ±5 list next to the onion button in the timeline sets how many.
 
 These commands work when the active layer is a switch layer or a layer inside one.
 

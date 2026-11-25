@@ -12,6 +12,12 @@ follows [Semantic Versioning](https://semver.org/).
   (and again after an update), serve it at http://localhost:4173 and open it in the browser.
   If kare already runs, they just open it.
 
+### Changed
+
+- **Timeline:** onion skin is an onion icon a little apart from **Loop**; the ±1–±5 frames
+  list shows only while onion skin is on. The **FPS** field left the timeline: the frame rate
+  is in **File → Document Settings**.
+
 ## [2.15.0] — 2026-11-25 · Bone constraints
 
 ### Added

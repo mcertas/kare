@@ -14,7 +14,8 @@ deneyin: anahtarlarını görmek için Ball katmanını seçin, sonra zaman çiz
   duyarsınız.
 - Home ve End ilk ve son kareye atlar.
 - Space (ya da Enter) oynatır ve duraklatır. **Loop** (birbirini kovalayan iki ok) animasyonu tekrarlar.
-- **FPS** kare hızını, **Duration** kare cinsinden uzunluğu belirler. Kareler 0'dan sayılır;
+- Zaman çizelgesindeki **Duration** kare cinsinden uzunluğu belirler; kare hızı **File →
+  Document Settings** içindedir. Kareler 0'dan sayılır;
   48'lik bir süre 0'dan 47'ye kadar kareler verir.
 
 ## Anahtarlar kendiliğinden oluşur
@@ -206,9 +207,9 @@ kare çizime yardımcı olur.
 
 <img src="../images/onion-skin.png" alt="Soğan kabuğu önceki ve sonraki kareleri gösterir" width="1012">
 
-1. Zaman çizelgesinde **Onion**'a tıklayın (ya da Shift+O'ya basın, **Animation → Toggle Onion
-   Skin**).
-2. Önce ve sonra kaç kare gösterileceğini seçin: ±1 ile ±5 arası.
+1. Zaman çizelgesinde **Loop**'un yanındaki soğan düğmesine tıklayın (ya da Shift+O'ya basın,
+   **Animation → Toggle Onion Skin**).
+2. Açıkken yanındaki ±1–±5 listesi önce ve sonra kaç kare gösterileceğini belirler.
 
 Önceki kareler yeşile, sonraki kareler griye boyanır. Soğan kabuğu etkin katmanı gösterir ve
 oynatırken gizlenir.

@@ -153,12 +153,13 @@ sağa denetimleri:
 
 - Oynatma düğmeleri: başa git (Home), önceki kare (,), oynat / duraklat (Space ya da Enter), sonraki kare
   (.), sona git (End) ve **Loop** (birbirini kovalayan iki ok).
-- **Onion** ve ±1–±5 listesi: soğan kabuğu (Shift+O).
+- Soğan düğmesi: soğan kabuğu (Shift+O). Açıkken yanındaki ±1–±5 listesi kaç kare
+  gösterileceğini belirler.
 - **Keys** / **Curves**: anahtar satırlarıyla eğri düzenleyici arasında geçiş.
 - Kare göstergesi: geçerli kare / son kare ve saniye cinsinden zaman.
 - **◆ Add key**, **Delete key**, **Ripple**, **Scale %**, **Interpolation** ve seçili ara
   değerleme türünün ayarları.
-- **FPS** ve **Duration** (kare sayısı olarak süre).
+- **Duration** (kare sayısı olarak süre). Kare hızı **File → Document Settings** içindedir.
 
 Denetimlerin altında kare cetveli (kare değiştirmek için tıklayın ya da sürükleyin),
 **Markers** satırı, her ses kanalı için bir satır ve katman ağacı bulunur. Bunların hepsi

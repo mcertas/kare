@@ -1248,6 +1248,11 @@ button.primary {
   width: auto;
 }
 
+/* Soğan kabuğu düğmesi Loop'tan biraz ayrı dursun (oynatma düğmeleri değil). */
+.timeline-controls > .onion-toggle {
+  margin-left: 10px;
+}
+
 /* Katman listesi panelden biraz açık zeminde; 10 satırdan sonra kendi içinde kayar ki
    altındaki katman özellikleri aşağı itilmesin. */
 .layer-list {
