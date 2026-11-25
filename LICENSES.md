@@ -19,6 +19,11 @@ Dependencies shipped with the application (runtime):
 | base64-js        | MIT          | app     | Used by ag-psd                           |
 | pako             | MIT and Zlib | app     | Used by ag-psd (PSD decompression)       |
 
+The desktop app (installers built on GitHub) also ships the [Tauri](https://tauri.app) runtime
+and its Rust dependencies (MIT or Apache-2.0). It draws with the system's own web view
+(WebView2 on Windows, WebKit on macOS and Linux), which is part of the operating system and not
+shipped. The Tauri command line (`@tauri-apps/cli`, Apache-2.0 or MIT) is a development tool.
+
 Development tools are not shipped with the application: TypeScript, Vite, Vitest, ESLint,
 Prettier, esbuild, marked (all MIT, except TypeScript: Apache-2.0; esbuild packs the player that
 web page exports embed; marked turns the user guide into the PDF manual), @webgpu/types

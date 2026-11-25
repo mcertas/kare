@@ -1,6 +1,6 @@
 {
   "name": "kare",
-  "version": "2.20.0",
+  "version": "2.21.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -19,11 +19,13 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:e2e": "playwright test --project=chromium --project=webkit",
-    "test:e2e:all": "playwright test"
+    "test:e2e:all": "playwright test",
+    "tauri": "tauri"
   },
   "devDependencies": {
     "@eslint/js": "^9.29.0",
     "@playwright/test": "^1.56.0",
+    "@tauri-apps/cli": "^2",
     "@types/node": "^22",
     "ag-psd": "34.1.0",
     "eslint": "^9.29.0",

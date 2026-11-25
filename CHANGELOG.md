@@ -3,6 +3,19 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.21.0] — Unreleased · Desktop app
+
+### Added
+
+- **Desktop installers** for Windows (`.msi`, `.exe`), macOS (`.dmg`, Intel and Apple Silicon)
+  and Linux (`.AppImage`, `.deb`, `.rpm`), made with Tauri. They are built on GitHub when a
+  version is released and attached to its Releases page; they are not signed yet (see the
+  README for the first-start warnings).
+
+### Changed
+
+- The desktop app doesn't register the offline service worker; its files are already local.
+
 ## [2.20.0] — 2026-11-25 · Physics example
 
 ### Added

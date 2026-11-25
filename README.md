@@ -28,6 +28,30 @@ tracking.
 
 ## Running kare
 
+### Desktop app
+
+Installers for Windows, macOS and Linux are on the
+[Releases page](https://github.com/mcertas/kare/releases) of each version:
+
+- **Windows:** the `.msi` or `-setup.exe` file.
+- **macOS:** the `.dmg` file (Intel and Apple Silicon).
+- **Linux:** the `.AppImage` file, or `.deb` (Debian, Ubuntu) / `.rpm` (Fedora).
+
+They need nothing else installed. The installers are not signed yet, so the system warns the
+first time:
+
+- **Windows** shows "Windows protected your PC": click **More info → Run anyway**.
+- **macOS** says the app can't be opened: open it once, then go to **System Settings → Privacy &
+  Security** and click **Open Anyway**.
+
+The desktop app is the same kare as in the browser, in its own window. It keeps its own
+autosave, separate from the browser's. Opening and saving `.kare` files in the macOS and Linux
+app has not been tested yet; if saving doesn't work there, use **File → Export → Project** or
+the browser version until it is fixed.
+
+The installers are built only on GitHub (`.github/workflows/desktop.yml`) when a version tag is
+pushed; nothing is built on your computer.
+
 ### Double-click to start
 
 The only requirement is [Node.js](https://nodejs.org) 20 or later (the LTS version).

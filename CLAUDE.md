@@ -33,6 +33,9 @@ Bağımlılık yönü: `geometry` ← `core` ← `tools`; `render` ← `core`; `
 - `packages/app` — React arayüzü (Vite); DOM olaylarını editöre çevirir.
 - `packages/io` — dosya formatı: şema doğrulama (zod), geçişler, `.kare` (zip) ve `.json`. DOM'suz.
 - `packages/app/player.html` — salt okunur oynatıcı (editörsüz).
+- `src-tauri/` — masaüstü kabuğu (Tauri, Rust). Kurulum dosyaları yalnızca GitHub Actions'ta
+  (`.github/workflows/desktop.yml`, `v*` etiketi) üretilir; yerelde derlenmez, simgeler CI'da
+  `logo.png`'den üretilir.
 
 Bağımlılık yönüne `core` ← `io` eklenir; `app` dışa aktarmayı (`src/export`) içerir.
 

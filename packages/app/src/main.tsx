@@ -11,7 +11,9 @@ if (!root) throw new Error("#root not found");
 // Yüklü uygulama (PWA) sunucu kapalıyken de açılabilsin. Yalnızca derlenmiş sürümde:
 // geliştirme sunucusu modülleri her değişiklikte farklı adreslerle sunar ve önbellek
 // farklı zamanların kodunu karıştırır. Geliştirmede eski kayıtlar temizlenir.
-if ("serviceWorker" in navigator) {
+// Masaüstü uygulamasında (Tauri, v2.21) dosyalar zaten yerelde: service worker gerekmez.
+const desktop = "__TAURI_INTERNALS__" in window;
+if ("serviceWorker" in navigator && !desktop) {
   if (import.meta.env.PROD) {
     navigator.serviceWorker.register("/sw.js").catch(() => {
       // Service worker olmadan da uygulama normal çalışır.

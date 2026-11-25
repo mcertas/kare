@@ -1,0 +1,76 @@
+# Masaüstü kurulum dosyaları (v2.21): bir sürüm etiketi (v*) gönderilince GitHub'ın Windows,
+# macOS ve Linux makinelerinde Tauri ile derlenir ve o sürümün GitHub Releases sayfasına
+# eklenir. Kurulum dosyaları yalnızca burada üretilir; depoya girmez. İmzasızdır (bkz. README).
+name: Desktop installers
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-latest
+            args: ""
+          - platform: macos-latest
+            args: "--target universal-apple-darwin"
+          - platform: ubuntu-22.04
+            args: ""
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux packages for the window
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          # macOS: Intel ve Apple Silicon için tek (universal) uygulama.
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - run: pnpm install --frozen-lockfile
+
+      # Simgeler logodan üretilir (depoda tutulmaz).
+      - run: pnpm tauri icon logo.png
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tauriScript: pnpm tauri
+          args: ${{ matrix.args }}
+          tagName: v__VERSION__
+          releaseName: "kare v__VERSION__"
+          releaseBody: |
+            Desktop installers for Windows, macOS and Linux.
+
+            - **Windows:** the `.msi` or `-setup.exe` file.
+            - **macOS:** the `.dmg` file (works on Intel and Apple Silicon Macs).
+            - **Linux:** the `.AppImage` file, or `.deb` (Debian, Ubuntu) / `.rpm` (Fedora).
+
+            The installers are not signed yet. Windows may show "Windows protected your PC":
+            click **More info → Run anyway**. On macOS, open the app once, then go to
+            **System Settings → Privacy & Security** and click **Open Anyway**. See the README
+            for details and the CHANGELOG for what changed in this version.
+          releaseDraft: false
+          prerelease: false

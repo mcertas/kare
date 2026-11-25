@@ -583,6 +583,9 @@ Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Ara
 - Cat Tail: üç kemikli fizikli kuyruk; yalnızca iskelet katmanı anahtarlı.
 
 #### v2.21 — Kurulabilir Uygulama (★★★★) — en son
+- 1. bölüm: Tauri kabuğu (`src-tauri/`) ve GitHub Actions'ta Windows, macOS, Linux kurulum
+  dosyaları (imzasız; yalnızca GitHub Releases'ta). Sonra: yerel dosya diyalogları (macOS ve
+  Linux'ta kaydetme), imzalama, mobil.
 - Tarayıcı kurulumu (PWA): çevrimdışı çalışma, dosya açma — zaten var (pnpm app, Install).
 - Tauri ile Windows/macOS/Linux kurulum dosyaları; yerel dosya erişimi.
 - Tauri ile Android ve iOS (iOS derlemesi için Mac ve Apple geliştirici hesabı gerekir).

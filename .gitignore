@@ -8,3 +8,8 @@ coverage/
 test-results
 playwright-report
 docs/manual/manual-*.html
+
+# Masaüstü kabuğu (Tauri): derleme çıktıları ve CI'da üretilen simgeler depoya girmez.
+src-tauri/target/
+src-tauri/gen/
+src-tauri/icons/

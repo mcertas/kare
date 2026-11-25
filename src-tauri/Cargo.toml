@@ -1,0 +1,28 @@
+[package]
+name = "kare"
+version = "0.0.0"
+description = "kare: 2D vector and bone animation"
+license = "MIT"
+edition = "2021"
+publish = false
+
+# Masaüstü kabuğu (v2.21): derlenmiş web uygulamasını (packages/app/dist) yerel bir pencerede
+# açar. Kurulum dosyaları yalnızca GitHub Actions'ta üretilir (.github/workflows/desktop.yml).
+# Sürüm numarası tauri.conf.json'dan (kökteki package.json) gelir; buradaki kullanılmaz.
+
+[lib]
+name = "kare_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
