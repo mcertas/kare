@@ -544,19 +544,19 @@ Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Ara
 - Telefon görünümü kullanıcı kararıyla (24 Kasım 2026) çıkarıldı: kare bilgisayar ve tablet
   içindir.
 
-#### v2.12 — Çizim Sırası ve Kostümler (★★★★)
+#### v2.12 — Katman Sırası ve Kostümler (★★★★) — yapıldı
 - Çizim sırası anahtarları: katmanların ön/arka sırası karede değişebilsin (kol gövdenin önüne geçer).
 - Kostümler (skins): aynı iskelete farklı çizim takımları (ön/arka yüz, farklı kıyafet).
 
-#### v2.13 — Fizik ve İkincil Hareket (★★★★★)
+#### v2.13 — Fizik ve İkincil Hareket (★★★★★) — yapıldı
 - Kemiklerde takip hareketi (kütle-yay): saç, kuyruk, kulak kendiliğinden sallansın; pişirilebilir.
 
-#### v2.14 — Oyun Motoru Çıktısı (★★★★)
+#### v2.14 — Oyun Motoru Çıktısı (★★★★) — yapıldı
 - Sprite sheet (+ JSON), klip geçişleri ve olaylar (adım sesi, efekt tetikleme işaretleri).
 - Resimlerde ağırlık boyama (bükülen resimde kemik etkisini fırçayla ayarlama).
 
 #### v2.15 — Kurulabilir Uygulama (★★★★) — en son
-- Tarayıcı kurulumu (PWA): çevrimdışı çalışma, dosya açma.
+- Tarayıcı kurulumu (PWA): çevrimdışı çalışma, dosya açma — zaten var (pnpm app, Install).
 - Tauri ile Windows/macOS/Linux kurulum dosyaları; yerel dosya erişimi.
 - Tauri ile Android ve iOS (iOS derlemesi için Mac ve Apple geliştirici hesabı gerekir).
 
