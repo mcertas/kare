@@ -16,9 +16,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 - **Timeline:** the control groups (playback, loop, onion skin, view, keys, scale,
   interpolation) have space between them so they are easier to tell apart. Onion skin is an
-  onion icon; the ±1–±5 frames
-  list shows only while onion skin is on. The **FPS** field left the timeline: the frame rate
-  is in **File → Document Settings**.
+  onion icon; the ±1–±5 frames list shows only while onion skin is on. The **FPS** field left
+  the timeline: the frame rate is in **File → Document Settings**.
 
 ## [2.15.0] — 2026-11-25 · Bone constraints
 
