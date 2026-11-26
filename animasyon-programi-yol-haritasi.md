@@ -608,6 +608,10 @@ gözden geçirilip sürümlere bölünecek; o zamana kadar başlanmaz. Yeni madd
 - Şeklin kenarındaki noktalar şekil seçilmedikçe görünmesin; katman seçildikten sonra şekle
   tıklanınca noktaları görünsün.
 
+**Arayüz**
+- Üst çubuktaki geri al / yinele düğmeleri sağ uçta fark edilmiyor: menülerin hemen sağına,
+  Help'ten sonraya taşınsın (kullanıcı ekran görüntüsüyle istedi, 26 Kasım 2026).
+
 **Hatalar**
 - File → Preview çalışmıyor (kullanıcı bildirdi, 26 Kasım 2026). Büyük olasılıkla masaüstü
   uygulamasında: Preview oynatıcıyı `window.open(..., "_blank", "noopener")` ile yeni pencerede
