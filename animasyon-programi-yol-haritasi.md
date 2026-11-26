@@ -608,6 +608,20 @@ gözden geçirilip sürümlere bölünecek; o zamana kadar başlanmaz. Yeni madd
 - Şeklin kenarındaki noktalar şekil seçilmedikçe görünmesin; katman seçildikten sonra şekle
   tıklanınca noktaları görünsün.
 
+**Animatör araştırmasından (Moho kullanıcılarının istekleri, 26 Kasım 2026)**
+Kullanıcı 3D dışa aktarma dışındakilerin hepsini onayladı; zamanla eklenecek.
+- Anahtarlanabilir görünürlük: katmanı ya da kemiği belli karede gizleyip göstermek (Moho'da
+  var).
+- Renk efektleri: ton, doygunluk, parlaklık, renklendirme, ışıma (glow); şimdilik yalnızca
+  gölge, bulanıklık ve hareket bulanıklığı var.
+- Parçacıklar: yağmur, kar, toz, kıvılcım (Moho'da parçacık katmanı var); ateş, duman gibi
+  organik efektlere ilk adım.
+- Pozlama tablosu (X-sheet) görünümü; PDF olarak yazdırılabilir.
+- Kemik fiziğini dönmenin yanında konum ve ölçeğe genişletmek (Moho 14 Bone Dynamics gibi).
+- Birleşik anahtar satırı: bir grubun ya da iskeletin içindeki bütün anahtarları tek satırda
+  görüp birlikte taşımak (kare'nin bunu ne kadar yaptığı başlarken kontrol edilmeli).
+- Curves görünümünde hız grafiği.
+
 **Arayüz**
 - Üst çubuktaki geri al / yinele düğmeleri sağ uçta fark edilmiyor: menülerin hemen sağına,
   Help'ten sonraya taşınsın (kullanıcı ekran görüntüsüyle istedi, 26 Kasım 2026).
