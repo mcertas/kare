@@ -608,6 +608,12 @@ gözden geçirilip sürümlere bölünecek; o zamana kadar başlanmaz. Yeni madd
 - Şeklin kenarındaki noktalar şekil seçilmedikçe görünmesin; katman seçildikten sonra şekle
   tıklanınca noktaları görünsün.
 
+**Hatalar**
+- File → Preview çalışmıyor (kullanıcı bildirdi, 26 Kasım 2026). Büyük olasılıkla masaüstü
+  uygulamasında: Preview oynatıcıyı `window.open(..., "_blank", "noopener")` ile yeni pencerede
+  açıyor ve Tauri kabuğu bunu açmıyor (ADR 0060'ta "denenmedi" diye not edilmişti). Önce
+  tarayıcıda da bozuk mu bakılmalı.
+
 **Güvenlik incelemesinden kalanlar (2.21.1)**
 - vitest'i 4.x'e yükseltmek (açıklar yalnızca geliştirme araçlarında).
 - Dosya açarken boyut sınırı (aşırı büyük zip ya da PSD sekmeyi çökertmesin).
