@@ -78,7 +78,7 @@ test.describe("tablet", () => {
     if (!box) throw new Error("no canvas");
     const cx = box.x + box.width / 2;
     const cy = box.y + box.height / 2;
-    const zoom = page.locator(".canvas-status span").first();
+    const zoom = page.locator(".canvas-zoom");
     const before = await zoom.textContent();
     const cdp = await page.context().newCDPSession(page);
     const pen = (type: "mousePressed" | "mouseMoved" | "mouseReleased", x: number) =>

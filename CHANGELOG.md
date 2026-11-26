@@ -3,6 +3,22 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.21.1] — Unreleased · Security
+
+### Security
+
+- **Files can no longer load things from the internet.** A project file whose images, raster
+  drawings, sounds, brushes or textures point to a web address (or any other file) instead of
+  being stored in the file is now refused with a clear message. Before, such a file loaded the
+  address silently when opened, which told whoever made it that the file was opened, and could
+  break exporting. Files made with kare always store everything inside and still open.
+- **Content Security Policy** in the built app, the player and the desktop app: pages load only
+  their own files and what is embedded in the opened file, can't run generated code and can't
+  connect to other sites (the player may still download an animation from the address in its
+  `?src=`).
+- **GitHub workflows:** third-party actions are pinned to exact commits instead of tags that can
+  be moved, and only the installer build may write to the Releases page.
+
 ## [2.21.0] — 2026-11-25 · Desktop app
 
 ### Added

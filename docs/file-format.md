@@ -68,6 +68,13 @@ migration to `packages/io/src/migrate.ts`.
   the file's contents when opened.
 - **`.json`** — the same JSON in a single file; images are data URLs in `src`.
 
+Every `src` (images, raster drawings, audio, brushes, textures) must be embedded: a `data:` URL,
+a package path that turns into one, or `""` for an empty raster drawing. Since kare 2.21.1 a
+file with any other `src` (a web address such as `https://…`, a `file:` or `blob:` URL, a bare
+file name) is rejected when opened, so opening a file never loads anything from outside it.
+kare never wrote such links, so files made with kare are not affected; `formatVersion` stays
+the same.
+
 ### Validation rules
 
 - All fields in the schema are required and must have the stated type; unknown fields are

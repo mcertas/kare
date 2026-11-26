@@ -3,7 +3,29 @@ import { build } from "esbuild";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
+import { CONTENT_SECURITY_POLICY, PLAYER_POLICY } from "./csp";
 import { version } from "./package.json";
+
+/** CSP'yi derlenmiş sayfalara ekler (v2.21.1); geliştirme sunucusunda yok. */
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: "kare-csp",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler: (_html, ctx) => [
+        {
+          tag: "meta",
+          attrs: {
+            "http-equiv": "Content-Security-Policy",
+            content: ctx.path.endsWith("player.html") ? PLAYER_POLICY : CONTENT_SECURITY_POLICY,
+          },
+          injectTo: "head-prepend",
+        },
+      ],
+    },
+  };
+}
 
 /**
  * `virtual:kare-player-bundle`: salt okunur oynatıcının (src/player/main.ts) tek parça IIFE
@@ -42,7 +64,7 @@ function playerBundle(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), playerBundle()],
+  plugins: [react(), playerBundle(), contentSecurityPolicy()],
   // Hata raporu sürümü yazar.
   define: { __APP_VERSION__: JSON.stringify(version) },
   server: { port: 5173 },

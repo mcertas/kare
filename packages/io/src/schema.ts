@@ -1,6 +1,10 @@
 import { FORMAT_VERSION, isContainer, layerPointIds, type KareDocument } from "@kare/core";
 import { z } from "zod";
 
+// Zod doğrulamayı hızlandırmak için `new Function` dener. kare'nin içerik güvenlik politikası
+// (CSP, v2.21.1) kod üretmeye izin vermez; denemesi her açılışta konsola hata yazardı.
+z.config({ jitless: true });
+
 // Hata iletileri İngilizce olsun.
 z.config(z.locales.en());
 
@@ -227,6 +231,20 @@ const warpMesh = z
     }
   });
 
+/**
+ * Resim, ses, fırça ve doku kaynakları dosyanın içinde olmalı (v2.21.1, güvenlik): `data:`
+ * adresi ya da boş (boş raster çizimi). kare dış bağlantı yazmaz; başkasının hazırladığı bir
+ * dosyadaki `https://…` adresi açılınca sessizce indirilir, dosyayı açanı ele verir ve tuvali
+ * kirletip dışa aktarmayı bozardı.
+ */
+export function isEmbeddedSource(src: string): boolean {
+  return src === "" || /^data:/i.test(src);
+}
+
+const source = z.string().refine(isEmbeddedSource, {
+  message: "must be embedded in the file; links to other files or websites are not allowed",
+});
+
 // Gruplar iç içe olabildiği için şema kendine başvurur.
 /** Raster katmanının en büyük kenarı (piksel). */
 export const MAX_RASTER_SIZE = 8192;
@@ -335,7 +353,7 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
     z.looseObject({
       ...layerBase,
       type: z.literal("image"),
-      src: z.string(),
+      src: source,
       width: z.number().positive(),
       height: z.number().positive(),
     }),
@@ -352,7 +370,7 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
       type: z.literal("raster"),
       width: z.number().int().min(1).max(MAX_RASTER_SIZE),
       height: z.number().int().min(1).max(MAX_RASTER_SIZE),
-      drawings: z.array(z.looseObject({ id, src: z.string() })),
+      drawings: z.array(z.looseObject({ id, src: source })),
       current: id.nullable(),
     }),
   ]),
@@ -461,7 +479,7 @@ const baseDocument = z.looseObject({
       z.looseObject({
         id,
         name: z.string(),
-        src: z.string(),
+        src: source,
         startFrame: z.number().int().min(0),
         volume: z.number().min(0).max(1),
         muted: z.boolean(),
@@ -473,7 +491,7 @@ const baseDocument = z.looseObject({
     z.looseObject({
       id,
       name: z.string(),
-      src: z.string(),
+      src: source,
       width: z.number().positive(),
       height: z.number().positive(),
       defaults: brushSettings,
@@ -485,7 +503,7 @@ const baseDocument = z.looseObject({
       z.looseObject({
         id,
         name: z.string(),
-        src: z.string(),
+        src: source,
         width: z.number().positive(),
         height: z.number().positive(),
       }),

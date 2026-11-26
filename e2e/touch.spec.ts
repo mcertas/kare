@@ -71,7 +71,7 @@ test("one finger draws; two fingers tap to undo, three to redo", async ({ page, 
 test("two fingers pinch to zoom without drawing", async ({ page, browserName }) => {
   const { cdp, cx, cy } = await setup(page, browserName);
   await page.getByRole("button", { name: "Pencil" }).click();
-  const zoom = page.locator(".canvas-status span").first();
+  const zoom = page.locator(".canvas-zoom");
   const before = Number.parseInt((await zoom.textContent()) ?? "0", 10);
 
   // Parmaklar 100 pikselden 300 piksele açılır: 3 kat yakınlaşma.

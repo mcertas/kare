@@ -1,6 +1,8 @@
 # Masaüstü kurulum dosyaları (v2.21): bir sürüm etiketi (v*) gönderilince GitHub'ın Windows,
 # macOS ve Linux makinelerinde Tauri ile derlenir ve o sürümün GitHub Releases sayfasına
 # eklenir. Kurulum dosyaları yalnızca burada üretilir; depoya girmez. İmzasızdır (bkz. README).
+# Dış eylemler sürüm etiketine değil commit koduna sabitlenir (v2.21.1): etiket sonradan
+# başka koda taşınsa da derlemeye giremez. Güncellemek için yeni kodu yorumdaki etiketten alın.
 name: Desktop installers
 
 on:
@@ -8,11 +10,14 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+# Varsayılan izin yalnızca okuma; sürüm sayfasına yazma yalnızca derleme işinde (v2.21.1).
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -25,7 +30,7 @@ jobs:
             args: ""
     runs-on: ${{ matrix.platform }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Linux packages for the window
         if: matrix.platform == 'ubuntu-22.04'
@@ -33,18 +38,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: pnpm
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
+          # Koda sabitlenince sürüm adı (@stable) okunamaz; açıkça verilir.
+          toolchain: stable
           # macOS: Intel ve Apple Silicon için tek (universal) uygulama.
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 
-      - uses: swatinem/rust-cache@v2
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: "./src-tauri -> target"
 
@@ -53,7 +60,7 @@ jobs:
       # Simgeler logodan üretilir (depoda tutulmaz).
       - run: pnpm tauri icon logo.png
 
-      - uses: tauri-apps/tauri-action@v0
+      - uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
