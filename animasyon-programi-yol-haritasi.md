@@ -622,6 +622,22 @@ Kullanıcı 3D dışa aktarma dışındakilerin hepsini onayladı; zamanla eklen
   görüp birlikte taşımak (kare'nin bunu ne kadar yaptığı başlarken kontrol edilmeli).
 - Curves görünümünde hız grafiği.
 
+**Kare kare paketi (kullanıcı özellikle önemsiyor, 26 Kasım 2026)**
+Moho'nun en çok eleştirilen yanı serbest çizim ve kare kare animasyon (Lost Marble forumu:
+"Moho Pro 13.5 FBF Test + Thoughts", "Freehand and lag"; Joel Mayer'in temizleme videosu).
+Sıra önemli: önce ölçüm.
+1. Ölçüm: kare'nin kalemini Moho'nun bilinen üç sorununa karşı sistemli denemek (çizgi
+   ucunda kıvrılma, dağınık birleşimler, kopuk noktalar) ve uzun bir kare kare işte hızı
+   ölçmek; sorun çıkarsa önce onları düzeltmek.
+2. Soğan kabuğunu güçlendirmek: ana hatlar modu, ayarlanabilir renk ve saydamlık, karelere ya
+   da çizimlere göre gösterme, hangi katmanların gösterileceğini seçme (şimdi renk ve saydamlık
+   sabit, en fazla 5 kare).
+3. Çizimler arasında hızlı geçiş (ışık masası, Toon Boom'daki gibi): bir tuşla önceki/sonraki
+   çizime bakıp geri dönmek.
+4. Kaba çizimi resim dizisi olarak içe aktarmak; kare zamanlaması sonradan değiştirilebilir.
+5. Daha sonra, büyük iş: boyayı bir çizimden sonrakine taşıyan otomatik renklendirme (TVPaint
+   CTG, CACANi gibi).
+
 **Arayüz**
 - Üst çubuktaki geri al / yinele düğmeleri sağ uçta fark edilmiyor: menülerin hemen sağına,
   Help'ten sonraya taşınsın (kullanıcı ekran görüntüsüyle istedi, 26 Kasım 2026).
