@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [2.21.1] — Unreleased · Security
+## [2.21.1] — 2026-11-26 · Security
 
 ### Security
 
