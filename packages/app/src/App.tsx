@@ -66,13 +66,7 @@ import { askConfirm } from "./components/ConfirmDialog";
 import { importSvg, type OpenResult } from "@kare/io";
 import { pickFile } from "./import/files";
 import { fitToPage } from "./import/place";
-import {
-  onLaunchFiles,
-  openFromHandle,
-  openProjectFile,
-  saveProjectFile,
-  type ProjectFile,
-} from "./files";
+import { onLaunchFiles, openProjectFile, saveProjectFile, type ProjectFile } from "./files";
 import { isTypingTarget } from "./keyboard";
 import { createRasterPainter } from "./raster";
 import { readPreference, usePreference, writePreference } from "./preferences";
@@ -368,7 +362,7 @@ export function App({
   const openWithRef = useRef(openWith);
   openWithRef.current = openWith;
   useEffect(() => {
-    onLaunchFiles((handle) => void openWithRef.current(() => openFromHandle(handle)));
+    onLaunchFiles((load) => void openWithRef.current(load));
   }, []);
 
   const closeTour = useCallback(() => {

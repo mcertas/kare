@@ -122,15 +122,48 @@ interface LaunchQueue {
   setConsumer(consumer: (params: LaunchParams) => void): void;
 }
 
+/** Çift tıklanan dosyayı okuyup açan iş; `openWith`'e verilir. */
+export type LaunchOpen = () => Promise<{ result: OpenResult; file: ProjectFile }>;
+
+/** Masaüstü uygulamasında mı (Tauri, v2.21)? */
+export const isDesktopApp = () => "__TAURI_INTERNALS__" in window;
+
 /**
- * Yüklü uygulama bir `.kare` dosyasıyla açıldığında (çift tıklama, "Birlikte aç") dosyaları
- * bildirir. Tarayıcı desteklemiyorsa hiçbir şey yapmaz.
+ * Masaüstü uygulaması bir `.kare` dosyasıyla açıldıysa (v2.21.2) o dosyayı okuyan iş; yoksa
+ * `null`. Dosyayı kabuk okur (yalnızca açılışta verilen dosyayı, bir kez). Bu yolla açılan
+ * dosyanın tanıtıcısı yoktur: Save yeri sorar.
  */
-export function onLaunchFiles(open: (handle: FileSystemFileHandle) => void): void {
+async function desktopLaunchFile(): Promise<LaunchOpen | null> {
+  const { invoke } = await import("@tauri-apps/api/core");
+  const name = await invoke<string | null>("launch_file_name");
+  if (!name) return null;
+  return async () => {
+    const bytes = await invoke<ArrayBuffer>("read_launch_file");
+    const result = openProject(new Uint8Array(bytes));
+    return { result, file: { name, format: formatOf(name), handle: null } };
+  };
+}
+
+/**
+ * Uygulama bir `.kare` dosyasıyla açıldığında (çift tıklama, "Birlikte aç") onu açtırır: yüklü
+ * web uygulamasında tarayıcının launch kuyruğundan, masaüstü uygulamasında kabuktan (macOS'ta
+ * uygulama açıkken çift tıklanan dosya da). Desteklenmiyorsa hiçbir şey yapmaz.
+ */
+export function onLaunchFiles(open: (load: LaunchOpen) => void): void {
+  if (isDesktopApp()) {
+    const check = () =>
+      void desktopLaunchFile().then(
+        (load) => load && open(load),
+        () => undefined,
+      );
+    check();
+    void import("@tauri-apps/api/event").then(({ listen }) => listen("launch-file", check));
+    return;
+  }
   const queue = (window as unknown as { launchQueue?: LaunchQueue }).launchQueue;
   queue?.setConsumer(({ files }) => {
     const handle = files.find((f): f is FileSystemFileHandle => f.kind === "file");
-    if (handle) open(handle);
+    if (handle) open(() => openFromHandle(handle));
   });
 }
 

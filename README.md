@@ -44,6 +44,9 @@ first time:
 - **macOS** says the app can't be opened: open it once, then go to **System Settings → Privacy &
   Security** and click **Open Anyway**.
 
+The installer links `.kare` files to kare: they show kare's icon, and double-clicking one opens
+it in kare. A file opened this way asks where to save the first time you press Save.
+
 The desktop app is the same kare as in the browser, in its own window. It keeps its own
 autosave, separate from the browser's. Opening and saving `.kare` files in the macOS and Linux
 app has not been tested yet; if saving doesn't work there, use **File → Export → Project** or

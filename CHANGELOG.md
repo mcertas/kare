@@ -3,6 +3,15 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.21.2] — Unreleased · Desktop file type
+
+### Fixed
+
+- **Desktop app: `.kare` files had no icon** and Windows didn't know what they were. The
+  installer now links `.kare` files to kare: they show kare's icon, and double-clicking one
+  opens it in kare (on macOS also while kare is already open). The app reads only the file it
+  was opened with.
+
 ## [2.21.1] — 2026-11-26 · Security
 
 ### Security

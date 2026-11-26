@@ -40,3 +40,9 @@ exist only on GitHub, not mixed with the files of the working copy.
 - **File → Preview** opens the player with `window.open`; whether the shell opens it in a new
   window is also to be checked on the first release.
 - The desktop app's autosave is separate from the browser's (different origin).
+- **File association (2.21.2).** The installers register `.kare` (`bundle.fileAssociations`).
+  The shell keeps the path it was started with (command line on Windows and Linux, the
+  `Opened` event on macOS) and exposes two commands, `launch_file_name` and
+  `read_launch_file`, which return only that file, once. The page has no general file access.
+  A file opened this way has no File System Access handle, so the first Save asks where to save.
+  On Windows and Linux, double-clicking a file while kare is open starts a second window.

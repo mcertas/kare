@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { loadAutosave, loadProjectFile, loadUnsaved } from "./autosave";
 import { CrashGuard } from "./components/CrashGuard";
+import { isDesktopApp } from "./files";
 import "./styles.css";
 
 const root = document.getElementById("root");
@@ -12,7 +13,7 @@ if (!root) throw new Error("#root not found");
 // geliştirme sunucusu modülleri her değişiklikte farklı adreslerle sunar ve önbellek
 // farklı zamanların kodunu karıştırır. Geliştirmede eski kayıtlar temizlenir.
 // Masaüstü uygulamasında (Tauri, v2.21) dosyalar zaten yerelde: service worker gerekmez.
-const desktop = "__TAURI_INTERNALS__" in window;
+const desktop = isDesktopApp();
 if ("serviceWorker" in navigator && !desktop) {
   if (import.meta.env.PROD) {
     navigator.serviceWorker.register("/sw.js").catch(() => {

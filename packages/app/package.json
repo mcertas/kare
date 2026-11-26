@@ -1,6 +1,6 @@
 {
   "name": "@kare/app",
-  "version": "2.21.1",
+  "version": "2.21.2",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -18,6 +18,7 @@
     "@kare/io": "workspace:*",
     "@kare/render": "workspace:*",
     "@kare/tools": "workspace:*",
+    "@tauri-apps/api": "^2",
     "ag-psd": "^34.1.0",
     "fflate": "^0.8.2",
     "gifenc": "^1.0.3",
