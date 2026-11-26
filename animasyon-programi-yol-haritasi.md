@@ -613,6 +613,11 @@ gözden geçirilip sürümlere bölünecek; o zamana kadar başlanmaz. Yeni madd
   uygulamasında: Preview oynatıcıyı `window.open(..., "_blank", "noopener")` ile yeni pencerede
   açıyor ve Tauri kabuğu bunu açmıyor (ADR 0060'ta "denenmedi" diye not edilmişti). Önce
   tarayıcıda da bozuk mu bakılmalı.
+- Kaydedilmemiş değişiklik varken pencere kapatılınca uyarı çıkmıyor, program kapanıyor
+  (kullanıcı bildirdi, 26 Kasım 2026; büyük olasılıkla masaüstü uygulaması). Tarayıcıdaki
+  `beforeunload` uyarısı Tauri penceresinde çıkmıyor; kabuğun pencere kapatma olayı
+  (`CloseRequested`) yakalanıp kare'nin kendi "kaydedilmemiş değişiklik" penceresi sorulmalı.
+  Otomatik kayıt çalışmayı saklıyor olmalı; yeniden açınca geri gelip gelmediği denenmeli.
 
 **Güvenlik incelemesinden kalanlar (2.21.1)**
 - vitest'i 4.x'e yükseltmek (açıklar yalnızca geliştirme araçlarında).
