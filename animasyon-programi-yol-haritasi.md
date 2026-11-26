@@ -590,6 +590,28 @@ Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Ara
 - Tauri ile Windows/macOS/Linux kurulum dosyaları; yerel dosya erişimi.
 - Tauri ile Android ve iOS (iOS derlemesi için Mac ve Apple geliştirici hesabı gerekir).
 
+### Bekleyen istekler (sürümü henüz belirlenmedi)
+
+Kullanıcının biriktirdiği istekler (26 Kasım 2026). Kullanıcı "başlayalım" deyince birlikte
+gözden geçirilip sürümlere bölünecek; o zamana kadar başlanmaz. Yeni maddeler buraya eklenir.
+
+**Zaman çizelgesi**
+- Birden fazla anahtarı (keyframe) seçim aracıyla, sürükleyerek kutu içine alıp seçebilmek.
+- Yalnızca katman satırlarının kare numaralı alanında fareyle tıklayıp sürükleyince kareler
+  arasında gezinebilmek (anahtar seçimiyle karışmasın).
+- Anahtarları kopyalayıp yapıştırabilmek.
+- Anahtar seçilip üstüne sağ tıklanınca ara değerleme (interpolation) türleri bir menüde
+  çıksın; üstteki Interpolation açılır listesine gerek kalmasın.
+
+**Çizim**
+- Liquify aracı: birden fazla noktayı ya da bir şekli fırçayla itip çekerek biçimlendirmek.
+- Şeklin kenarındaki noktalar şekil seçilmedikçe görünmesin; katman seçildikten sonra şekle
+  tıklanınca noktaları görünsün.
+
+**Güvenlik incelemesinden kalanlar (2.21.1)**
+- vitest'i 4.x'e yükseltmek (açıklar yalnızca geliştirme araçlarında).
+- Dosya açarken boyut sınırı (aşırı büyük zip ya da PSD sekmeyi çökertmesin).
+
 ---
 
 ### 1.0 Sonrası (ana fikirler)
