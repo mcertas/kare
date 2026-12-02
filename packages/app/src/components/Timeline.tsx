@@ -31,10 +31,11 @@ import {
 } from "@kare/core";
 import type { Vec2 } from "@kare/geometry";
 import type { Editor, EditorState } from "@kare/tools";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { Playback } from "../usePlayback";
 import type { OnionSettings } from "../onionSettings";
 import { OnionMenu } from "./OnionMenu";
+import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
 import { useWaveforms } from "../audio/useWaveforms";
 import { AudioDialog, AudioTrackLabel, AudioTrackRow, MarkerTrack } from "./TimelineTracks";
 import { NumberField } from "./NumberField";
@@ -197,6 +198,147 @@ export function Timeline({
 
   const scrubMove = (e: React.PointerEvent<HTMLElement>) => {
     if (e.buttons === 1) editor.setFrame(frameAt(e.clientX));
+  };
+
+  // Kutu seçimi (v2.22): satırların boş yerinde sürükleyince kutunun içindeki anahtarlar
+  // seçilir (Shift: eklenir). Sürüklemeden tıklamak o kareye gider. Kareler arasında sürükleyerek
+  // gezinmek yalnızca cetveldedir.
+  const [box, setBox] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  /** Çizilen anahtar işaretlerinin kimliği → anahtarları (kutu seçimi için, her çizimde yenilenir). */
+  const keyLookup = useRef(new Map<string, KeyRef[]>());
+
+  // Sağ tık menüsü (v2.22): anahtarda ara değerleme, kopyala, yapıştır, sil; boş yerde yeni
+  // anahtarların ara değerlemesi ve yapıştır. Üstteki Interpolation listesinin yerini aldı.
+  const [menu, setMenu] = useState<{ x: number; y: number; refs: KeyRef[] } | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+
+  const keyContextMenu = (e: React.MouseEvent<HTMLElement>, refs: KeyRef[]) => {
+    e.preventDefault();
+    e.stopPropagation();
+    playback.stop();
+    const ids = refs.map(refId);
+    const target = ids.every((id) => selectedIds.has(id)) ? selection : refs;
+    if (target === refs) setSelected(new Map(refs.map((r) => [refId(r), r])));
+    setMenu({ x: e.clientX, y: e.clientY, refs: target });
+  };
+
+  const trackContextMenu = (e: React.MouseEvent<HTMLElement>) => {
+    e.preventDefault();
+    playback.stop();
+    setSelected(new Map());
+    editor.setFrame(frameAt(e.clientX));
+    setMenu({ x: e.clientX, y: e.clientY, refs: [] });
+  };
+
+  const menuItems = (refs: KeyRef[]): ContextMenuItem[] => {
+    const types = new Set(
+      refs.map(
+        (ref) =>
+          getChannel(doc.animation, ref.channel)?.keys.find((k) => k.frame === ref.frame)
+            ?.interpolation ?? "linear",
+      ),
+    );
+    const current =
+      refs.length > 0 ? (types.size === 1 ? [...types][0] : null) : editorState.interpolation;
+    const paste: ContextMenuItem = {
+      label: "Paste keys",
+      shortcut: "Ctrl+V",
+      disabled: clipboard.current.length === 0,
+      title: "Paste the copied keys at the current frame",
+      onSelect: () => store.execute(pasteKeys(store.getState().doc, clipboard.current, keyFrame)),
+    };
+    return [
+      {
+        heading: refs.length > 0 ? "Interpolation" : "Interpolation for new keys",
+      },
+      ...listInterpolations().map((i): ContextMenuItem => ({
+        label: i.label,
+        checked: i.id === current,
+        title:
+          refs.length > 0
+            ? "Use this for the selected keys and for keys you create from now on"
+            : "Use this for keys you create from now on",
+        onSelect: () => {
+          editor.setInterpolation(i.id);
+          if (refs.length > 0) {
+            store.execute(setKeysInterpolation(store.getState().doc, refs, i.id));
+          }
+        },
+      })),
+      "separator",
+      ...(refs.length > 0
+        ? [
+            {
+              label: "Copy keys",
+              shortcut: "Ctrl+C",
+              onSelect: () => {
+                clipboard.current = copyKeys(store.getState().doc, refs);
+              },
+            },
+            paste,
+            {
+              label: "Delete keys",
+              shortcut: "Delete",
+              onSelect: () => {
+                store.execute(deleteKeys(store.getState().doc, refs));
+                setSelected(new Map());
+              },
+            },
+          ]
+        : [paste]),
+    ];
+  };
+
+  const trackPointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.button !== 0) return;
+    playback.stop();
+    const content = e.currentTarget.closest<HTMLElement>(".timeline-content");
+    if (!content) return;
+    const target = e.currentTarget;
+    target.setPointerCapture(e.pointerId);
+    const start = { x: e.clientX, y: e.clientY };
+    const base = e.shiftKey ? selection : [];
+    let dragging = false;
+    const move = (ev: PointerEvent) => {
+      if (!dragging && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return;
+      dragging = true;
+      const left = Math.min(start.x, ev.clientX);
+      const right = Math.max(start.x, ev.clientX);
+      const top = Math.min(start.y, ev.clientY);
+      const bottom = Math.max(start.y, ev.clientY);
+      const area = content.getBoundingClientRect();
+      setBox({
+        left: left - area.left,
+        top: top - area.top,
+        width: right - left,
+        height: bottom - top,
+      });
+      const found = new Map(base.map((r) => [refId(r), r]));
+      for (const el of content.querySelectorAll<HTMLElement>(".key[data-key]")) {
+        const r = el.getBoundingClientRect();
+        if (r.right < left || r.left > right || r.bottom < top || r.top > bottom) continue;
+        for (const ref of keyLookup.current.get(el.dataset["key"] ?? "") ?? []) {
+          found.set(refId(ref), ref);
+        }
+      }
+      setSelected(found);
+    };
+    const up = (ev: PointerEvent) => {
+      target.removeEventListener("pointermove", move);
+      target.removeEventListener("pointerup", up);
+      setBox(null);
+      if (dragging) return;
+      // Sürüklemeden tıklama: o kareye git (Shift'siz seçimi bırakır).
+      if (!ev.shiftKey) setSelected(new Map());
+      editor.setFrame(frameAt(ev.clientX));
+    };
+    target.addEventListener("pointermove", move);
+    target.addEventListener("pointerup", up);
   };
 
   const keyPointerDown = (e: React.PointerEvent<HTMLElement>, refs: KeyRef[]) => {
@@ -395,6 +537,9 @@ export function Timeline({
     editor.setFrame(target);
   };
 
+  const lookup = new Map<string, KeyRef[]>();
+  keyLookup.current = lookup;
+
   return (
     <section className="timeline" tabIndex={0} onKeyDown={onKeyDown} aria-label="Timeline">
       <div className="timeline-controls">
@@ -532,27 +677,6 @@ export function Timeline({
             store.execute(scaleKeys(doc, selection, firstSelectedFrame, percent / 100))
           }
         />
-        <label
-          className="inline-field interpolation-field"
-          title="Interpolation for new keys and the selected keys"
-        >
-          Interpolation
-          <select
-            value={editorState.interpolation}
-            onChange={(e) => {
-              editor.setInterpolation(e.target.value);
-              if (selection.length > 0) {
-                store.execute(setKeysInterpolation(doc, selection, e.target.value));
-              }
-            }}
-          >
-            {listInterpolations().map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.label}
-              </option>
-            ))}
-          </select>
-        </label>
         {sharedType?.params?.map((param, i) => (
           <NumberField
             key={`${sharedType.id}-${param.label}`}
@@ -803,11 +927,13 @@ export function Timeline({
                     (row.id.startsWith("layer:") ? " summary" : "") +
                     (row.id === "layer:" + activeLayerId ? " active" : "")
                   }
-                  onPointerDown={scrub}
-                  onPointerMove={scrubMove}
+                  onPointerDown={trackPointerDown}
+                  onContextMenu={trackContextMenu}
                 >
                   {rowFrames(doc, row, timeOf).map((at) => {
                     const refs = rowKeysAt(doc, row, at, timeOf);
+                    const dataKey = `${row.id}@${at}`;
+                    lookup.set(dataKey, refs);
                     const isSelected = refs.every((r) => selectedIds.has(refId(r)));
                     const shown = isSelected ? Math.max(0, at + dragDelta) : at;
                     const own = refs[0]?.frame ?? at;
@@ -819,6 +945,7 @@ export function Timeline({
                     return (
                       <span
                         key={at}
+                        data-key={dataKey}
                         className={`key ${isSelected ? "selected" : ""} interp-${interpolation ?? "linear"}`}
                         style={{ left: shown * FRAME_WIDTH }}
                         title={
@@ -827,6 +954,7 @@ export function Timeline({
                             : `Frame ${Math.round(at)} (layer frame ${own})`
                         }
                         onPointerDown={(e) => keyPointerDown(e, refs)}
+                        onContextMenu={(e) => keyContextMenu(e, refs)}
                       />
                     );
                   })}
@@ -840,6 +968,7 @@ export function Timeline({
               </p>
             )}
 
+            {box && <div className="key-box" style={box} aria-hidden="true" />}
             <div
               className="playhead"
               style={{ left: frame * FRAME_WIDTH + FRAME_WIDTH / 2 }}
@@ -848,6 +977,15 @@ export function Timeline({
           </div>
         </div>
       </div>
+      {menu && (
+        <ContextMenu
+          x={menu.x}
+          y={menu.y}
+          label="Keys"
+          items={menuItems(menu.refs)}
+          onClose={closeMenu}
+        />
+      )}
       {editingAudio !== null && (
         <AudioDialog
           key={editingAudio}

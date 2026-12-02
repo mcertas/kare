@@ -599,6 +599,9 @@ gözden geçirilip sürümlere bölünecek; o zamana kadar başlanmaz. Yeni madd
 - Birden fazla anahtarı (keyframe) seçim aracıyla, sürükleyerek kutu içine alıp seçebilmek.
 - Yalnızca katman satırlarının kare numaralı alanında fareyle tıklayıp sürükleyince kareler
   arasında gezinebilmek (anahtar seçimiyle karışmasın).
+  **Yapıldı (2 Aralık 2026, `feat/timeline-keys`):** kutu seçimi, cetvelde gezinme, sağ tık
+  menüsü (ara değerleme, kopyala, yapıştır, sil), üstteki Interpolation listesi kaldırıldı.
+  Kopyalama/yapıştırma klavyeyle zaten vardı; menüyle görünür oldu.
 - Anahtarları kopyalayıp yapıştırabilmek.
 - Anahtar seçilip üstüne sağ tıklanınca ara değerleme (interpolation) türleri bir menüde
   çıksın; üstteki Interpolation açılır listesine gerek kalmasın.

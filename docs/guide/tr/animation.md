@@ -52,12 +52,19 @@ tıklayın. Bir katmanın kanal satırlarını (konum, açı, noktalar, kemikler
 içindeki katmanları göstermek ya da gizlemek için ▸ / ▾'ye tıklayın. Kapalı bir satır
 altındaki bütün anahtarları özetler.
 
-1. Seçmek için bir anahtara tıklayın; Shift+tıklama daha fazlasını seçer.
+1. Seçmek için bir anahtara tıklayın; Shift+tıklama daha fazlasını seçer. Birçoğunu birden
+   seçmek için satırların boş bir yerinde onların çevresine kutu çizin (Shift seçime ekler).
 2. Zamanda taşımak için seçili anahtarları sola ya da sağa sürükleyin (tek geri alma adımı).
-3. Zaman çizelgesi odaktayken Delete seçili anahtarları siler, Ctrl+C kopyalar, Ctrl+V geçerli
-   kareye yapıştırır.
+3. Menüsü için bir anahtara sağ tıklayın: ara değerleme türleri (aşağıya bakın), **Copy keys**,
+   **Paste keys** ve **Delete keys**. O kareye gidip oraya yapıştırmak için bir satırın boş
+   yerine sağ tıklayın. Klavye de çalışır: Delete seçili anahtarları siler, Ctrl+C kopyalar,
+   Ctrl+V geçerli kareye yapıştırır.
 4. **Delete key** seçili anahtarları, hiçbiri seçili değilse etkin katmanın bu karedeki
    anahtarlarını siler.
+
+Kare değiştirmek için kare cetvelinde (satırların üstündeki numaralar) tıklayın ya da
+sürükleyin. Bir satırın boş yerine tıklamak da o kareye gider; orada sürüklemek ise seçim
+kutusu çizer.
 
 ### Ripple ve Scale %
 
@@ -87,9 +94,10 @@ sonrakine nasıl gideceğine o karar verir.
 | **Cycle**            | Bu anahtardan önceki kareleri sonsuza dek tekrarlar.                    |
 
 1. Bir ya da daha çok anahtar seçin.
-2. **Interpolation** listesinden bir tür seçin. Aynı liste bundan sonra oluşturacağınız
-   anahtarların türünü de belirler.
-3. Seçili bütün anahtarlar ayarları olan aynı türdeyse ayarlar listenin yanında görünür:
+2. Birine sağ tıklayıp bir tür seçin. Bu tür bundan sonra oluşturacağınız anahtarlarda da
+   kullanılır; yalnızca bunu değiştirmek için bir satırın boş yerine sağ tıklayın
+   (**Interpolation for new keys**). Seçili anahtarların türü menüde işaretlidir.
+3. Seçili bütün anahtarlar ayarları olan aynı türdeyse ayarlar satırların üstünde görünür:
    Elastic için **Amplitude** ve **Period**, Back için **Overshoot**, Bezier için **Out X**,
    **Out Y**, **In X**, **In Y**, Noise için **Amount** ve **Every (frames)**, Cycle için
    **Back (frames)**.

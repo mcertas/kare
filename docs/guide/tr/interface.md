@@ -159,15 +159,16 @@ sağa denetimleri:
 
 - Oynatma düğmeleri: başa git (Home), önceki kare (,), oynat / duraklat (Space ya da Enter), sonraki kare
   (.), sona git (End) ve **Loop** (birbirini kovalayan iki ok).
-- Soğan düğmesi: soğan kabuğu (Shift+O). Açıkken yanındaki ±1–±5 listesi kaç kare
-  gösterileceğini belirler.
+- Soğan düğmesi: soğan kabuğu (Shift+O). Açıkken yanındaki **±2 ▾** düğmesi soğan kabuğu
+  ayarlarını açar. Yanlarındaki iki yaprak düğmesi çizimler arasında gidip gelir.
 - **Keys** / **Curves**: anahtar satırlarıyla eğri düzenleyici arasında geçiş.
 - Kare göstergesi: geçerli kare / son kare ve saniye cinsinden zaman.
-- **◆ Add key**, **Delete key**, **Ripple**, **Scale %**, **Interpolation** ve seçili ara
-  değerleme türünün ayarları.
+- **◆ Add key**, **Delete key**, **Ripple**, **Scale %** ve seçili ara değerleme türünün
+  ayarları. Ara değerleme türü bir anahtara sağ tıklayarak seçilir.
 - **Duration** (kare sayısı olarak süre). Kare hızı **File → Document Settings** içindedir.
 
-Denetimlerin altında kare cetveli (kare değiştirmek için tıklayın ya da sürükleyin),
+Denetimlerin altında kare cetveli (kare değiştirmek için tıklayın ya da sürükleyin; satırlarda
+sürüklemek ise seçim kutusu çizer),
 **Markers** satırı, her ses kanalı için bir satır ve katman ağacı bulunur. Bunların hepsi
 [Animasyon](animation.md) sayfasında anlatılır.
 

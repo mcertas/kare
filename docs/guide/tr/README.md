@@ -89,8 +89,8 @@ açabilirsiniz.
       artık başladığı yerde biter.
 7. Oynatmak için Space'e (ya da Enter'a) basın. Sürekli dönsün diye **Loop** düğmesini (birbirini kovalayan
    iki ok) açın.
-8. Daha ağır hissettirmek için 0. karedeki anahtarı seçip **Interpolation** listesinden
-   **Ease in**'i, 12. karedeki anahtarı seçip **Ease out**'u seçin. Top artık düşerken
+8. Daha ağır hissettirmek için 0. karedeki anahtara sağ tıklayıp **Ease in**'i, 12. karedeki
+   anahtara sağ tıklayıp **Ease out**'u seçin. Top artık düşerken
    hızlanır, yükselirken yavaşlar.
 9. Ctrl+S ile kaydedin ya da Ctrl+E ile video veya GIF olarak dışa aktarın.
 

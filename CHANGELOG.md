@@ -21,6 +21,11 @@ follows [Semantic Versioning](https://semver.org/).
   whether it is a guide (reference only, not exported). The timing can be changed later by
   moving its keys.
 
+- **Timeline: box select keys** by dragging on an empty part of the rows (Shift adds).
+- **Timeline: right-click menu on keys** with the interpolation types, **Copy keys**,
+  **Paste keys** and **Delete keys**; right-click an empty part of a row to paste there or to
+  set the interpolation for new keys.
+
 ### Fixed
 
 - **Onion skin was hidden by a background.** The faint frames were drawn below the whole
@@ -29,6 +34,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The Interpolation list above the timeline is gone:** choose the interpolation by
+  right-clicking a key. Its settings (Bezier handles, Elastic amplitude…) still appear above
+  the rows.
+- **Dragging on the timeline rows** draws a selection box; changing frames by dragging is done
+  in the frame ruler. A click on a row still goes to that frame.
 - **Pencil keeps sharp corners.** Where your hand turns sharply (a V, a zigzag, the corner of a
   box), the line now keeps a sharp corner. Before, every point became smooth, so corners were
   rounded off and the line overshot them by up to 30 pixels.

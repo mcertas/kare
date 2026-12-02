@@ -49,12 +49,18 @@ The timeline lists every layer as a tree. Click a row to make that layer active.
 to show or hide a layer's channel rows (position, angle, points, bones, switch) and the layers
 inside groups. A closed row summarizes all the keys beneath it.
 
-1. Click a key to select it; Shift+click selects more.
+1. Click a key to select it; Shift+click selects more. To select many at once, drag a box
+   around them on an empty part of the rows (Shift adds to the selection).
 2. Drag selected keys left or right to move them in time (one undo step).
-3. With the timeline focused, Delete removes the selected keys, Ctrl+C copies them and Ctrl+V
-   pastes them at the current frame.
+3. Right-click a key for its menu: the interpolation types (see below), **Copy keys**,
+   **Paste keys** and **Delete keys**. Right-click an empty part of a row to go to that frame
+   and paste there. The keyboard works too: Delete removes the selected keys, Ctrl+C copies
+   them and Ctrl+V pastes them at the current frame.
 4. **Delete key** removes the selected keys, or the active layer's keys on this frame if none
    are selected.
+
+To change frames, click or drag in the frame ruler (the numbers above the rows). A click on an
+empty part of a row also goes to that frame; dragging there draws a selection box instead.
 
 ### Ripple and Scale %
 
@@ -84,9 +90,10 @@ next one.
 | **Cycle**            | Repeats the frames before this key, forever.                                |
 
 1. Select one or more keys.
-2. Choose a type from the **Interpolation** list. The same list also sets the type for keys
-   you create from now on.
-3. If all selected keys share a type with settings, the settings appear next to the list:
+2. Right-click one of them and choose a type. It is also used for keys you create from now on;
+   to change only that, right-click an empty part of a row (**Interpolation for new keys**).
+   The type of the selected keys is checked in the menu.
+3. If all selected keys share a type with settings, the settings appear above the rows:
    **Amplitude** and **Period** for Elastic, **Overshoot** for Back, **Out X**, **Out Y**,
    **In X**, **In Y** for Bezier, **Amount** and **Every (frames)** for Noise, and
    **Back (frames)** for Cycle.
