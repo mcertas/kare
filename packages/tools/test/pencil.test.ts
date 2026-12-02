@@ -104,3 +104,46 @@ describe("Kalem aracı", () => {
     expect(h.shapes()).toHaveLength(0);
   });
 });
+
+describe("Kalem: keskin köşeler (kare kare paketi)", () => {
+  const segment = (from: [number, number], to: [number, number], steps: number) =>
+    Array.from({ length: steps + 1 }, (_, i): [number, number] => [
+      from[0] + ((to[0] - from[0]) * i) / steps,
+      from[1] + ((to[1] - from[1]) * i) / steps,
+    ]);
+
+  it("V çiziminin ucu köşe noktası olur; yumuşatılıp taşmaz", () => {
+    const h = createHarness();
+    stroke(h, [...segment([0, 0], [100, 170], 200), ...segment([100, 170], [200, 0], 200)]);
+    expect(h.points().map((p) => [p.x, p.y, p.mode])).toEqual([
+      [0, 0, "auto"],
+      [100, 170, "corner"],
+      [200, 0, "auto"],
+    ]);
+  });
+
+  it("yumuşak eğri, daire ve el titremesi köşe üretmez", () => {
+    let seed = 7;
+    const noise = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return (seed / 4294967296 - 0.5) * 3;
+    };
+    const wave = Array.from({ length: 401 }, (_, i): [number, number] => [
+      i,
+      100 * Math.sin((i / 400) * Math.PI * 2),
+    ]);
+    const circle = Array.from({ length: 301 }, (_, i): [number, number] => [
+      100 * Math.cos((i / 300) * 6.2),
+      100 * Math.sin((i / 300) * 6.2),
+    ]);
+    for (const path of [
+      wave,
+      circle,
+      wave.map(([x, y]): [number, number] => [x + noise(), y + noise()]),
+    ]) {
+      const h = createHarness();
+      stroke(h, path);
+      expect(h.points().filter((p) => p.mode === "corner")).toHaveLength(0);
+    }
+  });
+});

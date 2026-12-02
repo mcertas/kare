@@ -3,6 +3,18 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- **Pencil keeps sharp corners.** Where your hand turns sharply (a V, a zigzag, the corner of a
+  box), the line now keeps a sharp corner. Before, every point became smooth, so corners were
+  rounded off and the line overshot them by up to 30 pixels.
+- **Long frame-by-frame animation is much faster.** Drawings that don't move are no longer
+  worked out again on every frame. With 240 drawings (10 seconds at 24 fps) a frame now takes
+  about 1 ms instead of 45 ms to prepare, and with onion skin (±5 frames) about 8 ms instead of
+  half a second. Playback and scrubbing no longer slow down as a switch layer gets longer.
+
 ## [2.21.2] — 2026-11-26 · Desktop file type
 
 ### Fixed

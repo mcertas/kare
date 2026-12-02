@@ -10,7 +10,7 @@ araçları yalnızca vektör katmanında çalışır; başka türde bir katman e
 - **Add Point (A):** noktaları birbiri ardına eklemek için tıklayın. Şekli kapatıp doldurmak
   için ilk noktaya tıklayın. Araya nokta eklemek için bir çizgiye tıklayın. Esc şekli bitirir.
 - **Pencil (P):** serbest çizmek için sürükleyin. Bıraktığınızda çizgi yumuşak bir eğriye
-  dönüşür. Şekli kapatıp doldurmak için başladığınız yerde bitirin. Esc vazgeçer. Kalem ya da
+  dönüşür; elinizin sert döndüğü yerlerde (V, zikzak, köşe) keskin köşe kalır. Şekli kapatıp doldurmak için başladığınız yerde bitirin. Esc vazgeçer. Kalem ya da
   tabletle daha sert bastıkça çizgi kalınlaşır (fareyle çizgi tek kalınlıkta kalır); bkz.
   [Kalemle çizim](#kalemle-çizim).
 - **Blob (O):** yuvarlak bir fırçayla boyayın; fırça darbesi dolgu renginde, çizgisiz dolu bir

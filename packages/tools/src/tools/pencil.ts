@@ -12,6 +12,10 @@ const MIN_LENGTH_PX = 4;
 const CLOSE_DISTANCE_PX = 12;
 /** Basınç ve yatıklık titremesini yumuşatmak için kayan ortalamanın yarı genişliği (örnek). */
 const PRESSURE_SMOOTHING = 3;
+/** Köşe arama penceresi: noktanın bu kadar öncesine ve sonrasına bakılır, ekran pikseli. */
+const CORNER_WINDOW_PX = 8;
+/** Elin yolu bir noktada bundan fazla dönüyorsa nokta keskin köşe olur (derece). */
+const CORNER_ANGLE = 70;
 
 interface Sample extends Vec2 {
   readonly pressure?: number;
@@ -49,6 +53,38 @@ function smoothPressure(path: readonly Sample[]): Sample[] {
       ...(tilt === undefined ? {} : { tilt }),
     };
   });
+}
+
+/** `path` üzerinde `from` örneğinden `distance` kadar ileride (`step` 1) ya da geride (-1) nokta. */
+function alongPath(path: readonly Vec2[], from: number, distanceAlong: number, step: 1 | -1): Vec2 {
+  let travelled = 0;
+  let i = from;
+  for (;;) {
+    const current = path[i];
+    const next = path[i + step];
+    if (!current || !next) return current ?? path[from] ?? { x: 0, y: 0 };
+    travelled += distance(current, next);
+    if (travelled >= distanceAlong) return next;
+    i += step;
+  }
+}
+
+/**
+ * Elin yolunun `index` örneğinde ne kadar döndüğü (derece, 0–180): noktaya gelen ve noktadan
+ * çıkan yönler, `window` uzunluğundaki parçalardan ölçülür (titreme ve yumuşak eğriler köşe
+ * sayılmasın diye kısa ama tek örnekten uzun).
+ */
+function turnAt(path: readonly Vec2[], index: number, window: number): number {
+  const p = path[index];
+  if (!p) return 0;
+  const before = alongPath(path, index, window, -1);
+  const after = alongPath(path, index, window, 1);
+  const a = Math.atan2(p.y - before.y, p.x - before.x);
+  const b = Math.atan2(after.y - p.y, after.x - p.x);
+  if (before === p || after === p) return 0;
+  let turn = Math.abs(b - a);
+  if (turn > Math.PI) turn = 2 * Math.PI - turn;
+  return (turn * 180) / Math.PI;
 }
 
 /**
@@ -112,7 +148,22 @@ export function createPencilTool(): Tool {
       drawn.push(stabilizer.finish(sample(e)));
       if (polylineLength(drawn) < MIN_LENGTH_PX * pixelSize) return;
 
-      let points = simplifyPolyline(smoothPressure(drawn), SIMPLIFY_TOLERANCE_PX * pixelSize);
+      const smoothed = smoothPressure(drawn);
+      let points = simplifyPolyline(smoothed, SIMPLIFY_TOLERANCE_PX * pixelSize);
+      // Keskin köşeler (v2.22): elin yolu bir noktada sert dönüyorsa o nokta köşe olur; yoksa
+      // otomatik kollar köşeyi yuvarlayıp taşırıyordu (V, Z gibi çizimlerde 25–30 piksel).
+      const indexOf = new Map(smoothed.map((sample, i) => [sample, i]));
+      const corners = new Set(
+        points.filter((point, k) => {
+          const i = indexOf.get(point);
+          return (
+            k > 0 &&
+            k < points.length - 1 &&
+            i !== undefined &&
+            turnAt(smoothed, i, CORNER_WINDOW_PX * pixelSize) > CORNER_ANGLE
+          );
+        }),
+      );
       const first = points[0];
       const last = points.at(-1);
       const closed =
@@ -128,7 +179,7 @@ export function createPencilTool(): Tool {
         const width = penWidth(p.pressure, p.tilt);
         return {
           ...createPoint(p.x, p.y),
-          mode: "auto",
+          mode: corners.has(p) ? "corner" : "auto",
           ...(width === undefined ? {} : { width }),
         };
       });

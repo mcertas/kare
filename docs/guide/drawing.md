@@ -8,8 +8,8 @@ vector layer; if another layer type is active, the options bar above the canvas 
 
 - **Add Point (A):** click to add points one after another. Click the first point to close
   and fill the shape. Click a line to insert a point. Esc finishes the shape.
-- **Pencil (P):** drag to draw freehand. When you let go, the line becomes a smooth curve. End
-  where you started to close and fill the shape. Esc cancels. With a pen or tablet, pressing
+- **Pencil (P):** drag to draw freehand. When you let go, the line becomes a smooth curve; where
+  your hand turns sharply (a V, a zigzag, a corner) it keeps a sharp corner. End where you started to close and fill the shape. Esc cancels. With a pen or tablet, pressing
   harder draws a thicker line (with a mouse the line keeps one width); see
   [Drawing with a pen](#drawing-with-a-pen).
 - **Blob (O):** paint with a round brush; the stroke becomes a filled shape in the fill color,

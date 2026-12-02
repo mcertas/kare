@@ -412,6 +412,39 @@ function wobbleContour(contour: Contour, wobble: Wobble, frame: number): Contour
   };
 }
 
+// Kıpırdamayan çizimlerin önbelleği (kare kare paketi): uzun bir switch'in yüzlerce çizimi her
+// karede yeniden çözülüyordu (240 çizimde kare başına 45 ms). Doküman verisi değiştirilemez
+// olduğu için sonuç girdi nesnesine bağlı saklanabilir; girdi değişince yeni nesne gelir.
+
+/** Otomatik kolları çözülmüş konturlar. */
+const resolvedContours = new WeakMap<Contour, Contour>();
+
+function cachedAutoHandles(contour: Contour): Contour {
+  let resolved = resolvedContours.get(contour);
+  if (!resolved) {
+    resolved = resolveAutoHandles(contour);
+    resolvedContours.set(contour, resolved);
+  }
+  return resolved;
+}
+
+/** Konturun canlandırılmış noktası var mı; `animation.points` nesnesi değişince yeniden bakılır. */
+const animatedContours = new WeakMap<
+  Contour,
+  { readonly channels: Animation["points"]; readonly animated: boolean }
+>();
+
+function hasAnimatedPoints(contour: Contour, animation: Animation): boolean {
+  const hit = animatedContours.get(contour);
+  if (hit?.channels === animation.points) return hit.animated;
+  const animated = contour.points.some((p) => animation.points[p.id] !== undefined);
+  animatedContours.set(contour, { channels: animation.points, animated });
+  return animated;
+}
+
+/** Hiç değişmeden çözülen şekillerin çözülmüş hali (her karede aynı nesne). */
+const resolvedStaticShapes = new WeakMap<Shape, ResolvedShape>();
+
 function resolveShapes(
   shapes: readonly Shape[],
   animation: Animation,
@@ -423,8 +456,15 @@ function resolveShapes(
     // Önce konumlar canlandırılır (aksiyon farklarıyla), kemiklerle taşınır ve titrer, sonra
     // otomatik kollar yeni konumlardan hesaplanır.
     const wobble = shape.style.wobble;
+    let unchanged = !wobble;
     const contours = shape.contours.map((c) => {
-      const moved = deformContour(animateContour(c, animation, frame, offsets), deforms);
+      const animated =
+        offsets.size > 0 || hasAnimatedPoints(c, animation)
+          ? animateContour(c, animation, frame, offsets)
+          : c;
+      const moved = deformContour(animated, deforms);
+      if (moved === c && !wobble) return cachedAutoHandles(c);
+      unchanged = false;
       return resolveAutoHandles(wobble ? wobbleContour(moved, wobble, frame) : moved);
     });
     const style = animatedStyle(shape.style, animation.shapes?.[shape.id], frame, shape.id);
@@ -445,6 +485,13 @@ function resolveShapes(
       contours.every((c, i) => c === shape.contours[i])
     ) {
       return shape;
+    }
+    if (unchanged && !strokeContours && style === shape.style) {
+      const hit = resolvedStaticShapes.get(shape);
+      if (hit) return hit;
+      const resolved: ResolvedShape = { ...shape, contours };
+      resolvedStaticShapes.set(shape, resolved);
+      return resolved;
     }
     return { ...shape, contours, style, ...(strokeContours ? { strokeContours } : {}) };
   });

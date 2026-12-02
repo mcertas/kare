@@ -649,6 +649,9 @@ Sıra önemli: önce ölçüm.
    - Küçük: otomatik kayıt her değişiklikte belgenin tamamını yazıyor (bu örnekte JSON olarak
      78 MB, .kare olarak 7,8 MB); çok büyük işlerde takılma yapabilir, ölçülmeli. Çizgi ekleme
      (0,3 ms) ve açma (0,3–0,5 sn) sorunsuz. Tuval çizimi (render) bu turda ölçülmedi.
+   **Düzeltildi (2 Aralık 2026, `feat/fbf-fixes`):** kalem sert dönüşleri köşe noktası yapıyor
+   (V/Z sapması 25–30 pikselden 0'a); kıpırdamayan çizimler önbellekte (240 çizimde kare başına
+   45 ms → yaklaşık 1 ms, soğan kabuğu ±5 ile 0,5 sn → 8 ms).
 2. Soğan kabuğunu güçlendirmek: ana hatlar modu, ayarlanabilir renk ve saydamlık, karelere ya
    da çizimlere göre gösterme, hangi katmanların gösterileceğini seçme (şimdi renk ve saydamlık
    sabit, en fazla 5 kare).
