@@ -629,6 +629,26 @@ Sıra önemli: önce ölçüm.
 1. Ölçüm: kare'nin kalemini Moho'nun bilinen üç sorununa karşı sistemli denemek (çizgi
    ucunda kıvrılma, dağınık birleşimler, kopuk noktalar) ve uzun bir kare kare işte hızı
    ölçmek; sorun çıkarsa önce onları düzeltmek.
+   **Yapıldı (2 Aralık 2026), bulgular:**
+   - İyi: uç kıvrılması yok, kopuk nokta yok, nokta sayısı az (100 pikselde 2–3), el
+     titremesi ve seyrek (hızlı) örnekler sorunsuz; çıkan eğri yumuşak yollarda elin yolundan
+     en fazla 1–3 piksel sapıyor.
+   - **Sorun 1 — keskin köşeler yuvarlanıyor:** V ve Z gibi köşeli çizimlerde eğri köşeden
+     25–30 piksel taşıyor ya da köşeyi kesiyor (200 piksellik çizgide). Nedeni: kalem bütün
+     noktaları otomatik kollu (`auto`) yapıyor; köşe noktası da yumuşak oluyor. Çözüm: dönüş
+     açısı büyük noktaları köşe (`corner`) yapmak. Moho'daki "dağınık birleşim" şikâyetinin
+     kare'deki karşılığı bu.
+   - Kalem kalkarken çizilen küçük kanca olduğu gibi kalıyor (doğru, ama istenirse uçlarda
+     küçük kancalar ayıklanabilir).
+   - **Sorun 2 — uzun kare kare işte yavaşlık:** 240 çizim (10 sn) × 30 çizgi: sahne
+     hesaplaması kare başına 45 ms (24 fps için tüm bütçe 41 ms; çizim de eklenince oynatma
+     takılır), soğan kabuğu ±5 ile kare başına yaklaşık 0,5 sn. Süre çizim sayısıyla doğru
+     orantılı (24 çizimde 4,4 ms): switch'in gizli çizimleri de her karede hesaplanıyor.
+     Çözüm: görünmeyen switch çizimlerinin şekillerini hesaplamamak. Moho'daki "kare kare
+     yavaşlıyor" şikâyetinin aynısı.
+   - Küçük: otomatik kayıt her değişiklikte belgenin tamamını yazıyor (bu örnekte JSON olarak
+     78 MB, .kare olarak 7,8 MB); çok büyük işlerde takılma yapabilir, ölçülmeli. Çizgi ekleme
+     (0,3 ms) ve açma (0,3–0,5 sn) sorunsuz. Tuval çizimi (render) bu turda ölçülmedi.
 2. Soğan kabuğunu güçlendirmek: ana hatlar modu, ayarlanabilir renk ve saydamlık, karelere ya
    da çizimlere göre gösterme, hangi katmanların gösterileceğini seçme (şimdi renk ve saydamlık
    sabit, en fazla 5 kare).
