@@ -696,6 +696,39 @@ Sıra önemli: önce ölçüm.
 - vitest'i 4.x'e yükseltmek (açıklar yalnızca geliştirme araçlarında).
 - Dosya açarken boyut sınırı (aşırı büyük zip ya da PSD sekmeyi çökertmesin).
 
+**Liste dışında kalanlar (2 Aralık 2026 taraması, kullanıcı hepsini ekledi)**
+
+_Dil_
+- Türkçe arayüz: arayüz tamamen İngilizce; yerel diller çeviri olarak eklenecek (CLAUDE.md).
+  Çeviri altyapısı ve Türkçe metinler.
+
+_Masaüstü uygulaması_
+- macOS ve Linux'ta .kare açma/kaydetme hiç denenmedi; gerekirse sistemin dosya pencereleri
+  (Tauri dialog/fs eklentisi).
+- Tek pencere: uygulama açıkken başka bir dosyaya çift tıklayınca ikinci pencere açılıyor
+  (single-instance).
+- Otomatik güncelleme: yeni sürüm çıkınca haber versin/indirsin.
+- Kurulum dosyalarını imzalama (ücretli sertifika ve Apple hesabı; kullanıcı kararı).
+- Mobil (Android, iOS) — ertelendi.
+
+_Ölçülmemiş ya da yarım kalanlar_
+- Uzun kare kare işte tuval çizimi (render) hızını ölçmek.
+- Otomatik kayıt çok büyük belgelerde takılma yapıyor mu ölçmek.
+- Soğan kabuğunun arka plan düzeltmesini WebGPU çizicide denemek.
+- Liquify: fırçanın altına kendiliğinden nokta ekleme (az noktalı şekiller yumuşak bükülsün).
+- Kalem: kalem kalkarken oluşan küçük uç kancalarını ayıklama (isteğe bağlı).
+
+_Eksik özellikler_
+- Video içe aktarma (MP4 → kareler); şimdilik önce resim dizisine çevirmek gerekiyor.
+- Yayın kanalları: deneme (beta) ve kararlı sürüm ayrımı (bölüm 3.5'te planlanmıştı).
+
+_Kod sağlığı_
+- 1000 satırı geçen dosyaları bölmek (webgpu/renderer.ts, scene.ts, editor.ts,
+  BonePanel.tsx, App.tsx).
+- Arayüz bileşenlerine test eklemek.
+- Uçtan uca testleri Firefox'ta da çalıştırmak (\`pnpm test:e2e:all\`).
+- Yol haritasının ilk sürümlerindeki işaretsiz kontrol kutularını temizlemek (işler yapıldı).
+
 ---
 
 ### 1.0 Sonrası (ana fikirler)
