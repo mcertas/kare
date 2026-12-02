@@ -148,6 +148,11 @@ proje dosyasında değil, bu tarayıcıda saklanır.
 
 Her noktanın, eğrinin o noktadan nasıl büküleceğini belirleyen iki tutamağı vardır.
 
+Noktalar kalabalık bir çizimi örtmesin diye yalnızca seçtiğiniz şekillerde ve imlecin altındaki
+şekilde görünür. Noktalarını görmek için imleci bir çizginin ya da dolgunun üzerine getirin;
+şekli seçmek için tıklayın. **View → Show All Points** eskisi gibi etkin katmandaki bütün
+şekillerin noktalarını gösterir.
+
 1. **Select** (V) ile bir ya da daha çok nokta seçin.
 2. **Curve** (C) aracını seçin. Seçili noktaların tutamakları görünür.
 3. Eğriyi bükmek için bir tutamağın ucunu sürükleyin.
@@ -168,6 +173,13 @@ Yan paneldeki **Points** bölümünde:
 - **Magnet (Q):** çizimin herhangi bir yerinde sürükleyin. Dairenin altındaki noktalar,
   tuttuğunuz yerden uzaklaştıkça daha az olmak üzere, sizi izler; böylece bir çizgiyi yumuşakça
   yeniden biçimlendirebilirsiniz. **[** ve **]** daire boyutunu değiştirir.
+- **Liquify (7):** bir resim programındaki Liquify gibi, çizimi yeniden biçimlendirmek için
+  fırçayı üzerinde gezdirin. Modu seçenek çubuğundan seçin: **Push** çizimi fırçayla birlikte
+  iter, **Twirl** döndürür, **Pinch** fırçaya doğru toplar (Alt basılıyken ters yöne döner ya
+  da dışarı iter). Magnet'in aksine fırçanın o anki yerinde çalışır; çizimin üzerinde
+  gezdikçe onu yoğurmaya devam eder. **[** ve **]** fırça boyutunu değiştirir; bir vuruş tek
+  geri alma adımıdır. Var olan noktaları taşır: az noktalı bir şekil (ör. dikdörtgen) düz
+  parçalar halinde bükülür; yumuşak bükülmesi gereken yere önce nokta ekleyin.
 - **Simplify (K):** görünüşünü koruyarak şeklin gereksiz noktalarını kaldırmak için şekle
   tıklayın; Pencil ile çizdikten sonra işe yarar. Daha da sadeleştirmek için yeniden tıklayın.
   Şekil seçiliyse seçili bütün şekiller sadeleşir. **[** etkiyi yumuşatır, **]** güçlendirir.

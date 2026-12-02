@@ -17,6 +17,7 @@ import {
   type EditorState,
   type FillGap,
   type LassoShape,
+  type LiquifyMode,
   type PressureCurve,
 } from "@kare/tools";
 import { BindBar } from "./BindBar";
@@ -45,7 +46,30 @@ const SELECTION_TOOLS = new Set(["select", "lasso"]);
  * Noktaları göstermeyen ama bir vektör katmanının şekilleriyle çalışan araçlar (v2.10.1): uygun
  * olmayan katmanda öbürleri gibi uyarı gösterir (önceden sessizce hiçbir şey yapmıyorlardı).
  */
-const VECTOR_TOOLS = new Set(["blob", "erase", "gradient", "hide-edge", "delete-edge", "magnet"]);
+const VECTOR_TOOLS = new Set([
+  "blob",
+  "erase",
+  "gradient",
+  "hide-edge",
+  "delete-edge",
+  "magnet",
+  "liquify",
+]);
+
+/** Liquify modları (v2.22): düğme adı ve açıklaması. */
+const LIQUIFY_BUTTONS: { mode: LiquifyMode; label: string; title: string }[] = [
+  { mode: "push", label: "Push", title: "Push: the drawing moves along with the brush" },
+  {
+    mode: "twirl",
+    label: "Twirl",
+    title: "Twirl: turns the drawing under the brush (Alt: the other way)",
+  },
+  {
+    mode: "pinch",
+    label: "Pinch",
+    title: "Pinch: draws the drawing in toward the brush (Alt: pushes it out, Bloat)",
+  },
+];
 /**
  * Katmanın kendisiyle de çalışan ya da kendi katman uyarısı olan araçlar: vektör katmanı uyarısı
  * göstermez (Rotate katmanı döndürür; Warp Mesh warp katmanında çalışır, v2.16).
@@ -247,6 +271,22 @@ export function OptionsBar({
                 onClick={() => editor.setLassoShape(b.shape)}
               >
                 <Icon name={b.icon} size={18} />
+              </button>
+            ))}
+          </div>
+        )}
+        {tool.id === "liquify" && (
+          <div className="tool-options" role="group" aria-label="Liquify mode">
+            {LIQUIFY_BUTTONS.map((b) => (
+              <button
+                key={b.mode}
+                type="button"
+                className={editorState.liquifyMode === b.mode ? "active" : ""}
+                aria-pressed={editorState.liquifyMode === b.mode}
+                title={b.title}
+                onClick={() => editor.setLiquifyMode(b.mode)}
+              >
+                {b.label}
               </button>
             ))}
           </div>

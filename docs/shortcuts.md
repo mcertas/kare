@@ -35,6 +35,7 @@ on macOS, <kbd>Ctrl</kbd> means <kbd>Cmd</kbd>. Every command is also in the com
 | Delete Edge | <kbd>D</kbd> | Click a line between two points to delete it. A closed shape opens there and loses its fill; an open line splits in two. To keep the fill and only hide the line, use Hide Edge (H). |
 | Weld | <kbd>J</kbd> | Drag a point onto another point and release to join them. Joining the two ends of a line closes and fills the shape; joining the ends of two lines makes one line. Other points are just placed on top of the target. |
 | Magnet | <kbd>Q</kbd> | Drag anywhere on a drawing: nearby points follow, less the farther they are from where you grabbed. The circle shows the reach; [ and ] change its size. |
+| Liquify | <kbd>7</kbd> | Brush over a drawing to reshape it: Push moves it along with the brush, Twirl turns it, Pinch draws it in (Alt: the other way). The circle shows the brush; [ and ] change its size. |
 | Simplify | <kbd>K</kbd> | Click a shape to remove points it doesn't need, keeping its look; click again to simplify more. If the shape is selected, all selected shapes are simplified. [ and ] make it gentler or stronger. Points you curved by hand are kept. |
 | Transform Layer | <kbd>L</kbd> | Drag the active layer: move. Corner: scale. Top handle: rotate (Shift: 15°). Plus: move the pivot. |
 | Add Bone | <kbd>N</kbd> | On a bone layer, drag to draw a bone. A new bone is attached to the selected bone; press Esc first to start a new chain. Alt+click: add a pin bone (no length) to hold and move points. |
@@ -136,6 +137,7 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Toggle Grid | <kbd>'</kbd> |
 | Toggle Snap to Grid | <kbd>Shift+'</kbd> |
 | Toggle Motion Path | <kbd>Shift+P</kbd> |
+| Show All Points | — |
 | Show Performance Stats | — |
 | Toggle GPU Drawing (WebGPU) | — |
 | Toggle Tablet Layout | — |

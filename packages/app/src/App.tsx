@@ -241,6 +241,11 @@ export function App({
   const motionPathRef = useRef(motionPath);
   motionPathRef.current = motionPath;
   useEffect(() => editor.setShowMotionPath(motionPath), [editor, motionPath]);
+  // Bütün noktalar (v2.22): kapalıyken yalnızca seçili ve üzerine gelinen şekillerin noktaları.
+  const [allPoints, setAllPoints] = usePreference("allPoints", false);
+  const allPointsRef = useRef(allPoints);
+  allPointsRef.current = allPoints;
+  useEffect(() => editor.setShowAllPoints(allPoints), [editor, allPoints]);
   // Kovanın boşluk payı tercih olarak hatırlanır; panel doğrudan editörü değiştirir.
   useEffect(() => editor.setFillGap(readPreference<FillGap>("fillGap", "small")), [editor]);
   useEffect(() => writePreference("fillGap", editorState.fillGap), [editorState.fillGap]);
@@ -755,6 +760,16 @@ export function App({
             setGrid({ ...gridRef.current, snap });
             setNotice({ kind: "info", text: snap ? "Snap to grid on." : "Snap to grid off." });
           },
+          toggleAllPoints: () => {
+            const show = !allPointsRef.current;
+            setAllPoints(show);
+            setNotice({
+              kind: "info",
+              text: show
+                ? "All points of the active layer are shown."
+                : "Points show only on the selected shape and the one under the pointer.",
+            });
+          },
           toggleMotionPath: () => {
             const show = !motionPathRef.current;
             setMotionPath(show);
@@ -840,6 +855,7 @@ export function App({
       setOnion,
       setGrid,
       setMotionPath,
+      setAllPoints,
       addDrawing,
       importAudio,
       importArt,

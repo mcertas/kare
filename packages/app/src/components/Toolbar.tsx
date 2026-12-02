@@ -23,7 +23,7 @@ const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
   [
     ["line-width", "hide-edge"],
     ["delete-edge", "weld"],
-    ["magnet", ""],
+    ["magnet", "liquify"],
   ],
   [
     ["rectangle", "ellipse"],

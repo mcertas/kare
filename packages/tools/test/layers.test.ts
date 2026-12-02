@@ -176,6 +176,7 @@ describe("Katman dönüştür aracı", () => {
 
     h.editor.setActiveLayer(child.id);
     h.editor.setTool("select");
+    h.editor.setShowAllPoints(true);
     expect(h.editor.getOverlay().points[0]).toMatchObject({ x: 25, y: 5 });
   });
 

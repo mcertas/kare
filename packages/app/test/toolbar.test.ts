@@ -15,7 +15,7 @@ describe("araç çubuğu düzeni", () => {
     expect(groups).toEqual([
       ["select", "lasso", "move", "rotate"],
       ["add-point", "curve", "pencil", "blob", "paint-bucket", "gradient", "erase", "simplify"],
-      ["line-width", "hide-edge", "delete-edge", "weld", "magnet", ""],
+      ["line-width", "hide-edge", "delete-edge", "weld", "magnet", "liquify"],
       ["rectangle", "ellipse", "triangle", "polygon", "text", ""],
       ["paint-brush", "raster-eraser"],
       ["transform-layer", "pivot", "warp-mesh", ""],

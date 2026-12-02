@@ -16,6 +16,7 @@ import { createPencilTool } from "./tools/pencil";
 import { createSelectTool } from "./tools/select";
 import { createShapeTool } from "./tools/shapes";
 import { createTextTool } from "./tools/text";
+import { createLiquifyTool } from "./tools/liquify";
 import { createTransformLayerTool } from "./tools/transform-layer";
 import { createWarpMeshTool } from "./tools/warp-mesh";
 import { createCameraTool } from "./tools/camera";
@@ -30,6 +31,7 @@ export * from "./editing-store";
 export * from "./points";
 export * from "./bones";
 export { NEW_TEXT } from "./tools/text";
+export { createLiquifyTool, liquifyFalloff, liquifyStep } from "./tools/liquify";
 export {
   createAddBoneTool,
   createAddPointTool,
@@ -96,6 +98,7 @@ export function createDefaultTools(): ToolRegistry {
     createDeleteEdgeTool(),
     createWeldTool(),
     createMagnetTool(),
+    createLiquifyTool(),
     createSimplifyTool(),
     createTransformLayerTool(),
     createAddBoneTool(),

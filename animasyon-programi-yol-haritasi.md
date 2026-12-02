@@ -610,6 +610,9 @@ gözden geçirilip sürümlere bölünecek; o zamana kadar başlanmaz. Yeni madd
 - Liquify aracı: birden fazla noktayı ya da bir şekli fırçayla itip çekerek biçimlendirmek.
 - Şeklin kenarındaki noktalar şekil seçilmedikçe görünmesin; katman seçildikten sonra şekle
   tıklanınca noktaları görünsün.
+  **Yapıldı (2 Aralık 2026, `feat/drawing-tools`):** Liquify (7; Push, Twirl, Pinch, Alt ters)
+  ve noktalar yalnızca seçili ve üzerine gelinen şekilde (View → Show All Points eskisi gibi).
+  Liquify var olan noktaları taşır; az noktalı şekilde nokta ekleme (alt bölme) ileride.
 
 **Animatör araştırmasından (Moho kullanıcılarının istekleri, 26 Kasım 2026)**
 Kullanıcı 3D dışa aktarma dışındakilerin hepsini onayladı; zamanla eklenecek.

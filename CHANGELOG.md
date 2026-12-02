@@ -26,6 +26,11 @@ follows [Semantic Versioning](https://semver.org/).
   **Paste keys** and **Delete keys**; right-click an empty part of a row to paste there or to
   set the interpolation for new keys.
 
+- **Liquify tool (7):** brush over a drawing to reshape it. **Push** moves it with the brush,
+  **Twirl** turns it, **Pinch** draws it in (Alt: the other way, or Bloat). [ and ] change the
+  brush size; one stroke is one undo step; it keys animated points like the other tools.
+- **View → Show All Points** shows every point of the active layer.
+
 ### Fixed
 
 - **Onion skin was hidden by a background.** The faint frames were drawn below the whole
@@ -34,6 +39,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Points show only where you work:** on the selected shapes and the shape under the pointer,
+  so they no longer cover a busy drawing. View → Show All Points brings back the old view.
 - **The Interpolation list above the timeline is gone:** choose the interpolation by
   right-clicking a key. Its settings (Bezier handles, Elastic amplitude…) still appear above
   the rows.

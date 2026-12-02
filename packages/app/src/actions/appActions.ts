@@ -74,6 +74,8 @@ export interface ActionContext {
     /** Izgarayı göster/gizle; snap da onunla açılıp kapanır. */
     toggleGrid(): void;
     toggleSnap(): void;
+    /** Etkin katmanın bütün noktalarını göster/gizle (v2.22; kapalıyken seçili şekilde). */
+    toggleAllPoints(): void;
     /** Etkin katmanın (ya da seçili kemiğin) hareket yolunu göster/gizle. */
     toggleMotionPath(): void;
     commandPalette(): void;
@@ -595,6 +597,13 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: ctx.view.toggleMotionPath,
     },
     {
+      id: "view.allPoints",
+      label: "Show All Points",
+      category: "View",
+      shortcuts: [],
+      run: ctx.view.toggleAllPoints,
+    },
+    {
       id: "view.perfStats",
       label: "Show Performance Stats",
       category: "View",
@@ -778,6 +787,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "view.grid",
     "view.snap",
     "view.motionPath",
+    "view.allPoints",
     "-",
     "view.perfStats",
     "view.gpu",

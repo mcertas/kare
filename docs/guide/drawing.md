@@ -143,6 +143,11 @@ browser, not in the project file.
 
 Every point has two handles that control how the curve bends through it.
 
+So that the points don't cover a busy drawing, they show only on the shapes you have selected
+and on the shape under the pointer. Move the pointer over a line or a fill to see its points;
+click it to select the shape. **View → Show All Points** shows the points of every shape on the
+active layer, as before.
+
 1. Select one or more points with **Select** (V).
 2. Pick **Curve** (C). The handles of the selected points appear.
 3. Drag a handle tip to bend the curve.
@@ -163,6 +168,13 @@ In the **Points** section of the side panel:
 - **Magnet (Q):** drag anywhere on a drawing. The points under the circle follow, less the
   farther they are from where you grabbed, so you can reshape a line smoothly. **[** and **]**
   change the circle size.
+- **Liquify (7):** brush over a drawing to reshape it, like Liquify in a paint program. Choose
+  the mode in the options bar: **Push** moves the drawing along with the brush, **Twirl** turns
+  it, **Pinch** draws it in toward the brush (hold Alt to turn the other way or to push it out).
+  Unlike Magnet, it works where the brush is now, so sweeping over a drawing keeps reshaping
+  it. **[** and **]** change the brush size; one stroke is one undo step. It moves the existing
+  points, so a shape with few points (like a rectangle) bends in straight pieces; add points
+  first where you need a smooth bend.
 - **Simplify (K):** click a shape to remove points it doesn't need while keeping its look;
   useful after drawing with Pencil. Click again to simplify further. If the shape is selected,
   all selected shapes are simplified. **[** makes it gentler, **]** stronger. Points you

@@ -182,6 +182,11 @@ const ICONS: Record<string, IconDef> = {
     f(circle(12, 12, 3)),
   ],
   // Mıknatıs: dolu at nalı, açık uçlar.
+  // Liquify (v2.22): fırça dairesi ve içinde kıvrılan çizgi.
+  liquify: [
+    s("M12 3.5a8.5 8.5 0 1 0 0.01 0", { width: 1.6 }),
+    s("M6.5 13.5c2-4 4.5-4.5 6-2.5s3.5 1.5 5-1.5", { width: 2.2 }),
+  ],
   magnet: [
     f("M4 3 H9 V12 a3 3 0 0 0 6 0 V3 H20 V12 a8 8 0 0 1 -16 0 Z"),
     f("M4 3h5v3.6H4z M15 3h5v3.6h-5z", { opacity: 0.4 }),

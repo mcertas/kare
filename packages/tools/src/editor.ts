@@ -91,6 +91,8 @@ import {
   applyPressureCurve,
   DEFAULT_PEN,
   LASSO_SHAPES,
+  LIQUIFY_MODES,
+  type LiquifyMode,
   PRESSURE_CURVES,
   type PenSettings,
 } from "./tool";
@@ -147,10 +149,17 @@ export interface EditorState {
   readonly polygonSides: number;
   /** Lasso aracının seçim biçimi (v2.5): serbest, dikdörtgen, elips ya da çokgen. */
   readonly lassoShape: LassoShape;
+  /** Liquify aracının modu (v2.22). */
+  readonly liquifyMode: LiquifyMode;
   /** Paint Bucket'ın kapattığı boşluk boyu (v1.14; arayüz tercihi). */
   readonly fillGap: FillGap;
   /** Hareket yolu gösterilsin mi (View → Motion Path; arayüz tercihi). */
   readonly showMotionPath: boolean;
+  /**
+   * Etkin katmanın bütün noktaları görünsün mü (v2.22; arayüz tercihi)? Kapalıyken (varsayılan)
+   * yalnızca seçili noktası olan ve fareyle üzerine gelinen şekillerin noktaları görünür.
+   */
+  readonly showAllPoints: boolean;
   /** Kalem ayarları (v2.9; arayüz tercihi): basınç eğrisi ve yatıklık. */
   readonly pen: PenSettings;
   /**
@@ -220,6 +229,8 @@ export interface Editor {
   setPolygonSides(sides: number): void;
   /** Lasso aracının seçim biçimi. */
   setLassoShape(shape: LassoShape): void;
+  /** Liquify aracının modu (v2.22). */
+  setLiquifyMode(mode: LiquifyMode): void;
   /** Metin katmanının yazısını tuvalde düzenlemeye başlar ya da (`null`) bitirir (v2.16). */
   editText(id: Id | null): void;
   /** Paint Bucket'ın boşluk kapatma payı. */
@@ -230,6 +241,8 @@ export interface Editor {
   subscribeNotice(listener: (text: string) => void): () => void;
   /** Hareket yolunu gösterir/gizler. */
   setShowMotionPath(show: boolean): void;
+  /** Etkin katmanın bütün noktalarını göster (v2.22, View → Show All Points). */
+  setShowAllPoints(show: boolean): void;
   /**
    * Hareket yolunun hedefi: etkin kemik katmanında seçili kemiğin ucu, yoksa etkin katmanın
    * pivotu. Etkin katman yoksa `null`.
@@ -287,7 +300,9 @@ function sameSet<T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean {
 }
 
 function hitKey(hit: HitResult | null): string {
-  if (!hit || hit.kind === "fill") return "";
+  if (!hit) return "";
+  // Dolgu da sayılır (v2.22): üzerine gelinen şeklin noktaları görünür.
+  if (hit.kind === "fill") return `f:${hit.shapeId}`;
   return hit.kind === "point" ? `p:${hit.pointId}` : `s:${hit.contourId}:${hit.index}`;
 }
 
@@ -338,9 +353,11 @@ export function createEditor(
     grid: DEFAULT_GRID,
     polygonSides: 5,
     lassoShape: "freehand",
+    liquifyMode: "push",
     editingTextId: null,
     fillGap: "small",
     showMotionPath: false,
+    showAllPoints: false,
     pen: DEFAULT_PEN,
   };
   /** Aksiyon düzenlemeye girmeden önceki ana animasyon karesi. */
@@ -620,6 +637,7 @@ export function createEditor(
     snap,
     polygonSides: () => state.polygonSides,
     lassoShape: () => state.lassoShape,
+    liquifyMode: () => state.liquifyMode,
     editText: (id) => editText(id),
     editingText: () => state.editingTextId,
     fillGap: () => FILL_GAP_PX[state.fillGap],
@@ -1272,6 +1290,10 @@ export function createEditor(
 
     motionPathTarget,
 
+    setShowAllPoints(show) {
+      if (show !== state.showAllPoints) setState({ ...state, showAllPoints: show });
+    },
+
     setFillGap(gap) {
       if (FILL_GAPS.includes(gap) && gap !== state.fillGap) setState({ ...state, fillGap: gap });
     },
@@ -1294,6 +1316,11 @@ export function createEditor(
     },
 
     editText,
+
+    setLiquifyMode(mode) {
+      if (!LIQUIFY_MODES.includes(mode) || mode === state.liquifyMode) return;
+      setState({ ...state, liquifyMode: mode });
+    },
 
     setLassoShape(shape) {
       if (!LASSO_SHAPES.includes(shape) || shape === state.lassoShape) return;
@@ -1459,9 +1486,18 @@ export function createEditor(
     const points: OverlayPoint[] = [];
     const highlightedCurves: Cubic[] = [];
 
+    // Noktalar yalnızca seçili ya da üzerine gelinen şekillerde (v2.22): çok şekilli çizimde
+    // nokta kalabalığı çizimi örtmesin. View → Show All Points hepsini gösterir.
+    const hoverShapeId = hover && "shapeId" in hover ? hover.shapeId : null;
+    const showPointsOf = (shape: (typeof layer.shapes)[number]) =>
+      state.showAllPoints ||
+      shape.id === hoverShapeId ||
+      shape.contours.some((c) => c.points.some((p) => state.selection.has(p.id)));
+
     for (const shape of layer.shapes) {
+      const shapePoints = showPointsOf(shape);
       for (const contour of shape.contours) {
-        if (tool.showsPoints !== false) {
+        if (tool.showsPoints !== false && shapePoints) {
           for (const p of contour.points) {
             const pointState = state.selection.has(p.id)
               ? "selected"
