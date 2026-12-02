@@ -30,7 +30,7 @@ import { IMAGE_CACHE_LIMIT, staleKeys } from "./image-cache";
 import { drawImageMesh } from "./image-mesh";
 import { createScratchCanvas, scratchContext, type ScratchCanvas } from "./scratch-canvas";
 import { createBrushImages, drawStamps, shapeStamps, type BrushImages } from "./brushes";
-import type { Renderer } from "./renderer";
+import { splitSceneAt, type Renderer } from "./renderer";
 import { viewMatrix, worldToScreen, type Viewport } from "./viewport";
 
 type Context2D = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
@@ -110,7 +110,12 @@ function drawPaper(ctx: Context2D, scene: ResolvedScene, theme: Canvas2DTheme, v
 interface Tint {
   readonly color: string;
   readonly opacity: number;
+  /** Yalnızca ana hatlar (onion skin, v2.22). */
+  readonly outline?: boolean;
 }
+
+/** Ana hat modunda çizgi kalınlığı, ekran pikseli. */
+const OUTLINE_WIDTH_PX = 1.25;
 
 /** Taslak katmanlarının editördeki saydamlık çarpanı. */
 export const GUIDE_OPACITY = 0.5;
@@ -200,6 +205,20 @@ function drawScene(
     if (layer.text && !fillsOnly) drawText(ctx, layer.text, tint?.color);
     // Not yalnızca editörde görünür (clip = output modu); hayalette ve izde çizilmez.
     if (layer.note && !clip && !fillsOnly && !tint && !inTrail) drawNote(ctx, layer.note);
+
+    if (tint?.outline) {
+      // Ana hatlar: bütün konturlar (dolgunun kenarı dahil) ekranda sabit ince çizgi.
+      const m = ctx.getTransform();
+      const scale = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) || 1;
+      ctx.beginPath();
+      for (const shape of layer.shapes) {
+        for (const contour of shape.contours) traceContour(ctx, contour);
+      }
+      ctx.strokeStyle = tint.color;
+      ctx.lineWidth = OUTLINE_WIDTH_PX / scale;
+      ctx.stroke();
+      return;
+    }
 
     for (const shape of layer.shapes) {
       const { fill, stroke, strokeWidth, fillRule } = shape.style;
@@ -1153,11 +1172,15 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
         ctx.fillStyle = background;
         ctx.fillRect(0, 0, scene.width, scene.height);
       }
-      // Onion skin: komşu karelerin soluk, renklendirilmiş kopyaları asıl sahnenin altında.
+      // Onion skin: komşu karelerin soluk, renklendirilmiş kopyaları etkin katmanın altında
+      // (v2.22; önce sahnenin en altındaydı ve opak bir arka plan onları örtüyordu).
+      const under = ghosts.find((g) => g.under !== undefined)?.under;
+      const [below, above] = under ? splitSceneAt(scene, under) : [null, scene];
+      if (below) drawScene(ctx, below, images, brushes, output, undefined, canvases);
       for (const ghost of ghosts) {
         drawScene(ctx, ghost.scene, images, brushes, output, ghost, canvases);
       }
-      drawScene(ctx, scene, images, brushes, output, undefined, canvases);
+      drawScene(ctx, above, images, brushes, output, undefined, canvases);
 
       if (!output) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

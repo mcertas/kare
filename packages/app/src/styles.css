@@ -1312,6 +1312,64 @@ button.primary {
   width: auto;
 }
 
+/* Onion skin ayarları (v2.22): sabit konumlu açılır pencere (menuPlacement). */
+.onion-menu {
+  position: relative;
+  display: flex;
+}
+
+.onion-menu .onion-settings {
+  position: fixed;
+  width: 260px;
+  gap: 6px;
+  padding: 10px 12px;
+  overflow-y: auto;
+  z-index: 60;
+  font-size: 12px;
+}
+
+.onion-settings .check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.onion-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.onion-color input[type="color"] {
+  width: 26px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: none;
+}
+
+.onion-settings .prop-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.onion-settings .prop-label {
+  flex: 0 0 56px;
+}
+
+.onion-settings input[type="range"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.onion-percent {
+  min-width: 34px;
+  text-align: right;
+  color: var(--text-muted);
+}
+
 /* Görünmez ama yerini korur (yanındakiler kaymasın). */
 .hidden-keep-space {
   visibility: hidden;

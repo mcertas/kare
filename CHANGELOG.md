@@ -5,6 +5,18 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Onion skin settings** (the **±2 ▾** button next to the onion button): count **Drawings**
+  instead of frames in frame-by-frame animation, show **All** layers or only the active one,
+  **Outlines only**, your own **Colors** for the frames before and after, and **Opacity**.
+
+### Fixed
+
+- **Onion skin was hidden by a background.** The faint frames were drawn below the whole
+  scene, so any filled background layer covered them. They are now drawn just below the
+  active layer: above the background, under the drawing you work on.
+
 ### Changed
 
 - **Pencil keeps sharp corners.** Where your hand turns sharply (a V, a zigzag, the corner of a

@@ -33,7 +33,7 @@ import {
   type Canvas2DTheme,
 } from "../canvas2d";
 import { IMAGE_CACHE_LIMIT, staleKeys } from "../image-cache";
-import type { Renderer, SceneGhost } from "../renderer";
+import { splitSceneAt, type Renderer, type SceneGhost } from "../renderer";
 import { viewMatrix, type Viewport } from "../viewport";
 import { parseColor, type RGBA } from "./color";
 import {
@@ -1325,8 +1325,9 @@ export async function createWebGPURenderer(
   let destroyed = false;
 
   const renderer: WebGPURenderer = {
-    unsupported() {
-      return null;
+    unsupported(_scene, ghosts = []) {
+      // Ana hat modundaki onion skin (v2.22) Canvas2D ile çizilir.
+      return ghosts.some((g) => g.outline) ? "onion skin outlines" : null;
     },
 
     ok: () => healthy && !destroyed,
@@ -1371,9 +1372,12 @@ export async function createWebGPURenderer(
           texture: null,
         });
       }
-      // Onion skin: komşu karelerin soluk, renklendirilmiş kopyaları asıl sahnenin altında.
+      // Onion skin: komşu karelerin soluk kopyaları etkin katmanın altında (v2.22).
+      const under = ghosts.find((g) => g.under !== undefined)?.under;
+      const [below, above] = under ? splitSceneAt(scene, under) : [null, scene];
+      if (below) buildScene(below, view, null);
       for (const ghost of ghosts) buildScene(ghost.scene, view, ghost);
-      buildScene(scene, view, null);
+      buildScene(above, view, null);
 
       // Boş tamponlar bağlanamaz: en az bir kayıt.
       if (paints.length === 0) addPaint({ opacity: 0 });

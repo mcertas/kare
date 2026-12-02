@@ -33,7 +33,8 @@ import type { Vec2 } from "@kare/geometry";
 import type { Editor, EditorState } from "@kare/tools";
 import { useRef, useState } from "react";
 import type { Playback } from "../usePlayback";
-import type { OnionSettings } from "../App";
+import type { OnionSettings } from "../onionSettings";
+import { OnionMenu } from "./OnionMenu";
 import { useWaveforms } from "../audio/useWaveforms";
 import { AudioDialog, AudioTrackLabel, AudioTrackRow, MarkerTrack } from "./TimelineTracks";
 import { NumberField } from "./NumberField";
@@ -457,24 +458,9 @@ export function Timeline({
         >
           <Icon name="onion" size={16} />
         </button>
-        {/* Kare sayısı yalnızca soğan kabuğu açıkken görünür; yeri hep ayrılır ki yandaki
-            düğmeler kaymasın (v2.16). */}
-        <select
-          className={`onion-frames${onion.enabled ? "" : " hidden-keep-space"}`}
-          disabled={!onion.enabled}
-          aria-hidden={!onion.enabled}
-          tabIndex={onion.enabled ? undefined : -1}
-          aria-label="Onion skin frames"
-          title="Frames shown before and after"
-          value={onion.frames}
-          onChange={(e) => onOnionChange({ ...onion, frames: Number(e.target.value) })}
-        >
-          {[1, 2, 3, 4, 5].map((n) => (
-            <option key={n} value={n}>
-              ±{n}
-            </option>
-          ))}
-        </select>
+        {/* Ayarlar yalnızca soğan kabuğu açıkken görünür; yeri hep ayrılır ki yandaki düğmeler
+            kaymasın (v2.16). Ayarlar menüsü v2.22. */}
+        <OnionMenu onion={onion} onChange={onOnionChange} />
         <div className="view-switch" role="group" aria-label="Timeline view">
           <button
             type="button"

@@ -199,10 +199,22 @@ frame-by-frame drawing.
 
 1. Click the onion button next to **Loop** in the timeline (or press Shift+O, **Animation →
    Toggle Onion Skin**).
-2. While it is on, the ±1 to ±5 list next to it sets how many frames show before and after.
+2. While it is on, the **±2 ▾** button next to it opens the onion skin settings:
+   - **Show**: how many frames (or drawings) before and after, ±1 to ±5.
+   - **Count**: **Frames** shows the frames just before and after. **Drawings** shows the
+     drawings before and after in frame-by-frame animation (a switch or raster layer), however
+     many frames each one is held.
+   - **Layers**: **Active** shows only the active layer (or the switch layer it is in);
+     **All** shows every visible layer.
+   - **Outlines only** draws thin outlines without fills, so you can see the lines of a
+     drawing through the one you are working on.
+   - **Colors** for the frames before and after (green and gray at first), and **Opacity** of
+     the nearest one; farther ones are fainter.
+   - **Reset to defaults** goes back to ±2 frames, green and gray at 40%.
 
-Earlier frames are tinted green and later frames gray. Onion skin shows the active layer and
-is hidden during playback.
+The faint frames are drawn just below the active layer: a background below it stays under
+them, and the drawing you work on stays on top. Onion skin is hidden during playback. The
+settings are kept for your next session.
 
 ## Markers
 

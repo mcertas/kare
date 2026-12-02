@@ -12,6 +12,7 @@ import {
   updateMeta,
   createDocumentStore,
   findLayer,
+  onionRootId,
   onionSkin,
   parentSwitch,
   type Id,
@@ -70,6 +71,7 @@ import { onLaunchFiles, openProjectFile, saveProjectFile, type ProjectFile } fro
 import { isTypingTarget } from "./keyboard";
 import { createRasterPainter } from "./raster";
 import { readPreference, usePreference, writePreference } from "./preferences";
+import { DEFAULT_ONION, ghostOpacity, normalizeOnion } from "./onionSettings";
 import { actionBanner, setupPoseBanner, symbolBanner } from "./setupPose";
 import { useTheme } from "./theme";
 import { audioEngine } from "./audio/engine";
@@ -96,19 +98,6 @@ export interface Layout {
   /** İçerik kütüphanesi paneli (v1.6). */
   readonly showLibrary?: boolean;
 }
-
-export interface OnionSettings {
-  readonly enabled: boolean;
-  /** Önceki ve sonraki kaç kare (1–5). */
-  readonly frames: number;
-}
-
-export const DEFAULT_ONION: OnionSettings = { enabled: false, frames: 2 };
-
-/** Onion skin renkleri: önceki kareler yeşil, sonrakiler gri. */
-const ONION_BEFORE = "#30a46c";
-const ONION_AFTER = "#8b8f98";
-const ONION_OPACITY = 0.4;
 
 /** Etkin katman switch'se kendisi, switch'in alt katmanıysa üstündeki switch. */
 function activeSwitchId(doc: KareDocument, layerId: Id | null): Id | null {
@@ -192,7 +181,9 @@ export function App({
   );
   const theme = useTheme();
   const [perfStats, setPerfStats] = usePreference("perfStats", false);
-  const [onion, setOnion] = usePreference<OnionSettings>("onion", DEFAULT_ONION);
+  const [storedOnion, setOnion] = usePreference<unknown>("onion", DEFAULT_ONION);
+  // Eski sürümlerin kaydında yeni alanlar yok: eksikler varsayılanla dolar (v2.22).
+  const onion = useMemo(() => normalizeOnion(storedOnion), [storedOnion]);
   const onionRef = useRef(onion);
   onionRef.current = onion;
   const perfStatsRef = useRef(perfStats);
@@ -754,11 +745,17 @@ export function App({
   const ghosts = useMemo(() => {
     const { activeLayerId, frame } = editorState;
     if (!onion.enabled || playback.playing || activeLayerId === null) return [];
-    return onionSkin(editDoc, frame, activeLayerId, onion.frames).map((ghost) => ({
+    return onionSkin(editDoc, frame, activeLayerId, onion.frames, {
+      mode: onion.mode,
+      layers: onion.layers,
+    }).map((ghost) => ({
       scene: ghost.scene,
-      color: ghost.offset < 0 ? ONION_BEFORE : ONION_AFTER,
+      // Etkin katmanın altına: opak bir arka plan hayaletleri örtmesin (v2.22).
+      under: onionRootId(editDoc, activeLayerId) ?? undefined,
+      color: ghost.offset < 0 ? onion.beforeColor : onion.afterColor,
       // Uzaklaştıkça soluklaşır.
-      opacity: ONION_OPACITY * (1 - (Math.abs(ghost.offset) - 1) / (onion.frames + 1)),
+      opacity: ghostOpacity(onion, ghost.offset),
+      outline: onion.outline,
     }));
   }, [editDoc, editorState, onion, playback.playing]);
 

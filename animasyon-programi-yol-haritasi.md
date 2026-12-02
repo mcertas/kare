@@ -655,6 +655,10 @@ Sıra önemli: önce ölçüm.
 2. Soğan kabuğunu güçlendirmek: ana hatlar modu, ayarlanabilir renk ve saydamlık, karelere ya
    da çizimlere göre gösterme, hangi katmanların gösterileceğini seçme (şimdi renk ve saydamlık
    sabit, en fazla 5 kare).
+   **Yapıldı (2 Aralık 2026, `feat/onion-skin`):** ±N ▾ menüsünde çizimlere göre sayma
+   (switch ve raster), Active/All katmanlar, ana hatlar, renkler, saydamlık. Ayrıca hata:
+   hayaletler sahnenin en altına çizildiği için opak arka plan onları örtüyordu; artık etkin
+   katmanın hemen altına çiziliyor.
 3. Çizimler arasında hızlı geçiş (ışık masası, Toon Boom'daki gibi): bir tuşla önceki/sonraki
    çizime bakıp geri dönmek.
 4. Kaba çizimi resim dizisi olarak içe aktarmak; kare zamanlaması sonradan değiştirilebilir.

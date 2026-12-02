@@ -209,10 +209,22 @@ kare çizime yardımcı olur.
 
 1. Zaman çizelgesinde **Loop**'un yanındaki soğan düğmesine tıklayın (ya da Shift+O'ya basın,
    **Animation → Toggle Onion Skin**).
-2. Açıkken yanındaki ±1–±5 listesi önce ve sonra kaç kare gösterileceğini belirler.
+2. Açıkken yanındaki **±2 ▾** düğmesi soğan kabuğu ayarlarını açar:
+   - **Show**: önce ve sonra kaç kare (ya da çizim) gösterileceği, ±1–±5.
+   - **Count**: **Frames** hemen önceki ve sonraki kareleri gösterir. **Drawings** kare kare
+     animasyonda (switch ya da raster katmanında) önceki ve sonraki çizimleri gösterir; her
+     çizim kaç kare sürerse sürsün.
+   - **Layers**: **Active** yalnızca etkin katmanı (ya da içinde olduğu switch katmanını),
+     **All** bütün görünen katmanları gösterir.
+   - **Outlines only** dolgusuz ince ana hatlar çizer; üzerinde çalıştığınız çizimin altından
+     öbür çizimin çizgilerini görürsünüz.
+   - **Colors** önceki ve sonraki karelerin rengi (başta yeşil ve gri), **Opacity** en yakın
+     karenin saydamlığı; uzaktakiler daha soluktur.
+   - **Reset to defaults** ±2 kareye, %40 yeşil ve griye döner.
 
-Önceki kareler yeşile, sonraki kareler griye boyanır. Soğan kabuğu etkin katmanı gösterir ve
-oynatırken gizlenir.
+Soluk kareler etkin katmanın hemen altına çizilir: altındaki arka plan onların altında kalır,
+üzerinde çalıştığınız çizim üstte görünür. Soğan kabuğu oynatırken gizlenir. Ayarlar bir
+sonraki açılışta da kalır.
 
 ## İşaretçiler
 
