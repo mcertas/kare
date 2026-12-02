@@ -726,7 +726,7 @@ _Kod sağlığı_
 - 1000 satırı geçen dosyaları bölmek (webgpu/renderer.ts, scene.ts, editor.ts,
   BonePanel.tsx, App.tsx).
 - Arayüz bileşenlerine test eklemek.
-- Uçtan uca testleri Firefox'ta da çalıştırmak (\`pnpm test:e2e:all\`).
+- Uçtan uca testleri Firefox'ta da çalıştırmak (`pnpm test:e2e:all`).
 - Yol haritasının ilk sürümlerindeki işaretsiz kontrol kutularını temizlemek (işler yapıldı).
 
 ---
