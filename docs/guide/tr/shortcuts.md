@@ -49,19 +49,20 @@ Ok tuşları seçili noktaları 1 birim kaydırır (<kbd>Shift</kbd>: 10).
 
 ## File (Dosya)
 
-| Komut              | Kısayol                 |
-| ------------------ | ----------------------- |
-| New                | —                       |
-| Open…              | <kbd>Ctrl+O</kbd>       |
-| Save               | <kbd>Ctrl+S</kbd>       |
-| Save As…           | <kbd>Ctrl+Shift+S</kbd> |
-| Document Settings… | —                       |
-| Import SVG…        | —                       |
-| Import PSD…        | —                       |
-| Reimport PSD…      | —                       |
-| Import Audio…      | —                       |
-| Export…            | <kbd>Ctrl+E</kbd>       |
-| Preview            | —                       |
+| Komut                  | Kısayol                 |
+| ---------------------- | ----------------------- |
+| New                    | —                       |
+| Open…                  | <kbd>Ctrl+O</kbd>       |
+| Save                   | <kbd>Ctrl+S</kbd>       |
+| Save As…               | <kbd>Ctrl+Shift+S</kbd> |
+| Document Settings…     | —                       |
+| Import SVG…            | —                       |
+| Import PSD…            | —                       |
+| Import Image Sequence… | —                       |
+| Reimport PSD…          | —                       |
+| Import Audio…          | —                       |
+| Export…                | <kbd>Ctrl+E</kbd>       |
+| Preview                | —                       |
 
 ## Edit (Düzen)
 

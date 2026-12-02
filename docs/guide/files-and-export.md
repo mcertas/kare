@@ -136,6 +136,23 @@ brings the changes in without losing your work.
 - Renaming a layer in Photoshop makes it a new layer (and the old one "no longer in the file").
 - The whole update is one undo step.
 
+## Import an image sequence
+
+To clean up a rough animation made elsewhere (on paper, in another program), bring its frames
+in as one layer and draw over them.
+
+1. Choose **File → Import Image Sequence…** and select all the frames at once (PNG or JPG). They
+   are put in order by the numbers in their names (`walk_2` before `walk_10`).
+2. In the window, set **Start at frame** (the current frame at first), how many frames **Each
+   image** stays (1 = on ones, 2 = on twos…), and whether it is **Reference only**.
+3. **Import** adds one raster layer, named after the files, with one drawing per image. If the
+   sequence is longer than the document, the document gets longer.
+
+**Reference only** makes it a guide layer: it shows faintly while you work and is never
+exported. Add a layer above it and draw the clean lines there; onion skin, **Shift+,** and
+**Shift+.** flip through the rough drawings too. To change the timing, move the keys on the
+layer's row in the timeline. Images of another size than the first are fitted into its size.
+
 ## Export
 
 <img src="images/export.png" alt="The Export window" width="440">

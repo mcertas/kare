@@ -23,6 +23,8 @@ export interface ActionContext {
     importSvg(): void;
     /** PSD dosyasının katmanlarını resim katmanları olarak içe aktarır. */
     importPsd(): void;
+    /** Resim dizisini (kaba animasyonun kareleri) raster katmanı olarak içe aktarır (v2.22). */
+    importSequence(): void;
     /** Daha önce içe aktarılmış PSD katmanını güncel dosyadan günceller (v2.3). */
     reimportPsd(): void;
     /** Yeniden içe aktarılacak bir katman var mı (etkin katman bir kapsayıcının içinde)? */
@@ -159,6 +161,13 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "File",
       shortcuts: [],
       run: ctx.file.importPsd,
+    },
+    {
+      id: "file.importSequence",
+      label: "Import Image Sequence…",
+      category: "File",
+      shortcuts: [],
+      run: ctx.file.importSequence,
     },
     {
       id: "file.reimportPsd",
@@ -693,6 +702,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "file.importSvg",
     "file.importPsd",
     "file.reimportPsd",
+    "file.importSequence",
     "file.importAudio",
     "file.export",
     "file.preview",

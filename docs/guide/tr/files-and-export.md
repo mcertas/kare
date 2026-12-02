@@ -141,6 +141,23 @@ PSD…** değişiklikleri çalışmanızı kaybetmeden getirir.
   dosyada yok" olur).
 - Güncellemenin tamamı tek bir geri alma adımıdır.
 
+## Resim dizisi içe aktarma
+
+Başka yerde (kâğıtta, başka bir programda) yapılmış kaba bir animasyonu temize çekmek için
+karelerini tek bir katman olarak getirip üzerinden çizin.
+
+1. **File → Import Image Sequence…** komutunu seçin ve bütün kareleri birlikte seçin (PNG ya da
+   JPG). Adlarındaki numaralara göre sıralanırlar (`walk_2`, `walk_10`'dan önce gelir).
+2. Pencerede **Start at frame** (başta geçerli kare), her resmin kaç kare kalacağı (**Each
+   image**: 1 = birerli, 2 = ikişerli…) ve **Reference only** seçeneğini ayarlayın.
+3. **Import**, dosyaların adını taşıyan, her resim için bir çizimi olan tek bir raster katmanı
+   ekler. Dizi belgeden uzunsa belge uzar.
+
+**Reference only** onu kılavuz katmanı yapar: çalışırken soluk görünür, hiç dışa aktarılmaz.
+Üstüne bir katman ekleyip temiz çizgileri orada çizin; soğan kabuğu, **Shift+,** ve **Shift+.**
+kaba çizimler arasında da çalışır. Zamanlamayı değiştirmek için zaman çizelgesinde katmanın
+satırındaki anahtarları taşıyın. İlk resimden farklı boyuttaki resimler onun boyutuna sığdırılır.
+
 ## Dışa aktarma
 
 <img src="../images/export.png" alt="Export penceresi" width="440">

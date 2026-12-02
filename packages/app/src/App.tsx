@@ -2,6 +2,7 @@ import {
   addAudioTrack,
   addDrawingAtFrame,
   addLayer,
+  importRasterSequence,
   locateLayer,
   layerKeyFrame,
   addMarker,
@@ -71,7 +72,8 @@ import { TopBar } from "./components/TopBar";
 import { Tour } from "./components/Tour";
 import { askConfirm } from "./components/ConfirmDialog";
 import { importSvg, type OpenResult } from "@kare/io";
-import { pickFile } from "./import/files";
+import { pickFile, pickFiles } from "./import/files";
+import { loadSequence, sequenceName, sequenceOrder } from "./import/sequence";
 import { fitToPage } from "./import/place";
 import { onLaunchFiles, openProjectFile, saveProjectFile, type ProjectFile } from "./files";
 import { isTypingTarget } from "./keyboard";
@@ -550,6 +552,80 @@ export function App({
     [store, editor, runFileTask],
   );
 
+  /**
+   * Resim dizisi (v2.22): kaba animasyonun karelerini seçtirir, sıralar, seçenekleri sorar,
+   * resimleri aynı boyutta çizimlere çevirir ve tek bir raster katmanı ekler.
+   */
+  const importSequence = useCallback(
+    () =>
+      runFileTask(async () => {
+        const chosen = await pickFiles("image/png,image/jpeg");
+        if (chosen.length === 0) return;
+        const files = sequenceOrder(chosen);
+        const name = sequenceName(files.map((f) => f.name));
+        const { askSequenceImport } = await import("./components/SequenceImportDialog");
+        const options = await askSequenceImport(
+          name,
+          files.map((f) => f.name),
+          editor.getState().frame,
+          store.getState().doc.meta.duration,
+        );
+        if (!options) return;
+        let loaded;
+        try {
+          loaded = await loadSequence(files, (done, total) => {
+            if (done % 10 === 0 && done < total) {
+              setNotice({ kind: "info", text: `Importing images… ${done} of ${total}` });
+            }
+          });
+        } catch (error) {
+          setNotice({
+            kind: "error",
+            text: error instanceof Error ? error.message : String(error),
+          });
+          return;
+        }
+        const current = store.getState().doc;
+        const activeId = editor.getState().activeLayerId;
+        const location = activeId === null ? null : locateLayer(current.layers, activeId);
+        const { command, layerId, endFrame } = importRasterSequence(current, {
+          name,
+          width: loaded.width,
+          height: loaded.height,
+          sources: loaded.sources,
+          startFrame: options.startFrame,
+          hold: options.hold,
+          guide: options.guide,
+          parentId: location?.parent?.id ?? null,
+          index: location ? location.index + 1 : current.layers.length,
+          transform: fitToPage(current.meta, loaded.width, loaded.height),
+        });
+        store.execute(command);
+        editor.setActiveLayer(layerId);
+        const extended = endFrame > current.meta.duration;
+        setNotice({
+          kind: "info",
+          text: [
+            `Imported ${files.length} image${files.length === 1 ? "" : "s"} as ${name}.`,
+            ...(loaded.resized > 0
+              ? [
+                  loaded.resized === 1
+                    ? "1 image had a different size and was fitted to the first one."
+                    : `${loaded.resized} images had a different size and were fitted to the first one.`,
+                ]
+              : []),
+            ...(extended ? [`The document is now ${endFrame} frames long.`] : []),
+            options.guide
+              ? "It's a guide layer: draw the clean lines on a new layer above it."
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" "),
+        });
+      }),
+    [store, editor, runFileTask],
+  );
+
   /** Sonraki (1) veya önceki (-1) işaretçinin karesine git. */
   const jumpToMarker = useCallback(
     (direction: 1 | -1) => {
@@ -613,6 +689,7 @@ export function App({
           importAudio: () => void importAudio(),
           importSvg: () => void importArt("svg"),
           importPsd: () => void importArt("psd"),
+          importSequence: () => void importSequence(),
           reimportPsd: () => void reimportPsd(),
           canReimportPsd: () => reimportTarget() !== null,
           export: () => {
@@ -739,6 +816,7 @@ export function App({
       editStore,
       layerOps,
       flip,
+      importSequence,
       layerStep,
       openPanel,
       editor,

@@ -9,3 +9,16 @@ export function pickFile(accept: string): Promise<File | null> {
     input.click();
   });
 }
+
+/** Birden çok dosya seçtirir (v2.22, resim dizisi); vazgeçilirse boş liste. */
+export function pickFiles(accept: string): Promise<File[]> {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = accept;
+    input.multiple = true;
+    input.addEventListener("change", () => resolve(Array.from(input.files ?? [])));
+    input.addEventListener("cancel", () => resolve([]));
+    input.click();
+  });
+}

@@ -15,6 +15,12 @@ follows [Semantic Versioning](https://semver.org/).
   **Shift+.** (or the two sheet buttons next to the onion skin settings) go to the previous
   and next drawing. Hold to look at it; let go to come back to your frame.
 
+- **Import Image Sequence** (File menu): bring the frames of a rough animation (PNG or JPG,
+  ordered by the numbers in their names) in as one raster layer, one drawing per image, to draw
+  the clean lines over them. Choose the start frame, how many frames each image stays, and
+  whether it is a guide (reference only, not exported). The timing can be changed later by
+  moving its keys.
+
 ### Fixed
 
 - **Onion skin was hidden by a background.** The faint frames were drawn below the whole

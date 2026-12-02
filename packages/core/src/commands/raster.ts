@@ -1,8 +1,14 @@
 import { autoKey, withChannel } from "../animation";
 import type { Command } from "../command";
-import type { KareDocument, RasterDrawing, RasterLayer } from "../document";
+import {
+  createRasterLayer,
+  type KareDocument,
+  type LayerTransform,
+  type RasterDrawing,
+  type RasterLayer,
+} from "../document";
 import { createId, type Id } from "../ids";
-import { findLayer, mapLayer } from "../layers";
+import { findLayer, insertLayer, mapLayer } from "../layers";
 import { activeRasterDrawing } from "../scene";
 import { patchDocument } from "./animation";
 
@@ -138,4 +144,70 @@ export function deleteRasterDrawing(doc: KareDocument, layerId: Id, drawingId: I
         }
       : {}),
   });
+}
+
+export interface RasterSequenceOptions {
+  readonly name: string;
+  /** Katmanın piksel boyutu; bütün resimler bu boyutta olmalı (uygulama ölçekler). */
+  readonly width: number;
+  readonly height: number;
+  /** Sıradaki resimler (PNG data URL). */
+  readonly sources: readonly string[];
+  /** İlk resmin karesi. */
+  readonly startFrame: number;
+  /** Her resim kaç kare görünür (1: her karede bir, 2: ikişerli…). */
+  readonly hold: number;
+  readonly parentId: Id | null;
+  readonly index: number;
+  readonly transform: LayerTransform;
+  /** Kılavuz (yalnızca editörde, dışa aktarılmaz): kaba çizim üzerinden temize çekmek için. */
+  readonly guide: boolean;
+}
+
+/**
+ * Resim dizisini (v2.22, kaba çizimden temize çekme) tek bir raster katmanı olarak ekler: her
+ * resim bir çizim, `startFrame`'den başlayarak `hold` karede bir. Zamanlama switch kanalındaki
+ * anahtarlardır; zaman çizelgesinde sürüklenerek değiştirilebilir. `startFrame`'den önce boş bir
+ * çizim görünür. Dizi belgeden uzunsa belge uzar. Tek geri alma adımı.
+ */
+export function importRasterSequence(
+  doc: KareDocument,
+  options: RasterSequenceOptions,
+): { command: Command; layerId: Id; endFrame: number } {
+  const { sources, startFrame, hold } = options;
+  if (sources.length === 0) throw new Error("No images in the sequence");
+  const step = Math.max(1, Math.round(hold));
+  const start = Math.max(0, Math.round(startFrame));
+  const drawings: RasterDrawing[] = sources.map((src) => ({ id: createId("drw"), src }));
+  const blank: RasterDrawing | null = start > 0 ? { id: createId("drw"), src: "" } : null;
+  const all = blank ? [blank, ...drawings] : drawings;
+  const layer: RasterLayer = {
+    ...createRasterLayer(options.name, { width: options.width, height: options.height }),
+    transform: options.transform,
+    drawings: all,
+    current: all[0]?.id ?? null,
+    ...(options.guide ? { guide: true } : {}),
+  };
+  let next: KareDocument = {
+    ...doc,
+    layers: insertLayer(doc.layers, options.parentId, options.index, layer),
+  };
+  drawings.forEach((drawing, i) => {
+    const current = findLayer(next, layer.id);
+    if (current?.type !== "raster") return;
+    next = { ...next, ...withExposure(next, current, drawing.id, start + i * step, all) };
+  });
+  const endFrame = start + drawings.length * step;
+  const meta = endFrame > doc.meta.duration ? { ...doc.meta, duration: endFrame } : doc.meta;
+  const before = { layers: doc.layers, animation: doc.animation, meta: doc.meta };
+  const after = { layers: next.layers, animation: next.animation, meta };
+  return {
+    command: {
+      label: "Import image sequence",
+      apply: (d) => ({ ...d, ...after }),
+      revert: (d) => ({ ...d, ...before }),
+    },
+    layerId: layer.id,
+    endFrame,
+  };
 }

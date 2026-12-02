@@ -665,6 +665,9 @@ Sıra önemli: önce ölçüm.
    düğme; kısa basış gider, 300 ms'den uzun basılı tutunca bırakınca geri döner (switch ve
    raster).
 4. Kaba çizimi resim dizisi olarak içe aktarmak; kare zamanlaması sonradan değiştirilebilir.
+   **Yapıldı (2 Aralık 2026, `feat/image-sequence`):** File → Import Image Sequence…; sayıya göre
+   sıralama, tek raster katmanı (çizim başına bir resim, switch anahtarlarıyla), başlangıç
+   karesi, her resmin süresi, kılavuz seçeneği; farklı boyutlar ilk resme sığdırılır.
 5. Daha sonra, büyük iş: boyayı bir çizimden sonrakine taşıyan otomatik renklendirme (TVPaint
    CTG, CACANi gibi).
 
