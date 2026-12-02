@@ -92,6 +92,8 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | ------- | -------- |
 | New Drawing at Frame | <kbd>Shift+N</kbd> |
 | Duplicate Drawing at Frame | <kbd>Alt+Shift+N</kbd> |
+| Previous Drawing | <kbd>Shift+,</kbd> |
+| Next Drawing | <kbd>Shift+.</kbd> |
 | Add Marker at Frame | <kbd>Shift+M</kbd> |
 | Next Marker | <kbd>Alt+.</kbd> |
 | Previous Marker | <kbd>Alt+,</kbd> |

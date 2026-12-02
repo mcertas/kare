@@ -11,6 +11,10 @@ follows [Semantic Versioning](https://semver.org/).
   instead of frames in frame-by-frame animation, show **All** layers or only the active one,
   **Outlines only**, your own **Colors** for the frames before and after, and **Opacity**.
 
+- **Light table: flip between drawings.** In frame-by-frame animation, **Shift+,** and
+  **Shift+.** (or the two sheet buttons next to the onion skin settings) go to the previous
+  and next drawing. Hold to look at it; let go to come back to your frame.
+
 ### Fixed
 
 - **Onion skin was hidden by a background.** The faint frames were drawn below the whole

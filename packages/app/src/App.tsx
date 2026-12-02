@@ -12,6 +12,8 @@ import {
   updateMeta,
   createDocumentStore,
   findLayer,
+  hasDrawings,
+  neighborDrawingFrame,
   onionRootId,
   onionSkin,
   parentSwitch,
@@ -47,6 +49,10 @@ import { eventToShortcut } from "./actions/shortcuts";
 import { saveDraft, startAutosave, rememberProjectFile, rememberUnsaved } from "./autosave";
 import { createClipboard } from "./clipboard";
 import { createLayerOps } from "./layerOps";
+import { createFlip } from "./flip";
+
+/** Işık masası eylemleri: tuşu bırakınca (uzun basıldıysa) geri dönülür. */
+const FLIP_ACTIONS = new Set(["animation.previousDrawing", "animation.nextDrawing"]);
 import { CanvasView, type CanvasApi } from "./components/CanvasView";
 import { CommandPalette } from "./components/CommandPalette";
 import { DocumentDialog } from "./components/DocumentDialog";
@@ -141,6 +147,21 @@ export function App({
   const [editStore] = useState(() => createEditingStore(store, editor));
   const [clipboard] = useState(() => createClipboard(editStore, editor));
   const [layerOps] = useState(() => createLayerOps(editStore, editor));
+  // Işık masası (v2.22): önceki/sonraki çizime bas-git, basılı tut-bak.
+  const [flip] = useState(() =>
+    createFlip({
+      frame: () => editor.getState().frame,
+      setFrame: (frame) => editor.setFrame(frame),
+      target: (direction) => {
+        const { activeLayerId, frame } = editor.getState();
+        return activeLayerId === null
+          ? null
+          : neighborDrawingFrame(editStore.getState().doc, activeLayerId, frame, direction);
+      },
+    }),
+  );
+  /** Işık masası eylemini başlatan tuşun kodu: bırakılınca geçiş biter. */
+  const flipKey = useRef<string | null>(null);
   const state = useSyncExternalStore(store.subscribe, store.getState);
   const editorState = useSyncExternalStore(editor.subscribe, editor.getState);
   const { doc } = state;
@@ -624,6 +645,14 @@ export function App({
             editor.getState().actionId === null &&
             activeSwitchId(store.getState().doc, editor.getState().activeLayerId) !== null,
           add: addDrawing,
+          flip: (direction) => {
+            stopPlayback();
+            flip.press(direction);
+          },
+          canFlip: () => {
+            const id = editor.getState().activeLayerId;
+            return id !== null && hasDrawings(editStore.getState().doc, id);
+          },
         },
         view: {
           fit: () => canvasApi.current?.fit(),
@@ -709,6 +738,7 @@ export function App({
       store,
       editStore,
       layerOps,
+      flip,
       layerStep,
       openPanel,
       editor,
@@ -804,6 +834,8 @@ export function App({
         }
       }
       if (!action || (typing && !action.global)) return;
+      // Işık masası: tuş bırakılınca (uzun basıldıysa) geri dönmek için hangi tuş (v2.22).
+      if (FLIP_ACTIONS.has(action.id) && !e.repeat) flipKey.current = e.code;
       // Basılı tutulan tuş yalnızca kare/araç gezintisini tekrarlar; Save, Open, New gibi
       // eylemler bir kez çalışır.
       if (e.repeat && !action.repeat) {
@@ -818,14 +850,25 @@ export function App({
     // Space oynat / duraklat kısayoludur: odaktaki düğme bırakınca ayrıca tıklanmasın.
     const onKeyUp = (e: KeyboardEvent) => {
       if (e.code === "Space" && e.target instanceof HTMLButtonElement) e.preventDefault();
+      if (flipKey.current !== null && e.code === flipKey.current) {
+        flipKey.current = null;
+        flip.release();
+      }
+    };
+    // Pencere odağı kaybedilince (tuş bırakılmasını göremeyiz) geçiş biter.
+    const onBlur = () => {
+      flipKey.current = null;
+      flip.release();
     };
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", onBlur);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", onBlur);
     };
-  }, [editor, keymap]);
+  }, [editor, keymap, flip]);
 
   const menus = buildMenus(actions, overrides);
   const toolShortcut = (toolId: string) =>
@@ -990,6 +1033,16 @@ export function App({
             playback={playback}
             onion={onion}
             onOnionChange={setOnion}
+            flip={{
+              press: (direction) => {
+                stopPlayback();
+                flip.press(direction);
+              },
+              release: flip.release,
+              available:
+                editorState.activeLayerId !== null &&
+                hasDrawings(editDoc, editorState.activeLayerId),
+            }}
             onGrow={(pixels) =>
               updateLayout({ timelineHeight: Math.min(480, layout.timelineHeight + pixels) })
             }

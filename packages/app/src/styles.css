@@ -1312,6 +1312,13 @@ button.primary {
   width: auto;
 }
 
+/* Işık masası düğmeleri (v2.22): soğan kabuğu ayarlarının yanında. */
+.flip-buttons {
+  display: flex;
+  gap: 2px;
+  margin-right: 10px;
+}
+
 /* Onion skin ayarları (v2.22): sabit konumlu açılır pencere (menuPlacement). */
 .onion-menu {
   position: relative;

@@ -32,7 +32,17 @@ export interface ActionContext {
   };
   readonly playback: { toggle(): void; stop(): void };
   /** Kare kare çizim (etkin katman bir switch ya da onun içindeyse). */
-  readonly frameByFrame: { canAdd(): boolean; add(copyCurrent: boolean): void };
+  readonly frameByFrame: {
+    canAdd(): boolean;
+    add(copyCurrent: boolean): void;
+    /**
+     * Işık masası (v2.22): önceki (-1) ya da sonraki (1) çizime geç; tuş basılı tutulursa
+     * bırakınca geri dönülür (bkz. `flip.ts`).
+     */
+    flip(direction: -1 | 1): void;
+    /** Etkin katman kare kare çizim mi (switch ya da raster)? */
+    canFlip(): boolean;
+  };
   /** İşaretçiler: geçerli kareye ekle, öncekine/sonrakine git. */
   readonly markers: {
     add(): void;
@@ -321,6 +331,22 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       shortcuts: ["Alt+Shift+N"],
       run: () => ctx.frameByFrame.add(true),
       enabled: ctx.frameByFrame.canAdd,
+    },
+    {
+      id: "animation.previousDrawing",
+      label: "Previous Drawing",
+      category: "Animation",
+      shortcuts: ["Shift+,"],
+      run: () => ctx.frameByFrame.flip(-1),
+      enabled: ctx.frameByFrame.canFlip,
+    },
+    {
+      id: "animation.nextDrawing",
+      label: "Next Drawing",
+      category: "Animation",
+      shortcuts: ["Shift+."],
+      run: () => ctx.frameByFrame.flip(1),
+      enabled: ctx.frameByFrame.canFlip,
     },
     {
       id: "animation.addMarker",
@@ -713,6 +739,8 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "animation.newDrawing",
     "animation.duplicateDrawing",
+    "animation.previousDrawing",
+    "animation.nextDrawing",
     "-",
     "animation.addMarker",
     "animation.previousMarker",

@@ -108,6 +108,11 @@ interface TimelineProps {
   onion: OnionSettings;
   onOnionChange: (onion: OnionSettings) => void;
   /**
+   * Işık masası (v2.22): önceki (-1) ya da sonraki (1) çizime bas-git; bırakınca (uzun
+   * basıldıysa) geri dön. `available`: etkin katman kare kare çizim mi.
+   */
+  flip?: { press(direction: -1 | 1): void; release(): void; available: boolean };
+  /**
    * Eğri görünümüne geçerken iz alanı çok alçaksa zaman çizelgesini bu kadar piksel büyütür
    * (v2.16); verilmezse büyütülmez.
    */
@@ -124,6 +129,7 @@ export function Timeline({
   playback,
   onion,
   onOnionChange,
+  flip,
   onGrow,
   onEditMarker,
 }: TimelineProps) {
@@ -461,6 +467,7 @@ export function Timeline({
         {/* Ayarlar yalnızca soğan kabuğu açıkken görünür; yeri hep ayrılır ki yandaki düğmeler
             kaymasın (v2.16). Ayarlar menüsü v2.22. */}
         <OnionMenu onion={onion} onChange={onOnionChange} />
+        {flip && <FlipButtons flip={flip} />}
         <div className="view-switch" role="group" aria-label="Timeline view">
           <button
             type="button"
@@ -851,5 +858,55 @@ export function Timeline({
         />
       )}
     </section>
+  );
+}
+
+/**
+ * Işık masası düğmeleri (v2.22): tıklayınca önceki/sonraki çizime gider; basılı tutunca o
+ * çizim görünür, bırakınca geri dönülür. Klavyeyle (Enter, Space) basmak gitmek gibidir.
+ */
+function FlipButtons({
+  flip,
+}: {
+  flip: { press(direction: -1 | 1): void; release(): void; available: boolean };
+}) {
+  const button = (direction: -1 | 1) => {
+    const back = direction === -1;
+    const name = back ? "Previous drawing" : "Next drawing";
+    const key = back ? "Shift+," : "Shift+.";
+    return (
+      <button
+        type="button"
+        className="transport"
+        disabled={!flip.available}
+        aria-label={name}
+        title={
+          flip.available
+            ? `${name} (${key}). Hold to look at it, release to come back.`
+            : `${name}: select a frame-by-frame drawing (switch or raster layer) first.`
+        }
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          flip.press(direction);
+        }}
+        onPointerUp={() => flip.release()}
+        onLostPointerCapture={() => flip.release()}
+        onClick={(e) => {
+          // Fare zaten basıp bıraktı; klavyeyle basışta (detail 0) git.
+          if (e.detail !== 0) return;
+          flip.press(direction);
+          flip.release();
+        }}
+      >
+        <Icon name={back ? "drawing-back" : "drawing-forward"} size={16} />
+      </button>
+    );
+  };
+  return (
+    <div className="flip-buttons" role="group" aria-label="Light table">
+      {button(-1)}
+      {button(1)}
+    </div>
   );
 }

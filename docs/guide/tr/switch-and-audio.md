@@ -67,7 +67,13 @@ biri 2 kare görünen 12 çizim vardır.
    bunun yerine **Alt+Shift+N**'ye basın (**Duplicate Drawing at Frame** ya da **Duplicate
    drawing**).
 5. Komşu çizimleri soluk görmek için **Shift+O** ile soğan kabuğunu açın: önceki kareler yeşil,
-   sonrakiler gri. Zaman çizelgesinde soğan düğmesinin yanındaki ±1–±5 kaç tane gösterileceğini belirler.
+   sonrakiler gri. Zaman çizelgesinde soğan düğmesinin yanındaki **±2 ▾** düğmesi kaç tane
+   gösterileceğini belirler; kareler yerine çizimleri saymak için orada **Drawings**'i seçin
+   (bkz. [Soğan kabuğu](animation.md#soğan-kabuğu-onion-skin)).
+6. Çizimler arasında ışık masasındaki gibi gidip gelin: **Shift+,** önceki, **Shift+.** sonraki
+   çizime gider (**Animation → Previous Drawing / Next Drawing** ya da soğan kabuğu ayarlarının
+   yanındaki iki yaprak düğmesi). Tuşu ya da düğmeyi basılı tutunca o çizime bakarsınız;
+   bırakınca kendi karenize dönersiniz. Kısa basış orada kalır.
 
 Bu komutlar, etkin katman bir switch katmanıysa ya da onun içindeki bir katmansa çalışır.
 

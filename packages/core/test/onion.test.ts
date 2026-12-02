@@ -5,6 +5,8 @@ import {
   createRasterLayer,
   createSwitchLayer,
   createVectorLayer,
+  hasDrawings,
+  neighborDrawingFrame,
   onionSkin,
   rasterDrawingAt,
   setSwitchChild,
@@ -71,5 +73,27 @@ describe("onion skin: katmanlar", () => {
     expect(only[0]?.scene.layers.some((l) => l.id === "arka")).toBe(false);
     const all = onionSkin(mouth(), 5, "a", 1, { layers: "all" });
     expect(all[0]?.scene.layers.some((l) => l.id === "arka")).toBe(true);
+  });
+});
+
+describe("ışık masası: komşu çizim", () => {
+  it("önceki çizimin ilk karesi, sonraki çizimin başladığı kare", () => {
+    const doc = mouth();
+    expect(neighborDrawingFrame(doc, "a", 5, -1)).toBe(0);
+    expect(neighborDrawingFrame(doc, "a", 5, 1)).toBe(6);
+    expect(neighborDrawingFrame(doc, "e", 9, -1)).toBe(4);
+    expect(neighborDrawingFrame(doc, "e", 9, 1)).toBeNull();
+    expect(neighborDrawingFrame(doc, "o", 2, -1)).toBeNull();
+  });
+
+  it("raster katmanında da çalışır; çizimi olmayan katmanda yok", () => {
+    let doc: KareDocument = { ...createDocument(), layers: [] };
+    doc = { ...doc, layers: [{ ...createRasterLayer("Ham", doc.meta), id: "ham" }] };
+    for (const frame of [0, 3, 8]) doc = addRasterDrawing(doc, "ham", frame).command.apply(doc);
+    expect(neighborDrawingFrame(doc, "ham", 9, -1)).toBe(3);
+    expect(neighborDrawingFrame(doc, "ham", 4, 1)).toBe(8);
+    expect(hasDrawings(doc, "ham")).toBe(true);
+    expect(hasDrawings(mouth(), "arka")).toBe(false);
+    expect(neighborDrawingFrame(mouth(), "arka", 5, 1)).toBeNull();
   });
 });

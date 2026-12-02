@@ -119,3 +119,32 @@ export function onionSkin(
     };
   });
 }
+
+/**
+ * Önceki (`-1`) ya da sonraki (`1`) çizimin başladığı kare (ışık masası, v2.22): kare kare
+ * çizimde (switch ya da raster katmanı) geçerli çizimden önceki/sonraki çizime geçiş. Önceki
+ * çizim için o çizimin ilk karesi; çizim kavramı yoksa ya da o yönde çizim yoksa `null`.
+ */
+export function neighborDrawingFrame(
+  doc: KareDocument,
+  layerId: Id,
+  frame: number,
+  direction: -1 | 1,
+): number | null {
+  const drawing = drawingAt(doc, layerId);
+  if (!drawing) return null;
+  const last = doc.meta.duration - 1;
+  const current = drawing(frame);
+  let f = frame + direction;
+  while (f >= 0 && f <= last && drawing(f) === current) f += direction;
+  if (f < 0 || f > last) return null;
+  if (direction === 1) return f;
+  const previous = drawing(f);
+  while (f > 0 && drawing(f - 1) === previous) f--;
+  return f;
+}
+
+/** Katmanda (ya da içinde olduğu switch'te) kare kare çizim var mı (ışık masası, v2.22)? */
+export function hasDrawings(doc: KareDocument, layerId: Id): boolean {
+  return drawingAt(doc, layerId) !== null;
+}

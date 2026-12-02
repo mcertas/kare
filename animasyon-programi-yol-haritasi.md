@@ -661,6 +661,9 @@ Sıra önemli: önce ölçüm.
    katmanın hemen altına çiziliyor.
 3. Çizimler arasında hızlı geçiş (ışık masası, Toon Boom'daki gibi): bir tuşla önceki/sonraki
    çizime bakıp geri dönmek.
+   **Yapıldı (2 Aralık 2026, `feat/light-table`):** Shift+, / Shift+. ve zaman çizelgesinde iki
+   düğme; kısa basış gider, 300 ms'den uzun basılı tutunca bırakınca geri döner (switch ve
+   raster).
 4. Kaba çizimi resim dizisi olarak içe aktarmak; kare zamanlaması sonradan değiştirilebilir.
 5. Daha sonra, büyük iş: boyayı bir çizimden sonrakine taşıyan otomatik renklendirme (TVPaint
    CTG, CACANi gibi).

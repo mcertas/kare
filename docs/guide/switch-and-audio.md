@@ -64,7 +64,13 @@ Open **Help → Open Example: Candle Flame** to see a finished one: the Flame sw
 4. Go a few frames further and repeat. To start from a copy of the drawing you see, press
    **Alt+Shift+N** (**Duplicate Drawing at Frame**, or **Duplicate drawing**) instead.
 5. Turn on onion skin with **Shift+O** to see the neighboring drawings faintly: earlier frames
-   in green, later ones in gray. The ±1 to ±5 list next to the onion button in the timeline sets how many.
+   in green, later ones in gray. The **±2 ▾** button next to the onion button in the timeline
+   sets how many; choose **Drawings** there to count drawings instead of frames (see
+   [Onion skin](animation.md#onion-skin)).
+6. Flip between drawings like on a light table: **Shift+,** goes to the previous drawing and
+   **Shift+.** to the next one (**Animation → Previous Drawing / Next Drawing**, or the two
+   sheet buttons next to the onion skin settings). Hold the key or button to look at that
+   drawing; when you let go, you are back on your frame. A quick press stays there.
 
 These commands work when the active layer is a switch layer or a layer inside one.
 

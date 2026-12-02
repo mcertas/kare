@@ -345,6 +345,9 @@ const ICONS: Record<string, IconDef> = {
   play: [f("M7 4.5 L19.5 12 L7 19.5 Z")],
   pause: [f("M6.5 5h4v14h-4z M13.5 5h4v14h-4z")],
   "step-forward": [f("M15.4 5.5H18v13h-2.6z"), f("M5 6 L14.5 12 L5 18 Z")],
+  // Işık masası (v2.22): kâğıt yaprağı ve yön oku.
+  "drawing-back": [s("M9.5 5.5h9.5v13H9.5z", { width: 1.8 }), f("M2.5 12 L7.5 8 V16 Z")],
+  "drawing-forward": [s("M5 5.5h9.5v13H5z", { width: 1.8 }), f("M21.5 12 L16.5 8 V16 Z")],
   "go-last": [f("M17.4 5H20v14h-2.6z"), f("M4 6 L10 12 L4 18 Z M11 6 L17 12 L11 18 Z")],
   loop: [
     s("M4 11.5 V9.5 a3 3 0 0 1 3 -3 H17", { width: 2.2 }),
