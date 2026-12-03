@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { Toolbar } from "./Toolbar";
 import { HistoryIcon } from "./TopBar";
+import { t, translate } from "../i18n";
 
 // Tablet düzeninin kenar şeridi (v2.10): etkin araç (dokununca araç seçici açılır), çizgi
 // kalınlığı kaydırıcısı, fırça boyu düğmeleri, geri al ve yinele. Katman ve ayarlar çekmecesinin
@@ -82,15 +83,15 @@ export function TabletStrip({
         <button
           type="button"
           className="strip-button strip-tool"
-          aria-label={`Tool: ${tool.label}. Choose another tool`}
+          aria-label={t("Tool: {tool}. Choose another tool", { tool: translate(tool.label) })}
           aria-expanded={picking}
-          title={tool.label}
+          title={translate(tool.label)}
           onClick={() => setPicking(!picking)}
         >
           <Icon name={tool.id} size={26} />
         </button>
         {picking && (
-          <div className="tool-popover" role="dialog" aria-label="Choose a tool">
+          <div className="tool-popover" role="dialog" aria-label={t("Choose a tool")}>
             <Toolbar
               tools={tools}
               activeId={editorState.toolId}
@@ -107,7 +108,7 @@ export function TabletStrip({
       <label className="strip-slider" title="Line width of new shapes (and of selected shapes)">
         <input
           type="range"
-          aria-label="Line width"
+          aria-label={t("Line width")}
           min={0}
           max={MAX_SLIDER_WIDTH}
           step={0.5}
@@ -127,8 +128,8 @@ export function TabletStrip({
       <button
         type="button"
         className="strip-button"
-        aria-label="Larger"
-        title="Larger brush or eraser (]), or a thicker line for line tools such as Pencil"
+        aria-label={t("Larger")}
+        title={t("Larger brush or eraser (]), or a thicker line for line tools such as Pencil")}
         onClick={() => resize(true)}
       >
         +
@@ -136,8 +137,8 @@ export function TabletStrip({
       <button
         type="button"
         className="strip-button"
-        aria-label="Smaller"
-        title="Smaller brush or eraser ([), or a thinner line for line tools such as Pencil"
+        aria-label={t("Smaller")}
+        title={t("Smaller brush or eraser ([), or a thinner line for line tools such as Pencil")}
         onClick={() => resize(false)}
       >
         −
@@ -146,9 +147,9 @@ export function TabletStrip({
       <button
         type="button"
         className="strip-button"
-        aria-label="Undo"
+        aria-label={t("Undo")}
         disabled={!canUndo}
-        title="Undo (or tap with two fingers)"
+        title={t("Undo (or tap with two fingers)")}
         onClick={onUndo}
       >
         <HistoryIcon direction="undo" />
@@ -156,9 +157,9 @@ export function TabletStrip({
       <button
         type="button"
         className="strip-button"
-        aria-label="Redo"
+        aria-label={t("Redo")}
         disabled={!canRedo}
-        title="Redo (or tap with three fingers)"
+        title={t("Redo (or tap with three fingers)")}
         onClick={onRedo}
       >
         <HistoryIcon direction="redo" />

@@ -1,5 +1,6 @@
 import type { DocumentStore, HistoryState } from "@kare/core";
 import { useEffect, useRef } from "react";
+import { t, translate } from "../i18n";
 
 interface HistoryPanelProps {
   state: HistoryState;
@@ -28,17 +29,17 @@ export function HistoryPanel({ state, store }: HistoryPanelProps) {
 
   return (
     <section className="history-panel">
-      <h2>History</h2>
+      <h2>{t("History")}</h2>
       <ol className="history-list" ref={listRef}>
         <li className={current === 0 ? "current" : ""}>
           <button type="button" onClick={() => goTo(0)}>
-            Start
+            {t("Start")}
           </button>
         </li>
         {entries.map((entry, i) => (
           <li key={i} className={i + 1 === current ? "current" : i + 1 > current ? "undone" : ""}>
             <button type="button" onClick={() => goTo(i + 1)}>
-              {entry.label}
+              {translate(entry.label)}
             </button>
           </li>
         ))}

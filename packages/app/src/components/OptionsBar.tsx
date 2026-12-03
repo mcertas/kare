@@ -26,6 +26,7 @@ import { NumberField } from "./NumberField";
 import { ScenesMenu } from "./ScenesMenu";
 import { TransformFields, type TransformFieldGroup } from "./TransformFields";
 import { StyleFields, selectedStyleShapes } from "./StyleFields";
+import { msg, t, translate } from "../i18n";
 
 /** Renk ve fırça alanlarını (v2.5) her zaman gösteren çizim araçları. */
 const STYLE_TOOLS = new Set([
@@ -58,16 +59,20 @@ const VECTOR_TOOLS = new Set([
 
 /** Liquify modları (v2.22): düğme adı ve açıklaması. */
 const LIQUIFY_BUTTONS: { mode: LiquifyMode; label: string; title: string }[] = [
-  { mode: "push", label: "Push", title: "Push: the drawing moves along with the brush" },
+  {
+    mode: "push",
+    label: msg("Push"),
+    title: msg("Push: the drawing moves along with the brush"),
+  },
   {
     mode: "twirl",
-    label: "Twirl",
-    title: "Twirl: turns the drawing under the brush (Alt: the other way)",
+    label: msg("Twirl"),
+    title: msg("Twirl: turns the drawing under the brush (Alt: the other way)"),
   },
   {
     mode: "pinch",
-    label: "Pinch",
-    title: "Pinch: draws the drawing in toward the brush (Alt: pushes it out, Bloat)",
+    label: msg("Pinch"),
+    title: msg("Pinch: draws the drawing in toward the brush (Alt: pushes it out, Bloat)"),
   },
 ];
 /**
@@ -118,10 +123,12 @@ function SelectionPosition({ editor, editorState }: { editor: Editor; editorStat
   return (
     <div
       className="prop-row transform-row"
-      title="Where the middle of the selected points is, in the layer's coordinates. Type a value to move them there."
+      title={t(
+        "Where the middle of the selected points is, in the layer's coordinates. Type a value to move them there.",
+      )}
     >
       <span className="prop-label">
-        {count} point{count === 1 ? "" : "s"}
+        {count === 1 ? t("{n} point", { n: count }) : t("{n} points", { n: count })}
       </span>
       <NumberField
         className="axis-field"
@@ -150,35 +157,36 @@ const LASSO_SHAPE_BUTTONS: { shape: LassoShape; icon: string; label: string; tit
   {
     shape: "freehand",
     icon: "lasso",
-    label: "Lasso",
-    title: "Lasso: drag a free-hand line around points",
+    label: msg("Lasso"),
+    title: msg("Lasso: drag a free-hand line around points"),
   },
   {
     shape: "rectangle",
     icon: "select-rectangle",
-    label: "Rectangular",
-    title: "Rectangular: drag a box around points",
+    label: msg("Rectangular"),
+    title: msg("Rectangular: drag a box around points"),
   },
   {
     shape: "ellipse",
     icon: "select-ellipse",
-    label: "Elliptical",
-    title: "Elliptical: drag an ellipse around points",
+    label: msg("Elliptical"),
+    title: msg("Elliptical: drag an ellipse around points"),
   },
   {
     shape: "polygon",
     icon: "select-polygon",
-    label: "Polygonal",
-    title:
+    label: msg("Polygonal"),
+    title: msg(
       "Polygonal: click the corners; click the first corner or press Enter to close, Backspace removes the last corner",
+    ),
   },
 ];
 
 const FILL_GAP_LABELS: Record<FillGap, string> = {
-  off: "Off",
-  small: "Small",
-  medium: "Medium",
-  large: "Large",
+  off: msg("Off"),
+  small: msg("Small"),
+  medium: msg("Medium"),
+  large: msg("Large"),
 };
 
 function vectorLayersIn(layer: Layer): Layer[] {
@@ -234,12 +242,12 @@ export function OptionsBar({
         (SELECTION_TOOLS.has(tool.id) && selectedStyleShapes(doc, editorState).length > 0)));
 
   return (
-    <div className="options-bar" role="toolbar" aria-label="Tool options">
+    <div className="options-bar" role="toolbar" aria-label={t("Tool options")}>
       <div className="options-tool">
         {/* Aracın kullanımı (v2.5.1): çubukta yazı olarak değil, adının üzerine gelince. */}
-        <span className="options-tool-name" title={tool.hint}>
+        <span className="options-tool-name" title={translate(tool.hint)}>
           <Icon name={tool.id} size={16} />
-          {tool.label}
+          {translate(tool.label)}
         </span>
         {showTransform && (
           <div className="tool-options transform-fields">
@@ -259,15 +267,15 @@ export function OptionsBar({
         )}
         {pointsSelected && <SelectionPosition editor={editor} editorState={editorState} />}
         {tool.id === "lasso" && (
-          <div className="tool-options lasso-shapes" role="group" aria-label="Selection shape">
+          <div className="tool-options lasso-shapes" role="group" aria-label={t("Selection shape")}>
             {LASSO_SHAPE_BUTTONS.map((b) => (
               <button
                 key={b.shape}
                 type="button"
                 className={`icon-button ${editorState.lassoShape === b.shape ? "active" : ""}`}
-                aria-label={b.label}
+                aria-label={t(b.label)}
                 aria-pressed={editorState.lassoShape === b.shape}
-                title={b.title}
+                title={t(b.title)}
                 onClick={() => editor.setLassoShape(b.shape)}
               >
                 <Icon name={b.icon} size={18} />
@@ -276,17 +284,17 @@ export function OptionsBar({
           </div>
         )}
         {tool.id === "liquify" && (
-          <div className="tool-options" role="group" aria-label="Liquify mode">
+          <div className="tool-options" role="group" aria-label={t("Liquify mode")}>
             {LIQUIFY_BUTTONS.map((b) => (
               <button
                 key={b.mode}
                 type="button"
                 className={editorState.liquifyMode === b.mode ? "active" : ""}
                 aria-pressed={editorState.liquifyMode === b.mode}
-                title={b.title}
+                title={t(b.title)}
                 onClick={() => editor.setLiquifyMode(b.mode)}
               >
-                {b.label}
+                {t(b.label)}
               </button>
             ))}
           </div>
@@ -294,7 +302,7 @@ export function OptionsBar({
         {tool.id === "polygon" && (
           <div className="tool-options">
             <NumberField
-              label="Sides"
+              label={t("Sides")}
               value={editorState.polygonSides}
               min={MIN_POLYGON_SIDES}
               max={MAX_POLYGON_SIDES}
@@ -304,17 +312,19 @@ export function OptionsBar({
         )}
         {tool.id === "paint-bucket" && (
           <div className="tool-options prop-row">
-            <span className="prop-label">Close gaps</span>
+            <span className="prop-label">{t("Close gaps")}</span>
             <select
               className="prop-wide"
               value={editorState.fillGap}
-              aria-label="Close gaps"
-              title="When you click an empty area, gaps in the surrounding lines up to this size are closed"
+              aria-label={t("Close gaps")}
+              title={t(
+                "When you click an empty area, gaps in the surrounding lines up to this size are closed",
+              )}
               onChange={(e) => editor.setFillGap(e.target.value as FillGap)}
             >
               {FILL_GAPS.map((gap) => (
                 <option key={gap} value={gap}>
-                  {FILL_GAP_LABELS[gap]}
+                  {t(FILL_GAP_LABELS[gap])}
                 </option>
               ))}
             </select>
@@ -335,8 +345,10 @@ export function OptionsBar({
         )}
         {layer?.type !== "raster" && (tool.id === "paint-brush" || tool.id === "raster-eraser") && (
           <p className="hint warn">
-            {tool.label} works on raster layers. Add one with More layer types (+ ▾) ▸ Raster layer,
-            or select an existing raster layer.
+            {t(
+              "{tool} works on raster layers. Add one with More layer types (+ ▾) ▸ Raster layer, or select an existing raster layer.",
+              { tool: translate(tool.label) },
+            )}
           </p>
         )}
         {layer?.type !== "bone" &&
@@ -344,8 +356,10 @@ export function OptionsBar({
             tool.id === "manipulate-bones" ||
             tool.id === "bone-strength") && (
             <p className="hint warn">
-              {tool.label} works on bone layers. Add one with + Bone in Layers, or select an
-              existing bone layer.
+              {t(
+                "{tool} works on bone layers. Add one with + Bone in Layers, or select an existing bone layer.",
+                { tool: translate(tool.label) },
+              )}
             </p>
           )}
         {/* İskeletteki bağsız çizimler (v2.16): kemikle gitmezler; seçince Bones bölümü bağlamayı önerir. */}
@@ -358,8 +372,12 @@ export function OptionsBar({
               <div className="hint warn">
                 <p>
                   {unbound.length === 1
-                    ? "This drawing doesn't follow the bones yet. Select it to bind it under Bones:"
-                    : "These drawings don't follow the bones yet. Select one to bind it under Bones:"}
+                    ? t(
+                        "This drawing doesn't follow the bones yet. Select it to bind it under Bones:",
+                      )
+                    : t(
+                        "These drawings don't follow the bones yet. Select one to bind it under Bones:",
+                      )}
                 </p>
                 <div className="hint-layers">
                   {unbound.map((child) => (
@@ -377,19 +395,23 @@ export function OptionsBar({
           })()}
         {tool.id === "warp-mesh" && layer?.type !== "warp" && (
           <p className="hint warn">
-            Warp Mesh works on warp layers. Select a layer and choose More layer types (+ ▾) ▸ Warp
-            under the layer list to wrap it in a mesh, or select an existing warp layer.
+            {t(
+              "Warp Mesh works on warp layers. Select a layer and choose More layer types (+ ▾) ▸ Warp under the layer list to wrap it in a mesh, or select an existing warp layer.",
+            )}
           </p>
         )}
         {tool.id === "paint-weights" &&
           (!paintableWeights(doc, layer) ? (
             <p className="hint warn">
-              Paint Weights works on a vector layer inside a bone layer, or on an image bound to the
-              bones as Flexible (bends). Select one first.
+              {t(
+                "Paint Weights works on a vector layer inside a bone layer, or on an image bound to the bones as Flexible (bends). Select one first.",
+              )}
             </p>
           ) : editorState.selectedBoneId === null ? (
             <p className="hint warn">
-              Ctrl+click a bone, or pick one under Weights below, to choose whose weights to paint.
+              {t(
+                "Ctrl+click a bone, or pick one under Weights below, to choose whose weights to paint.",
+              )}
             </p>
           ) : null)}
         {layer?.type === "vector" &&
@@ -398,9 +420,13 @@ export function OptionsBar({
           !LAYER_TOOLS.has(tool.id) &&
           !["select", "move", "text"].includes(tool.id) && (
             <p className="hint warn">
-              {layer.note ? "A note layer" : "A text layer"} holds only its{" "}
-              {layer.note ? "note" : "text"}. To draw, select a vector layer or add one with the New
-              vector layer button in Layers.
+              {layer.note
+                ? t(
+                    "A note layer holds only its note. To draw, select a vector layer or add one with the New vector layer button in Layers.",
+                  )
+                : t(
+                    "A text layer holds only its text. To draw, select a vector layer or add one with the New vector layer button in Layers.",
+                  )}
             </p>
           )}
         {layer &&
@@ -411,8 +437,13 @@ export function OptionsBar({
               {isContainer(layer) && vectorLayersIn(layer).length > 0 ? (
                 <>
                   <p>
-                    {tool.label} edits the shapes of one vector layer. Pick the layer inside{" "}
-                    {layer.name}:
+                    {t(
+                      "{tool} edits the shapes of one vector layer. Pick the layer inside {layer}:",
+                      {
+                        tool: translate(tool.label),
+                        layer: layer.name,
+                      },
+                    )}
                   </p>
                   <div className="hint-layers">
                     {vectorLayersIn(layer).map((child) => (
@@ -428,8 +459,10 @@ export function OptionsBar({
                 </>
               ) : (
                 <p>
-                  {tool.label} tool only works on vector layers. To move the whole layer, use the
-                  Transform Layer (L) tool.
+                  {t(
+                    "{tool} tool only works on vector layers. To move the whole layer, use the Transform Layer (L) tool.",
+                    { tool: translate(tool.label) },
+                  )}
                 </p>
               )}
             </div>
@@ -455,9 +488,9 @@ export function OptionsBar({
         <button
           type="button"
           className="icon-button options-layers"
-          aria-label="Layers and settings"
+          aria-label={t("Layers and settings")}
           aria-pressed={layers.open}
-          title="Layers and settings"
+          title={t("Layers and settings")}
           onClick={layers.onToggle}
         >
           <Icon name="layers" size={22} />
@@ -468,9 +501,12 @@ export function OptionsBar({
 }
 
 const PRESSURE_LABELS: Record<PressureCurve, { label: string; title: string }> = {
-  soft: { label: "Soft", title: "A light touch already draws a thick line" },
-  medium: { label: "Medium", title: "Line width follows pen pressure evenly" },
-  firm: { label: "Firm", title: "Press harder for a thick line; light strokes stay thin" },
+  soft: { label: msg("Soft"), title: msg("A light touch already draws a thick line") },
+  medium: { label: msg("Medium"), title: msg("Line width follows pen pressure evenly") },
+  firm: {
+    label: msg("Firm"),
+    title: msg("Press harder for a thick line; light strokes stay thin"),
+  },
 };
 
 /**
@@ -480,36 +516,40 @@ const PRESSURE_LABELS: Record<PressureCurve, { label: string; title: string }> =
 function PenFields({ editor, editorState }: { editor: Editor; editorState: EditorState }) {
   const { pen } = editorState;
   return (
-    <div className="tool-options prop-row" role="group" aria-label="Pen">
-      <span className="prop-label" title="How pen pressure changes the line width">
-        Pressure
+    <div className="tool-options prop-row" role="group" aria-label={t("Pen")}>
+      <span className="prop-label" title={t("How pen pressure changes the line width")}>
+        {t("Pressure")}
       </span>
       <select
         value={pen.pressure}
-        aria-label="Pen pressure"
-        title={PRESSURE_LABELS[pen.pressure].title}
+        aria-label={t("Pen pressure")}
+        title={t(PRESSURE_LABELS[pen.pressure].title)}
         onChange={(e) => editor.setPen({ ...pen, pressure: e.target.value as PressureCurve })}
       >
         {PRESSURE_CURVES.map((curve) => (
-          <option key={curve} value={curve} title={PRESSURE_LABELS[curve].title}>
-            {PRESSURE_LABELS[curve].label}
+          <option key={curve} value={curve} title={t(PRESSURE_LABELS[curve].title)}>
+            {t(PRESSURE_LABELS[curve].label)}
           </option>
         ))}
       </select>
       <label
         className="check-row"
-        title="Tilting the pen makes the line wider, like drawing with the side of a pencil"
+        title={t("Tilting the pen makes the line wider, like drawing with the side of a pencil")}
       >
         <input
           type="checkbox"
           checked={pen.tilt}
           onChange={(e) => editor.setPen({ ...pen, tilt: e.target.checked })}
         />
-        Tilt
+        {t("Tilt")}
       </label>
-      <span title="Steadies the line (0–100): it follows the pointer like on a string, so a shaky hand draws smooth strokes. 0 is off">
+      <span
+        title={t(
+          "Steadies the line (0–100): it follows the pointer like on a string, so a shaky hand draws smooth strokes. 0 is off",
+        )}
+      >
         <NumberField
-          label="Smoothing"
+          label={t("Smoothing")}
           value={Math.round(pen.smoothing * 100)}
           min={0}
           max={100}

@@ -8,6 +8,7 @@ import {
 } from "../actions/actions";
 import { eventToShortcut } from "../actions/shortcuts";
 import { askConfirm } from "./ConfirmDialog";
+import { t, translate } from "../i18n";
 
 interface ShortcutsDialogProps {
   actions: readonly AppAction[];
@@ -55,9 +56,15 @@ export function ShortcutsDialog({ actions, overrides, onChange, onClose }: Short
         assign();
         return;
       }
-      void askConfirm(`${shortcut} is used by "${conflict.label}". Assign it here instead?`, {
-        confirm: "Assign",
-      }).then((ok) => ok && assign());
+      void askConfirm(
+        t('{shortcut} is used by "{action}". Assign it here instead?', {
+          shortcut,
+          action: translate(conflict.label),
+        }),
+        {
+          confirm: t("Assign"),
+        },
+      ).then((ok) => ok && assign());
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
@@ -65,7 +72,9 @@ export function ShortcutsDialog({ actions, overrides, onChange, onClose }: Short
 
   const visible = (a: AppAction) =>
     !filter.trim() ||
-    `${a.category} ${a.label}`.toLowerCase().includes(filter.trim().toLowerCase());
+    `${a.category} ${a.label} ${t(a.category)} ${translate(a.label)}`
+      .toLowerCase()
+      .includes(filter.trim().toLowerCase());
 
   return (
     <div
@@ -84,10 +93,10 @@ export function ShortcutsDialog({ actions, overrides, onChange, onClose }: Short
           e.stopPropagation();
         }}
       >
-        <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+        <h2 id="shortcuts-title">{t("Keyboard shortcuts")}</h2>
         <input
           className="text-input shortcuts-filter"
-          placeholder="Filter…"
+          placeholder={t("Filter…")}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
         />
@@ -97,16 +106,16 @@ export function ShortcutsDialog({ actions, overrides, onChange, onClose }: Short
             if (items.length === 0) return null;
             return (
               <section key={category}>
-                <h3>{category}</h3>
+                <h3>{t(category)}</h3>
                 {items.map((action) => {
                   const shortcuts = effectiveShortcuts(action, overrides);
                   const changed = action.id in overrides;
                   return (
                     <div key={action.id} className="shortcut-row">
-                      <span>{action.label}</span>
+                      <span>{translate(action.label)}</span>
                       <span className="shortcut-keys">
                         {recording === action.id ? (
-                          <em>Press keys… (Esc to cancel)</em>
+                          <em>{t("Press keys… (Esc to cancel)")}</em>
                         ) : shortcuts.length > 0 ? (
                           shortcuts.map((s) => <kbd key={s}>{s}</kbd>)
                         ) : (
@@ -114,12 +123,12 @@ export function ShortcutsDialog({ actions, overrides, onChange, onClose }: Short
                         )}
                       </span>
                       <button type="button" onClick={() => setRecording(action.id)}>
-                        Change
+                        {t("Change")}
                       </button>
                       <button
                         type="button"
                         disabled={!changed}
-                        title="Back to the default shortcut"
+                        title={t("Back to the default shortcut")}
                         onClick={() => {
                           onChange(
                             Object.fromEntries(
@@ -128,7 +137,7 @@ export function ShortcutsDialog({ actions, overrides, onChange, onClose }: Short
                           );
                         }}
                       >
-                        Reset
+                        {t("Reset")}
                       </button>
                     </div>
                   );
@@ -142,15 +151,15 @@ export function ShortcutsDialog({ actions, overrides, onChange, onClose }: Short
             type="button"
             disabled={Object.keys(overrides).length === 0}
             onClick={() =>
-              void askConfirm("Reset all shortcuts to their defaults?", { confirm: "Reset" }).then(
-                (ok) => ok && onChange({}),
-              )
+              void askConfirm(t("Reset all shortcuts to their defaults?"), {
+                confirm: t("Reset"),
+              }).then((ok) => ok && onChange({}))
             }
           >
-            Reset all
+            {t("Reset all")}
           </button>
           <button type="button" className="primary" onClick={onClose}>
-            Done
+            {t("Done")}
           </button>
         </div>
       </div>

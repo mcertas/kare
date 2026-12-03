@@ -8,6 +8,7 @@ import {
 import { useState } from "react";
 import type { SaveStatus } from "../App";
 import { MenuBar, type Menu } from "./MenuBar";
+import { getLanguage, t, translate } from "../i18n";
 
 interface TopBarProps {
   store: DocumentStore;
@@ -24,9 +25,12 @@ interface TopBarProps {
 function statusText(status: SaveStatus): string {
   // Geri yüklenen çalışma için yazı gösterilmez (kullanıcı isteği).
   if (!status || status.kind === "restored") return "";
-  if (status.kind === "error") return "Couldn't save to the browser";
-  const time = status.at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-  return `Saved in browser · ${time}`;
+  if (status.kind === "error") return t("Couldn't save to the browser");
+  const time = status.at.toLocaleTimeString(getLanguage() === "tr" ? "tr-TR" : "en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  return t("Saved in browser · {time}", { time });
 }
 
 export function TopBar({ store, state, saveStatus, fileName, dirty, menus }: TopBarProps) {
@@ -49,7 +53,7 @@ export function TopBar({ store, state, saveStatus, fileName, dirty, menus }: Top
       {/* key: undo/redo ile ad değişince alan yeni değerle yeniden kurulur. */}
       <NameField key={name} value={name} onCommit={rename} />
       <span className="file-name" title={dirty ? "Unsaved changes" : undefined}>
-        {fileName ?? "Not saved"}
+        {fileName ?? t("Not saved")}
         {dirty && " •"}
       </span>
       <span className={`save-status ${saveStatus?.kind === "error" ? "error" : ""}`}>
@@ -61,8 +65,12 @@ export function TopBar({ store, state, saveStatus, fileName, dirty, menus }: Top
           className="icon-only"
           onClick={store.undo}
           disabled={!canUndo(state)}
-          aria-label="Undo"
-          title={undoLabel ? `Undo: ${undoLabel} (Ctrl+Z)` : "Undo (Ctrl+Z)"}
+          aria-label={t("Undo")}
+          title={
+            undoLabel
+              ? t("Undo: {label} (Ctrl+Z)", { label: translate(undoLabel) })
+              : t("Undo (Ctrl+Z)")
+          }
         >
           <HistoryIcon direction="undo" />
         </button>
@@ -71,8 +79,12 @@ export function TopBar({ store, state, saveStatus, fileName, dirty, menus }: Top
           className="icon-only"
           onClick={store.redo}
           disabled={!canRedo(state)}
-          aria-label="Redo"
-          title={redoLabel ? `Redo: ${redoLabel} (Ctrl+Y)` : "Redo (Ctrl+Y)"}
+          aria-label={t("Redo")}
+          title={
+            redoLabel
+              ? t("Redo: {label} (Ctrl+Y)", { label: translate(redoLabel) })
+              : t("Redo (Ctrl+Y)")
+          }
         >
           <HistoryIcon direction="redo" />
         </button>
@@ -114,7 +126,7 @@ function NameField({ value, onCommit }: NameFieldProps) {
   return (
     <input
       className="doc-name"
-      aria-label="Document name"
+      aria-label={t("Document name")}
       value={draft}
       spellCheck={false}
       onChange={(e) => setDraft(e.target.value)}

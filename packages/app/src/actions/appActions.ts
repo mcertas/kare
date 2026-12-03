@@ -6,6 +6,7 @@ import type { LayerOps } from "../layerOps";
 import type { Menu, MenuEntry } from "../components/MenuBar";
 import { EXAMPLES } from "../examples";
 import { effectiveShortcuts, type AppAction, type ShortcutOverrides } from "./actions";
+import { LANGUAGES, getLanguage, setLanguage } from "../i18n";
 
 /** Eylemlerin uygulamadan ihtiyaç duyduğu her şey. */
 export interface ActionContext {
@@ -575,6 +576,15 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       shortcuts: [],
       run: ctx.view.useSystemTheme,
     },
+    // Arayüz dili (v2.23); dil adı kendi dilinde yazılır.
+    ...LANGUAGES.map((language): AppAction => ({
+      id: `view.language.${language.id}`,
+      label: `Language: ${language.name}`,
+      category: "View",
+      shortcuts: [],
+      run: () => setLanguage(language.id),
+      enabled: () => getLanguage() !== language.id,
+    })),
     {
       id: "view.grid",
       label: "Toggle Grid",
@@ -783,6 +793,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "view.toggleTheme",
     "view.systemTheme",
+    ...LANGUAGES.map((language) => `view.language.${language.id}`),
     "-",
     "view.grid",
     "view.snap",

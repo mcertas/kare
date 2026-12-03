@@ -7,6 +7,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Turkish interface.** _View ▸ Language_ switches between English and Türkçe at once; a
+  Turkish browser or system starts in Turkish. Text without a translation stays English. For
+  developers: `t(...)` in `packages/app/src/i18n` and [docs/i18n.md](docs/i18n.md).
+
 - **Onion skin settings** (the **±2 ▾** button next to the onion button): count **Drawings**
   instead of frames in frame-by-frame animation, show **All** layers or only the active one,
   **Outlines only**, your own **Colors** for the frames before and after, and **Opacity**.

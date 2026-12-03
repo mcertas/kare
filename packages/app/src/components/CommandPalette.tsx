@@ -5,6 +5,7 @@ import {
   type AppAction,
   type ShortcutOverrides,
 } from "../actions/actions";
+import { t, translate } from "../i18n";
 
 interface CommandPaletteProps {
   actions: readonly AppAction[];
@@ -24,9 +25,17 @@ export function CommandPalette({ actions, overrides, onClose }: CommandPalettePr
     const scored = actions
       .filter((a) => !a.hidden && (a.enabled?.() ?? true))
       .flatMap((a) => {
-        const score = fuzzyScore(query, `${a.category} ${a.label}`);
-        const labelScore = fuzzyScore(query, a.label);
-        const best = Math.max(score ?? -Infinity, labelScore === null ? -Infinity : labelScore + 1);
+        // Hem etkin dildeki hem İngilizce adla bulunabilsin.
+        const label = translate(a.label);
+        const score = Math.max(
+          fuzzyScore(query, `${t(a.category)} ${label}`) ?? -Infinity,
+          fuzzyScore(query, `${a.category} ${a.label}`) ?? -Infinity,
+        );
+        const labelScore = Math.max(
+          fuzzyScore(query, label) ?? -Infinity,
+          fuzzyScore(query, a.label) ?? -Infinity,
+        );
+        const best = Math.max(score, labelScore + 1);
         return best === -Infinity ? [] : [{ action: a, score: best }];
       });
     // Sorgu boşsa liste sırası (kategori sırası) korunur.
@@ -56,7 +65,7 @@ export function CommandPalette({ actions, overrides, onClose }: CommandPalettePr
         <input
           className="palette-input"
           autoFocus
-          placeholder="Type a command…"
+          placeholder={t("Type a command…")}
           value={query}
           role="combobox"
           aria-expanded="true"
@@ -85,8 +94,8 @@ export function CommandPalette({ actions, overrides, onClose }: CommandPalettePr
               onPointerEnter={() => setIndex(i)}
               onClick={() => run(action)}
             >
-              <span className="palette-category">{action.category}</span>
-              <span className="palette-label">{action.label}</span>
+              <span className="palette-category">{t(action.category)}</span>
+              <span className="palette-label">{translate(action.label)}</span>
               {effectiveShortcuts(action, overrides)[0] && (
                 <kbd>{effectiveShortcuts(action, overrides)[0]}</kbd>
               )}

@@ -82,6 +82,7 @@ import { readPreference, usePreference, writePreference } from "./preferences";
 import { DEFAULT_ONION, ghostOpacity, normalizeOnion } from "./onionSettings";
 import { actionBanner, setupPoseBanner, symbolBanner } from "./setupPose";
 import { useTheme } from "./theme";
+import { t, translate, useLanguage } from "./i18n";
 import { audioEngine } from "./audio/engine";
 import { pickAudioFile, readAsDataUrl } from "./audio/importAudio";
 import { MarkerDialog } from "./components/TimelineTracks";
@@ -136,7 +137,7 @@ export function App({
   initialUnsaved?: boolean;
 }) {
   const [store] = useState(() =>
-    createDocumentStore(initialDoc ?? createDocument({ name: "Untitled project" })),
+    createDocumentStore(initialDoc ?? createDocument({ name: t("Untitled project") })),
   );
   // Kısayolları uygulama yönetir (değiştirilebilir); editör yalnızca araca özgü tuşları işler.
   const [editor] = useState(() =>
@@ -203,6 +204,8 @@ export function App({
     [setLayout],
   );
   const theme = useTheme();
+  // Dil değişince bütün arayüz yeniden çizilsin (v2.23).
+  useLanguage();
   const [perfStats, setPerfStats] = usePreference("perfStats", false);
   const [storedOnion, setOnion] = usePreference<unknown>("onion", DEFAULT_ONION);
   // Eski sürümlerin kaydında yeni alanlar yok: eksikler varsayılanla dolar (v2.22).
@@ -255,7 +258,10 @@ export function App({
     [editor],
   );
   useEffect(() => writePreference("pen", editorState.pen), [editorState.pen]);
-  useEffect(() => editor.subscribeNotice((text) => setNotice({ kind: "info", text })), [editor]);
+  useEffect(
+    () => editor.subscribeNotice((text) => setNotice({ kind: "info", text: translate(text) })),
+    [editor],
+  );
 
   useEffect(
     () =>
@@ -290,7 +296,10 @@ export function App({
     try {
       await task();
     } catch (error) {
-      setNotice({ kind: "error", text: `Something went wrong: ${String(error)}` });
+      setNotice({
+        kind: "error",
+        text: t("Something went wrong: {error}", { error: String(error) }),
+      });
     } finally {
       busy.current = false;
     }
@@ -322,8 +331,8 @@ export function App({
     (question: string) =>
       store.getState().doc === savedDocRef.current
         ? Promise.resolve(true)
-        : askConfirm(`You have unsaved changes. ${question}`, {
-            confirm: "Discard changes",
+        : askConfirm(`${t("You have unsaved changes.")} ${question}`, {
+            confirm: t("Discard changes"),
           }),
     [store],
   );
@@ -339,8 +348,11 @@ export function App({
         setNotice({
           kind: "info",
           text: file.handle
-            ? `Saved ${file.name}.`
-            : `Downloaded ${file.name}. This browser can't save over a file, so each Save downloads a new copy.`,
+            ? t("Saved {file}.", { file: file.name })
+            : t(
+                "Downloaded {file}. This browser can't save over a file, so each Save downloads a new copy.",
+                { file: file.name },
+              ),
         });
       }),
     [store, projectFile, runFileTask],
@@ -350,18 +362,18 @@ export function App({
   const openWith = useCallback(
     (pick: () => Promise<{ result: OpenResult; file: ProjectFile } | null>) =>
       runFileTask(async () => {
-        if (!(await confirmDiscard("Open another file anyway?"))) return;
+        if (!(await confirmDiscard(t("Open another file anyway?")))) return;
         const opened = await pick();
         if (!opened) return;
         if (!opened.result.ok) {
           setNotice({
             kind: "error",
-            text: `Couldn't open ${opened.file.name}.\n${opened.result.error}`,
+            text: `${t("Couldn't open {file}.", { file: opened.file.name })}\n${translate(opened.result.error)}`,
           });
           return;
         }
         loadDocument(opened.result.doc, opened.file);
-        setNotice({ kind: "info", text: `Opened ${opened.file.name}.` });
+        setNotice({ kind: "info", text: t("Opened {file}.", { file: opened.file.name }) });
       }),
     [confirmDiscard, loadDocument, runFileTask],
   );
@@ -370,7 +382,7 @@ export function App({
   const openExample = useCallback(
     (example: KareDocument, hint: string) =>
       runFileTask(async () => {
-        if (!(await confirmDiscard("Open the example anyway?"))) return;
+        if (!(await confirmDiscard(t("Open the example anyway?")))) return;
         loadDocument(example, null);
         setNotice({ kind: "info", text: hint });
       }),
@@ -415,7 +427,10 @@ export function App({
         const src = await readAsDataUrl(file);
         const buffer = await audioEngine.decode(src);
         if (!buffer) {
-          setNotice({ kind: "error", text: `Couldn't play ${file.name}. Try MP3, WAV or OGG.` });
+          setNotice({
+            kind: "error",
+            text: t("Couldn't play {file}. Try MP3, WAV or OGG.", { file: file.name }),
+          });
           return;
         }
         const current = store.getState().doc;
@@ -424,13 +439,18 @@ export function App({
         if (
           frames > current.meta.duration &&
           (await askConfirm(
-            `The audio is longer than the animation (${frames} frames). Make the animation that long?`,
-            { confirm: "Make it longer", cancel: "Keep length" },
+            t(
+              "The audio is longer than the animation ({frames} frames). Make the animation that long?",
+              {
+                frames,
+              },
+            ),
+            { confirm: t("Make it longer"), cancel: t("Keep length") },
           ))
         ) {
           store.execute(updateMeta(store.getState().doc, { duration: frames }));
         }
-        setNotice({ kind: "info", text: `Imported ${file.name}.` });
+        setNotice({ kind: "info", text: t("Imported {file}.", { file: file.name }) });
       }),
     [store, runFileTask],
   );
@@ -461,7 +481,7 @@ export function App({
         if (!target) {
           setNotice({
             kind: "error",
-            text: "Select the imported PSD group (or a layer inside it) first.",
+            text: t("Select the imported PSD group (or a layer inside it) first."),
           });
           return;
         }
@@ -472,7 +492,10 @@ export function App({
         const { reimportPsd: merge, reportText } = await import("./import/reimport");
         const read = psd.readPsdFile(await file.arrayBuffer());
         if (!read.ok) {
-          setNotice({ kind: "error", text: `Couldn't read ${file.name}. ${read.error}` });
+          setNotice({
+            kind: "error",
+            text: `${t("Couldn't read {file}.", { file: file.name })} ${translate(read.error)}`,
+          });
           return;
         }
         type Plan = { result: Reimport } | { error: string };
@@ -480,7 +503,7 @@ export function App({
           const built = psd.buildPsdImport(read.file, name, options);
           if (!built.ok) return { error: built.error };
           const result = merge(store.getState().doc, target.id, built.result, file.name);
-          return result ? { result } : { error: "Nothing to update." };
+          return result ? { result } : { error: t("Nothing to update.") };
         };
         const { askPsdImport } = await import("./components/PsdImportDialog");
         const options = await askPsdImport(file.name, name, read.file, {
@@ -493,13 +516,20 @@ export function App({
         if (!options) return;
         const p = plan(options);
         if (!("result" in p)) {
-          setNotice({ kind: "error", text: `Couldn't update from ${file.name}. ${p.error}` });
+          setNotice({
+            kind: "error",
+            text: `${t("Couldn't update from {file}.", { file: file.name })} ${translate(p.error)}`,
+          });
           return;
         }
         store.execute(p.result.command);
         setNotice({
           kind: "info",
-          text: `Updated ${target.name} from ${file.name}: ${reportText(p.result.report).join("; ")}.`,
+          text: t("Updated {layer} from {file}: {changes}.", {
+            layer: target.name,
+            file: file.name,
+            changes: reportText(p.result.report).join("; "),
+          }),
         });
       }),
     [store, runFileTask, reimportTarget],
@@ -547,11 +577,20 @@ export function App({
         // Etiketlerden iskelet kurulduysa (v2.3): kemiklerin yeri 0. karede düzeltilebilir.
         const rig =
           placed.type === "bone"
-            ? `It has ${placed.bones.length} bone${placed.bones.length === 1 ? "" : "s"}: fix their places on frame 0, pose them on later frames.`
+            ? t(
+                placed.bones.length === 1
+                  ? "It has {n} bone: fix their places on frame 0, pose them on later frames."
+                  : "It has {n} bones: fix their places on frame 0, pose them on later frames.",
+                { n: placed.bones.length },
+              )
             : null;
         setNotice({
           kind: "info",
-          text: [`Imported ${file.name}.`, ...(rig ? [rig] : []), ...warnings].join(" "),
+          text: [
+            t("Imported {file}.", { file: file.name }),
+            ...(rig ? [rig] : []),
+            ...warnings.map(translate),
+          ].join(" "),
         });
       }),
     [store, editor, runFileTask],
@@ -580,7 +619,10 @@ export function App({
         try {
           loaded = await loadSequence(files, (done, total) => {
             if (done % 10 === 0 && done < total) {
-              setNotice({ kind: "info", text: `Importing images… ${done} of ${total}` });
+              setNotice({
+                kind: "info",
+                text: t("Importing images… {done} of {total}", { done, total }),
+              });
             }
           });
         } catch (error) {
@@ -611,17 +653,27 @@ export function App({
         setNotice({
           kind: "info",
           text: [
-            `Imported ${files.length} image${files.length === 1 ? "" : "s"} as ${name}.`,
+            t(
+              files.length === 1
+                ? "Imported {n} image as {name}."
+                : "Imported {n} images as {name}.",
+              {
+                n: files.length,
+                name,
+              },
+            ),
             ...(loaded.resized > 0
               ? [
                   loaded.resized === 1
-                    ? "1 image had a different size and was fitted to the first one."
-                    : `${loaded.resized} images had a different size and were fitted to the first one.`,
+                    ? t("1 image had a different size and was fitted to the first one.")
+                    : t("{n} images had a different size and were fitted to the first one.", {
+                        n: loaded.resized,
+                      }),
                 ]
               : []),
-            ...(extended ? [`The document is now ${endFrame} frames long.`] : []),
+            ...(extended ? [t("The document is now {n} frames long.", { n: endFrame })] : []),
             options.guide
-              ? "It's a guide layer: draw the clean lines on a new layer above it."
+              ? t("It's a guide layer: draw the clean lines on a new layer above it.")
               : "",
           ]
             .filter(Boolean)
@@ -683,9 +735,9 @@ export function App({
         file: {
           newDocument: () =>
             void runFileTask(async () => {
-              if (!(await confirmDiscard("Start a new document anyway?"))) return;
-              loadDocument(createDocument({ name: "Untitled project" }), null);
-              setNotice({ kind: "info", text: "New document." });
+              if (!(await confirmDiscard(t("Start a new document anyway?")))) return;
+              loadDocument(createDocument({ name: t("Untitled project") }), null);
+              setNotice({ kind: "info", text: t("New document.") });
             }),
           open: () => void openWith(openProjectFile),
           save: () => void save(false),
@@ -753,12 +805,18 @@ export function App({
             const show = !gridRef.current.show;
             // Görünmeyen ızgaraya yapışmak şaşırtır: gizlerken snap da kapanır.
             setGrid({ ...gridRef.current, show, snap: show });
-            setNotice({ kind: "info", text: show ? "Grid on, snapping to it." : "Grid hidden." });
+            setNotice({
+              kind: "info",
+              text: show ? t("Grid on, snapping to it.") : t("Grid hidden."),
+            });
           },
           toggleSnap: () => {
             const snap = !gridRef.current.snap;
             setGrid({ ...gridRef.current, snap });
-            setNotice({ kind: "info", text: snap ? "Snap to grid on." : "Snap to grid off." });
+            setNotice({
+              kind: "info",
+              text: snap ? t("Snap to grid on.") : t("Snap to grid off."),
+            });
           },
           toggleAllPoints: () => {
             const show = !allPointsRef.current;
@@ -766,8 +824,8 @@ export function App({
             setNotice({
               kind: "info",
               text: show
-                ? "All points of the active layer are shown."
-                : "Points show only on the selected shape and the one under the pointer.",
+                ? t("All points of the active layer are shown.")
+                : t("Points show only on the selected shape and the one under the pointer."),
             });
           },
           toggleMotionPath: () => {
@@ -776,8 +834,10 @@ export function App({
             setNotice({
               kind: "info",
               text: show
-                ? "Motion path on: the active layer's pivot (or the selected bone's tip) frame by frame."
-                : "Motion path hidden.",
+                ? t(
+                    "Motion path on: the active layer's pivot (or the selected bone's tip) frame by frame.",
+                  )
+                : t("Motion path hidden."),
             });
           },
           commandPalette: () => setDialog((d) => (d === "palette" ? null : "palette")),
@@ -1047,7 +1107,7 @@ export function App({
           {!tablet && (
             <Splitter
               orientation="vertical"
-              label="Resize side panel"
+              label={t("Resize side panel")}
               className="panel-splitter"
               value={layout.panelWidth}
               min={220}
@@ -1098,9 +1158,11 @@ export function App({
               type="button"
               className="timeline-toggle"
               aria-expanded={timelineExpanded}
-              aria-label={timelineExpanded ? "Collapse timeline" : "Expand timeline"}
+              aria-label={timelineExpanded ? t("Collapse timeline") : t("Expand timeline")}
               title={
-                timelineExpanded ? "Collapse the timeline" : "Show layers and keys in the timeline"
+                timelineExpanded
+                  ? t("Collapse the timeline")
+                  : t("Show layers and keys in the timeline")
               }
               onClick={() => setTimelineExpanded(!timelineExpanded)}
             >
@@ -1110,7 +1172,7 @@ export function App({
           {!(tablet && !timelineExpanded) && (
             <Splitter
               orientation="horizontal"
-              label="Resize timeline"
+              label={t("Resize timeline")}
               className="timeline-splitter"
               value={layout.timelineHeight}
               min={120}
@@ -1150,7 +1212,7 @@ export function App({
           role={notice.kind === "error" ? "alert" : "status"}
         >
           <span>{notice.text}</span>
-          <button type="button" aria-label="Close" onClick={() => setNotice(null)}>
+          <button type="button" aria-label={t("Close")} onClick={() => setNotice(null)}>
             ×
           </button>
         </div>

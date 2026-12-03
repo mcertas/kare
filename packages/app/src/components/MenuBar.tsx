@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { translate } from "../i18n";
 
 export type MenuEntry =
   | {
@@ -96,10 +97,10 @@ export function MenuBar({ menus }: { menus: readonly Menu[] }) {
               if (open !== null) setOpen(index);
             }}
           >
-            {menu.label}
+            {translate(menu.label)}
           </button>
           {open === index && (
-            <div className="menu-popup" role="menu" aria-label={menu.label}>
+            <div className="menu-popup" role="menu" aria-label={translate(menu.label)}>
               {menu.entries.map((entry, i) =>
                 entry === "separator" ? (
                   <div key={`sep-${i}`} className="menu-separator" role="separator" />
@@ -115,7 +116,7 @@ export function MenuBar({ menus }: { menus: readonly Menu[] }) {
                       entry.onSelect();
                     }}
                   >
-                    <span>{entry.label}</span>
+                    <span>{translate(entry.label)}</span>
                     {entry.shortcut && <kbd>{entry.shortcut}</kbd>}
                   </button>
                 ),

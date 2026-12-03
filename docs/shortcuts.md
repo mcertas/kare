@@ -134,6 +134,8 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Reset View Rotation | <kbd>Shift+5</kbd> |
 | Toggle Light/Dark Theme | — |
 | Use System Theme | — |
+| Language: English | — |
+| Language: Türkçe | — |
 | Toggle Grid | <kbd>'</kbd> |
 | Toggle Snap to Grid | <kbd>Shift+'</kbd> |
 | Toggle Motion Path | <kbd>Shift+P</kbd> |

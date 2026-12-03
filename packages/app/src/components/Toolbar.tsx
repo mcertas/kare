@@ -1,5 +1,6 @@
 import type { Tool } from "@kare/tools";
 import { Icon } from "./Icon";
+import { translate } from "../i18n";
 
 // Araç simgeleri arayüze aittir (Icon.tsx); araç kaydı yalnızca davranışı tanımlar.
 
@@ -91,8 +92,8 @@ export function Toolbar({ tools, activeId, onSelect, shortcutFor }: ToolbarProps
             type="button"
             className="tool-button"
             aria-pressed={tool.id === activeId}
-            title={`${tool.label} (${shortcutFor?.(tool.id) ?? tool.shortcut.toUpperCase()})\n${tool.hint}`}
-            aria-label={tool.label}
+            title={`${translate(tool.label)} (${shortcutFor?.(tool.id) ?? tool.shortcut.toUpperCase()})\n${translate(tool.hint)}`}
+            aria-label={translate(tool.label)}
             onClick={() => onSelect(tool.id)}
           >
             <Icon name={tool.id} size={20} />
