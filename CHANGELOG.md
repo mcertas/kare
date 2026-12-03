@@ -31,8 +31,9 @@ follows [Semantic Versioning](https://semver.org/).
   refused with a message instead of freezing the tab. Files are checked before they are read
   into memory. This applies to opening, the library, PSD, SVG, sound and lip-sync imports, and
   the player.
-- **Developer tools:** vitest 4.1 (the test runner; the advisories were in the development
-  tools only, not in kare).
+- **Developer tools:** vitest 4.1, typescript-eslint 8.74 and cross-spawn 7.1 (used by ESLint);
+  `pnpm audit` reports no known vulnerabilities. The advisories were in the development tools
+  only, not in kare.
 
 ## [2.23.0] — 2026-12-03 · Turkish interface, animated visibility and effects
 
