@@ -1,5 +1,5 @@
 import type { KareDocument } from "@kare/core";
-import { openProject, serializeJson, writeKare, type OpenResult } from "@kare/io";
+import { fileTooLarge, openProject, serializeJson, writeKare, type OpenResult } from "@kare/io";
 import { t } from "./i18n";
 
 // Dosya seçme ve kaydetme. Chrome/Edge'de File System Access API ile aynı dosyanın üzerine
@@ -103,6 +103,9 @@ function pickWithInput(): Promise<File | null> {
 }
 
 export async function readProjectFile(file: File): Promise<OpenResult> {
+  // Çok büyük dosya belleğe okunmadan reddedilir (v2.23.1).
+  const large = fileTooLarge(file.size);
+  if (large) return { ok: false, error: large };
   return openProject(new Uint8Array(await file.arrayBuffer()));
 }
 

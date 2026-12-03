@@ -189,10 +189,34 @@ function readNodes(layers: readonly PsdLayer[]): PsdNode[] {
   });
 }
 
+/**
+ * PSD tuvalinin en çok piksel sayısı (v2.23.1): 10 000 × 10 000. Daha büyüğünün katman resimleri
+ * belleğe sığmayıp sekmeyi çökertebilir.
+ */
+export const PSD_MAX_PIXELS = 100_000_000;
+
+/**
+ * Başlıktaki tuval boyutu (PSD: 14. bayttan yükseklik, 18. bayttan genişlik, büyük sonlu); PSD
+ * değilse `null`.
+ */
+export function psdCanvasSize(bytes: Uint8Array): { width: number; height: number } | null {
+  if (bytes.length < 26 || String.fromCharCode(...bytes.subarray(0, 4)) !== "8BPS") return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return { height: view.getUint32(14), width: view.getUint32(18) };
+}
+
 /** PSD baytlarını okur; katmanlar sonra `buildPsdImport` ile kare katmanlarına çevrilir. */
 export function readPsdFile(
   bytes: ArrayBuffer | Uint8Array,
 ): { ok: true; file: PsdFile } | { ok: false; error: string } {
+  // Çok büyük tuval okunmadan reddedilir.
+  const size = psdCanvasSize(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
+  if (size && size.width * size.height > PSD_MAX_PIXELS) {
+    return {
+      ok: false,
+      error: `The PSD canvas is too large (${size.width} × ${size.height} pixels; the limit is 100 million pixels).`,
+    };
+  }
   prepare();
   try {
     const psd = readPsd(bytes, {

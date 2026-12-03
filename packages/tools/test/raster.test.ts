@@ -44,7 +44,10 @@ function setup(painter?: RasterPainter) {
   return { store, editor, layer, drag, raster };
 }
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+// Paket DOM ve Node tiplerini içermez; testler Node'da çalışır (vitest 4 artık Node tiplerini getirmiyor).
+declare function setTimeout(callback: () => void, ms: number): unknown;
+
+const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 describe("Paint Brush ve Raster Eraser (v2.0)", () => {
   it("iz katman pikselinde toplanır, boyayıcının sonucu tek undo adımıyla kaydedilir", async () => {

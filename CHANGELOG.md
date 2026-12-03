@@ -3,6 +3,18 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Security
+
+- **Size limits when opening files.** Project files over 512 MB, packages that would unpack to
+  more than 1 GB or 20 000 files (a "zip bomb"), and PSD files over 100 million pixels are
+  refused with a message instead of freezing the tab. Files are checked before they are read
+  into memory. This applies to opening, the library, PSD, SVG, sound and lip-sync imports, and
+  the player.
+- **Developer tools:** vitest 4.1 (the test runner; the advisories were in the development
+  tools only, not in kare).
+
 ## [2.23.0] — 2026-12-03 · Turkish interface, animated visibility and effects
 
 ### Added

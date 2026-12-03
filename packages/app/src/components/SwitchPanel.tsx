@@ -1,3 +1,4 @@
+import { largeFileMessage } from "../fileLimits";
 import {
   allBonesWithLayer,
   setSwitchDriver,
@@ -101,6 +102,11 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
 
   /** Papagayo / Moho (.dat) ya da Rhubarb (.tsv, .json) dosyası; sesin başından itibaren. */
   const importFile = async (file: File) => {
+    const large = largeFileMessage(file);
+    if (large) {
+      setLipSync(large);
+      return;
+    }
     const parsed = parseLipSyncFile(await file.text(), doc.meta.fps);
     if (!parsed) {
       setLipSync(

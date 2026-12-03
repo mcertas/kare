@@ -723,6 +723,9 @@ Sıra önemli: önce ölçüm.
 **Güvenlik incelemesinden kalanlar (2.21.1)**
 - vitest'i 4.x'e yükseltmek (açıklar yalnızca geliştirme araçlarında).
 - Dosya açarken boyut sınırı (aşırı büyük zip ya da PSD sekmeyi çökertmesin).
+  **İkisi de yapıldı (3 Aralık 2026, `fix/file-limits`):** vitest 4.1.12; dosya 512 MB, açılmış
+  paket 1 GB / 20 000 dosya, PSD 100 milyon piksel. Kalan geliştirme aracı uyarıları: ESLint'in
+  cross-spawn (kritik, Windows'ta komut enjeksiyonu) ve typescript-eslint'in minimatch (orta).
 
 **Liste dışında kalanlar (2 Aralık 2026 taraması, kullanıcı hepsini ekledi)**
 

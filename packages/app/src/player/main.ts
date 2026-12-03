@@ -5,7 +5,7 @@ import {
   type KareDocument,
   type SceneTimeline,
 } from "@kare/core";
-import { openProject, readJson } from "@kare/io";
+import { fileTooLarge, openProject, readJson } from "@kare/io";
 import { createCanvas2DRenderer, createViewport, fitRect } from "@kare/render";
 import { audioEngine, type AudioPlayback } from "../audio/engine";
 import { loadAutosave } from "../autosave";
@@ -143,8 +143,15 @@ window.addEventListener("dragover", (e) => e.preventDefault());
 window.addEventListener("drop", (e) => {
   e.preventDefault();
   const file = e.dataTransfer?.files[0];
-  if (file)
-    void file.arrayBuffer().then((buffer) => loadFromBytes(new Uint8Array(buffer), file.name));
+  if (!file) return;
+  // Çok büyük dosya belleğe okunmadan reddedilir (v2.23.1).
+  const large = fileTooLarge(file.size);
+  if (large) {
+    showMessage(`Couldn't open ${file.name}.
+${large}`);
+    return;
+  }
+  void file.arrayBuffer().then((buffer) => loadFromBytes(new Uint8Array(buffer), file.name));
 });
 
 async function start() {

@@ -1,3 +1,4 @@
+import { largeFileMessage } from "../fileLimits";
 import {
   createId,
   insertPackage,
@@ -117,6 +118,11 @@ export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelPr
 
   /** `.karelib` (ya da bir `.kare` projesi): her kök katman ayrı öğe olur. */
   const importFile = async (file: File) => {
+    const large = largeFileMessage(file);
+    if (large) {
+      setMessage(large);
+      return;
+    }
     const result = openProject(new Uint8Array(await file.arrayBuffer()));
     if (!result.ok) {
       setMessage(

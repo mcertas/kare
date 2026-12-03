@@ -79,6 +79,7 @@ import { fitToPage } from "./import/place";
 import { guardWindowClose, openPreviewWindow } from "./desktop";
 import { onLaunchFiles, openProjectFile, saveProjectFile, type ProjectFile } from "./files";
 import { isTypingTarget } from "./keyboard";
+import { largeFileMessage } from "./fileLimits";
 import { createRasterPainter } from "./raster";
 import { readPreference, usePreference, writePreference } from "./preferences";
 import { DEFAULT_ONION, ghostOpacity, normalizeOnion } from "./onionSettings";
@@ -470,6 +471,11 @@ export function App({
       runFileTask(async () => {
         const file = await pickAudioFile();
         if (!file) return;
+        const large = largeFileMessage(file);
+        if (large) {
+          setNotice({ kind: "error", text: large });
+          return;
+        }
         const src = await readAsDataUrl(file);
         const buffer = await audioEngine.decode(src);
         if (!buffer) {
@@ -533,6 +539,11 @@ export function App({
         }
         const file = await pickFile(".psd,image/vnd.adobe.photoshop");
         if (!file) return;
+        const large = largeFileMessage(file);
+        if (large) {
+          setNotice({ kind: "error", text: large });
+          return;
+        }
         const name = file.name.replace(/.psd$/i, "");
         const psd = await import("./import/psd");
         const { reimportPsd: merge, reportText } = await import("./import/reimport");
@@ -588,6 +599,11 @@ export function App({
           kind === "svg" ? ".svg,image/svg+xml" : ".psd,image/vnd.adobe.photoshop",
         );
         if (!file) return;
+        const large = largeFileMessage(file);
+        if (large) {
+          setNotice({ kind: "error", text: large });
+          return;
+        }
         const name = file.name.replace(/.(svg|psd)$/i, "");
         let result;
         if (kind === "svg") {

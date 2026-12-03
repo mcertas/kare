@@ -7,6 +7,31 @@ import { validateDocument } from "./schema";
 export type OpenResult = { ok: true; doc: KareDocument } | { ok: false; error: string };
 
 const PROJECT_ENTRY = "project.json";
+
+/**
+ * Açılan dosyaların sınırları (v2.23.1): aşırı büyük ya da zip bombası bir dosya sekmeyi
+ * çökertmeden reddedilsin. Ölçülen en büyük gerçek iş (240 çizimlik kare kare) JSON olarak
+ * 78 MB, .kare olarak 7,8 MB idi; sınırlar bunun çok üstünde.
+ */
+export const FILE_LIMITS = {
+  /** Açılacak dosyanın (paket ya da JSON) en büyük boyutu. */
+  fileBytes: 512 * 1024 * 1024,
+  /** Paketin içindeki dosyaların açılmış toplam boyutu. */
+  unpackedBytes: 1024 * 1024 * 1024,
+  /** Paketteki en çok dosya sayısı. */
+  entries: 20_000,
+};
+
+export type FileLimits = Readonly<Record<keyof typeof FILE_LIMITS, number>>;
+
+const megabytes = (bytes: number) => `${Math.round(bytes / (1024 * 1024))} MB`;
+
+/** Dosya boyutu sınırı aşılıyorsa hata iletisi; yoksa `null`. */
+export function fileTooLarge(size: number, limits: FileLimits = FILE_LIMITS): string | null {
+  return size > limits.fileBytes
+    ? `The file is too large to open (${megabytes(size)}; the limit is ${megabytes(limits.fileBytes)}).`
+    : null;
+}
 const ASSET_DIR = "assets/";
 
 const EXTENSIONS: Record<string, string> = {
@@ -215,11 +240,34 @@ export function readJson(text: string): OpenResult {
   return parseDocument(raw);
 }
 
-export function readKare(bytes: Uint8Array): OpenResult {
+/** Paketin sınırları aştığını bildirmek için (açma sırasında fırlatılır). */
+class TooLarge extends Error {}
+
+export function readKare(bytes: Uint8Array, limits: FileLimits = FILE_LIMITS): OpenResult {
+  const large = fileTooLarge(bytes.length, limits);
+  if (large) return { ok: false, error: large };
   let entries: Record<string, Uint8Array>;
   try {
-    entries = unzipSync(bytes);
-  } catch {
+    // Dosyalar açılmadan önce bildirilen boyutları toplanır: zip bombası belleği doldurmasın.
+    let total = 0;
+    let count = 0;
+    entries = unzipSync(bytes, {
+      filter(file) {
+        count++;
+        total += file.originalSize;
+        if (count > limits.entries || total > limits.unpackedBytes) {
+          throw new TooLarge();
+        }
+        return true;
+      },
+    });
+  } catch (error) {
+    if (error instanceof TooLarge) {
+      return {
+        ok: false,
+        error: `The package is too large to open (more than ${megabytes(limits.unpackedBytes)} or ${limits.entries} files unpacked).`,
+      };
+    }
     return { ok: false, error: "Couldn't read the file: the package (zip) is corrupt." };
   }
   const project = entries[PROJECT_ENTRY];
@@ -240,7 +288,9 @@ export function readKare(bytes: Uint8Array): OpenResult {
 }
 
 /** İçeriğe bakarak `.kare` (zip) ya da `.json` olarak açar; dosya adı uzantısına güvenmez. */
-export function openProject(bytes: Uint8Array): OpenResult {
+export function openProject(bytes: Uint8Array, limits: FileLimits = FILE_LIMITS): OpenResult {
+  const large = fileTooLarge(bytes.length, limits);
+  if (large) return { ok: false, error: large };
   const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b;
-  return isZip ? readKare(bytes) : readJson(strFromU8(bytes));
+  return isZip ? readKare(bytes, limits) : readJson(strFromU8(bytes));
 }

@@ -1201,4 +1201,11 @@ export const trPanels: Catalog = {
     "Kemik ucu çekilince uzar, itilince kısalır, sonra jöle gibi yaylanarak geri döner",
   "Write the motion as keys on every frame of this bone (angle, position, scale) and turn its physics off, so you can adjust it by hand":
     "Hareketi bu kemiğin her karesine anahtar olarak yaz (açı, konum, ölçek) ve fiziğini kapat; sonra elle düzeltebilirsin",
+  // Dosya boyutu sınırları (v2.23.1); metinler @kare/io ve PSD okuyucusundan gelir.
+  "The file is too large to open ({size}; the limit is {limit}).":
+    "Dosya açılamayacak kadar büyük ({size}; sınır {limit}).",
+  "The package is too large to open (more than {size} or {count} files unpacked).":
+    "Paket açılamayacak kadar büyük (açılınca {size} ya da {count} dosyadan fazla).",
+  "The PSD canvas is too large ({width} × {height} pixels; the limit is 100 million pixels).":
+    "PSD tuvali çok büyük ({width} × {height} piksel; sınır 100 milyon piksel).",
 };

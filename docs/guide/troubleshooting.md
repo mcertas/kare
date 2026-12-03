@@ -35,6 +35,11 @@ file with Ctrl+S to be safe.
 **"This file was saved with a newer version of kare".** The file uses features this version
 does not know. Open it with a newer kare.
 
+**"The file is too large to open".** kare doesn't open project files over 512 MB, packages that
+would unpack to more than 1 GB, or PSD files larger than 100 million pixels (10 000 × 10 000), so
+a broken or hostile file can't freeze the tab. Real projects are far smaller; split a very long
+animation into scenes or separate files.
+
 **The player has no sound.** Browsers do not play sound until you click. Press the play button
 once.
 

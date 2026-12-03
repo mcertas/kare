@@ -45,6 +45,11 @@ sıfırlayabileceğiniz **Help → Keyboard Shortcuts…** (Ctrl+/) penceresine 
 konumlarına göre tanınır; bu yüzden harf kısayolları her klavye düzeninde
 çalışır.
 
+**"The file is too large to open" (Dosya açılamayacak kadar büyük).** kare 512 MB'den büyük
+proje dosyalarını, açılınca 1 GB'ı aşan paketleri ve 100 milyon pikselden (10 000 × 10 000) büyük
+PSD dosyalarını açmaz; böylece bozuk ya da kötü niyetli bir dosya sekmeyi kilitleyemez. Gerçek
+projeler bunun çok altındadır; çok uzun bir animasyonu sahnelere ya da ayrı dosyalara bölün.
+
 **Panellerin boyutunu değiştirdikten sonra her şey bozuk görünüyor.** **Window → Reset Layout**
 varsayılan yerleşimi geri getirir.
 
