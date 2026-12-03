@@ -13,6 +13,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 1400, height: 900 },
+    // Testler İngilizce arayüzü bekler; Türkçe sistemde kare Türkçe açılırdı (v2.23).
+    locale: "en-US",
   },
   projects: [
     // Playwright'ın kendi Chromium derlemesi de geliştirme makinesinde aynı "yan yana yapılandırma"

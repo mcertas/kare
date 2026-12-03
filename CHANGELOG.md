@@ -39,12 +39,20 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Desktop app: File → Preview did nothing.** It now opens the player in a new window.
+- **Desktop app: closing the window lost unsaved changes without asking.** kare now asks
+  **Save**, **Don't save** or **Cancel**. Work closed without saving still comes back from the
+  autosave the next time kare starts. See [ADR 0063](docs/adr/0063-desktop-close-and-preview-windows.md).
 - **Onion skin was hidden by a background.** The faint frames were drawn below the whole
   scene, so any filled background layer covered them. They are now drawn just below the
   active layer: above the background, under the drawing you work on.
 
 ### Changed
 
+- **Undo and redo buttons** are now next to the menus, after Help, instead of at the far right
+  of the top bar, where they were easy to miss.
+- For developers: the end-to-end tests and the manual screenshots run the browser in English
+  (`locale: "en-US"`), since a Turkish system now starts kare in Turkish.
 - **Points show only where you work:** on the selected shapes and the shape under the pointer,
   so they no longer cover a busy drawing. View → Show All Points brings back the old view.
 - **The Interpolation list above the timeline is gone:** choose the interpolation by

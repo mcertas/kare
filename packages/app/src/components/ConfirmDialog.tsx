@@ -13,14 +13,26 @@ interface DialogOptions {
   readonly cancel?: string | null;
   /** Seçilebilir metin (ör. kopyalanacak hata raporu). */
   readonly text?: string;
+  /** Üçüncü düğme (ör. "Kaydetme"); iptal ile onay arasında durur. */
+  readonly alternate?: string;
 }
+
+/** Pencerenin hangi düğmeyle kapandığı; Escape ve dışarı tıklama `cancel` sayılır. */
+export type Choice = "confirm" | "alternate" | "cancel";
 
 interface DialogProps extends DialogOptions {
   readonly message: string;
-  readonly onClose: (ok: boolean) => void;
+  readonly onClose: (choice: Choice) => void;
 }
 
-function Dialog({ message, confirm = t("OK"), cancel = t("Cancel"), text, onClose }: DialogProps) {
+function Dialog({
+  message,
+  confirm = t("OK"),
+  cancel = t("Cancel"),
+  text,
+  alternate,
+  onClose,
+}: DialogProps) {
   const okRef = useRef<HTMLButtonElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
 
@@ -31,7 +43,7 @@ function Dialog({ message, confirm = t("OK"), cancel = t("Cancel"), text, onClos
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        onClose(false);
+        onClose("cancel");
       }
     };
     window.addEventListener("keydown", onKey, true);
@@ -41,7 +53,7 @@ function Dialog({ message, confirm = t("OK"), cancel = t("Cancel"), text, onClos
   return (
     <div
       className="modal-backdrop"
-      onPointerDown={(e) => e.target === e.currentTarget && onClose(false)}
+      onPointerDown={(e) => e.target === e.currentTarget && onClose("cancel")}
     >
       <div
         className="modal confirm-dialog"
@@ -55,11 +67,16 @@ function Dialog({ message, confirm = t("OK"), cancel = t("Cancel"), text, onClos
         )}
         <div className="modal-actions">
           {cancel !== null && (
-            <button type="button" onClick={() => onClose(false)}>
+            <button type="button" onClick={() => onClose("cancel")}>
               {cancel}
             </button>
           )}
-          <button ref={okRef} type="button" className="primary" onClick={() => onClose(true)}>
+          {alternate !== undefined && (
+            <button type="button" onClick={() => onClose("alternate")}>
+              {alternate}
+            </button>
+          )}
+          <button ref={okRef} type="button" className="primary" onClick={() => onClose("confirm")}>
             {confirm}
           </button>
         </div>
@@ -68,18 +85,18 @@ function Dialog({ message, confirm = t("OK"), cancel = t("Cancel"), text, onClos
   );
 }
 
-function open(message: string, options: DialogOptions): Promise<boolean> {
+function open(message: string, options: DialogOptions): Promise<Choice> {
   return new Promise((resolve) => {
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
     // Pencere kapanınca odak, açılmadan önceki öğeye döner.
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const close = (ok: boolean) => {
+    const close = (choice: Choice) => {
       root.unmount();
       host.remove();
       previous?.focus();
-      resolve(ok);
+      resolve(choice);
     };
     root.render(<Dialog message={message} {...options} onClose={close} />);
   });
@@ -90,6 +107,14 @@ export function askConfirm(
   message: string,
   options: { confirm?: string; cancel?: string } = {},
 ): Promise<boolean> {
+  return open(message, options).then((choice) => choice === "confirm");
+}
+
+/** Üç seçenekli soru (ör. Kaydet / Kaydetme / İptal). */
+export function askChoice(
+  message: string,
+  options: { confirm: string; alternate: string; cancel?: string },
+): Promise<Choice> {
   return open(message, options);
 }
 

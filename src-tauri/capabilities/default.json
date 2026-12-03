@@ -1,7 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window; kare uses no native APIs yet.",
+  "description": "The main window: it may close itself after asking about unsaved changes, and open preview windows. Preview windows get no permissions.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": [
+    "core:default",
+    "core:window:allow-destroy",
+    "core:webview:allow-create-webview-window"
+  ]
 }

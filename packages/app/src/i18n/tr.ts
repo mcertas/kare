@@ -397,6 +397,9 @@ export const tr: Catalog = {
   "Something went wrong: {error}": "Bir şeyler ters gitti: {error}",
   "You have unsaved changes.": "Kaydedilmemiş değişiklikler var.",
   "Discard changes": "Değişiklikleri at",
+  "Save them before closing kare?": "kare'yi kapatmadan önce kaydedilsin mi?",
+  "Don't save": "Kaydetme",
+  "{name} — kare preview": "{name} — kare önizleme",
   "Saved {file}.": "{file} kaydedildi.",
   "Downloaded {file}. This browser can't save over a file, so each Save downloads a new copy.":
     "{file} indirildi. Bu tarayıcı dosyanın üzerine kaydedemiyor; her Kaydet yeni bir kopya indirir.",

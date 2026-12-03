@@ -31,6 +31,8 @@ async function openApp(browser, { tour = false } = {}) {
     viewport: VIEWPORT,
     deviceScaleFactor: 2,
     colorScheme: "light",
+    // Kılavuz İngilizce arayüzü gösterir; Türkçe sistemde kare Türkçe açılırdı (v2.23).
+    locale: "en-US",
   });
   const page = await context.newPage();
   await page.addInitScript((tourSeen) => {

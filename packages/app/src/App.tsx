@@ -70,11 +70,12 @@ import { Timeline } from "./components/Timeline";
 import { Toolbar } from "./components/Toolbar";
 import { TopBar } from "./components/TopBar";
 import { Tour } from "./components/Tour";
-import { askConfirm } from "./components/ConfirmDialog";
+import { askChoice, askConfirm } from "./components/ConfirmDialog";
 import { importSvg, type OpenResult } from "@kare/io";
 import { pickFile, pickFiles } from "./import/files";
 import { loadSequence, sequenceName, sequenceOrder } from "./import/sequence";
 import { fitToPage } from "./import/place";
+import { guardWindowClose, openPreviewWindow } from "./desktop";
 import { onLaunchFiles, openProjectFile, saveProjectFile, type ProjectFile } from "./files";
 import { isTypingTarget } from "./keyboard";
 import { createRasterPainter } from "./raster";
@@ -337,25 +338,36 @@ export function App({
     [store],
   );
 
+  /** Dosyaya yazar; kaydedildiyse `true` (kullanıcı vazgeçerse `false`). */
+  const writeProject = useCallback(
+    async (saveAs: boolean): Promise<boolean> => {
+      const current = store.getState().doc;
+      const file = await saveProjectFile(current, saveAs ? null : projectFile, projectFile);
+      if (!file) return false;
+      setProjectFile(file);
+      setSavedDoc(current);
+      // Pencere kapatılırken kaydedildikten hemen sonra yeniden çizim beklenmeden okunur.
+      savedDocRef.current = current;
+      setNotice({
+        kind: "info",
+        text: file.handle
+          ? t("Saved {file}.", { file: file.name })
+          : t(
+              "Downloaded {file}. This browser can't save over a file, so each Save downloads a new copy.",
+              { file: file.name },
+            ),
+      });
+      return true;
+    },
+    [store, projectFile],
+  );
+
   const save = useCallback(
     (saveAs: boolean) =>
       runFileTask(async () => {
-        const current = store.getState().doc;
-        const file = await saveProjectFile(current, saveAs ? null : projectFile, projectFile);
-        if (!file) return;
-        setProjectFile(file);
-        setSavedDoc(current);
-        setNotice({
-          kind: "info",
-          text: file.handle
-            ? t("Saved {file}.", { file: file.name })
-            : t(
-                "Downloaded {file}. This browser can't save over a file, so each Save downloads a new copy.",
-                { file: file.name },
-              ),
-        });
+        await writeProject(saveAs);
       }),
-    [store, projectFile, runFileTask],
+    [writeProject, runFileTask],
   );
 
   /** `pick` ile seçilen/verilen dosyayı açar; kaydedilmemiş değişiklik varsa önce sorar. */
@@ -390,6 +402,39 @@ export function App({
   );
 
   // Yüklü uygulamada bir .kare dosyasına çift tıklanınca o dosyayı aç.
+  // Masaüstü uygulamasında pencere kapatılırken kaydedilmemiş değişikliği sor (v2.23).
+  const writeProjectRef = useRef(writeProject);
+  writeProjectRef.current = writeProject;
+  useEffect(
+    () =>
+      guardWindowClose(async () => {
+        const current = store.getState().doc;
+        if (current !== savedDocRef.current) {
+          stopPlayback();
+          const choice = await askChoice(
+            `${t("You have unsaved changes.")} ${t("Save them before closing kare?")}`,
+            { confirm: t("Save"), alternate: t("Don't save") },
+          );
+          if (choice === "cancel") return false;
+          if (choice === "confirm") {
+            try {
+              if (!(await writeProjectRef.current(false))) return false;
+            } catch (error) {
+              setNotice({
+                kind: "error",
+                text: t("Something went wrong: {error}", { error: String(error) }),
+              });
+              return false;
+            }
+          }
+        }
+        // Kaydetmeden kapatılsa da çalışma otomatik kayıtta kalsın: yeniden açınca geri gelir.
+        await saveDraft(store.getState().doc);
+        return true;
+      }),
+    [store, stopPlayback],
+  );
+
   const openWithRef = useRef(openWith);
   openWithRef.current = openWith;
   useEffect(() => {
@@ -762,8 +807,9 @@ export function App({
           preview: () =>
             void runFileTask(async () => {
               // Oynatıcı aynı tarayıcı kaydını okur; önce en güncel hali yaz.
-              await saveDraft(store.getState().doc);
-              window.open("/player.html", "_blank", "noopener");
+              const current = store.getState().doc;
+              await saveDraft(current);
+              await openPreviewWindow(current.meta.name);
             }),
         },
         playback: { toggle: togglePlayback, stop: stopPlayback },

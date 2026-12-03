@@ -142,7 +142,7 @@ textarea:focus-visible,
 }
 
 .topbar-actions {
-  margin-left: 4px;
+  margin-left: -4px;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -579,8 +579,8 @@ textarea:focus-visible,
   padding: 0;
 }
 
-/* Dosya adı ve kayıt durumu sağda, geri al/yinele düğmelerinin yanında (ortadaki proje
-   adıyla çakışmasın). */
+/* Dosya adı ve kayıt durumu sağ uçta (ortadaki proje adıyla çakışmasın). Geri al/yinele
+   düğmeleri menülerin hemen sağındadır (v2.23). */
 .file-name {
   margin-left: auto;
   color: var(--text-muted);

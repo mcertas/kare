@@ -50,15 +50,7 @@ export function TopBar({ store, state, saveStatus, fileName, dirty, menus }: Top
         kare
       </span>
       <MenuBar menus={menus} />
-      {/* key: undo/redo ile ad değişince alan yeni değerle yeniden kurulur. */}
-      <NameField key={name} value={name} onCommit={rename} />
-      <span className="file-name" title={dirty ? t("Unsaved changes") : undefined}>
-        {fileName ?? t("Not saved")}
-        {dirty && " •"}
-      </span>
-      <span className={`save-status ${saveStatus?.kind === "error" ? "error" : ""}`}>
-        {statusText(saveStatus)}
-      </span>
+      {/* Geri al / yinele menülerin hemen sağında: sağ uçta fark edilmiyordu (v2.23). */}
       <div className="topbar-actions">
         <button
           type="button"
@@ -89,6 +81,15 @@ export function TopBar({ store, state, saveStatus, fileName, dirty, menus }: Top
           <HistoryIcon direction="redo" />
         </button>
       </div>
+      {/* key: undo/redo ile ad değişince alan yeni değerle yeniden kurulur. */}
+      <NameField key={name} value={name} onCommit={rename} />
+      <span className="file-name" title={dirty ? t("Unsaved changes") : undefined}>
+        {fileName ?? t("Not saved")}
+        {dirty && " •"}
+      </span>
+      <span className={`save-status ${saveStatus?.kind === "error" ? "error" : ""}`}>
+        {statusText(saveStatus)}
+      </span>
     </header>
   );
 }
