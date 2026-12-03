@@ -114,6 +114,34 @@ describe("JSON proje", () => {
     expect(readJson(JSON.stringify(broken)).ok).toBe(false);
   });
 
+  it("renk efektleri (v2.23) gidip gelir; aralık dışı değer reddedilir", () => {
+    const a = {
+      ...createVectorLayer("A"),
+      id: "a",
+      effects: {
+        hue: 30,
+        saturation: 0.5,
+        brightness: 1.2,
+        tint: { color: "#ff0000", amount: 0.4 },
+        glow: { color: "#ffe066", blur: 12, opacity: 0.8 },
+      },
+    };
+    const base = createDocument();
+    const doc: KareDocument = {
+      ...base,
+      layers: [a],
+      animation: {
+        ...base.animation,
+        layers: { a: { tint: { keys: [{ frame: 3, value: 1, interpolation: "linear" }] } } },
+      },
+    };
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    const broken = JSON.parse(serializeJson(doc)) as { layers: { effects: { tint: unknown } }[] };
+    const first = broken.layers[0];
+    if (first) first.effects.tint = { color: "#ff0000", amount: 2 };
+    expect(readJson(JSON.stringify(broken)).ok).toBe(false);
+  });
+
   it("görünürlük anahtarları (v2.23) gidip gelir; bilinmeyen değer reddedilir", () => {
     const a = { ...createVectorLayer("A"), id: "a" };
     const base = createDocument();

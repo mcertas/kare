@@ -299,6 +299,11 @@ export function baseLayerValue(layer: Layer, property: AnimatableLayerProperty):
   if (property === "opacity") return layer.opacity;
   if (property === "path") return layer.followPath?.progress ?? 0;
   if (property === "reveal") return layer.type === "vector" ? (layer.text?.reveal ?? 1) : 1;
+  if (property === "hue") return layer.effects?.hue ?? 0;
+  if (property === "saturation") return layer.effects?.saturation ?? 1;
+  if (property === "brightness") return layer.effects?.brightness ?? 1;
+  if (property === "tint") return layer.effects?.tint?.amount ?? 0;
+  if (property === "glow") return layer.effects?.glow?.opacity ?? 0;
   return layer.transform[property];
 }
 

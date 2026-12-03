@@ -353,11 +353,29 @@ toplanır. **Curves** görünümü yine katmanın kendi karelerini gösterir.
 - **Motion blur** — katmanın arkasında çizilen önceki karelerin sayısı; her biri bir
   sonrakinden daha soluk: hızlı hareketler için bir iz. 0'dan önceki kareler kullanılmaz.
 
+**Color** (Renk) efektleri katmanın renklerini değiştirir:
+
+- **Hue** (Renk tonu) — bütün renkleri renk çemberinde kaydırır (−180° ile 180° arası).
+- **Saturation** (Doygunluk) — %0 gri, %100 çizildiği gibi, fazlası daha canlı.
+- **Brightness** (Parlaklık) — %0 siyah, %100 çizildiği gibi, fazlası daha parlak.
+- **Tint** (Renklendirme) — katmanı bir **Color** (renk) ile **Amount** (miktar) oranında
+  boyar (%100: düz bir siluet). Kısa bir beyaz renklendirme, vurulan karakterin klasik
+  parlamasıdır.
+- **Glow** (Işıma) — katmanın çevresinde bir **Color** renginde yumuşak ışık; **Amount** gücü,
+  **Size** ne kadar yayıldığı.
+
+Renk efektleri opaklık gibi canlandırılabilir: 0'dan sonraki bir karede değeri değiştirmek bir
+anahtar ekler (adın yanında ◆; ◇ canlandırılmış ama bu karede anahtar yok demektir). Her birinin
+zaman çizelgesinde kendi satırı (**Hue**, **Saturation**, **Brightness**, **Tint**, **Glow**) ve
+Curves görünümünde eğrisi vardır. **Tint** ya da **Glow** işaretini kaldırmak efekti ve
+anahtarlarını siler. Renklendirmenin ve ışımanın rengi ile ışımanın boyutu canlandırılmaz.
+
 Boyutlar doküman birimindedir; efektler her yakınlaştırmada ve dışa aktarımlarda görünüşünü
 korur. Bir grupta efektler grubun tamamına tek bir resim gibi uygulanır. Opaklığı %100'ün
 altındaki bir grup da tek bir resim gibi soldurulur; içindeki üst üste binen parçalar
-birbirinin içinden görünmez. Efektler canlandırılmaz. Soğan kabuğu katmanları efektsiz
-gösterir.
+birbirinin içinden görünmez. Gölge, bulanıklık ve hareket bulanıklığı canlandırılmaz. Soğan
+kabuğu katmanları efektsiz gösterir. Bir katmanda renk efekti varken tuval WebGPU yerine
+Canvas2D ile çizilir.
 
 ## Bilinen sınırlar
 

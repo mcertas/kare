@@ -1150,4 +1150,19 @@ export const trPanels: Catalog = {
   "Show from this frame on (adds a key). Alt+click: show on every frame":
     "Bu kareden itibaren göster (anahtar ekler). Alt+tık: her karede göster",
   Visibility: "Görünürlük",
+  // Renk efektleri (v2.23)
+  "Color effects can be animated: changing them on a frame after 0 adds a key.":
+    "Renk efektleri canlandırılabilir: 0. kare dışında değiştirmek anahtar ekler.",
+  "Shifts every color around the color wheel": "Bütün renkleri renk çemberinde kaydırır",
+  "0% is gray, 100% the colors as drawn, more is stronger":
+    "%0 gri, %100 çizildiği gibi, fazlası daha canlı",
+  Saturation: "Doygunluk",
+  "0% is black, 100% the colors as drawn, more is brighter":
+    "%0 siyah, %100 çizildiği gibi, fazlası daha parlak",
+  Brightness: "Parlaklık",
+  "Paints the layer with one color (a white flash when hit, a silhouette)":
+    "Katmanı tek renge boyar (vurulunca beyaz parlama, siluet)",
+  Tint: "Renklendirme",
+  "A soft colored light around the layer": "Katmanın çevresinde yumuşak renkli ışık",
+  Glow: "Işıma",
 };

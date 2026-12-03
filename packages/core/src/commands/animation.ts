@@ -1,4 +1,5 @@
 import type { Vec2 } from "@kare/geometry";
+import { isColorEffectProperty, withEffectBase } from "../effects";
 import {
   autoKey,
   baseLayerValue,
@@ -85,6 +86,7 @@ export function setLayerValues(
   let baseOpacity = layer.opacity;
   let baseProgress = layer.followPath?.progress;
   let baseReveal = layer.type === "vector" ? layer.text?.reveal : undefined;
+  let baseEffects = layer.effects;
   for (const [property, value] of Object.entries(values) as [AnimatableLayerProperty, number][]) {
     const ref: ChannelRef = { kind: "layer", layerId, property };
     const current = animation.layers[layerId]?.[property];
@@ -94,7 +96,10 @@ export function setLayerValues(
     // Yol ilerlemesinin kayıtlı değeri yol izleme ayarındadır (dönüşümde değil).
     else if (property === "path") baseProgress = value;
     else if (property === "reveal") baseReveal = value;
-    else baseTransform = { ...baseTransform, [property]: value };
+    // Renk efektlerinin kayıtlı değerleri efekt ayarlarında (v2.23).
+    else if (isColorEffectProperty(property)) {
+      baseEffects = withEffectBase(baseEffects, property, value);
+    } else baseTransform = { ...baseTransform, [property]: value };
   }
 
   const progressChanged =
@@ -105,7 +110,8 @@ export function setLayerValues(
     baseTransform !== layer.transform ||
     baseOpacity !== layer.opacity ||
     progressChanged ||
-    revealChanged;
+    revealChanged ||
+    baseEffects !== layer.effects;
   return patchDocument(doc, label, {
     ...(animation !== doc.animation ? { animation } : {}),
     ...(baseChanged
@@ -114,6 +120,7 @@ export function setLayerValues(
             ...l,
             transform: baseTransform,
             opacity: baseOpacity,
+            ...(baseEffects !== layer.effects ? { effects: baseEffects } : {}),
             ...(l.followPath && progressChanged
               ? { followPath: { ...l.followPath, progress: baseProgress ?? 0 } }
               : {}),

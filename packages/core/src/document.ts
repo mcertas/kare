@@ -127,6 +127,29 @@ export interface LayerEffects {
   readonly blur?: number;
   /** Hareket bulanıklığı: katmanın bu kadar önceki karelerdeki hali silikleşerek arkasında. */
   readonly motionBlur?: number;
+  /** Ton kaydırma (v2.23), derece (−180–180); yoksa 0. Canlandırılabilir (`hue`). */
+  readonly hue?: number;
+  /** Doygunluk katı (v2.23): 0 gri, 1 olduğu gibi, 2 iki kat; yoksa 1 (`saturation`). */
+  readonly saturation?: number;
+  /** Parlaklık katı (v2.23): 0 siyah, 1 olduğu gibi, 2 iki kat; yoksa 1 (`brightness`). */
+  readonly brightness?: number;
+  /** Renklendirme (v2.23): katman bu renge `amount` oranında boyanır (`tint` miktarı). */
+  readonly tint?: LayerTint;
+  /** Işıma (v2.23): katmanın çevresinde yumuşak renkli ışık (`glow` saydamlığı). */
+  readonly glow?: LayerGlow;
+}
+
+/** Renklendirme: renk `#rrggbb`, miktar 0–1 (1: katmanın renkleri tamamen bu renk). */
+export interface LayerTint {
+  readonly color: string;
+  readonly amount: number;
+}
+
+/** Işıma: renk `#rrggbb`, yayılma doküman biriminde, saydamlık 0–1. */
+export interface LayerGlow {
+  readonly color: string;
+  readonly blur: number;
+  readonly opacity: number;
 }
 
 /**
@@ -801,7 +824,13 @@ export type AnimatableLayerProperty =
   /** Yol izlemenin ilerlemesi, 0–1 (v1.5). */
   | "path"
   /** Metnin görünen harf oranı, 0–1 (v1.8, daktilo). */
-  | "reveal";
+  | "reveal"
+  /** Renk efektleri (v2.23): ton (derece), doygunluk ve parlaklık katı, renklendirme miktarı, ışıma saydamlığı. */
+  | "hue"
+  | "saturation"
+  | "brightness"
+  | "tint"
+  | "glow";
 
 export const ANIMATABLE_LAYER_PROPERTIES: readonly AnimatableLayerProperty[] = [
   "x",
@@ -812,7 +841,16 @@ export const ANIMATABLE_LAYER_PROPERTIES: readonly AnimatableLayerProperty[] = [
   "opacity",
   "path",
   "reveal",
+  "hue",
+  "saturation",
+  "brightness",
+  "tint",
+  "glow",
 ];
+
+/** Renk efektlerinin kanal özellikleri (v2.23). */
+export const COLOR_EFFECT_PROPERTIES = ["hue", "saturation", "brightness", "tint", "glow"] as const;
+export type ColorEffectProperty = (typeof COLOR_EFFECT_PROPERTIES)[number];
 
 /**
  * Kanalı olan özellik, değerini katmandaki/noktadaki kayıtlı değer yerine kanaldan alır.

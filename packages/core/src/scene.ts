@@ -65,6 +65,7 @@ import {
   symbolDocument,
   symbolFrame,
 } from "./symbol-view";
+import { evaluateLayerEffects } from "./effects";
 import { hiddenBones, keyedVisible, shapeHiddenByBones } from "./visibility";
 
 export interface ResolvedShape {
@@ -1398,7 +1399,7 @@ function resolveLayers(
       transform,
       matrix,
       blend: layer.blend ?? "normal",
-      effects: layer.effects ?? null,
+      effects: evaluateLayerEffects(animation, layer, frame),
     };
     const state: ParentState = {
       ...base,

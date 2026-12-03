@@ -193,7 +193,14 @@ function PanelContent({
       return (
         <>
           {title}
-          <LayerEffectsFields key={layer.id} store={store} layer={layer} />
+          <LayerEffectsFields
+            key={layer.id}
+            store={store}
+            layer={layer}
+            frame={frame}
+            interpolation={editorState.interpolation}
+            resolved={editor.getScene().layers.find((l) => l.id === layer.id)?.effects}
+          />
         </>
       );
   }

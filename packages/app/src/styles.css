@@ -2311,6 +2311,14 @@ kbd {
   grid-template-columns: 78px minmax(0, 1fr) minmax(0, 1fr);
 }
 
+.effects-subhead {
+  margin: 10px 0 2px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
 .effects-section .check-row {
   margin-top: 6px;
 }

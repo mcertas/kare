@@ -26,6 +26,11 @@ const PROPERTY_LABELS: Record<AnimatableLayerProperty, string> = {
   opacity: msg("Opacity"),
   path: msg("Path"),
   reveal: msg("Reveal"),
+  hue: msg("Hue"),
+  saturation: msg("Saturation"),
+  brightness: msg("Brightness"),
+  tint: msg("Tint"),
+  glow: msg("Glow"),
 };
 
 const STYLE_ROWS: readonly (readonly [AnimatableStyleProperty, string])[] = [

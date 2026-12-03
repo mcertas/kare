@@ -341,10 +341,27 @@ whole frame when the speed is not 100%). Offset and speed of nested groups add u
 - **Motion blur** — the number of earlier frames drawn behind the layer, each fainter than
   the one after it: a trail for fast moves. Frames before 0 are not used.
 
+**Color** effects change the layer's colors:
+
+- **Hue** — shifts every color around the color wheel (−180° to 180°).
+- **Saturation** — 0% is gray, 100% the colors as drawn, more is stronger.
+- **Brightness** — 0% is black, 100% the colors as drawn, more is brighter.
+- **Tint** — paints the layer with one **Color** by an **Amount** (100%: a flat silhouette).
+  A short white tint is the classic flash when a character is hit.
+- **Glow** — a soft light of a **Color** around the layer; **Amount** is its strength and
+  **Size** how far it spreads.
+
+The color effects can be animated like opacity: change a value on a frame after 0 and it adds
+a key (◆ next to the name; ◇ means animated, no key on this frame). Each one has its own row in
+the timeline (**Hue**, **Saturation**, **Brightness**, **Tint**, **Glow**) and its curve in the
+Curves view. Unticking **Tint** or **Glow** removes the effect and its keys. The colors of the
+tint and the glow and the size of the glow are not animated.
+
 Sizes are in document units, so effects keep their look at every zoom level and in exports.
 On a group, effects apply to the whole group as one picture. A group with opacity below 100%
 is also faded as one picture, so overlapping parts inside it don't show through each other.
-Effects are not animated. Onion skin shows layers without effects.
+Shadow, blur and motion blur are not animated. Onion skin shows layers without effects. While
+a layer has color effects, the canvas is drawn with Canvas2D instead of WebGPU.
 
 ## Known limitations
 

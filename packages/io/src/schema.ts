@@ -114,6 +114,23 @@ const layerBase = {
         .optional(),
       blur: z.number().min(0).optional(),
       motionBlur: z.number().int().min(0).max(30).optional(),
+      // Renk efektleri (v2.23, isteğe bağlı).
+      hue: z.number().optional(),
+      saturation: z.number().min(0).optional(),
+      brightness: z.number().min(0).optional(),
+      tint: z
+        .looseObject({
+          color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+          amount: z.number().min(0).max(1),
+        })
+        .optional(),
+      glow: z
+        .looseObject({
+          color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+          blur: z.number().min(0),
+          opacity: z.number().min(0).max(1),
+        })
+        .optional(),
     })
     .optional(),
   // Elle ayarlanmış pivot (v1.7.3, isteğe bağlı).
@@ -416,6 +433,11 @@ const animation = z.looseObject({
       opacity: numberChannel.optional(),
       path: numberChannel.optional(),
       reveal: numberChannel.optional(),
+      hue: numberChannel.optional(),
+      saturation: numberChannel.optional(),
+      brightness: numberChannel.optional(),
+      tint: numberChannel.optional(),
+      glow: numberChannel.optional(),
     }),
   ),
   points: z.record(z.string(), channel(vec2)),

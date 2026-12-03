@@ -7,6 +7,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Color effects** in **Layer → Blend & Effects…**: **Hue**, **Saturation**, **Brightness**,
+  **Tint** (paint the layer with one color, for a white flash when hit) and **Glow** (a soft
+  colored light around it). They can be animated: changing one on a frame after 0 adds a key,
+  and each has its own row in the timeline. While a layer has color effects the canvas uses
+  Canvas2D instead of WebGPU. See [ADR 0065](docs/adr/0065-color-effects.md).
+
 - **Animated visibility** (as in Moho): click a layer's eye on any frame after 0 to hide it from
   that frame on, and again later to show it. The keys are in the layer's **Visibility** row in
   the timeline and don't blend. **Alt+click** hides or shows the layer on every frame. A new eye

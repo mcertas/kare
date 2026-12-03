@@ -623,6 +623,8 @@ Kullanıcı 3D dışa aktarma dışındakilerin hepsini onayladı; zamanla eklen
   ona bağlı şekiller gizlenir (ADR 0064).
 - Renk efektleri: ton, doygunluk, parlaklık, renklendirme, ışıma (glow); şimdilik yalnızca
   gölge, bulanıklık ve hareket bulanıklığı var.
+  **Yapıldı (3 Aralık 2026, `feat/color-effects`):** beşi de canlandırılabilir katman kanalı
+  (ADR 0065). WebGPU çizici renk efektli sahnede Canvas2D'ye düşüyor; WebGPU desteği ileride.
 - Parçacıklar: yağmur, kar, toz, kıvılcım (Moho'da parçacık katmanı var); ateş, duman gibi
   organik efektlere ilk adım.
 - Pozlama tablosu (X-sheet) görünümü; PDF olarak yazdırılabilir.

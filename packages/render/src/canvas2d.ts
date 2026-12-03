@@ -1,5 +1,6 @@
 import {
   EMPTY_OVERLAY,
+  hasColorEffects,
   hasVariableWidth,
   hitTestScene,
   strokeOutline,
@@ -21,6 +22,7 @@ import {
   noteLines,
   NOTE_LINE_HEIGHT,
   NOTE_PADDING,
+  type LayerEffects,
   type ResolvedLayer,
   type ResolvedScene,
   type ShapeStyle,
@@ -303,6 +305,7 @@ function drawScene(
     layer.blend !== "normal" ||
     !!layer.effects?.shadow ||
     (layer.effects?.blur ?? 0) > 0 ||
+    hasColorEffects(layer.effects) ||
     (isContainer(layer) && layer.opacity / alphaBase < 0.999);
 
   /**
@@ -330,14 +333,44 @@ function drawScene(
     alphaBase = parentBase;
     tintFactor = parentTint;
 
+    const effects = layer.effects;
+    // Renklendirme (v2.23): katmanın kendi pikselleri renge boyanır (saydamlık korunur).
+    const tintAmount = effects?.tint?.amount ?? 0;
+    if (effects?.tint && tintAmount > 0) {
+      const s = scratch.ctx;
+      s.save();
+      s.setTransform(1, 0, 0, 1, 0, 0);
+      s.globalCompositeOperation = "source-atop";
+      s.globalAlpha = Math.min(1, tintAmount);
+      s.fillStyle = effects.tint.color;
+      s.fillRect(0, 0, scratch.canvas.width, scratch.canvas.height);
+      s.restore();
+    }
+
     const scale = Math.sqrt(Math.abs(view.a * view.d - view.b * view.c)) || 1;
     parent.save();
     parent.setTransform(1, 0, 0, 1, 0, 0);
     parent.globalAlpha = (layer.opacity / parentBase) * parentTint * fade;
     parent.globalCompositeOperation = COMPOSITE[layer.blend];
-    const blur = layer.effects?.blur ?? 0;
-    if (blur > 0 && "filter" in parent) parent.filter = `blur(${blur * scale}px)`;
-    const shadow = layer.effects?.shadow;
+    const blur = effects?.blur ?? 0;
+    const filter = colorFilter(effects, blur * scale);
+    if (filter && "filter" in parent) parent.filter = filter;
+    // Işıma (v2.23): yalnızca gölgesi düşen kopyalar (görüntü tuvalin dışında, gölgesi
+    // yerinde), katmanın arkasında. Yumuşak gölge kenarda çok silik kaldığı için iki kez.
+    const glow = effects?.glow;
+    if (glow && glow.opacity > 0) {
+      const offset = scratch.canvas.width + 64;
+      parent.shadowColor = withAlpha(glow.color, Math.min(1, glow.opacity));
+      parent.shadowBlur = glow.blur * scale;
+      parent.shadowOffsetX = offset;
+      parent.shadowOffsetY = 0;
+      parent.drawImage(scratch.canvas, -offset, 0);
+      parent.drawImage(scratch.canvas, -offset, 0);
+      parent.shadowColor = "transparent";
+      parent.shadowBlur = 0;
+      parent.shadowOffsetX = 0;
+    }
+    const shadow = effects?.shadow;
     if (shadow) {
       parent.shadowColor = withAlpha(shadow.color, shadow.opacity);
       parent.shadowBlur = shadow.blur * scale;
@@ -1218,4 +1251,20 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
       return hitTestScene(scene, point, tolerance);
     },
   };
+}
+
+/**
+ * Katman efektlerinin CSS süzgeci (v2.23): ton, doygunluk, parlaklık, sonra bulanıklık. Efekt
+ * yoksa boş metin.
+ */
+export function colorFilter(effects: LayerEffects | null, blurPixels: number): string {
+  const parts: string[] = [];
+  const hue = effects?.hue ?? 0;
+  if (hue % 360 !== 0) parts.push(`hue-rotate(${hue}deg)`);
+  const saturation = effects?.saturation ?? 1;
+  if (saturation !== 1) parts.push(`saturate(${Math.max(0, saturation)})`);
+  const brightness = effects?.brightness ?? 1;
+  if (brightness !== 1) parts.push(`brightness(${Math.max(0, brightness)})`);
+  if (blurPixels > 0) parts.push(`blur(${blurPixels}px)`);
+  return parts.join(" ");
 }

@@ -1,6 +1,7 @@
 /// <reference types="@webgpu/types" />
 import {
   hasVariableWidth,
+  hasColorEffects,
   hitTestScene,
   noteBoxSize,
   strokeOutline,
@@ -1325,9 +1326,12 @@ export async function createWebGPURenderer(
   let destroyed = false;
 
   const renderer: WebGPURenderer = {
-    unsupported(_scene, ghosts = []) {
+    unsupported(scene, ghosts = []) {
       // Ana hat modundaki onion skin (v2.22) Canvas2D ile çizilir.
-      return ghosts.some((g) => g.outline) ? "onion skin outlines" : null;
+      if (ghosts.some((g) => g.outline)) return "onion skin outlines";
+      // Renk efektleri (v2.23) şimdilik yalnızca Canvas2D'de.
+      if (scene.layers.some((l) => l.visible && hasColorEffects(l.effects))) return "color effects";
+      return null;
     },
 
     ok: () => healthy && !destroyed,

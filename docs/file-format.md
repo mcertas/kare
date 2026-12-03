@@ -301,6 +301,15 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   in document units; `motionBlur` is a number of earlier frames. A layer with a blend mode,
   shadow or blur (and a container with opacity below 1) is drawn on its own and then composited.
   kare 1.0–1.3 ignore both fields.
+- Color effects in `effects` (kare 2.23), all optional: `"hue"` (degrees, missing 0),
+  `"saturation"` and `"brightness"` (factors ≥ 0, missing 1), `"tint": { "color" (#rrggbb),
+"amount" (0–1) }` and `"glow": { "color" (#rrggbb), "blur" (≥ 0, document units), "opacity"
+(0–1) }`. The layer's pixels are tinted (painted with the color by the amount, alpha kept),
+  then hue, saturation and brightness are applied (as the CSS filters `hue-rotate`, `saturate`,
+  `brightness`), then blur; the glow is a blurred copy in the glow color behind the layer. Layer
+  channels `hue`, `saturation`, `brightness`, `tint` (the amount) and `glow` (the opacity) in
+  `animation.layers` animate them; a tint or glow channel without the setting uses white
+  (`#ffffff`) and `{ "color": "#ffe066", "blur": 20 }`. Older versions ignore them (ADR 0065).
 - Optional `pin` (boolean) and `squash` (`{ "volume": 0–1 }`) on a bone (kare 1.7). A pin bone has
   length 0. With `squash`, a bone whose length differs from its stored length deforms its bound
   points by `(length / stored, (length / stored)^-volume)` in bone coordinates.
