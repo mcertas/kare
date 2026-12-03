@@ -7,6 +7,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Exposure sheet** (**Animation → Exposure Sheet…**): the animation as a classic X-sheet, one
+  row per frame. Switch and frame-by-frame layers show which drawing starts where and how long
+  it is held; other animated layers show their keys; markers and sounds have their own columns.
+  Click a row to go to its frame; **Print…** prints only the sheet (or saves it as a PDF).
+
 - **Speed graph** in the Curves view: the **Speed** button shows how fast each value changes per
   frame instead of the value, with a dashed zero line. Flat is steady, a hill eases in and out,
   a jump is a sudden change (a bounce).

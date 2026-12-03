@@ -3158,3 +3158,149 @@ kbd {
   font-weight: 600;
   color: var(--text-muted);
 }
+
+/* --- Pozlama tablosu (X-sheet, v2.23) --- */
+
+.xsheet-dialog {
+  width: min(900px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+}
+
+.xsheet-info {
+  margin: -6px 0 8px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.xsheet-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.xsheet-table {
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.xsheet-table th,
+.xsheet-table td {
+  min-width: 64px;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.xsheet-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-raised);
+  font-weight: 600;
+}
+
+.xsheet-table .xs-frame {
+  min-width: 40px;
+  color: var(--text-muted);
+}
+
+.xsheet-table .xs-text {
+  min-width: 110px;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+
+.xsheet-table .xs-drawing {
+  font-weight: 600;
+}
+
+/* Tutma: hücrenin ortasından aşağı çizgi (kağıttaki gibi). Kenarlıkla çizilir: tarayıcılar
+   yazdırırken arka planları basmaz. */
+.xsheet-table .xs-hold {
+  position: relative;
+  color: var(--text-muted);
+}
+
+.xsheet-table .xs-hold::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  border-left: 1px solid currentColor;
+}
+
+.xsheet-table .xs-key {
+  color: var(--accent);
+}
+
+.xsheet-table tr.xs-second td {
+  border-top: 2px solid var(--text-muted);
+}
+
+.xsheet-table tbody tr {
+  cursor: pointer;
+}
+
+.xsheet-table tbody tr:hover td {
+  background: var(--subtle);
+}
+
+.xsheet-table tr.xs-current td {
+  background: var(--accent-soft, rgba(80, 140, 255, 0.18));
+}
+
+/* Yazdırma: yalnızca tablo, siyah beyaz. Ekranda gizli. */
+.xsheet-print {
+  display: none;
+}
+
+@media print {
+  body.printing-xsheet > :not(.xsheet-print) {
+    display: none !important;
+  }
+
+  body.printing-xsheet .xsheet-print {
+    display: block;
+    color: #000;
+    background: #fff;
+  }
+
+  .xsheet-print h1 {
+    margin: 0 0 4px;
+    font-size: 16px;
+  }
+
+  .xsheet-print .xsheet-info {
+    margin: 0 0 8px;
+    color: #333;
+  }
+
+  .xsheet-print .xsheet-table th,
+  .xsheet-print .xsheet-table td {
+    border-color: #999;
+    color: #000;
+    background: #fff;
+  }
+
+  .xsheet-print .xsheet-table .xs-hold {
+    color: #000;
+  }
+
+  .xsheet-print .xsheet-table tr.xs-second td {
+    border-top: 2px solid #000;
+  }
+
+  .xsheet-print .xsheet-table thead th {
+    position: static;
+  }
+}

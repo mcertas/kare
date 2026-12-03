@@ -53,6 +53,7 @@ export * from "./layer-order";
 export * from "./visibility";
 export * from "./effects";
 export * from "./commands/effects";
+export * from "./xsheet";
 export * from "./commands/visibility";
 export * from "./skins";
 export * from "./commands/skins";

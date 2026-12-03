@@ -91,6 +91,8 @@ export interface ActionContext {
   readonly help: { shortcuts(): void; tour(): void; openExample(id: string): void };
   /** Yüzen paneller (v2.2): açar ya da öne getirir. */
   readonly panels: { open(id: FloatingPanelId): void };
+  /** Pozlama tablosunu (X-sheet, v2.23) açar. */
+  readonly exposureSheet: () => void;
   /**
    * Etkin katmanı bir üste (1) ya da alta (-1) alır (v2.12); çizim sırası canlandırılan kapta
    * geçerli kareye sıra anahtarı yazar.
@@ -407,6 +409,13 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "Animation",
       shortcuts: [],
       run: () => ctx.panels.open("poses"),
+    },
+    {
+      id: "animation.exposureSheet",
+      label: "Exposure Sheet…",
+      category: "Animation",
+      shortcuts: [],
+      run: ctx.exposureSheet,
     },
 
     // Katman (v2.2): katman ayarları yüzen panellerde.
@@ -779,6 +788,8 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "animation.actions",
     "animation.poses",
+    "-",
+    "animation.exposureSheet",
   ],
   View: [
     "view.commandPalette",

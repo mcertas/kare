@@ -263,6 +263,23 @@ işe yarar.
   sesi, efekt) kendi karesinde tetiklenir; notu olayın verisidir. Zaman çizelgesi klip
   başlangıcını ▶, döngülüsünü ↻, olayı ⚡ ile gösterir.
 
+## Pozlama tablosu
+
+**Animation → Exposure Sheet…** (Pozlama Tablosu) animasyonu klasik bir pozlama tablosu
+(X-sheet) olarak gösterir: her kare aşağı doğru bir satır, canlandırılmış her katman bir sütun.
+
+- **Frame** (Kare) — kare numarası. Kalın bir çizgi her saniyeyi işaretler.
+- **Action** (Hareket) — işaretçilerin etiketleri ve notları, kendi karelerinde.
+- **Sound** (Ses) — her sesin adı, başladığı karede.
+- Her switch katmanı ve kare kare (raster) katman için bir sütun: çizimin adı başladığı karede,
+  sonra tutulduğu sürece aşağı doğru bir çizgi. Raster çizimler numaralanır.
+- Anahtarı olan öteki her katman için bir sütun (noktaları ve kemikleri dahil): anahtarlı
+  karelerde ◆. Grupların içindeki katmanlar içeriden başlar. Anahtarı olmayan katmanın sütunu
+  olmaz.
+
+O kareye gitmek için bir satıra tıklayın. **Print…** (Yazdır) yalnızca tabloyu yazdırır;
+ekibe bir PDF hazırlamak için yazdırma penceresinde **PDF olarak kaydet**'i seçin.
+
 ## Kamera
 
 Sayfa, kameranın gördüğüdür. Katmanları oynatmadan sahneyi çerçevelemek için kamerayı taşıyın,

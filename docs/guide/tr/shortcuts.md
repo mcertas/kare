@@ -103,6 +103,7 @@ Ok tuşları seçili noktaları 1 birim kaydırır (<kbd>Shift</kbd>: 10).
 | Toggle Onion Skin          | <kbd>Shift+O</kbd>     |
 | Actions…                   | —                      |
 | Poses…                     | —                      |
+| Exposure Sheet…            | —                      |
 
 ## Layer (Katman)
 

@@ -248,6 +248,22 @@ Markers are labeled flags above the frames, useful for timing notes and lip sync
   **Event** (footstep, sound, effect) fires on its frame, with the note as its data. The
   timeline shows ▶ for a clip start, ↻ for a looping one and ⚡ for an event.
 
+## Exposure sheet
+
+**Animation → Exposure Sheet…** shows the animation as a classic exposure sheet (X-sheet): one
+row per frame going down, one column per animated layer.
+
+- **Frame** — the frame number. A thick line marks every second.
+- **Action** — the markers' labels and notes, on their frames.
+- **Sound** — the name of each sound on the frame where it starts.
+- One column for each switch layer and frame-by-frame (raster) layer: the drawing's name on the
+  frame where it starts, then a line down while it is held. Raster drawings are numbered.
+- One column for each other layer with keys (its points and bones included): ◆ on the frames
+  with keys. Layers inside groups are indented. Layers without keys have no column.
+
+Click a row to go to that frame. **Print…** prints only the sheet; choose **Save as PDF** in
+the print window to make a PDF for the team.
+
 ## Camera
 
 The page is what the camera sees. Move, zoom and turn the camera to frame the scene without

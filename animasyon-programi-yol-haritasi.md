@@ -628,6 +628,9 @@ Kullanıcı 3D dışa aktarma dışındakilerin hepsini onayladı; zamanla eklen
 - Parçacıklar: yağmur, kar, toz, kıvılcım (Moho'da parçacık katmanı var); ateş, duman gibi
   organik efektlere ilk adım.
 - Pozlama tablosu (X-sheet) görünümü; PDF olarak yazdırılabilir.
+  **Yapıldı (3 Aralık 2026, `feat/xsheet`):** Animation → Exposure Sheet…; switch ve raster
+  katmanlarında çizim adı ve tutma çizgisi, öteki katmanlarda anahtarlar, Action (işaretçiler)
+  ve Sound sütunları; satıra tıklayınca kareye gider; Print… yalnızca tabloyu basar.
 - Kemik fiziğini dönmenin yanında konum ve ölçeğe genişletmek (Moho 14 Bone Dynamics gibi).
 - Birleşik anahtar satırı: bir grubun ya da iskeletin içindeki bütün anahtarları tek satırda
   görüp birlikte taşımak (kare'nin bunu ne kadar yaptığı başlarken kontrol edilmeli).

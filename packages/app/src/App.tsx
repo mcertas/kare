@@ -71,6 +71,7 @@ import { Toolbar } from "./components/Toolbar";
 import { TopBar } from "./components/TopBar";
 import { Tour } from "./components/Tour";
 import { askChoice, askConfirm } from "./components/ConfirmDialog";
+import { ExposureSheetDialog } from "./components/ExposureSheetDialog";
 import { importSvg, type OpenResult } from "@kare/io";
 import { pickFile, pickFiles } from "./import/files";
 import { loadSequence, sequenceName, sequenceOrder } from "./import/sequence";
@@ -124,7 +125,7 @@ export const DEFAULT_LAYOUT: Layout = {
   showHistory: false,
 };
 
-type Dialog = "export" | "document" | "palette" | "shortcuts" | null;
+type Dialog = "export" | "document" | "palette" | "shortcuts" | "xsheet" | null;
 
 export function App({
   initialDoc,
@@ -920,6 +921,10 @@ export function App({
         panels: {
           open: (id) => openPanel(id),
         },
+        exposureSheet: () => {
+          stopPlayback();
+          setDialog("xsheet");
+        },
         layers: layerOps,
         layerOrder: {
           step: (delta) => {
@@ -1281,6 +1286,17 @@ export function App({
       )}
       {dialog === "palette" && (
         <CommandPalette actions={actions} overrides={overrides} onClose={() => setDialog(null)} />
+      )}
+      {dialog === "xsheet" && (
+        <ExposureSheetDialog
+          doc={doc}
+          frame={editorState.frame}
+          onFrame={(f) => {
+            stopPlayback();
+            editor.setFrame(f);
+          }}
+          onClose={() => setDialog(null)}
+        />
       )}
       {dialog === "shortcuts" && (
         <ShortcutsDialog

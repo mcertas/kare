@@ -1169,4 +1169,19 @@ export const trPanels: Catalog = {
   "{name} · frame {frame} · {value} per frame": "{name} · {frame}. kare · kare başına {value}",
   "Speed graph: how fast each value changes, per frame. Flat is steady, a hill speeds up then slows down, 0 is still.":
     "Hız grafiği: her değerin kare başına ne kadar değiştiği. Düz çizgi sabit hız, tepe önce hızlanıp sonra yavaşlamak, 0 durmak demek.",
+  // Pozlama tablosu (v2.23)
+  "Exposure Sheet…": "Pozlama Tablosu…",
+  "Exposure sheet": "Pozlama tablosu",
+  Held: "Tutuluyor",
+  Action: "Hareket",
+  Sound: "Ses",
+  "{name} · {frames} frames · {fps} fps · {seconds} s":
+    "{name} · {frames} kare · {fps} fps · {seconds} sn",
+  "No animated layers yet. Switch layers, frame-by-frame drawings and layers with keys get a column.":
+    "Henüz canlandırılmış katman yok. Switch katmanları, kare kare çizimler ve anahtarı olan katmanlar birer sütun olur.",
+  "A name marks the frame where a drawing starts; the line below it means it is held. ◆ is a key. Click a row to go to that frame.":
+    "Ad, bir çizimin başladığı kareyi gösterir; altındaki çizgi çizimin tutulduğu anlamına gelir. ◆ bir anahtardır. O kareye gitmek için bir satıra tıkla.",
+  "Print the sheet, or choose Save as PDF in the print window":
+    "Tabloyu yazdır ya da yazdırma penceresinde PDF olarak kaydet’i seç",
+  "Print…": "Yazdır…",
 };
