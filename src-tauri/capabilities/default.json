@@ -1,11 +1,16 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window: it may close itself after asking about unsaved changes, and open preview windows. Preview windows get no permissions.",
+  "description": "The main window: it may close itself after asking about unsaved changes, open preview windows, show native open and save dialogs, and read and write only the files the user picked in them. Preview windows get no permissions.",
   "windows": ["main"],
   "permissions": [
     "core:default",
     "core:window:allow-destroy",
-    "core:webview:allow-create-webview-window"
+    "core:webview:allow-create-webview-window",
+    "dialog:allow-open",
+    "dialog:allow-save",
+    "fs:allow-read-file",
+    "fs:allow-write-file",
+    "fs:allow-stat"
   ]
 }

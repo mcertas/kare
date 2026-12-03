@@ -356,12 +356,13 @@ export function App({
       savedDocRef.current = current;
       setNotice({
         kind: "info",
-        text: file.handle
-          ? t("Saved {file}.", { file: file.name })
-          : t(
-              "Downloaded {file}. This browser can't save over a file, so each Save downloads a new copy.",
-              { file: file.name },
-            ),
+        text:
+          file.handle || file.path
+            ? t("Saved {file}.", { file: file.name })
+            : t(
+                "Downloaded {file}. This browser can't save over a file, so each Save downloads a new copy.",
+                { file: file.name },
+              ),
       });
       return true;
     },

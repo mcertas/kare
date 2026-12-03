@@ -15,7 +15,7 @@ import {
   type ExportFormat,
   type ExportResult,
 } from "../export/exporter";
-import { downloadBlob } from "../files";
+import { saveBlob, isDesktopApp } from "../files";
 import { NumberField } from "./NumberField";
 
 import { t } from "../i18n";
@@ -109,8 +109,9 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
           signal: controller.signal,
           onProgress: (done, total) => setStatus({ kind: "running", done, total, label }),
         });
-        downloadBlob(result.blob, result.name);
-        results.push(result);
+        // Masaüstünde (v2.24) kayıt yeri sorulur; vazgeçilen dosya sayılmaz.
+        const savedName = await saveBlob(result.blob, result.name);
+        if (savedName !== null) results.push({ ...result, name: savedName });
       }
       const last = results.at(-1);
       if (!last) return;
@@ -133,7 +134,9 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
       setStatus({
         kind: "done",
         text: [
-          t("Downloaded {what}", { what: `${files}${frames}${audio} · ${size} MB` }),
+          isDesktopApp()
+            ? t("Saved {what}", { what: `${files}${frames}${audio} · ${size} MB` })
+            : t("Downloaded {what}", { what: `${files}${frames}${audio} · ${size} MB` }),
           ...warnings.map((w) => t(w)),
         ].join(" "),
       });

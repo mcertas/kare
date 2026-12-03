@@ -89,7 +89,7 @@ export async function clearAutosave(): Promise<void> {
  */
 export async function rememberProjectFile(file: ProjectFile | null): Promise<void> {
   try {
-    if (file?.handle) await run("readwrite", (store) => store.put(file, FILE_KEY));
+    if (file?.handle || file?.path) await run("readwrite", (store) => store.put(file, FILE_KEY));
     else await run("readwrite", (store) => store.delete(FILE_KEY));
   } catch {
     // Saklanamazsa yalnızca bu oturumda hatırlanır.
@@ -101,11 +101,14 @@ export async function loadProjectFile(): Promise<ProjectFile | null> {
     const value = await run<unknown>("readonly", (store) => store.get(FILE_KEY));
     if (typeof value !== "object" || value === null) return null;
     const file = value as Partial<ProjectFile>;
-    return typeof file.name === "string" &&
-      (file.format === "kare" || file.format === "json") &&
-      file.handle
-      ? { name: file.name, format: file.format, handle: file.handle }
-      : null;
+    if (typeof file.name !== "string" || (file.format !== "kare" && file.format !== "json")) {
+      return null;
+    }
+    // Masaüstünde (v2.24) tanıtıcı yerine yol saklanır.
+    if (typeof file.path === "string") {
+      return { name: file.name, format: file.format, handle: null, path: file.path };
+    }
+    return file.handle ? { name: file.name, format: file.format, handle: file.handle } : null;
   } catch {
     return null;
   }

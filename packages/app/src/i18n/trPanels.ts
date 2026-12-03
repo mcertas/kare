@@ -995,6 +995,7 @@ export const trPanels: Catalog = {
   "without sound (this browser can't encode audio)": "sessiz (bu tarayıcı ses kodlayamıyor)",
   "{n} files ({names})": "{n} dosya ({names})",
   "Downloaded {what}": "İndirildi: {what}",
+  "Saved {what}": "Kaydedildi: {what}",
   // Lottie çıktı uyarıları (exporter)
   "Image and raster layers are not in Lottie output.":
     "Resim ve raster katmanlar Lottie çıktısında yok.",

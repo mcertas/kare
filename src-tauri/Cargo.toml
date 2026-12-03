@@ -19,6 +19,10 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+# Yerel dosya pencereleri ve seçilen dosyayı okuma/yazma (v2.24; macOS ve Linux'ta tarayıcı
+# dosya API'si yok). Diyalogda seçilen yol dosya erişim kapsamına kendiliğinden eklenir.
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
 
 [profile.release]
 codegen-units = 1

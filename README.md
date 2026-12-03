@@ -48,9 +48,8 @@ The installer links `.kare` files to kare: they show kare's icon, and double-cli
 it in kare. A file opened this way asks where to save the first time you press Save.
 
 The desktop app is the same kare as in the browser, in its own window. It keeps its own
-autosave, separate from the browser's. Opening and saving `.kare` files in the macOS and Linux
-app has not been tested yet; if saving doesn't work there, use **File → Export → Project** or
-the browser version until it is fixed.
+autosave, separate from the browser's. Open, Save and Export use the system's own file windows
+on every system.
 
 The installers are built only on GitHub (`.github/workflows/desktop.yml`) when a version tag is
 pushed; nothing is built on your computer.

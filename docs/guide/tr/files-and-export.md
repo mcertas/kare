@@ -40,6 +40,9 @@ Kaydetmenin nasıl çalıştığı tarayıcınıza bağlıdır:
 - Öteki tarayıcılarda kaydetme her seferinde projenin adını taşıyan yeni bir `.kare` dosyası
   indirir. Orada bir `.json` dosyası almak için **Export…**'u kullanıp **Project (.json)**'u
   seçin.
+- **Masaüstü uygulamasında** (Windows, macOS, Linux) açma, kaydetme ve dışa aktarma sistemin
+  kendi dosya pencerelerini kullanır. Ctrl+S, kare'yi kapatana kadar aynı dosyanın üstüne
+  kaydeder; yeniden açtıktan sonra ilk kaydetme yeri yine sorar.
 
 Önceki bütün kare sürümlerinin dosyaları açılır ve kendiliğinden güncellenir. Bir dosya
 bozuksa kare bozuk bir proje açmak yerine dosyada neyin yanlış olduğunu söyler.

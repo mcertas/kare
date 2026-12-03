@@ -38,6 +38,9 @@ How saving works depends on your browser:
   (the browser may ask once to allow kare to save changes to that file).
 - In other browsers, saving downloads a new `.kare` file each time, named after the project.
   To get a `.json` file there, use **Export…** and choose **Project (.json)**.
+- In the **desktop app** (Windows, macOS, Linux), Open, Save and Export use the system's own
+  file windows. Ctrl+S saves over the same file until you close kare; after reopening, the first
+  Save asks where to save again.
 
 Files from every earlier kare release open in kare 1.0 and are updated automatically. If a file
 is damaged, kare tells you what is wrong with it instead of opening a broken project.

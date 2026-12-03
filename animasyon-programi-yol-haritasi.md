@@ -743,6 +743,9 @@ _Dil_
 _Masaüstü uygulaması_
 - macOS ve Linux'ta .kare açma/kaydetme hiç denenmedi; gerekirse sistemin dosya pencereleri
   (Tauri dialog/fs eklentisi).
+  **Yapıldı (3 Aralık 2026, `feat/desktop-files`):** masaüstünde her sistemde yerel pencereler
+  (açma, kaydetme, dışa aktarma, kütüphane); yalnızca seçilen dosyalar okunup yazılır (ADR 0067).
+  Gerçek uygulamada bir sonraki sürüm derlemesinde denenecek.
 - Tek pencere: uygulama açıkken başka bir dosyaya çift tıklayınca ikinci pencere açılıyor
   (single-instance).
 - Otomatik güncelleme: yeni sürüm çıkınca haber versin/indirsin.

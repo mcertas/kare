@@ -10,7 +10,7 @@ import {
 import { openProject, writeKare } from "@kare/io";
 import type { Editor, EditorState } from "@kare/tools";
 import { useEffect, useRef, useState } from "react";
-import { downloadBlob } from "../files";
+import { saveBlob } from "../files";
 import { askConfirm } from "./ConfirmDialog";
 import {
   deleteLibraryItem,
@@ -108,9 +108,10 @@ export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelPr
     await refresh();
   };
 
-  const exportItem = (item: LibraryItem) => {
+  const exportItem = async (item: LibraryItem) => {
     const bytes = writeKare({ ...item.doc, meta: { ...item.doc.meta, name: item.name } });
-    downloadBlob(
+    // Masaüstünde (v2.24) kayıt yeri sorulur, tarayıcıda indirilir.
+    await saveBlob(
       new Blob([bytes as BlobPart], { type: "application/octet-stream" }),
       `${safeName(item.name)}.karelib`,
     );

@@ -21,6 +21,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Desktop app: system file windows.** Open, Save, Save As, Export and library export use the
+  system's own file windows on Windows, macOS and Linux. On macOS and Linux saving and exporting
+  didn't work before (their web views can't save files or download); Ctrl+S now saves over the
+  same file there too. The app can read and write only the files you pick. See
+  [ADR 0067](docs/adr/0067-desktop-file-dialogs.md).
 - **Bone physics, Scale:** a stiffer default spring and a stretch limit of 0.5–2 times the
   length, so a swinging bone no longer stretches to several times its size.
 

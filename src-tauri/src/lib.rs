@@ -50,6 +50,9 @@ pub fn run() {
         .map(PathBuf::from)
         .find(|p| is_project(p));
     let app = tauri::Builder::default()
+        // Yerel dosya pencereleri ve seçilen dosyalara okuma/yazma (v2.24).
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
         .manage(LaunchFile(Mutex::new(from_args)))
         .invoke_handler(tauri::generate_handler![launch_file_name, read_launch_file])
         .build(tauri::generate_context!())

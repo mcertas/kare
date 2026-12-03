@@ -1,6 +1,14 @@
 import type { KareDocument } from "@kare/core";
 import { fileTooLarge, openProject, serializeJson, writeKare, type OpenResult } from "@kare/io";
 import { t } from "./i18n";
+import {
+  fileNameOf,
+  pickOpenPath,
+  pickSavePath,
+  readPath,
+  writePath,
+  type FileFilter,
+} from "./desktopFiles";
 
 // Dosya seçme ve kaydetme. Chrome/Edge'de File System Access API ile aynı dosyanın üzerine
 // kaydedilebilir (Ctrl+S); diğer tarayıcılarda dosya seçici ve indirme kullanılır.
@@ -68,6 +76,37 @@ export interface ProjectFile {
   readonly format: ProjectFormat;
   /** Yalnızca File System Access API varsa; Ctrl+S aynı dosyaya yazar. */
   readonly handle: FileSystemFileHandle | null;
+  /**
+   * Masaüstü uygulamasında (v2.24) yerel pencerede seçilen dosyanın yolu; Ctrl+S oraya yazar.
+   * Uygulama yeniden açılınca yazma izni kalmaz: Save o zaman yer sorar.
+   */
+  readonly path?: string;
+}
+
+/** Masaüstü pencerelerinin süzgeçleri. */
+const KARE_FILTER: FileFilter = { name: t("kare project"), extensions: ["kare"] };
+const JSON_FILTER: FileFilter = { name: t("kare project (JSON)"), extensions: ["json"] };
+
+/** Projenin dosya baytları (masaüstünde doğrudan yazılır). */
+function encodeBytes(doc: KareDocument, format: ProjectFormat): Uint8Array {
+  return format === "json" ? new TextEncoder().encode(serializeJson(doc)) : writeKare(doc);
+}
+
+/**
+ * Bir dosyayı (dışa aktarma, kütüphane öğesi) kullanıcıya verir: masaüstünde kayıt yeri sorulur
+ * ve yazılır (v2.24), tarayıcıda indirilir. Verilen dosyanın adı; vazgeçilirse `null`.
+ */
+export async function saveBlob(blob: Blob, name: string): Promise<string | null> {
+  if (!isDesktopApp()) {
+    downloadBlob(blob, name);
+    return name;
+  }
+  const extension = name.includes(".") ? (name.split(".").pop() ?? "") : "";
+  const filters = extension ? [{ name: extension.toUpperCase(), extensions: [extension] }] : [];
+  const path = await pickSavePath(name, filters);
+  if (!path) return null;
+  await writePath(path, new Uint8Array(await blob.arrayBuffer()));
+  return fileNameOf(path);
 }
 
 function formatOf(name: string): ProjectFormat {
@@ -173,6 +212,19 @@ export function onLaunchFiles(open: (load: LaunchOpen) => void): void {
 
 /** Dosya seçtirir ve açar. Kullanıcı vazgeçerse `null`. */
 export async function openProjectFile(): Promise<{ result: OpenResult; file: ProjectFile } | null> {
+  // Masaüstü (v2.24): yerel açma penceresi; macOS ve Linux'ta tarayıcı dosya API'si yok.
+  if (isDesktopApp()) {
+    const path = await pickOpenPath([{ name: t("kare project"), extensions: ["kare", "json"] }]);
+    if (!path) return null;
+    const name = fileNameOf(path);
+    let result: OpenResult;
+    try {
+      result = openProject(await readPath(path));
+    } catch (error) {
+      result = { ok: false, error: error instanceof Error ? error.message : String(error) };
+    }
+    return { result, file: { name, format: formatOf(name), handle: null, path } };
+  }
   const api = fileSystemApi();
   let file: File | null;
   let handle: FileSystemFileHandle | null = null;
@@ -202,6 +254,7 @@ export async function saveProjectFile(
   target: ProjectFile | null,
   current: ProjectFile | null = target,
 ): Promise<ProjectFile | null> {
+  if (isDesktopApp()) return saveDesktop(doc, target, current);
   const api = fileSystemApi();
   if (target?.handle && (await canWrite(target.handle))) {
     const writable = await target.handle.createWritable();
@@ -232,4 +285,39 @@ export async function saveProjectFile(
   const format: ProjectFormat = json ? "json" : "kare";
   downloadBlob(encode(doc, format), suggestedName);
   return { name: suggestedName, format, handle: null };
+}
+
+/** Önerilen dosya adı: açık dosyanınki, yoksa projenin adı. */
+function suggestedNameOf(doc: KareDocument, current: ProjectFile | null): string {
+  const baseName = (doc.meta.name.trim() || "Untitled").replace(/[\\/:*?"<>|]/g, "_");
+  return current?.name ?? `${baseName}.kare`;
+}
+
+/**
+ * Masaüstünde kaydetme (v2.24): bilinen yola yazar; yol yoksa ya da yazılamıyorsa (uygulama
+ * yeniden açıldı, dosya taşındı) yerel kaydetme penceresi açılır.
+ */
+async function saveDesktop(
+  doc: KareDocument,
+  target: ProjectFile | null,
+  current: ProjectFile | null,
+): Promise<ProjectFile | null> {
+  if (target?.path) {
+    try {
+      await writePath(target.path, encodeBytes(doc, target.format));
+      return target;
+    } catch {
+      // İzin yok ya da dosya taşındı: yer sorulur.
+    }
+  }
+  const json = current?.format === "json";
+  const path = await pickSavePath(
+    suggestedNameOf(doc, current),
+    json ? [JSON_FILTER, KARE_FILTER] : [KARE_FILTER, JSON_FILTER],
+  );
+  if (!path) return null;
+  const name = fileNameOf(path);
+  const format = formatOf(name);
+  await writePath(path, encodeBytes(doc, format));
+  return { name, format, handle: null, path };
 }
