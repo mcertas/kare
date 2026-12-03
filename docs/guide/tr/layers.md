@@ -5,16 +5,17 @@ bölümünde listelenir; listenin en üstündeki katman en önde çizilir.
 
 ## Katman türleri
 
-| Tür        | Ne yapar                                                                                                      |
-| ---------- | ------------------------------------------------------------------------------------------------------------- |
-| **Vector** | Şekilleri tutar. Bütün çizim araçları burada çalışır.                                                         |
-| **Group**  | Başka katmanları birlikte taşımak ve düzenlemek için tutar. Gruplar iç içe olabilir.                          |
-| **Image**  | Arka plan ya da referans için bir PNG ya da JPG resim.                                                        |
-| **Raster** | Boyadığınız pikseller, kare aralığı başına bir çizim. Bkz. [Raster katmanlar](drawing.md#raster-katmanlar).   |
-| **Symbol** | Bağlı bir sembolün örneği: sembolü bir kez düzenleyin, bütün örnekleri değişir. Bkz. [Semboller](#semboller). |
-| **Bone**   | Bir iskelet. İçindeki katmanlar kemiklerini izleyebilir. Bkz. [Kemikler](bones.md).                           |
-| **Switch** | Katmanlarından birini gösterir. Bkz. [Switch katmanları](switch-and-audio.md).                                |
-| **Warp**   | Başka katmanların çevresinde bükülebilir bir ızgara. Bkz. [Smart Warp](warp.md).                              |
+| Tür           | Ne yapar                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Vector**    | Şekilleri tutar. Bütün çizim araçları burada çalışır.                                                         |
+| **Group**     | Başka katmanları birlikte taşımak ve düzenlemek için tutar. Gruplar iç içe olabilir.                          |
+| **Image**     | Arka plan ya da referans için bir PNG ya da JPG resim.                                                        |
+| **Raster**    | Boyadığınız pikseller, kare aralığı başına bir çizim. Bkz. [Raster katmanlar](drawing.md#raster-katmanlar).   |
+| **Symbol**    | Bağlı bir sembolün örneği: sembolü bir kez düzenleyin, bütün örnekleri değişir. Bkz. [Semboller](#semboller). |
+| **Bone**      | Bir iskelet. İçindeki katmanlar kemiklerini izleyebilir. Bkz. [Kemikler](bones.md).                           |
+| **Switch**    | Katmanlarından birini gösterir. Bkz. [Switch katmanları](switch-and-audio.md).                                |
+| **Warp**      | Başka katmanların çevresinde bükülebilir bir ızgara. Bkz. [Smart Warp](warp.md).                              |
+| **Particles** | Yağmur, kar, toz ya da kıvılcım. Bkz. [Parçacıklar](#parçacıklar).                                            |
 
 ## Katman ekleme ve silme
 
@@ -339,6 +340,36 @@ Anahtarlar katmanın kendi zamanında, oluşturuldukları yerde kalır; zaman ç
 oynadıkları yerde gösterir. Katmanı bir karede düzenlediğinizde anahtar katmanın kendi
 karesine gider (hız %100 değilse tam kareye yuvarlanır). İç içe grupların kaydırma ve hızları
 toplanır. **Curves** görünümü yine katmanın kendi karelerini gösterir.
+
+## Parçacıklar
+
+Katman listesinin **+▾** menüsündeki **Particles** (Parçacıklar) bir parçacık katmanı ekler:
+kendi kendine doğan, uçan ve sönen çok sayıda küçük nokta, çizgi ya da kare. Katman seçiliyken
+ayarları yan paneldedir.
+
+- **Preset** (Hazır ayar): sayfa boyutuna göre **Rain** (yağmur), **Snow** (kar), **Dust** (toz)
+  ya da **Sparks** (kıvılcım). Birini seçmek ayarları değiştirir; sonra ince ayar yapın.
+- **Shape** (Biçim): **Dots** (noktalar), **Streaks** (hareket yönünde çizgiler: yağmur,
+  kıvılcım) ya da **Squares** (dönen kareler: konfeti, yaprak).
+- **Emitter** (Yayıcı): parçacıkların doğduğu yer, katmanın koordinatında bir dikdörtgen.
+  Genişlik ya da yükseklik 0 ise bir çizgi olur (yağmur sayfanın üstündeki bir çizgiden yağar),
+  ikisi de 0 ise tek bir nokta (kıvılcım).
+- **Rate** (saniyedeki parçacık) ve **Life** (ömür, saniye). **Already running on frame 0**
+  (0. karede başlamış olsun) efekti bir süredir sürüyormuş gibi başlatır; yağmur sayfayı baştan
+  kaplar.
+- **Motion** (Hareket): **Speed** (hız) ve **Variation** (değişkenlik), **Direction** (yön: 0°
+  sağ, 90° aşağı, −90° yukarı) ve **Spread** (yayılma), **Gravity** (uçarken aşağı çeker;
+  kıvılcımlar geri düşer) ve **Sway** (kar taneleri gibi sağa sola salınım).
+- **Look** (Görünüş): doğarken ve sönerken **Size** (boyut), **Variation**, başlangıç ve bitiş
+  **Color** (renk), **Opacity** (opaklık), **Fade in and out** (belirip sönsün).
+- **Pattern** (Desen): aynı ayarlarla başka bir rastgele desen için sayıyı değiştirin.
+
+Parçacıklar her karede yeniden hesaplanır; bu yüzden bir kare hep aynı görünür ve oynatma her
+yerden başlayabilir. Tek tek düzenlenemezler: bütün katmanı **Transform Layer** ile taşıyın,
+ölçekleyin ya da döndürün, **Opacity** ile soldurun, bir görünürlük anahtarıyla durdurun,
+**Blend & Effects**'te ışıma ya da bulanıklık ekleyin. Katman zamanı efekti yavaşlatır ya da
+kaydırır. Parçacıklar Lottie dışa aktarımında yoktur. Parçacıklar görünürken tuval WebGPU yerine
+Canvas2D ile çizilir.
 
 ## Karışım kipleri ve efektler
 

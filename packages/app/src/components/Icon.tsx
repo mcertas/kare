@@ -279,6 +279,15 @@ const ICONS: Record<string, IconDef> = {
       "M3.5 3.5h4.25v4.25H3.5z M12 3.5h4.25v4.25H12z M7.75 7.75H12V12H7.75z M16.25 7.75h4.25V12h-4.25z M3.5 12h4.25v4.25H3.5z M12 12h4.25v4.25H12z M7.75 16.25H12v4.25H7.75z M16.25 16.25h4.25v4.25h-4.25z",
     ),
   ],
+  // Parçacık katmanı (v2.24): farklı boylarda dağınık noktalar.
+  "layer-particles": [
+    f(circle(6, 6, 2.2)),
+    f(circle(15, 4.5, 1.4)),
+    f(circle(11, 11, 2.6)),
+    f(circle(19, 12, 1.8)),
+    f(circle(5, 17, 1.6)),
+    f(circle(14, 19, 2.2)),
+  ],
   "layer-bone": bone(),
   "layer-switch": [soft("M3.5 7.5h12v12h-12z", 0.45), f("M8.5 3.5h12v12h-12z")],
   "layer-warp": [

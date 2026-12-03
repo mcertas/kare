@@ -398,6 +398,37 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
       drawings: z.array(z.looseObject({ id, src: source })),
       current: id.nullable(),
     }),
+    // Parçacık katmanı (format 10, v2.24): yağmur, kar, toz, kıvılcım.
+    z.looseObject({
+      ...layerBase,
+      type: z.literal("particles"),
+      particles: z.looseObject({
+        emitter: z.looseObject({
+          x: z.number(),
+          y: z.number(),
+          width: z.number().min(0),
+          height: z.number().min(0),
+        }),
+        rate: z.number().min(0).max(100_000),
+        life: z.number().positive().max(3600),
+        speed: z.number(),
+        speedVariance: z.number().min(0).max(1),
+        direction: z.number(),
+        spread: z.number().min(0).max(360),
+        gravity: z.number(),
+        wobble: z.number().min(0),
+        size: z.number().min(0),
+        sizeEnd: z.number().min(0),
+        sizeVariance: z.number().min(0).max(1),
+        color: hexColor,
+        colorEnd: hexColor,
+        opacity: z.number().min(0).max(1),
+        fade: z.boolean(),
+        shape: z.enum(["dot", "streak", "square"]),
+        seed: z.number().int(),
+        preroll: z.boolean(),
+      }),
+    }),
   ]),
 );
 

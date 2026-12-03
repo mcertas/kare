@@ -34,8 +34,8 @@ const rasterOf = (doc: KareDocument, id: string) => {
 };
 
 describe("raster katmanı (v2.0)", () => {
-  it("format 9; yeni katman sayfa boyunda, tek boş çizimle", () => {
-    expect(FORMAT_VERSION).toBe(9);
+  it("format 9 ve sonrası; yeni katman sayfa boyunda, tek boş çizimle", () => {
+    expect(FORMAT_VERSION).toBeGreaterThanOrEqual(9);
     const { doc, layer } = docWithRaster();
     expect(layer).toMatchObject({ type: "raster", width: 200, height: 100 });
     expect(layer.drawings).toHaveLength(1);

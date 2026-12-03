@@ -4,7 +4,7 @@ import { largeFileMessage } from "../src/fileLimits";
 import { setLanguage } from "../src/i18n";
 import { psdCanvasSize, readPsdFile } from "../src/import/psd";
 
-// Dosya boyutu sınırları (v2.23.1).
+// Dosya boyutu sınırları (v2.24).
 
 describe("dosya sınırları", () => {
   it("büyük dosya okunmadan bildirilir; ileti çevrilir", () => {

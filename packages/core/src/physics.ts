@@ -13,6 +13,9 @@ export const DEFAULT_PHYSICS: BonePhysics = { stiffness: 0.3, damping: 0.3, grav
 /** Konum ve ölçek dinamiği açılınca kullanılan yay (v2.23). */
 export const DEFAULT_SPRING: PhysicsSpring = { stiffness: 0.3, damping: 0.3 };
 
+/** Ölçek dinamiği açılınca kullanılan yay: daha sert, kemik en çok üçte bir kadar esnesin. */
+export const DEFAULT_STRETCH: PhysicsSpring = { stiffness: 0.6, damping: 0.4 };
+
 /**
  * Fiziğin bir kemiğe bu karede eklediği: açı farkı (derece), konum farkı (ebeveynin
  * koordinatında, kemiğin x/y'sine eklenir) ve ölçek katı (v2.23).
@@ -27,8 +30,8 @@ export interface PhysicsOffset {
 export const NO_PHYSICS_OFFSET: PhysicsOffset = { angle: 0, x: 0, y: 0, scale: 1 };
 
 /** Ölçek dinamiğinde kemiğin uzayıp kısalabileceği sınırlar (kat). */
-const MIN_STRETCH = 0.25;
-const MAX_STRETCH = 4;
+const MIN_STRETCH = 0.5;
+const MAX_STRETCH = 2;
 
 /** Kare başına alt adım: sert yaylarda da kararlı kalsın. */
 const SUBSTEPS = 4;
@@ -50,6 +53,16 @@ function springCoefficients(spring: PhysicsSpring) {
   const s = Math.min(1, Math.max(0, spring.stiffness));
   const d = Math.min(1, Math.max(0, spring.damping));
   return { spring: 0.01 + 0.99 * s * s, damping: 0.02 + 0.98 * d };
+}
+
+/**
+ * Ölçek dinamiğinin (boy yönündeki) yayı: konum yayından serttir, yoksa sallanan uç merkezkaçla
+ * fazla uzar (jöle hissi küçük bir esneme olmalı).
+ */
+function stretchCoefficients(spring: PhysicsSpring) {
+  const s = Math.min(1, Math.max(0, spring.stiffness));
+  const d = Math.min(1, Math.max(0, spring.damping));
+  return { spring: 0.1 + 0.9 * s, damping: 0.1 + 0.9 * d };
 }
 
 /** Bir dinamik kemiğin kinematik duruşu: başlangıç, kinematik uç ve ayna (negatif ölçek). */
@@ -181,7 +194,7 @@ function step(
       continue;
     }
     const c = coefficients(physics, length);
-    const cs = stretch ? springCoefficients(stretch) : null;
+    const cs = stretch ? stretchCoefficients(stretch) : null;
     let { p, v } = state;
     for (let i = 0; i < SUBSTEPS; i++) {
       // Kemik doğrultusu (başlangıçtan uca) ve ona dik yön.

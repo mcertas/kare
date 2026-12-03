@@ -24,6 +24,7 @@ import { LayerProperties } from "./LayerProperties";
 import { PanelSection } from "./PanelSection";
 import { ShapeTweenPanel } from "./ShapeTweenPanel";
 import { RasterPanel } from "./RasterPanel";
+import { ParticlePanel } from "./ParticlePanel";
 import { SymbolsPanel } from "./SymbolsPanel";
 import { NotePanel } from "./NotePanel";
 import { TextPanel } from "./TextPanel";
@@ -92,6 +93,7 @@ export function SidePanel({
       {layer?.type === "raster" && (
         <RasterPanel doc={doc} store={store} layer={layer} frame={keyFrame} />
       )}
+      {layer?.type === "particles" && <ParticlePanel doc={doc} store={store} layer={layer} />}
       {tool.id === "camera" && (
         <CameraPanel
           doc={mainDoc}

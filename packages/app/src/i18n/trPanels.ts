@@ -1000,6 +1000,7 @@ export const trPanels: Catalog = {
     "Resim ve raster katmanlar Lottie çıktısında yok.",
   "Layer effects are not in Lottie output.": "Katman efektleri Lottie çıktısında yok.",
   "Masks are not in Lottie output.": "Maskeler Lottie çıktısında yok.",
+  "Particle layers are not in Lottie output.": "Parçacık katmanları Lottie çıktısında yok.",
   "Text layers are not in Lottie output.": "Metin katmanları Lottie çıktısında yok.",
   "Gradient and texture fills became their plain color.":
     "Gradyan ve doku dolguları düz renklerine dönüştü.",
@@ -1201,11 +1202,69 @@ export const trPanels: Catalog = {
     "Kemik ucu çekilince uzar, itilince kısalır, sonra jöle gibi yaylanarak geri döner",
   "Write the motion as keys on every frame of this bone (angle, position, scale) and turn its physics off, so you can adjust it by hand":
     "Hareketi bu kemiğin her karesine anahtar olarak yaz (açı, konum, ölçek) ve fiziğini kapat; sonra elle düzeltebilirsin",
-  // Dosya boyutu sınırları (v2.23.1); metinler @kare/io ve PSD okuyucusundan gelir.
+  // Dosya boyutu sınırları (v2.24); metinler @kare/io ve PSD okuyucusundan gelir.
   "The file is too large to open ({size}; the limit is {limit}).":
     "Dosya açılamayacak kadar büyük ({size}; sınır {limit}).",
   "The package is too large to open (more than {size} or {count} files unpacked).":
     "Paket açılamayacak kadar büyük (açılınca {size} ya da {count} dosyadan fazla).",
   "The PSD canvas is too large ({width} × {height} pixels; the limit is 100 million pixels).":
     "PSD tuvali çok büyük ({width} × {height} piksel; sınır 100 milyon piksel).",
+  // Parçacıklar (v2.24)
+  "Particle layer": "Parçacık katmanı",
+  Particles: "Parçacıklar",
+  "Rain, snow, dust or sparks; choose and adjust them in the layer settings":
+    "Yağmur, kar, toz ya da kıvılcım; katman ayarlarında seç ve ayarla",
+  Rain: "Yağmur",
+  Snow: "Kar",
+  Dust: "Toz",
+  Sparks: "Kıvılcım",
+  Dots: "Noktalar",
+  Streaks: "Çizgiler",
+  Squares: "Kareler",
+  Preset: "Hazır ayar",
+  "Particle preset": "Parçacık hazır ayarı",
+  "Replaces the settings with a ready-made effect for this page size":
+    "Ayarları bu sayfa boyutuna göre hazır bir efektle değiştirir",
+  "Choose…": "Seç…",
+  "Particle shape": "Parçacık biçimi",
+  Emitter: "Yayıcı",
+  "Where particles are born, in the layer's coordinates (width or height 0: a line)":
+    "Parçacıkların doğduğu yer, katmanın koordinatında (genişlik ya da yükseklik 0: bir çizgi)",
+  W: "Gen",
+  H: "Yük",
+  Rate: "Sıklık",
+  "/s": "/sn",
+  "How many particles are born each second": "Saniyede kaç parçacık doğduğu",
+  Life: "Ömür",
+  s: "sn",
+  "How long each particle lives, in seconds": "Her parçacığın kaç saniye yaşadığı",
+  "Particles are already falling on frame 0, as if it had started earlier":
+    "Parçacıklar 0. karede zaten yağıyor, sanki daha önce başlamış gibi",
+  "Already running on frame 0": "0. karede başlamış olsun",
+  Motion: "Hareket",
+  Variation: "Değişkenlik",
+  "How much the speed differs between particles": "Parçacıkların hızının ne kadar farklı olduğu",
+  "0° is right, 90° is down, −90° is up": "0° sağ, 90° aşağı, −90° yukarı",
+  Spread: "Yayılma",
+  "How widely the directions fan out around the direction":
+    "Yönlerin ana yön çevresinde ne kadar geniş açıldığı",
+  "Pulls the particles down while they fly (negative: up), like sparks falling back":
+    "Uçarken parçacıkları aşağı çeker (negatif: yukarı), geri düşen kıvılcımlar gibi",
+  Sway: "Salınım",
+  "Side-to-side sway, like falling snowflakes": "Düşen kar taneleri gibi sağa sola salınma",
+  Look: "Görünüş",
+  "Size when born and when dying": "Doğarken ve sönerken boyut",
+  "How much smaller some particles are": "Bazı parçacıkların ne kadar küçük olduğu",
+  "Color when born and when dying; it blends in between":
+    "Doğarken ve sönerken renk; arada karışır",
+  "Start color": "Başlangıç rengi",
+  "End color": "Bitiş rengi",
+  "Particles fade in when born and fade out at the end":
+    "Parçacıklar doğarken belirir, sonunda söner",
+  "Fade in and out": "Belirip sönsün",
+  Pattern: "Desen",
+  "Change it for a different random pattern with the same settings":
+    "Aynı ayarlarla başka bir rastgele desen için değiştir",
+  "Particles are drawn fresh on every frame and can't be edited one by one. Move, scale or hide the layer like any other; its keys and effects apply.":
+    "Parçacıklar her karede yeniden çizilir, tek tek düzenlenemez. Katmanı ötekiler gibi taşı, ölçekle ya da gizle; anahtarları ve efektleri uygulanır.",
 };

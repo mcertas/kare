@@ -3,7 +3,7 @@ import { strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { FILE_LIMITS, fileTooLarge, openProject, serializeJson, writeKare } from "../src";
 
-// Açılan dosyaların boyut sınırları (v2.23.1): aşırı büyük dosya ve zip bombası reddedilir.
+// Açılan dosyaların boyut sınırları (v2.24): aşırı büyük dosya ve zip bombası reddedilir.
 
 const small = { fileBytes: 10_000, unpackedBytes: 50_000, entries: 3 };
 

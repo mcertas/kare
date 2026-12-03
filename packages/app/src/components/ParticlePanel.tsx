@@ -1,0 +1,320 @@
+import {
+  findLayer,
+  particlePreset,
+  PARTICLE_PRESETS,
+  setParticleSettings,
+  type DocumentStore,
+  type KareDocument,
+  type ParticleLayer,
+  type ParticlePreset,
+  type ParticleSettings,
+  type ParticleShape,
+} from "@kare/core";
+import { ColorSwatch } from "./ColorPicker";
+import { NumberField } from "./NumberField";
+import { PanelSection } from "./PanelSection";
+import { msg, t } from "../i18n";
+
+// Parçacık katmanının ayarları (v2.24): hazır ayar, biçim, yayıcı alanı, sayı, ömür, hareket,
+// boyut, renk. Alanlar yazarken uygulanır (tek undo adımı).
+
+const PRESET_LABELS: Record<ParticlePreset, string> = {
+  rain: msg("Rain"),
+  snow: msg("Snow"),
+  dust: msg("Dust"),
+  sparks: msg("Sparks"),
+};
+
+const SHAPE_LABELS: Record<ParticleShape, string> = {
+  dot: msg("Dots"),
+  streak: msg("Streaks"),
+  square: msg("Squares"),
+};
+
+interface ParticlePanelProps {
+  doc: KareDocument;
+  store: DocumentStore;
+  layer: ParticleLayer;
+}
+
+export function ParticlePanel({ doc, store, layer }: ParticlePanelProps) {
+  const settings = layer.particles;
+  const set = (patch: Partial<ParticleSettings>, transaction?: string) =>
+    store.execute(setParticleSettings(store.getState().doc, layer.id, patch), transaction);
+  // Canlı alanlar art arda yazar: yayıcı alanı en güncel dokümandan okunur.
+  const current = () => {
+    const now = findLayer(store.getState().doc, layer.id);
+    return now?.type === "particles" ? now.particles : settings;
+  };
+
+  /** Satır içi sayı alanı; değeri `scale` ile gösterilir (ör. yüzde için 100). */
+  const number = (
+    label: string,
+    unit: string,
+    value: number,
+    min: number,
+    max: number,
+    apply: (value: number, tx?: string) => void,
+    title?: string,
+    scale = 1,
+  ) => (
+    <div className="prop-row" title={title}>
+      <span className="prop-label">{label}</span>
+      <NumberField
+        className="axis-field"
+        label={unit}
+        value={Math.round(value * scale * 100) / 100}
+        min={min}
+        max={max}
+        onCommit={(v, tx) => apply(v / scale, tx)}
+      />
+    </div>
+  );
+
+  return (
+    <PanelSection id="particles" title={t("Particles")}>
+      <div className="prop-row">
+        <span className="prop-label">{t("Preset")}</span>
+        <select
+          className="prop-wide"
+          aria-label={t("Particle preset")}
+          title={t("Replaces the settings with a ready-made effect for this page size")}
+          value=""
+          onChange={(e) => {
+            const preset = e.target.value as ParticlePreset;
+            if (!preset) return;
+            set({ ...particlePreset(preset, doc.meta), seed: settings.seed });
+          }}
+        >
+          <option value="">{t("Choose…")}</option>
+          {PARTICLE_PRESETS.map((preset) => (
+            <option key={preset} value={preset}>
+              {t(PRESET_LABELS[preset])}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="prop-row">
+        <span className="prop-label">{t("Shape")}</span>
+        <select
+          className="prop-wide"
+          aria-label={t("Particle shape")}
+          value={settings.shape}
+          onChange={(e) => set({ shape: e.target.value as ParticleShape })}
+        >
+          {(Object.keys(SHAPE_LABELS) as ParticleShape[]).map((shape) => (
+            <option key={shape} value={shape}>
+              {t(SHAPE_LABELS[shape])}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <p className="effects-subhead">{t("Emitter")}</p>
+      <div
+        className="prop-row"
+        title={t(
+          "Where particles are born, in the layer's coordinates (width or height 0: a line)",
+        )}
+      >
+        <span className="prop-label">{t("Position")}</span>
+        <NumberField
+          className="axis-field"
+          label="X"
+          value={Math.round(settings.emitter.x)}
+          min={-100000}
+          max={100000}
+          onCommit={(x, tx) => set({ emitter: { ...current().emitter, x } }, tx)}
+        />
+        <NumberField
+          className="axis-field"
+          label="Y"
+          value={Math.round(settings.emitter.y)}
+          min={-100000}
+          max={100000}
+          onCommit={(y, tx) => set({ emitter: { ...current().emitter, y } }, tx)}
+        />
+      </div>
+      <div className="prop-row">
+        <span className="prop-label">{t("Size")}</span>
+        <NumberField
+          className="axis-field"
+          label={t("W")}
+          value={Math.round(settings.emitter.width)}
+          min={0}
+          max={100000}
+          onCommit={(width, tx) => set({ emitter: { ...current().emitter, width } }, tx)}
+        />
+        <NumberField
+          className="axis-field"
+          label={t("H")}
+          value={Math.round(settings.emitter.height)}
+          min={0}
+          max={100000}
+          onCommit={(height, tx) => set({ emitter: { ...current().emitter, height } }, tx)}
+        />
+      </div>
+      {number(
+        t("Rate"),
+        t("/s"),
+        settings.rate,
+        0,
+        2000,
+        (rate, tx) => set({ rate }, tx),
+        t("How many particles are born each second"),
+      )}
+      {number(
+        t("Life"),
+        t("s"),
+        settings.life,
+        0.05,
+        60,
+        (life, tx) => set({ life }, tx),
+        t("How long each particle lives, in seconds"),
+      )}
+      <label
+        className="check-row"
+        title={t("Particles are already falling on frame 0, as if it had started earlier")}
+      >
+        <input
+          type="checkbox"
+          checked={settings.preroll}
+          onChange={(e) => set({ preroll: e.target.checked })}
+        />
+        {t("Already running on frame 0")}
+      </label>
+
+      <p className="effects-subhead">{t("Motion")}</p>
+      {number(t("Speed"), "", settings.speed, 0, 100000, (speed, tx) => set({ speed }, tx))}
+      {number(
+        t("Variation"),
+        "%",
+        settings.speedVariance,
+        0,
+        100,
+        (speedVariance, tx) => set({ speedVariance }, tx),
+        t("How much the speed differs between particles"),
+        100,
+      )}
+      {number(
+        t("Direction"),
+        "°",
+        settings.direction,
+        -360,
+        360,
+        (direction, tx) => set({ direction }, tx),
+        t("0° is right, 90° is down, −90° is up"),
+      )}
+      {number(
+        t("Spread"),
+        "°",
+        settings.spread,
+        0,
+        360,
+        (spread, tx) => set({ spread }, tx),
+        t("How widely the directions fan out around the direction"),
+      )}
+      {number(
+        t("Gravity"),
+        "",
+        settings.gravity,
+        -100000,
+        100000,
+        (gravity, tx) => set({ gravity }, tx),
+        t("Pulls the particles down while they fly (negative: up), like sparks falling back"),
+      )}
+      {number(
+        t("Sway"),
+        "",
+        settings.wobble,
+        0,
+        10000,
+        (wobble, tx) => set({ wobble }, tx),
+        t("Side-to-side sway, like falling snowflakes"),
+      )}
+
+      <p className="effects-subhead">{t("Look")}</p>
+      <div className="prop-row" title={t("Size when born and when dying")}>
+        <span className="prop-label">{t("Size")}</span>
+        <NumberField
+          className="axis-field"
+          label="↦"
+          value={Math.round(settings.size * 100) / 100}
+          min={0}
+          max={10000}
+          onCommit={(size, tx) => set({ size }, tx)}
+        />
+        <NumberField
+          className="axis-field"
+          label="⇥"
+          value={Math.round(settings.sizeEnd * 100) / 100}
+          min={0}
+          max={10000}
+          onCommit={(sizeEnd, tx) => set({ sizeEnd }, tx)}
+        />
+      </div>
+      {number(
+        t("Variation"),
+        "%",
+        settings.sizeVariance,
+        0,
+        100,
+        (sizeVariance, tx) => set({ sizeVariance }, tx),
+        t("How much smaller some particles are"),
+        100,
+      )}
+      <div className="prop-row" title={t("Color when born and when dying; it blends in between")}>
+        <span className="prop-label">{t("Color")}</span>
+        <ColorSwatch
+          label={t("Start color")}
+          value={settings.color}
+          onChange={(color, tx) => {
+            if (color) set({ color }, tx);
+          }}
+        />
+      </div>
+      <div className="prop-row" title={t("Color when born and when dying; it blends in between")}>
+        <span className="prop-label" />
+        <ColorSwatch
+          label={t("End color")}
+          value={settings.colorEnd}
+          onChange={(colorEnd, tx) => {
+            if (colorEnd) set({ colorEnd }, tx);
+          }}
+        />
+      </div>
+      {number(
+        t("Opacity"),
+        "%",
+        settings.opacity,
+        0,
+        100,
+        (opacity, tx) => set({ opacity }, tx),
+        undefined,
+        100,
+      )}
+      <label className="check-row" title={t("Particles fade in when born and fade out at the end")}>
+        <input
+          type="checkbox"
+          checked={settings.fade}
+          onChange={(e) => set({ fade: e.target.checked })}
+        />
+        {t("Fade in and out")}
+      </label>
+      {number(
+        t("Pattern"),
+        "#",
+        settings.seed,
+        0,
+        99999,
+        (seed, tx) => set({ seed: Math.round(seed) }, tx),
+        t("Change it for a different random pattern with the same settings"),
+      )}
+      <p className="hint">
+        {t(
+          "Particles are drawn fresh on every frame and can't be edited one by one. Move, scale or hide the layer like any other; its keys and effects apply.",
+        )}
+      </p>
+    </PanelSection>
+  );
+}

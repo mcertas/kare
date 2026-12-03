@@ -633,6 +633,9 @@ Kullanıcı 3D dışa aktarma dışındakilerin hepsini onayladı; zamanla eklen
   (ADR 0065). WebGPU çizici renk efektli sahnede Canvas2D'ye düşüyor; WebGPU desteği ileride.
 - Parçacıklar: yağmur, kar, toz, kıvılcım (Moho'da parçacık katmanı var); ateş, duman gibi
   organik efektlere ilk adım.
+  **Yapıldı (3 Aralık 2026, `feat/particles`):** parçacık katmanı (format 10, ADR 0066); dört
+  hazır ayar, nokta/çizgi/kare; durumsuz benzetim. Sonra: sıklığı canlandırmak, WebGPU çizimi,
+  bir şekli yayıcı yapmak, parçacık olarak çizim kullanmak.
 - Pozlama tablosu (X-sheet) görünümü; PDF olarak yazdırılabilir.
   **Yapıldı (3 Aralık 2026, `feat/xsheet`):** Animation → Exposure Sheet…; switch ve raster
   katmanlarında çizim adı ve tutma çizgisi, öteki katmanlarda anahtarlar, Action (işaretçiler)

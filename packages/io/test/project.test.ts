@@ -16,6 +16,7 @@ import {
   createAudioTrack,
   createBone,
   createBoneLayer,
+  createParticleLayer,
   createDocument,
   createTextLayer,
   createNoteLayer,
@@ -111,6 +112,20 @@ describe("JSON proje", () => {
     broken.animation.layerOrder = {
       g: { keys: [{ frame: 4, value: 7, interpolation: "linear" }] },
     };
+    expect(readJson(JSON.stringify(broken)).ok).toBe(false);
+  });
+
+  it("parçacık katmanı (format 10) gidip gelir; bilinmeyen biçim reddedilir", () => {
+    const base = createDocument();
+    const layer = { ...createParticleLayer("Rain", "rain", base.meta), id: "rain" };
+    const doc: KareDocument = { ...base, layers: [layer] };
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    const broken = JSON.parse(serializeJson(doc)) as {
+      layers: { particles: { shape: string } }[];
+    };
+    const first = broken.layers[0];
+    if (first) first.particles.shape = "star";
     expect(readJson(JSON.stringify(broken)).ok).toBe(false);
   });
 
@@ -919,9 +934,14 @@ describe("v2.0: raster katmanı (format 9)", () => {
     expect(readJson(JSON.stringify(bad)).ok).toBe(false);
   });
 
-  it("format 8 dosyası 9'a geçer", () => {
-    const result = migrate({ formatVersion: 8, layers: [] });
+  it("format 8 dosyası 9'a (ve oradan güncel sürüme) geçer", () => {
+    const result = migrate({ formatVersion: 8, layers: [] }, undefined, 9);
     expect(result).toEqual({ ok: true, doc: { formatVersion: 9, layers: [] } });
+  });
+
+  it("format 9 dosyası 10'a geçer (v2.24, parçacıklar); değişen bir şey yok", () => {
+    const result = migrate({ formatVersion: 9, layers: [] });
+    expect(result).toEqual({ ok: true, doc: { formatVersion: 10, layers: [] } });
   });
 });
 

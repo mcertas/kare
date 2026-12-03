@@ -5,16 +5,17 @@ the side panel; the top of the list is drawn in front.
 
 ## Layer types
 
-| Type       | What it does                                                                                           |
-| ---------- | ------------------------------------------------------------------------------------------------------ |
-| **Vector** | Holds shapes. All drawing tools work here.                                                             |
-| **Group**  | Holds other layers to move and organize them together. Groups can be nested.                           |
-| **Image**  | A PNG or JPG picture, for backgrounds or reference.                                                    |
-| **Raster** | Pixels you paint, one drawing per frame range. See [Raster layers](drawing.md#raster-layers).          |
-| **Symbol** | An instance of a linked symbol: edit the symbol once, every instance changes. See [Symbols](#symbols). |
-| **Bone**   | A skeleton. Layers inside it can follow its bones. See [Bones](bones.md).                              |
-| **Switch** | Shows one of its layers at a time. See [Switch layers](switch-and-audio.md).                           |
-| **Warp**   | A bendable mesh around other layers. See [Smart Warp](warp.md).                                        |
+| Type          | What it does                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| **Vector**    | Holds shapes. All drawing tools work here.                                                             |
+| **Group**     | Holds other layers to move and organize them together. Groups can be nested.                           |
+| **Image**     | A PNG or JPG picture, for backgrounds or reference.                                                    |
+| **Raster**    | Pixels you paint, one drawing per frame range. See [Raster layers](drawing.md#raster-layers).          |
+| **Symbol**    | An instance of a linked symbol: edit the symbol once, every instance changes. See [Symbols](#symbols). |
+| **Bone**      | A skeleton. Layers inside it can follow its bones. See [Bones](bones.md).                              |
+| **Switch**    | Shows one of its layers at a time. See [Switch layers](switch-and-audio.md).                           |
+| **Warp**      | A bendable mesh around other layers. See [Smart Warp](warp.md).                                        |
+| **Particles** | Rain, snow, dust or sparks. See [Particles](#particles).                                               |
 
 ## Adding and deleting layers
 
@@ -328,6 +329,34 @@ Keys stay where they were made, in the layer's own time; the timeline shows them
 play. When you edit the layer at a frame, the key goes to the layer's own frame (rounded to a
 whole frame when the speed is not 100%). Offset and speed of nested groups add up. The
 **Curves** view still shows the layer's own frames.
+
+## Particles
+
+**Particles** in the **+▾** menu of the layer list adds a particle layer: many small dots,
+streaks or squares that are born, fly and fade on their own. Its settings are in the side panel
+while the layer is selected.
+
+- **Preset**: **Rain**, **Snow**, **Dust** or **Sparks**, sized for the page. Choosing one
+  replaces the settings; then adjust them.
+- **Shape**: **Dots**, **Streaks** (drawn along the motion: rain, sparks) or **Squares**
+  (they turn: confetti, leaves).
+- **Emitter**: where particles are born, a rectangle in the layer's coordinates. A width or
+  height of 0 makes it a line (rain falls from a line above the page), both 0 a single point
+  (sparks).
+- **Rate** (particles per second) and **Life** (seconds). **Already running on frame 0** starts
+  the effect as if it had been going for a while, so the rain already covers the page.
+- **Motion**: **Speed** and its **Variation**, **Direction** (0° right, 90° down, −90° up) and
+  **Spread**, **Gravity** (pulls them down while they fly; sparks fall back) and **Sway**
+  (side to side, like snowflakes).
+- **Look**: **Size** when born and when dying, its **Variation**, the start and end **Color**,
+  **Opacity**, **Fade in and out**.
+- **Pattern**: change the number for a different random pattern with the same settings.
+
+The particles are worked out fresh on every frame, so a frame always looks the same and playback
+can start anywhere. They can't be edited one by one: move, scale or rotate the whole layer with
+**Transform Layer**, fade it with **Opacity**, stop it with a visibility key, and add a glow or
+blur in **Blend & Effects**. Layer time slows the effect down or shifts it. Particles are not in
+Lottie exports. While particles are visible, the canvas uses Canvas2D instead of WebGPU.
 
 ## Blend modes and effects
 

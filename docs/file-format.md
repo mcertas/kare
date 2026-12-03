@@ -17,6 +17,7 @@ test are added.
 | 7             | v0.13 | Brush strokes (`style.brush`) and imported brushes (`brushes`).                   |
 | 8             | v0.14 | Warp layer (`type: "warp"`): a mesh that bends its child layers (Smart Warp).     |
 | 9             | v2.0  | Raster layer, linked symbols (`symbols`, `type: "symbol"`), scenes (`scenes`).    |
+| 10            | v2.24 | Particle layer (`type: "particles"`): rain, snow, dust, sparks.                   |
 
 Migration 1 → 2: an empty `bones: {}` is added to the `animation` object; nothing else changes.
 Migration 2 → 3: an empty `switches: {}` is added to the `animation` object, and empty
@@ -31,6 +32,8 @@ Migration 7 → 8: the structure does not change (the new layer type does not ex
 files); only the version is bumped.
 Migration 8 → 9: the structure does not change (raster layers do not exist in old files); only
 the version is bumped. Format 9 is the first format that kare 1.x cannot open.
+Migration 9 → 10: the structure does not change (particle layers do not exist in old files);
+only the version is bumped. kare 2.23 and older cannot open format 10.
 
 ## Stability (kare 1.0)
 
@@ -46,6 +49,24 @@ Format 8 is the kare 1.0 file format and stays the same for the whole 1.x series
 - The migration chain from format 1 is never shortened. `packages/io/test/fixtures/` holds a
   real sample file from each format version (written by that release); the tests open, render
   and re-save all of them.
+
+## formatVersion 10
+
+Format 10 (kare 2.24) adds the particle layer ([ADR 0066](adr/0066-particle-layer.md)) to
+format 9:
+
+- `{ "type": "particles", ...layer fields, "particles": { ... } }`. `particles` holds
+  `emitter` (`{ "x", "y", "width" ≥ 0, "height" ≥ 0 }`, layer coordinates; particles are born
+  at random points in it), `rate` (particles per second, ≥ 0), `life` (seconds, > 0; each
+  particle lives 70–100 % of it), `speed` (units per second) and `speedVariance` (0–1),
+  `direction` (degrees, 0 right, 90 down) and `spread` (0–360), `gravity` (units per second²,
+  positive down), `wobble` (side-to-side sway in units), `size`, `sizeEnd` (≥ 0) and
+  `sizeVariance` (0–1), `color` and `colorEnd` (`#rrggbb`, blended over the life),
+  `opacity` (0–1), `fade` (boolean), `shape` (`"dot"`, `"streak"` or `"square"`), `seed`
+  (integer) and `preroll` (boolean: the effect has already been running for one life on frame 0).
+- The simulation is stateless: the particles alive at a time are computed from their birth times
+  (`k / rate`) and random numbers derived from `seed` and `k`, at the layer's own time (layer
+  time applies). The layer's transform, opacity, visibility keys and effects apply as usual.
 
 ## formatVersion 9
 
@@ -343,7 +364,7 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
 "stiffness", "damping" }` (the bone's start is a damped spring toward its animated start; the
   offset is added to the bone's `x`/`y` in its parent's coordinates; pin bones too) and
   `"scale": { "stiffness", "damping" }` (the tip may move along the bone with its own spring,
-  0.25–4 times the length; the ratio multiplies the bone's `scale`). Older versions ignore
+  0.5–2 times the length; the ratio multiplies the bone's `scale`). Older versions ignore
   them and keep only the swing.
 - Optional `set` (string) and `delay` (`{ "frames": integer 0–60, "amount": 0–1 }`) on a bone, and
   `activeSet` on a bone layer (kare 1.7). The active set is the bone layer's switch channel

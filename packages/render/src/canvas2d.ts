@@ -23,6 +23,8 @@ import {
   NOTE_LINE_HEIGHT,
   NOTE_PADDING,
   type LayerEffects,
+  type Particle,
+  type ParticleShape,
   type ResolvedLayer,
   type ResolvedScene,
   type ShapeStyle,
@@ -200,6 +202,12 @@ function drawScene(
       const image = images(layer.src);
       if (image && layer.mesh) drawImageMesh(ctx, image, layer.width, layer.height, layer.mesh);
       else if (image) ctx.drawImage(image, 0, 0, layer.width, layer.height);
+      return;
+    }
+
+    // Parçacıklar (v2.24): patch'in dolgu tekrarında çizilmez; hayalette tek renk.
+    if (layer.kind === "particles") {
+      if (!fillsOnly) drawParticles(ctx, layer.shape, layer.particles, tint?.color);
       return;
     }
 
@@ -1267,4 +1275,55 @@ export function colorFilter(effects: LayerEffects | null, blurPixels: number): s
   if (brightness !== 1) parts.push(`brightness(${Math.max(0, brightness)})`);
   if (blurPixels > 0) parts.push(`blur(${blurPixels}px)`);
   return parts.join(" ");
+}
+
+/**
+ * Parçacıkları çizer (v2.24), katman koordinatında: nokta dolu daire, kare kendi açısıyla
+ * dönen kare, çizgi hız doğrultusunda arkaya uzanan yuvarlak uçlu çizgi. `color` verilirse
+ * (onion skin) hepsi o renkte.
+ */
+export function drawParticles(
+  ctx: Context2D,
+  shape: ParticleShape,
+  particles: readonly Particle[],
+  color?: string,
+): void {
+  if (particles.length === 0) return;
+  const base = ctx.globalAlpha;
+  const RAD = Math.PI / 180;
+  ctx.save();
+  ctx.lineCap = "round";
+  for (const p of particles) {
+    if (p.alpha <= 0 || p.size <= 0) continue;
+    ctx.globalAlpha = base * p.alpha;
+    const fill = color ?? p.color;
+    if (shape === "dot") {
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (shape === "square") {
+      const c = Math.cos(p.angle * RAD);
+      const sn = Math.sin(p.angle * RAD);
+      const h = p.size / 2;
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.moveTo(p.x + (-h * c - -h * sn), p.y + (-h * sn + -h * c));
+      ctx.lineTo(p.x + (h * c - -h * sn), p.y + (h * sn + -h * c));
+      ctx.lineTo(p.x + (h * c - h * sn), p.y + (h * sn + h * c));
+      ctx.lineTo(p.x + (-h * c - h * sn), p.y + (-h * sn + h * c));
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      const dx = Math.cos(p.angle * RAD) * p.length;
+      const dy = Math.sin(p.angle * RAD) * p.length;
+      ctx.strokeStyle = fill;
+      ctx.lineWidth = p.size;
+      ctx.beginPath();
+      ctx.moveTo(p.x - dx, p.y - dy);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }

@@ -8,6 +8,7 @@ import {
   createImageLayer,
   createNoteLayer,
   createRasterLayer,
+  createParticleLayer,
   noteBoxSize,
   DEFAULT_NOTE,
   createSwitchLayer,
@@ -71,6 +72,7 @@ const TYPE_LABELS: Record<Layer["type"], string> = {
   bone: msg("Bone layer"),
   switch: msg("Switch layer"),
   warp: msg("Warp layer"),
+  particles: msg("Particle layer"),
 };
 
 /** Metin katmanı (metinli vektör katmanı); listede T ile gösterilir. */
@@ -457,6 +459,13 @@ export function LayerPanel({
                 insert(createRasterLayer(nextName(doc, "Raster"), doc.meta));
                 editor.setTool("paint-brush");
               },
+            },
+            {
+              label: t("Particles"),
+              icon: "layer-particles",
+              hint: t("Rain, snow, dust or sparks; choose and adjust them in the layer settings"),
+              onSelect: () =>
+                insert(createParticleLayer(nextName(doc, "Particles"), "snow", doc.meta)),
             },
             {
               label: t("Guide layer"),

@@ -9,7 +9,7 @@ export type OpenResult = { ok: true; doc: KareDocument } | { ok: false; error: s
 const PROJECT_ENTRY = "project.json";
 
 /**
- * Açılan dosyaların sınırları (v2.23.1): aşırı büyük ya da zip bombası bir dosya sekmeyi
+ * Açılan dosyaların sınırları (v2.24): aşırı büyük ya da zip bombası bir dosya sekmeyi
  * çökertmeden reddedilsin. Ölçülen en büyük gerçek iş (240 çizimlik kare kare) JSON olarak
  * 78 MB, .kare olarak 7,8 MB idi; sınırlar bunun çok üstünde.
  */

@@ -190,7 +190,7 @@ function readNodes(layers: readonly PsdLayer[]): PsdNode[] {
 }
 
 /**
- * PSD tuvalinin en çok piksel sayısı (v2.23.1): 10 000 × 10 000. Daha büyüğünün katman resimleri
+ * PSD tuvalinin en çok piksel sayısı (v2.24): 10 000 × 10 000. Daha büyüğünün katman resimleri
  * belleğe sığmayıp sekmeyi çökertebilir.
  */
 export const PSD_MAX_PIXELS = 100_000_000;

@@ -1331,6 +1331,8 @@ export async function createWebGPURenderer(
       if (ghosts.some((g) => g.outline)) return "onion skin outlines";
       // Renk efektleri (v2.23) şimdilik yalnızca Canvas2D'de.
       if (scene.layers.some((l) => l.visible && hasColorEffects(l.effects))) return "color effects";
+      // Parçacıklar (v2.24) şimdilik yalnızca Canvas2D'de.
+      if (scene.layers.some((l) => l.visible && l.kind === "particles")) return "particles";
       return null;
     },
 

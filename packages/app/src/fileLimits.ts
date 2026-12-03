@@ -1,7 +1,7 @@
 import { fileTooLarge } from "@kare/io";
 import { translate } from "./i18n";
 
-// Dosya boyutu sınırı (v2.23.1): dosya belleğe okunmadan önce boyutuna bakılır; aşırı büyük
+// Dosya boyutu sınırı (v2.24): dosya belleğe okunmadan önce boyutuna bakılır; aşırı büyük
 // dosya sekmeyi çökertmesin. Sınır @kare/io'daki FILE_LIMITS ile aynı.
 
 /** Dosya çok büyükse kullanıcıya gösterilecek (çevrilmiş) ileti; değilse `null`. */

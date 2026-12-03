@@ -26,6 +26,7 @@ import {
   type TransformConstraint,
   DEFAULT_PHYSICS,
   DEFAULT_SPRING,
+  DEFAULT_STRETCH,
   setBonePhysics,
   type BonePhysics,
   updateBone,
@@ -1038,7 +1039,7 @@ function PhysicsFields({
           <input
             type="checkbox"
             checked={physics.scale !== undefined}
-            onChange={(e) => set({ scale: e.target.checked ? DEFAULT_SPRING : undefined })}
+            onChange={(e) => set({ scale: e.target.checked ? DEFAULT_STRETCH : undefined })}
           />
           {t("Scale")}
         </label>

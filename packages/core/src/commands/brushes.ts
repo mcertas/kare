@@ -81,6 +81,7 @@ function withoutBrush(layers: readonly Layer[], brushId: Id): readonly Layer[] {
       case "image":
       case "raster":
       case "symbol":
+      case "particles":
         return layer;
     }
   });

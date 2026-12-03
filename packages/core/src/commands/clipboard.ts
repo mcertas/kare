@@ -449,6 +449,7 @@ function cloneLayer(
       return { ...layer, id, name, children, current, ...(driver ? { driver } : {}) };
     }
     case "image":
+    case "particles":
       return { ...layer, id, name };
   }
 }

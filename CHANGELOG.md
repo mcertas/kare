@@ -5,6 +5,20 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Particle layers** (**+▾ → Particles** in the layer list): rain, snow, dust and sparks, or
+  your own mix of dots, streaks and squares. Choose a preset, then set the emitter, rate, life,
+  speed, direction, spread, gravity, sway, size, color and fade in the side panel. The particles
+  are worked out fresh on every frame (a frame always looks the same); the layer moves, fades,
+  hides and takes effects like any other. **The file format is now 10:** files with a particle
+  layer can't be opened by kare 2.23 or older. See [ADR 0066](docs/adr/0066-particle-layer.md).
+
+### Changed
+
+- **Bone physics, Scale:** a stiffer default spring and a stretch limit of 0.5–2 times the
+  length, so a swinging bone no longer stretches to several times its size.
+
 ### Security
 
 - **Size limits when opening files.** Project files over 512 MB, packages that would unpack to

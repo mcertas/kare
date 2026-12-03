@@ -144,7 +144,7 @@ window.addEventListener("drop", (e) => {
   e.preventDefault();
   const file = e.dataTransfer?.files[0];
   if (!file) return;
-  // Çok büyük dosya belleğe okunmadan reddedilir (v2.23.1).
+  // Çok büyük dosya belleğe okunmadan reddedilir (v2.24).
   const large = fileTooLarge(file.size);
   if (large) {
     showMessage(`Couldn't open ${file.name}.

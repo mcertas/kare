@@ -305,6 +305,17 @@ export function layerLocalBounds(
     case "image":
     case "raster":
       return { x: 0, y: 0, width: layer.width, height: layer.height };
+    // Parçacık katmanının sınırı yayıcı alanıdır (v2.24); çizgi ya da noktada da tutulabilsin.
+    case "particles": {
+      const { x, y, width, height } = layer.particles.emitter;
+      const pad = 8;
+      return {
+        x: width > 0 ? x : x - pad,
+        y: height > 0 ? y : y - pad,
+        width: width > 0 ? width : pad * 2,
+        height: height > 0 ? height : pad * 2,
+      };
+    }
     case "vector":
       return boundsOf([
         ...(layer.text ? rectCorners(textBounds(layer.text)) : []),

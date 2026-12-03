@@ -36,6 +36,7 @@ import type {
   KareDocument,
   Layer,
   LayerTransform,
+  ParticleShape,
   Shape,
   ShapeStyle,
   WarpMesh,
@@ -66,6 +67,7 @@ import {
   symbolFrame,
 } from "./symbol-view";
 import { evaluateLayerEffects } from "./effects";
+import { simulateParticles, type Particle } from "./particles";
 import { hiddenBones, keyedVisible, shapeHiddenByBones } from "./visibility";
 
 export interface ResolvedShape {
@@ -226,13 +228,21 @@ export interface ResolvedWarpLayer extends ResolvedLayerBase {
   readonly pointOffsets: ReadonlyMap<Id, Vec2>;
 }
 
+/** Parçacık katmanı (v2.24): bu karede yaşayan parçacıklar, katman koordinatında. */
+export interface ResolvedParticleLayer extends ResolvedLayerBase {
+  readonly kind: "particles";
+  readonly shape: ParticleShape;
+  readonly particles: readonly Particle[];
+}
+
 export type ResolvedLayer =
   | ResolvedVectorLayer
   | ResolvedImageLayer
   | ResolvedGroupLayer
   | ResolvedBoneLayer
   | ResolvedSwitchLayer
-  | ResolvedWarpLayer;
+  | ResolvedWarpLayer
+  | ResolvedParticleLayer;
 
 /**
  * Switch katmanında `frame` karesinde görünen alt katman: kanal varsa kanaldaki, yoksa
@@ -1475,6 +1485,17 @@ function resolveLayers(
           height,
           mesh,
           ...(bones ? { boneWeights: bones.weights } : {}),
+        });
+        break;
+      }
+      case "particles": {
+        // Benzetim katmanın kendi zamanında (katman zamanı ve hızı da uygulanır).
+        const time = frame / Math.max(1, parent.doc.meta.fps);
+        out.push({
+          ...base,
+          kind: "particles",
+          shape: layer.particles.shape,
+          particles: simulateParticles(layer.particles, time),
         });
         break;
       }

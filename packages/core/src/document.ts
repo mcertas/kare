@@ -2,7 +2,7 @@ import { ZERO, type FillRule, type Vec2 } from "@kare/geometry";
 import { createId, type Id } from "./ids";
 
 /** Dosya formatı sürümü. Uygulama sürümünden bağımsızdır; her artış bir migrasyon gerektirir. */
-export const FORMAT_VERSION = 9;
+export const FORMAT_VERSION = 10;
 
 export interface DocumentMeta {
   readonly name: string;
@@ -803,6 +803,62 @@ export interface WarpLayer extends LayerBase {
   readonly mesh: WarpMesh;
 }
 
+/**
+ * Parçacığın biçimi (v2.24): yuvarlak nokta, hız doğrultusunda çizgi (yağmur, kıvılcım) ya da
+ * dönen kare (konfeti, yaprak).
+ */
+export type ParticleShape = "dot" | "streak" | "square";
+
+/**
+ * Parçacık ayarları (v2.24). Uzunluklar katman biriminde, süreler saniye, açılar derece
+ * (0 sağ, 90 aşağı; ekranda y aşağı). Benzetim durumsuzdur: her parçacığın yeri doğduğu andan
+ * beri geçen süreden hesaplanır; aynı kare her zaman aynı görünür.
+ */
+export interface ParticleSettings {
+  /** Yayıcı alanı: parçacıklar bu dikdörtgenin içinde doğar (genişlik/yükseklik 0: çizgi, nokta). */
+  readonly emitter: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  };
+  /** Saniyede doğan parçacık. */
+  readonly rate: number;
+  /** Ömür, saniye; her parçacık bunun %70–100'ü kadar yaşar. */
+  readonly life: number;
+  /** Hız (birim/saniye) ve rastgele sapması (0–1, hızın oranı). */
+  readonly speed: number;
+  readonly speedVariance: number;
+  /** Yön ve yayılma açısı (derece; yön çevresinde ±yarısı). */
+  readonly direction: number;
+  readonly spread: number;
+  /** Yerçekimi, birim/saniye² (pozitif aşağı). */
+  readonly gravity: number;
+  /** Yana salınım genliği (birim): kar taneleri gibi sallanarak düşme. */
+  readonly wobble: number;
+  /** Boyut (birim): doğarken ve ölürken; rastgele küçülme oranı (0–1). */
+  readonly size: number;
+  readonly sizeEnd: number;
+  readonly sizeVariance: number;
+  /** Renk (`#rrggbb`): doğarken ve ölürken (arada karışır). */
+  readonly color: string;
+  readonly colorEnd: string;
+  /** Saydamlık (0–1); `fade` açıkken parçacık yavaşça belirip söner. */
+  readonly opacity: number;
+  readonly fade: boolean;
+  readonly shape: ParticleShape;
+  /** Rastgelelik tohumu: aynı ayarlarla başka bir desen için değiştirilir. */
+  readonly seed: number;
+  /** `true`: 0. karede parçacıklar zaten yağıyor (ömür kadar önceden başlamış). */
+  readonly preroll: boolean;
+}
+
+/** Parçacık katmanı (v2.24): yağmur, kar, toz, kıvılcım. Çizilen parçacıklar düzenlenmez. */
+export interface ParticleLayer extends LayerBase {
+  readonly type: "particles";
+  readonly particles: ParticleSettings;
+}
+
 export type Layer =
   | VectorLayer
   | GroupLayer
@@ -811,7 +867,8 @@ export type Layer =
   | SymbolLayer
   | BoneLayer
   | SwitchLayer
-  | WarpLayer;
+  | WarpLayer
+  | ParticleLayer;
 /** Alt katmanı olabilen katmanlar. */
 export type ContainerLayer = GroupLayer | BoneLayer | SwitchLayer | WarpLayer;
 export type LayerType = Layer["type"];

@@ -1,0 +1,41 @@
+# ADR 0066 — Particle layer and format 10
+
+- Status: Accepted
+- Date: 2026-12-03
+
+## Context
+
+Animators asked for rain, snow, dust and sparks, as Moho's particle layers give them; it is
+also the first step toward organic effects such as fire and smoke. Drawing hundreds of moving
+specks by hand, or as shapes with their own keys, is impractical. kare's rules require
+`evaluate` to be a pure function of the document and the frame.
+
+## Decision
+
+1. **A new layer type, `particles`**, holding only settings (`ParticleSettings`): emitter
+   rectangle, rate, life, speed and its variance, direction and spread, gravity, sway, size,
+   color, opacity, fade, shape (dot, streak, square), seed and pre-roll. Presets (rain, snow,
+   dust, sparks) fill the settings for the page size.
+2. **A stateless simulation.** Particle `k` is born at `k / rate`; its lifetime, direction,
+   speed, start point, size and sway phase come from a hash of `seed` and `k`. The particles
+   alive at time `t` are computed directly from their age, with no integration over earlier
+   frames, so `evaluate` stays pure, any frame can be drawn on its own, and scrubbing and
+   playback agree. Motion is ballistic (velocity plus gravity) with a sine sway; this covers the
+   four presets. At most 5000 particles are alive at once.
+3. **A new resolved layer kind, `particles`**, with the list of particles in layer coordinates.
+   Canvas2D draws them; the WebGPU renderer reports them as unsupported and the hybrid renderer
+   falls back to Canvas2D. They don't become vector shapes: shapes have no per-shape opacity, and
+   tools would try to edit them. Exports that render frames (video, GIF, PNG, sprite sheet,
+   HTML player) get them for free; Lottie leaves them out with a warning.
+4. **The layer behaves like any other:** transform, opacity, visibility keys, blend modes,
+   effects (glow on sparks), layer time, copy/paste, symbols. Its bounds are the emitter.
+5. **Format 10.** A new layer type is a change older versions cannot ignore, so
+   `formatVersion` goes from 9 to 10 with an empty migration (ADR 0018's rules). kare 2.23 and
+   older refuse format 10 files with "saved with a newer version of kare".
+
+## Consequences
+
+- Settings are not animatable yet; stopping rain is done with a visibility key or opacity.
+  Animating the rate needs the birth times to follow the integral of the rate; that can be added
+  without a format change (as a layer channel).
+- Later: a shape as emitter, drawings as particles, WebGPU drawing, fire and smoke presets.
