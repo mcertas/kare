@@ -56,6 +56,7 @@ export * from "./commands/effects";
 export * from "./xsheet";
 export * from "./particles";
 export * from "./commands/particles";
+export * from "./auto-color";
 export * from "./commands/visibility";
 export * from "./skins";
 export * from "./commands/skins";

@@ -700,6 +700,10 @@ Sıra önemli: önce ölçüm.
    karesi, her resmin süresi, kılavuz seçeneği; farklı boyutlar ilk resme sığdırılır.
 5. Daha sonra, büyük iş: boyayı bir çizimden sonrakine taşıyan otomatik renklendirme (TVPaint
    CTG, CACANi gibi).
+   **Yapıldı (3 Aralık 2026, `feat/auto-color`):** Animation menüsünde önceki çizimden ve
+   sonraki bütün çizimlere; örnek noktalarla oylama, boya kovasının boşluk kapatması, bütün
+   alanlar tek ızgarada (1920 genişlikte 12 alanlı çizim yaklaşık 0,2 sn). Raster çizimler ve
+   büyük hareketlerde eşleme (alanları kaydırarak hizalama) sonraya.
 
 **Arayüz**
 - Üst çubuktaki geri al / yinele düğmeleri sağ uçta fark edilmiyor: menülerin hemen sağına,

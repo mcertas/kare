@@ -296,15 +296,19 @@ function wallPolygons(
   return out;
 }
 
-/**
- * `point`'i çevreleyen kapalı alanı bulur; şekiller çizim sırasıyla (alttan üste) verilir.
- * Alan kapalı değilse (dışarı taşıyorsa) ya da nokta bir çizginin üstündeyse `null`.
- */
-export function findFillArea(
+/** Duvarların çizildiği ızgara: her hücrede onu kaplayan en alttaki şeklin sırası. */
+interface FillGrid {
+  readonly grid: Grid;
+  readonly label: Int32Array;
+  readonly wall: Uint8Array;
+  readonly bounds: { minX: number; minY: number; maxX: number; maxY: number };
+}
+
+/** Şekilleri ızgaraya duvar olarak çizer; şekil yoksa `null`. */
+function buildFillGrid(
   shapes: readonly FillBoundaryShape[],
-  point: Vec2,
   options: FillAreaOptions,
-): FillArea | null {
+): FillGrid | null {
   if (!(options.cellSize > 0)) return null;
   const maxCells = options.maxCells ?? DEFAULT_MAX_CELLS;
   const walls = shapes.map((s) => wallPolygons(s, options.cellSize));
@@ -324,9 +328,7 @@ export function findFillArea(
       }
     }
   }
-  // Duvarların kutusu dışındaki nokta kesinlikle kapalı bir alanda değildir.
-  if (!(point.x > minX && point.x < maxX && point.y > minY && point.y < maxY)) return null;
-
+  if (!(maxX > minX && maxY > minY)) return null;
   const gap = Math.max(0, options.gap);
   let cell = options.cellSize;
   const area = (c: number) =>
@@ -342,8 +344,6 @@ export function findFillArea(
     h: Math.ceil((maxY - minY + 2 * margin) / cell),
   };
   const { w, h } = grid;
-
-  // Her hücrede onu kaplayan en alttaki şeklin sırası (yoksa -1).
   const label = new Int32Array(w * h).fill(-1);
   walls.forEach((groups, index) => {
     for (const g of groups) {
@@ -354,6 +354,32 @@ export function findFillArea(
   });
   const wall = new Uint8Array(w * h);
   for (let i = 0; i < wall.length; i++) wall[i] = label[i] !== -1 ? 1 : 0;
+  return { grid, label, wall, bounds: { minX, minY, maxX, maxY } };
+}
+
+/**
+ * `point`'i çevreleyen kapalı alanı bulur; şekiller çizim sırasıyla (alttan üste) verilir.
+ * Alan kapalı değilse (dışarı taşıyorsa) ya da nokta bir çizginin üstündeyse `null`.
+ */
+export function findFillArea(
+  shapes: readonly FillBoundaryShape[],
+  point: Vec2,
+  options: FillAreaOptions,
+): FillArea | null {
+  const built = buildFillGrid(shapes, options);
+  if (!built) return null;
+  const { grid, label, wall, bounds } = built;
+  // Duvarların kutusu dışındaki nokta kesinlikle kapalı bir alanda değildir.
+  if (!(
+    point.x > bounds.minX &&
+    point.x < bounds.maxX &&
+    point.y > bounds.minY &&
+    point.y < bounds.maxY
+  )) {
+    return null;
+  }
+  const { w, h, cell } = grid;
+  const gap = Math.max(0, options.gap);
 
   const sx = Math.floor((point.x - grid.x0) / cell);
   const sy = Math.floor((point.y - grid.y0) / cell);
@@ -402,4 +428,177 @@ export function findFillArea(
   const contours = regionContours(ringsRegion(traceRings(final, grid)), TOLERANCE_CELLS * cell);
   if (contours.length === 0) return null;
   return { contours, belowShapeId: lowest >= 0 ? (shapes[lowest]?.id ?? null) : null };
+}
+
+/**
+ * Bir çizimin bütün kapalı alanları (otomatik renklendirme, v2.24): her alanın numarası, bir
+ * noktanın hangi alana düştüğü ve alanı boya kovasıyla doldurmak için iyi bir tohum noktası.
+ * Boşluk payı boya kovasındaki gibi küçük açıklıkları kapatır; dışarıya açılan alanlar sayılmaz.
+ */
+export interface FillAreaMap {
+  /** Kapalı alan sayısı; alanlar 0'dan numaralanır. */
+  readonly count: number;
+  /** Noktanın düştüğü kapalı alan; duvar üstünde ya da dışarıdaysa `null`. */
+  regionAt(point: Vec2): number | null;
+  /** Alanın hücre sayısı (büyüklüğü). */
+  cellsOf(region: number): number;
+  /** Alanın duvarlardan en uzak noktası: boya kovasının tıklayacağı yer. */
+  seedOf(region: number): Vec2;
+  /**
+   * Alanın dolgusu, boya kovasının bulacağıyla aynı biçimde (boşluk payı kadar geri genişletilmiş,
+   * çizgilerin bir hücre altına girmiş); ızgara yeniden kurulmaz. Konturlar yoksa `null`.
+   */
+  areaOf(region: number): FillArea | null;
+  /** Hücre boyu (katman birimi). */
+  readonly cell: number;
+}
+
+export function mapFillAreas(
+  shapes: readonly FillBoundaryShape[],
+  options: FillAreaOptions,
+): FillAreaMap | null {
+  const built = buildFillGrid(shapes, options);
+  if (!built) return null;
+  const { grid, wall, label } = built;
+  const { w, h, cell } = grid;
+  const gap = Math.max(0, options.gap);
+  const toWall = distanceSquared(wall, w, h);
+  const r = gap / 2 / cell;
+  const r2 = r * r;
+  const open = (i: number) => !wall[i] && (r === 0 || (toWall[i] as number) > r2);
+  // Bağlı bileşenler; ızgaranın kenarına değenler (kapalı olmayan alanlar) -2.
+  const region = new Int32Array(w * h).fill(-1);
+  const cells: number[] = [];
+  const seeds: number[] = [];
+  /** Alanların hücre kutuları: [x0, y0, x1, y1]. */
+  const boxes: [number, number, number, number][] = [];
+  let count = 0;
+  for (let start = 0; start < region.length; start++) {
+    if (region[start] !== -1 || !open(start)) continue;
+    const members: number[] = [start];
+    const stack: number[] = [start];
+    region[start] = count;
+    let outside = false;
+    let best = start;
+    const box: [number, number, number, number] = [w, h, 0, 0];
+    while (stack.length > 0) {
+      const i = stack.pop() as number;
+      const x = i % w;
+      const y = (i - x) / w;
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) outside = true;
+      if (x < box[0]) box[0] = x;
+      if (y < box[1]) box[1] = y;
+      if (x > box[2]) box[2] = x;
+      if (y > box[3]) box[3] = y;
+      if ((toWall[i] as number) > (toWall[best] as number)) best = i;
+      for (const n of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+        if (n < 0 || n >= region.length || region[n] !== -1 || !open(n)) continue;
+        region[n] = count;
+        members.push(n);
+        stack.push(n);
+      }
+    }
+    if (outside) {
+      for (const i of members) region[i] = -2;
+      continue;
+    }
+    cells.push(members.length);
+    seeds.push(best);
+    boxes.push(box);
+    count++;
+  }
+  const centerOf = (i: number): Vec2 => {
+    const x = i % w;
+    const y = (i - x) / w;
+    return { x: grid.x0 + (x + 0.5) * cell, y: grid.y0 + (y + 0.5) * cell };
+  };
+  return {
+    count,
+    cell,
+    regionAt(point) {
+      const x = Math.floor((point.x - grid.x0) / cell);
+      const y = Math.floor((point.y - grid.y0) / cell);
+      if (x < 0 || y < 0 || x >= w || y >= h) return null;
+      const id = region[y * w + x] as number;
+      return id >= 0 ? id : null;
+    },
+    cellsOf: (id) => cells[id] ?? 0,
+    seedOf: (id) => centerOf(seeds[id] ?? 0),
+    areaOf(id) {
+      const box = boxes[id];
+      if (!box) return null;
+      // Alan yalnızca kendi kutusunda (geri genişletme ve çizgi payıyla büyütülmüş) işlenir.
+      const steps = r > 0 ? Math.ceil(r + 1) : 0;
+      const pad = steps + 2;
+      const bx0 = Math.max(0, box[0] - pad);
+      const by0 = Math.max(0, box[1] - pad);
+      const bx1 = Math.min(w - 1, box[2] + pad);
+      const by1 = Math.min(h - 1, box[3] + pad);
+      const sw = bx1 - bx0 + 1;
+      const sh = by1 - by0 + 1;
+      const global = (si: number) => (by0 + Math.floor(si / sw)) * w + bx0 + (si % sw);
+      const filled = new Uint8Array(sw * sh);
+      let frontier: number[] = [];
+      for (let si = 0; si < filled.length; si++) {
+        if (region[global(si)] === id) {
+          filled[si] = 1;
+          frontier.push(si);
+        }
+      }
+      if (frontier.length === 0) return null;
+      // Geri genişletme: duvarsız hücrelerde pay + 1 hücre kadar (8 komşulu adım).
+      for (let step = 0; step < steps && frontier.length > 0; step++) {
+        const next: number[] = [];
+        for (const si of frontier) {
+          const x = si % sw;
+          const y = (si - x) / sw;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const nx = x + dx;
+              const ny = y + dy;
+              if (nx < 0 || ny < 0 || nx >= sw || ny >= sh) continue;
+              const n = ny * sw + nx;
+              if (filled[n] || wall[global(n)]) continue;
+              filled[n] = 1;
+              next.push(n);
+            }
+          }
+        }
+        frontier = next;
+      }
+      // Çizgilerin altına bir hücre gir; değilen en alttaki şekli bul.
+      const final = new Uint8Array(filled);
+      let lowest = -1;
+      for (let si = 0; si < filled.length; si++) {
+        if (!filled[si]) continue;
+        const x = si % sw;
+        const y = (si - x) / sw;
+        for (const [nx, ny] of [
+          [x - 1, y],
+          [x + 1, y],
+          [x, y - 1],
+          [x, y + 1],
+        ] as const) {
+          if (nx < 0 || ny < 0 || nx >= sw || ny >= sh) continue;
+          const n = ny * sw + nx;
+          const g = global(n);
+          if (wall[g] && !final[n]) {
+            final[n] = 1;
+            const l = label[g] as number;
+            if (lowest === -1 || l < lowest) lowest = l;
+          }
+        }
+      }
+      const sub: Grid = {
+        x0: grid.x0 + bx0 * cell,
+        y0: grid.y0 + by0 * cell,
+        cell,
+        w: sw,
+        h: sh,
+      };
+      const contours = regionContours(ringsRegion(traceRings(final, sub)), TOLERANCE_CELLS * cell);
+      if (contours.length === 0) return null;
+      return { contours, belowShapeId: lowest >= 0 ? (shapes[lowest]?.id ?? null) : null };
+    },
+  };
 }

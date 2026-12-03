@@ -91,19 +91,21 @@ Ok tuşları seçili noktaları 1 birim kaydırır (<kbd>Shift</kbd>: 10).
 
 ## Animation (Animasyon)
 
-| Komut                      | Kısayol                |
-| -------------------------- | ---------------------- |
-| New Drawing at Frame       | <kbd>Shift+N</kbd>     |
-| Duplicate Drawing at Frame | <kbd>Alt+Shift+N</kbd> |
-| Previous Drawing           | <kbd>Shift+,</kbd>     |
-| Next Drawing               | <kbd>Shift+.</kbd>     |
-| Add Marker at Frame        | <kbd>Shift+M</kbd>     |
-| Next Marker                | <kbd>Alt+.</kbd>       |
-| Previous Marker            | <kbd>Alt+,</kbd>       |
-| Toggle Onion Skin          | <kbd>Shift+O</kbd>     |
-| Actions…                   | —                      |
-| Poses…                     | —                      |
-| Exposure Sheet…            | —                      |
+| Komut                            | Kısayol                |
+| -------------------------------- | ---------------------- |
+| New Drawing at Frame             | <kbd>Shift+N</kbd>     |
+| Duplicate Drawing at Frame       | <kbd>Alt+Shift+N</kbd> |
+| Previous Drawing                 | <kbd>Shift+,</kbd>     |
+| Next Drawing                     | <kbd>Shift+.</kbd>     |
+| Auto-Color from Previous Drawing | —                      |
+| Auto-Color Following Drawings    | —                      |
+| Add Marker at Frame              | <kbd>Shift+M</kbd>     |
+| Next Marker                      | <kbd>Alt+.</kbd>       |
+| Previous Marker                  | <kbd>Alt+,</kbd>       |
+| Toggle Onion Skin                | <kbd>Shift+O</kbd>     |
+| Actions…                         | —                      |
+| Poses…                           | —                      |
+| Exposure Sheet…                  | —                      |
 
 ## Layer (Katman)
 

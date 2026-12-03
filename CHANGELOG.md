@@ -7,6 +7,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Auto-color for frame-by-frame drawing** (**Animation → Auto-Color from Previous Drawing**
+  and **Auto-Color Following Drawings**): color one drawing with the Paint Bucket, and kare
+  fills the matching enclosed areas of the next drawings with the same colors (like TVPaint's
+  CTG and CACANi). Each area takes the fill that covers most of it in the drawing before; areas
+  already painted are kept, new areas stay empty.
 - **Particle layers** (**+▾ → Particles** in the layer list): rain, snow, dust and sparks, or
   your own mix of dots, streaks and squares. Choose a preset, then set the emitter, rate, life,
   speed, direction, spread, gravity, sway, size, color and fade in the side panel. The particles

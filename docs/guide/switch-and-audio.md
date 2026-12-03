@@ -74,6 +74,23 @@ Open **Help → Open Example: Candle Flame** to see a finished one: the Flame sw
 
 These commands work when the active layer is a switch layer or a layer inside one.
 
+### Auto-color
+
+Color the first drawing with the **Paint Bucket** (B), then let kare carry the colors to the
+next drawings, as TVPaint's and CACANi's coloring tools do:
+
+- **Animation → Auto-Color from Previous Drawing** fills the empty areas of the drawing you see
+  with the fills of the drawing before it.
+- **Animation → Auto-Color Following Drawings** does it for every drawing after this one, in
+  order: each takes the colors of the one before (just colored). It is one undo step.
+
+Each enclosed area of the new drawing takes the color of the fill that covers most of it in the
+previous drawing. It works best when the drawings are close, as in-betweens are. Areas that are
+already painted are left alone, so you can fix a wrong color with the bucket and run it again
+for the rest. A new area with no counterpart (a hand that appears) stays empty. The bucket's
+**Close gaps** setting decides how wide a gap in the lines still closes an area. Fills are the bucket's
+own shapes (filled, no line); gradient and texture fills are copied too.
+
 ## Audio
 
 1. Choose **File → Import Audio…** and pick a sound file (MP3, WAV, OGG and other formats your

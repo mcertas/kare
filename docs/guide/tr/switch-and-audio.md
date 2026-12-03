@@ -77,6 +77,25 @@ biri 2 kare görünen 12 çizim vardır.
 
 Bu komutlar, etkin katman bir switch katmanıysa ya da onun içindeki bir katmansa çalışır.
 
+### Otomatik boya
+
+İlk çizimi **Paint Bucket** (Boya Kovası, B) ile boyayın, sonra renkleri kare'nin sonraki
+çizimlere taşımasına bırakın (TVPaint ve CACANi'nin boyama araçları gibi):
+
+- **Animation → Auto-Color from Previous Drawing** (Önceki Çizimden Otomatik Boya) gördüğünüz
+  çizimin boş alanlarını ondan önceki çizimin dolgularıyla doldurur.
+- **Animation → Auto-Color Following Drawings** (Sonraki Çizimleri Otomatik Boya) bunu bu
+  çizimden sonraki her çizim için sırayla yapar: her biri (az önce boyanmış) bir öncekinin
+  renklerini alır. Tek geri alma adımıdır.
+
+Yeni çizimin her kapalı alanı, önceki çizimde onun çoğunu kaplayan dolgunun rengini alır.
+Çizimler birbirine yakın olduğunda (ara çizimlerde olduğu gibi) en iyi sonucu verir. Zaten
+boyalı alanlara dokunulmaz; yanlış bir rengi kovayla düzeltip geri kalanı için yeniden
+çalıştırabilirsiniz. Karşılığı olmayan yeni bir alan (beliren bir el) boş kalır. Kovanın
+**Close gaps** (boşlukları kapat) ayarı, çizgilerdeki ne kadar genişlikteki bir açıklığın yine de kapalı
+sayılacağını belirler. Dolgular kovanın kendi şekilleridir (dolgulu, çizgisiz); gradyan ve doku
+dolguları da kopyalanır.
+
 ## Ses
 
 1. **File → Import Audio…**'yu seçin ve bir ses dosyası seçin (MP3, WAV, OGG ve tarayıcınızın

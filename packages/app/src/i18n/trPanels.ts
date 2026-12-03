@@ -1267,4 +1267,12 @@ export const trPanels: Catalog = {
     "Aynı ayarlarla başka bir rastgele desen için değiştir",
   "Particles are drawn fresh on every frame and can't be edited one by one. Move, scale or hide the layer like any other; its keys and effects apply.":
     "Parçacıklar her karede yeniden çizilir, tek tek düzenlenemez. Katmanı ötekiler gibi taşı, ölçekle ya da gizle; anahtarları ve efektleri uygulanır.",
+  // Otomatik renklendirme (v2.24)
+  "Auto-Color from Previous Drawing": "Önceki Çizimden Otomatik Boya",
+  "Auto-Color Following Drawings": "Sonraki Çizimleri Otomatik Boya",
+  "Nothing to color: the previous drawing has no fills (Paint Bucket), or no empty area here matches one.":
+    "Boyanacak bir şey yok: önceki çizimde dolgu yok (Boya Kovası) ya da buradaki boş alanlardan hiçbiri onlarla eşleşmiyor.",
+  "Colored {areas} areas in {drawings} drawings.": "{drawings} çizimde {areas} alan boyandı.",
+  "Colored {areas} areas.": "{areas} alan boyandı.",
+  "Auto-color": "Otomatik boya",
 };

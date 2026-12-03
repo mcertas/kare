@@ -45,6 +45,13 @@ export interface ActionContext {
     flip(direction: -1 | 1): void;
     /** Etkin katman kare kare çizim mi (switch ya da raster)? */
     canFlip(): boolean;
+    /**
+     * Otomatik renklendirme (v2.24): geçerli çizimi önceki çizimin dolgularıyla boya
+     * (`following`: sonraki bütün çizimleri zincirleme).
+     */
+    autoColor(following: boolean): void;
+    /** Etkin katman bir switch'in vektör çizimi mi (aksiyon düzenlenmiyorken)? */
+    canAutoColor(): boolean;
   };
   /** İşaretçiler: geçerli kareye ekle, öncekine/sonrakine git. */
   readonly markers: {
@@ -361,6 +368,22 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       shortcuts: ["Shift+."],
       run: () => ctx.frameByFrame.flip(1),
       enabled: ctx.frameByFrame.canFlip,
+    },
+    {
+      id: "animation.autoColor",
+      label: "Auto-Color from Previous Drawing",
+      category: "Animation",
+      shortcuts: [],
+      run: () => ctx.frameByFrame.autoColor(false),
+      enabled: ctx.frameByFrame.canAutoColor,
+    },
+    {
+      id: "animation.autoColorFollowing",
+      label: "Auto-Color Following Drawings",
+      category: "Animation",
+      shortcuts: [],
+      run: () => ctx.frameByFrame.autoColor(true),
+      enabled: ctx.frameByFrame.canAutoColor,
     },
     {
       id: "animation.addMarker",
@@ -779,6 +802,8 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "animation.duplicateDrawing",
     "animation.previousDrawing",
     "animation.nextDrawing",
+    "animation.autoColor",
+    "animation.autoColorFollowing",
     "-",
     "animation.addMarker",
     "animation.previousMarker",

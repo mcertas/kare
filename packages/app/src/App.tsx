@@ -14,6 +14,9 @@ import {
   createDocumentStore,
   findLayer,
   hasDrawings,
+  autoColorFollowing,
+  autoColorFromPrevious,
+  canAutoColor,
   neighborDrawingFrame,
   onionRootId,
   onionSkin,
@@ -29,6 +32,7 @@ import {
   createEditor,
   DEFAULT_GRID,
   DEFAULT_PEN,
+  FILL_GAP_PX,
   type FillGap,
   type GridSettings,
   type PenSettings,
@@ -855,6 +859,44 @@ export function App({
           canFlip: () => {
             const id = editor.getState().activeLayerId;
             return id !== null && hasDrawings(editStore.getState().doc, id);
+          },
+          autoColor: (following) => {
+            const { activeLayerId, frame, actionId, fillGap } = editor.getState();
+            if (activeLayerId === null || actionId !== null) return;
+            stopPlayback();
+            const current = store.getState().doc;
+            // Boşluk payı boya kovasınınki (ekran pikseli yerine ızgara hücresi).
+            const options = { gapCells: FILL_GAP_PX[fillGap] };
+            const result = following
+              ? autoColorFollowing(current, activeLayerId, frame, options)
+              : autoColorFromPrevious(current, activeLayerId, frame, options);
+            if (!result.command) {
+              setNotice({
+                kind: "info",
+                text: t(
+                  "Nothing to color: the previous drawing has no fills (Paint Bucket), or no empty area here matches one.",
+                ),
+              });
+              return;
+            }
+            store.execute(result.command);
+            setNotice({
+              kind: "info",
+              text: following
+                ? t("Colored {areas} areas in {drawings} drawings.", {
+                    areas: result.filled,
+                    drawings: result.drawings,
+                  })
+                : t("Colored {areas} areas.", { areas: result.filled }),
+            });
+          },
+          canAutoColor: () => {
+            const { activeLayerId, actionId } = editor.getState();
+            return (
+              actionId === null &&
+              activeLayerId !== null &&
+              canAutoColor(store.getState().doc, activeLayerId)
+            );
           },
         },
         view: {
