@@ -13,7 +13,9 @@ import {
   createSwitchLayer,
   createVectorLayer,
   isContainer,
+  layerVisibleAt,
   moveLayerAt,
+  setLayerVisibility,
   updateLayer,
   wrapInWarpLayer,
   type DocumentStore,
@@ -174,9 +176,24 @@ export function LayerPanel({
     }
   };
 
-  const toggle = (layer: Layer, key: "visible" | "locked") => {
-    const label = key === "visible" ? "Toggle visibility" : "Toggle lock";
-    store.execute(updateLayer(doc, layer.id, { [key]: !layer[key] }, label));
+  const toggleLock = (layer: Layer) => {
+    store.execute(updateLayer(doc, layer.id, { locked: !layer.locked }, "Toggle lock"));
+  };
+
+  /** Bu karede görünür mü (v2.23: görünürlük anahtarlarıyla). */
+  const visibleNow = (layer: Layer) =>
+    frame === null || frame === undefined ? layer.visible : layerVisibleAt(doc, layer.id, frame);
+
+  /**
+   * Göz düğmesi (Moho gibi): 0. karede katmanı her karede gizler/gösterir, başka karede bu
+   * kareden itibaren geçerli bir anahtar yazar. Alt+tık her zaman anahtarsız (bütün kareler).
+   */
+  const toggleVisible = (layer: Layer, everyFrame: boolean) => {
+    if (everyFrame || frame === null || frame === undefined) {
+      store.execute(setLayerVisibility(doc, layer.id, !layer.visible, null));
+    } else {
+      store.execute(setLayerVisibility(doc, layer.id, !visibleNow(layer), frame));
+    }
   };
 
   const rename = (layer: Layer, name: string) => {
@@ -288,7 +305,7 @@ export function LayerPanel({
                 />
               ) : (
                 <span
-                  className={`layer-name ${layer.visible ? "" : "hidden-layer"} ${layer.guide ? "guide-layer" : ""}`}
+                  className={`layer-name ${visibleNow(layer) ? "" : "hidden-layer"} ${layer.guide ? "guide-layer" : ""}`}
                   title={
                     layer.guide
                       ? t("Guide layer: shows only while editing. Double-click to rename")
@@ -323,18 +340,39 @@ export function LayerPanel({
                   </button>
                 );
               })()}
-              <button
-                type="button"
-                className="icon-button"
-                aria-label={layer.visible ? t("Hide") : t("Show")}
-                title={layer.visible ? t("Hide") : t("Show")}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggle(layer, "visible");
-                }}
-              >
-                <Icon name={layer.visible ? "eye" : "eye-off"} size={16} />
-              </button>
+              {(() => {
+                const shown = visibleNow(layer);
+                const keyed =
+                  frame !== null &&
+                  frame !== undefined &&
+                  (frame > 0 || doc.animation.visibility?.[layer.id] !== undefined);
+                return (
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label={shown ? t("Hide") : t("Show")}
+                    title={
+                      keyed
+                        ? shown
+                          ? t(
+                              "Hide from this frame on (adds a key). Alt+click: hide on every frame",
+                            )
+                          : t(
+                              "Show from this frame on (adds a key). Alt+click: show on every frame",
+                            )
+                        : shown
+                          ? t("Hide")
+                          : t("Show")
+                    }
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleVisible(layer, e.altKey);
+                    }}
+                  >
+                    <Icon name={shown ? "eye" : "eye-off"} size={16} />
+                  </button>
+                );
+              })()}
               <button
                 type="button"
                 className="icon-button"
@@ -343,7 +381,7 @@ export function LayerPanel({
                 title={layer.locked ? t("Unlock") : t("Lock")}
                 onClick={(e) => {
                   e.stopPropagation();
-                  toggle(layer, "locked");
+                  toggleLock(layer);
                 }}
               >
                 <Icon name={layer.locked ? "lock" : "unlock"} size={16} />

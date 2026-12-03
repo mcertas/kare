@@ -1,4 +1,5 @@
 import type { Command } from "../command";
+import { withoutVisibility } from "../visibility";
 import type {
   LayerTransform,
   BlendMode,
@@ -81,27 +82,30 @@ export function deleteLayer(doc: KareDocument, id: Id): Command {
   const shapeIds = removed.flatMap((l) => (l.type === "vector" ? l.shapes.map((s) => s.id) : []));
   return patchDocument(doc, "Delete layer", {
     layers: removeLayer(doc.layers, id),
-    animation: withoutLayerOrder(
-      withoutBoneParents(
-        withoutShapeChannels(
-          {
-            ...doc.animation,
-            layers: omitKeys(
-              doc.animation.layers,
-              removed.map((l) => l.id),
-            ),
-            points: omitKeys(doc.animation.points, pointIds),
-            switches: omitKeys(
-              doc.animation.switches,
-              removed.map((l) => l.id),
-            ),
-            bones: omitKeys(doc.animation.bones, boneIds),
-          },
-          shapeIds,
+    animation: withoutVisibility(
+      withoutLayerOrder(
+        withoutBoneParents(
+          withoutShapeChannels(
+            {
+              ...doc.animation,
+              layers: omitKeys(
+                doc.animation.layers,
+                removed.map((l) => l.id),
+              ),
+              points: omitKeys(doc.animation.points, pointIds),
+              switches: omitKeys(
+                doc.animation.switches,
+                removed.map((l) => l.id),
+              ),
+              bones: omitKeys(doc.animation.bones, boneIds),
+            },
+            shapeIds,
+          ),
+          new Set(boneIds),
         ),
-        new Set(boneIds),
+        removed.map((l) => l.id),
       ),
-      removed.map((l) => l.id),
+      [...removed.map((l) => l.id), ...boneIds],
     ),
   });
 }

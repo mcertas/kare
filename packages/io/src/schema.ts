@@ -425,6 +425,8 @@ const animation = z.looseObject({
   boneParents: z.record(z.string(), channel(z.string())).optional(),
   // Kapların çizim sırası kanalları (v2.12, isteğe bağlı): alt katman kimlikleri, boşlukla.
   layerOrder: z.record(z.string(), channel(z.string())).optional(),
+  // Anahtarlanabilir görünürlük (v2.23, isteğe bağlı): katman ya da kemik kimliği → değer.
+  visibility: z.record(z.string(), channel(z.enum(["visible", "hidden"]))).optional(),
   // Sahne kamerası kanalları (v1.10, isteğe bağlı).
   camera: z
     .looseObject({

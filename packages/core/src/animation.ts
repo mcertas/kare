@@ -12,6 +12,7 @@ import type {
   Keyframe,
   Layer,
   LayerTransform,
+  VisibilityValue,
 } from "./document";
 import type { Id } from "./ids";
 import { flattenLayers, layerPointIds } from "./layers";
@@ -28,7 +29,9 @@ export type ChannelRef =
   /** Sahne kamerası (v1.10). */
   | { readonly kind: "camera"; readonly property: CameraProperty }
   /** Grup, kemik ya da warp katmanının alt katmanlarının çizim sırası (v2.12). */
-  | { readonly kind: "order"; readonly layerId: Id };
+  | { readonly kind: "order"; readonly layerId: Id }
+  /** Katmanın ya da kemiğin anahtarlanabilir görünürlüğü (v2.23); `id` katman ya da kemik. */
+  | { readonly kind: "visibility"; readonly id: Id };
 
 /** Kanal değeri: sayı, konum veya (switch kanalında) alt katman kimliği. */
 export type ChannelValue = number | Vec2 | string;
@@ -51,6 +54,8 @@ export function channelKey(ref: ChannelRef): string {
       return `camera:${ref.property}`;
     case "order":
       return `order:${ref.layerId}`;
+    case "visibility":
+      return `visibility:${ref.id}`;
   }
 }
 
@@ -144,6 +149,8 @@ export function getChannel(
       return animation.camera?.[ref.property];
     case "order":
       return animation.layerOrder?.[ref.layerId];
+    case "visibility":
+      return animation.visibility?.[ref.id];
   }
 }
 
@@ -201,6 +208,16 @@ export function withChannel(
       : omitKeys(all, [ref.layerId]);
     if (Object.keys(layerOrder).length > 0) return { ...animation, layerOrder };
     const { layerOrder: _removed, ...rest } = animation;
+    void _removed;
+    return rest;
+  }
+  if (ref.kind === "visibility") {
+    const all = animation.visibility ?? {};
+    const visibility = keep
+      ? { ...all, [ref.id]: channel as Channel<VisibilityValue> }
+      : omitKeys(all, [ref.id]);
+    if (Object.keys(visibility).length > 0) return { ...animation, visibility };
+    const { visibility: _removed, ...rest } = animation;
     void _removed;
     return rest;
   }
@@ -362,9 +379,12 @@ export function layerChannelRefs(doc: KareDocument, layer: Layer): ChannelRef[] 
   ) {
     refs.push({ kind: "order", layerId: layer.id });
   }
+  // Anahtarlanabilir görünürlük (v2.23): katmanın kendisi ve kemik katmanında kemikleri.
+  if (doc.animation.visibility?.[layer.id]) refs.push({ kind: "visibility", id: layer.id });
   if (layer.type === "bone") {
     for (const bone of layer.bones) {
       if (doc.animation.boneParents?.[bone.id]) refs.push({ kind: "parent", boneId: bone.id });
+      if (doc.animation.visibility?.[bone.id]) refs.push({ kind: "visibility", id: bone.id });
     }
   }
   if (layer.type === "bone") {

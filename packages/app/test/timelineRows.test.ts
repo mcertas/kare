@@ -8,6 +8,10 @@ import {
   setShapeStyle,
   setLayerValues,
   setCameraValues,
+  setLayerVisibility,
+  setBoneVisibility,
+  createBone,
+  createBoneLayer,
   type KareDocument,
 } from "@kare/core";
 import { describe, expect, it } from "vitest";
@@ -27,6 +31,17 @@ const labels = (doc: KareDocument, open: string[]) =>
   timelineTree(doc, new Set(open)).map((r) => "  ".repeat(r.depth) + r.item.row.label);
 
 describe("zaman çizelgesi ağacı", () => {
+  it("görünürlük anahtarları (v2.23): katmanda Visibility satırı, kemikte kemiğin satırında", () => {
+    const bone = createBone({ name: "Hand" }, "hand");
+    const skeleton = { ...createBoneLayer("Skeleton"), id: "skel", bones: [bone] };
+    let doc: KareDocument = { ...createDocument(), layers: [skeleton] };
+    doc = setLayerVisibility(doc, "skel", false, 6).apply(doc);
+    doc = setBoneVisibility(doc, "skel", "hand", false, 4).apply(doc);
+    const rows = timelineTree(doc, new Set(["skel"])).map((r) => r.item.row);
+    expect(rows.map((r) => r.label)).toEqual(["Skeleton", "Visibility", "Hand"]);
+    expect(rows[2]?.channels).toEqual([{ kind: "visibility", id: "hand" }]);
+  });
+
   it("kapalıyken yalnızca kök katmanlar; kapalı grup altındakilerin anahtarlarını özetler", () => {
     const doc = scene();
     const rows = timelineTree(doc, new Set());

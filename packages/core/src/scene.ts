@@ -65,6 +65,7 @@ import {
   symbolDocument,
   symbolFrame,
 } from "./symbol-view";
+import { hiddenBones, keyedVisible, shapeHiddenByBones } from "./visibility";
 
 export interface ResolvedShape {
   readonly id: Id;
@@ -497,6 +498,22 @@ function resolveShapes(
   });
 }
 
+/**
+ * Bütün noktaları gizli kemiklere bağlı şekilleri çıkarır (v2.23). Kayıtlı şekillerin noktaları
+ * kullanılır (çözülmüş konturlar aynı noktaları taşır).
+ */
+function withoutHiddenShapes(
+  resolved: readonly ResolvedShape[],
+  shapes: readonly Shape[],
+  rig: Rig | null,
+): readonly ResolvedShape[] {
+  if (!rig || rig.hidden.size === 0) return resolved;
+  const hidden = new Set(
+    shapes.filter((s) => shapeHiddenByBones(s, rig, rig.hidden)).map((s) => s.id),
+  );
+  return hidden.size === 0 ? resolved : resolved.filter((s) => !hidden.has(s.id));
+}
+
 /** Kemik katmanının bu karedeki etkin seti (kanal, kayıt ya da ilk set); set yoksa `null`. */
 export function activeBoneSet(
   layer: Layer & { type: "bone" },
@@ -770,6 +787,8 @@ interface Rig {
   readonly bones: readonly Bone[];
   /** Kemiklerin dinlenme matrisleri (kemik katmanı koordinatında). */
   readonly rest: ReadonlyMap<Id, Mat2D>;
+  /** Bu karede görünürlük anahtarıyla gizlenmiş kemikler (v2.23). */
+  readonly hidden: ReadonlySet<Id>;
 }
 
 interface ParentState {
@@ -1030,6 +1049,7 @@ function createRig(
   layer: Layer & { type: "bone" },
   world: Mat2D,
   bones: readonly ResolvedBone[],
+  hidden: ReadonlySet<Id>,
 ): Rig {
   const deforms = new Map<Id, Mat2D>();
   const stored = new Map(layer.bones.map((b) => [b.id, b]));
@@ -1052,6 +1072,7 @@ function createRig(
     pointWeights: layer.pointWeights ?? {},
     bones: layer.bones,
     rest: new Map(bones.map((b) => [b.id, b.restMatrix])),
+    hidden,
   };
 }
 
@@ -1361,10 +1382,16 @@ function resolveLayers(
     const boundTo = parent.rig?.layerBindings[layer.id];
     const deform = boundTo === undefined || !parent.rig ? null : worldDeform(parent.rig, boundTo);
     if (deform) matrix = multiply(deform, matrix);
+    // Görünürlük anahtarı (v2.23) ve katmanı taşıyan kemiğin gizlenmesi.
+    const hiddenByBone = boundTo !== undefined && parent.rig?.hidden.has(boundTo) === true;
     const base = {
       id: layer.id,
       parentId: parent.id,
-      visible: parent.visible && layer.visible,
+      visible:
+        parent.visible &&
+        layer.visible &&
+        !hiddenByBone &&
+        keyedVisible(animation, layer.id, frame),
       guide: parent.guide || layer.guide === true,
       opacity: parent.opacity * opacity,
       ownOpacity,
@@ -1402,7 +1429,11 @@ function resolveLayers(
         out.push({
           ...base,
           kind: "vector",
-          shapes: resolveShapes(layer.shapes, animation, frame, deforms, pointOffsets),
+          shapes: withoutHiddenShapes(
+            resolveShapes(layer.shapes, animation, frame, deforms, pointOffsets),
+            layer.shapes,
+            parent.rig,
+          ),
           pointDeforms: deforms,
           boneWeights: weights,
           pointOffsets,
@@ -1545,7 +1576,7 @@ function resolveLayers(
         const bones = resolveBones(layer.bones, animation, frame, actives, activeSet, layer, paths);
         out.push({ ...base, kind: "bone", bones });
         // İç içe kemik katmanında alt katmanlar en yakın iskelete bağlanır.
-        const rig = createRig(layer, matrix, bones);
+        const rig = createRig(layer, matrix, bones, hiddenBones(layer, animation, frame));
         resolveLayers(
           childrenAt(layer, animation, frame),
           { ...state, rig, rigRest: IDENTITY, boneSet: activeSet },

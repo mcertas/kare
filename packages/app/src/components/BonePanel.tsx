@@ -28,6 +28,8 @@ import {
   setBonePhysics,
   type BonePhysics,
   updateBone,
+  keyedVisible,
+  setBoneVisibility,
   type AnimatableBoneProperty,
   type Bone,
   type BoneLayer,
@@ -45,6 +47,7 @@ import { ColorSwatch } from "./ColorPicker";
 import { PanelSection } from "./PanelSection";
 import { TreeGuides } from "./TreeGuides";
 import { NumberField } from "./NumberField";
+import { Icon } from "./Icon";
 
 import { t } from "../i18n";
 interface BonePanelProps {
@@ -227,10 +230,44 @@ export function BonePanel({
                     {b.name}
                   </span>
                 )}
+                {(() => {
+                  // Anahtarlanabilir görünürlük (v2.23): kemiğin taşıdığı çizim bu kareden
+                  // itibaren gizlenir. Aksiyon düzenlenirken yazılamaz.
+                  const shown = keyedVisible(doc.animation, b.id, frame);
+                  const editingAction = editor.getState().actionId !== null;
+                  return (
+                    <button
+                      type="button"
+                      className="icon-button"
+                      disabled={editingAction}
+                      aria-pressed={!shown}
+                      aria-label={shown ? t("Hide bone's drawing") : t("Show bone's drawing")}
+                      title={
+                        shown
+                          ? t(
+                              "Hide what this bone moves from this frame on (adds a key): layers bound to it and shapes whose points are all bound to it",
+                            )
+                          : t("Show what this bone moves from this frame on (adds a key)")
+                      }
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        store.execute(setBoneVisibility(doc, layer.id, b.id, !shown, frame));
+                      }}
+                    >
+                      <Icon name={shown ? "eye" : "eye-off"} size={16} />
+                    </button>
+                  );
+                })()}
                 <button
                   type="button"
                   className="icon-button"
-                  title={b.hidden ? t("Show bone") : t("Hide bone")}
+                  title={
+                    b.hidden
+                      ? t("Show this bone on the canvas")
+                      : t(
+                          "Hide this bone on the canvas while editing (what it moves stays visible)",
+                        )
+                  }
                   aria-label={b.hidden ? t("Show bone") : t("Hide bone")}
                   onClick={(e) => {
                     e.stopPropagation();

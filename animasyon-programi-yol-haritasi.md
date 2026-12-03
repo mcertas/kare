@@ -618,6 +618,9 @@ gözden geçirilip sürümlere bölünecek; o zamana kadar başlanmaz. Yeni madd
 Kullanıcı 3D dışa aktarma dışındakilerin hepsini onayladı; zamanla eklenecek.
 - Anahtarlanabilir görünürlük: katmanı ya da kemiği belli karede gizleyip göstermek (Moho'da
   var).
+  **Yapıldı (3 Aralık 2026, `feat/keyed-visibility`):** göz düğmesi 0. kare dışında anahtar
+  yazar (Alt+tık her karede); kemik listesinde göz: kemiğe bağlı katmanlar ve bütün noktaları
+  ona bağlı şekiller gizlenir (ADR 0064).
 - Renk efektleri: ton, doygunluk, parlaklık, renklendirme, ışıma (glow); şimdilik yalnızca
   gölge, bulanıklık ve hareket bulanıklığı var.
 - Parçacıklar: yağmur, kar, toz, kıvılcım (Moho'da parçacık katmanı var); ateş, duman gibi

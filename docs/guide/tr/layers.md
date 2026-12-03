@@ -92,6 +92,24 @@ not) ve iki düğmeyle biter:
 
 Gizli ya da kilitli bir grubun içindeki katmanlar da düzenlenemez.
 
+### Bir katmanı bazı karelerde gizleme
+
+Görünürlük de Moho'daki gibi canlandırılabilir: elde beliren bir eşya, sahneden çıkan bir
+karakter, birkaç kare görünen bir efekt.
+
+1. Katmanın kaybolacağı kareye gidin (0'dan sonraki herhangi bir kare).
+2. Gözüne tıklayın. Bu bir anahtar ekler: katman bu kareden itibaren, bir sonraki anahtara kadar
+   gizlidir.
+3. Daha sonraki bir kareye gidip göze yeniden tıklayın; katman oradan itibaren görünür.
+
+- 0. karede, görünürlük anahtarı olmayan katman eskisi gibi her karede gizlenir ya da görünür.
+- Göze **Alt+tık** katmanı her zaman anahtarsız, her karede gizler ya da gösterir (çalışırken
+  aradan çekmek için).
+- Anahtarlar zaman çizelgesinde katmanın **Visibility** (Görünürlük) satırındadır. Karışmazlar:
+  her biri bir sonrakine kadar geçerlidir. Öteki anahtarlar gibi taşınır, kopyalanır, silinir.
+- Göz ve katman adı katmanın o karedeki durumunu gösterir.
+- Bir aksiyon düzenlenirken göz katmanı her karede gizler ya da gösterir.
+
 ## Katman düzenleri (Layer Comps)
 
 Bir katman düzeni, hangi katmanların görünür olduğunu bir adla hatırlar: örneğin

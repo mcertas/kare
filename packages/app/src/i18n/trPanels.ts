@@ -1133,4 +1133,21 @@ export const trPanels: Catalog = {
   "Lip-sync from text": "Metinden dudak senkronu",
   "Import lip-sync": "Dudak senkronu içe aktar",
   "Reimport {file}": "{file} yeniden içe aktar",
+  // Anahtarlanabilir görünürlük (v2.23)
+  "Show layer": "Katmanı göster",
+  "Hide layer": "Katmanı gizle",
+  "Hide bone's drawing": "Kemiğin çizimini gizle",
+  "Show bone's drawing": "Kemiğin çizimini göster",
+  "Hide what this bone moves from this frame on (adds a key): layers bound to it and shapes whose points are all bound to it":
+    "Bu kemiğin taşıdıklarını bu kareden itibaren gizle (anahtar ekler): ona bağlı katmanlar ve bütün noktaları ona bağlı şekiller",
+  "Show what this bone moves from this frame on (adds a key)":
+    "Bu kemiğin taşıdıklarını bu kareden itibaren göster (anahtar ekler)",
+  "Show this bone on the canvas": "Bu kemiği tuvalde göster",
+  "Hide this bone on the canvas while editing (what it moves stays visible)":
+    "Bu kemiği düzenlerken tuvalde gizle (taşıdıkları görünür kalır)",
+  "Hide from this frame on (adds a key). Alt+click: hide on every frame":
+    "Bu kareden itibaren gizle (anahtar ekler). Alt+tık: her karede gizle",
+  "Show from this frame on (adds a key). Alt+click: show on every frame":
+    "Bu kareden itibaren göster (anahtar ekler). Alt+tık: her karede göster",
+  Visibility: "Görünürlük",
 };

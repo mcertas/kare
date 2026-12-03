@@ -91,6 +91,23 @@ with two buttons:
 
 Layers inside a hidden or locked group cannot be edited either.
 
+### Hiding a layer on some frames
+
+Visibility can be animated, as in Moho: a prop that appears in the hand, a character who leaves
+the scene, an effect that shows for a few frames.
+
+1. Go to the frame where the layer should disappear (any frame after 0).
+2. Click its eye. This adds a key: the layer is hidden from this frame on, until the next key.
+3. Go to a later frame and click the eye again to show it from there.
+
+- On frame 0, a layer without visibility keys is hidden or shown on every frame, as before.
+- **Alt+click** on the eye always hides or shows the layer on every frame, without a key (to get
+  it out of the way while you work).
+- The keys are in the layer's **Visibility** row in the timeline. They don't blend: each one
+  holds until the next. Move, copy or delete them like other keys.
+- The eye and the layer name show the layer's state on the current frame.
+- While editing an action, the eye hides or shows the layer on every frame.
+
 ## Layer comps
 
 A layer comp remembers which layers are visible, under a name: for example "Background" (only

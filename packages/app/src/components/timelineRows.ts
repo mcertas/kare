@@ -61,6 +61,11 @@ export function rowsFor(doc: KareDocument, layer: Layer): Row[] {
     const ref = refs.find((r) => r.kind === "layer" && r.property === property);
     if (ref) rows.push({ id: property, label: t(PROPERTY_LABELS[property]), channels: [ref] });
   }
+  // Anahtarlanabilir görünürlük (v2.23).
+  const visibilityRef = refs.find((r) => r.kind === "visibility" && r.id === layer.id);
+  if (visibilityRef) {
+    rows.push({ id: "visibility", label: t("Visibility"), channels: [visibilityRef] });
+  }
   const switchRef = refs.find((r) => r.kind === "switch");
   // Kemik katmanında switch kanalı etkin kemik setidir.
   if (switchRef) {
@@ -82,7 +87,9 @@ export function rowsFor(doc: KareDocument, layer: Layer): Row[] {
   if (layer.type === "bone") {
     for (const bone of layer.bones) {
       const channels = refs.filter(
-        (r) => (r.kind === "bone" || r.kind === "parent") && r.boneId === bone.id,
+        (r) =>
+          ((r.kind === "bone" || r.kind === "parent") && r.boneId === bone.id) ||
+          (r.kind === "visibility" && r.id === bone.id),
       );
       if (channels.length > 0) rows.push({ id: `bone:${bone.id}`, label: bone.name, channels });
     }

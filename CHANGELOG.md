@@ -7,6 +7,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Animated visibility** (as in Moho): click a layer's eye on any frame after 0 to hide it from
+  that frame on, and again later to show it. The keys are in the layer's **Visibility** row in
+  the timeline and don't blend. **Alt+click** hides or shows the layer on every frame. A new eye
+  button in the **Bones** list hides what a bone moves from the current frame on: the layers
+  bound to it and the shapes whose points are all bound to it. Older versions of kare ignore
+  these keys. See [ADR 0064](docs/adr/0064-animated-visibility.md).
+
 - **Turkish interface.** _View ▸ Language_ switches between English and Türkçe at once; a
   Turkish browser or system starts in Turkish. Menus, tools, panels, dialogs, the timeline,
   the tour, notices and the History are translated. The example projects, the player page and

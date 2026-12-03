@@ -31,7 +31,12 @@ hatırlatır.
 Bir kemik katmanının **Bones** bölümü kemiklerini bir ağaç olarak listeler:
 
 - Yeniden adlandırmak için bir kemiğe çift tıklayın. ● düğmesi (**Hide bone** / **Show bone**)
-  onu gizler ya da gösterir.
+  düzenlerken kemiği tuvalde gizler ya da gösterir; taşıdıkları görünür kalır.
+- Göz düğmesi (**Hide bone's drawing** / **Show bone's drawing**) kemiğin taşıdıklarını o anki
+  kareden itibaren gizler ve bir anahtar ekler (Moho'daki gibi): kemiğe bağlı katmanlar ve bütün
+  noktaları ona bağlı şekiller (bağlı noktalar ya da boyanmış ağırlığı en çok bu kemikte olanlar).
+  Bazı noktaları başka bir kemikte olan şekil görünür kalır. Bir eli bazı karelerde başka bir
+  çizimle değiştirmek için kullanın. Anahtarlar zaman çizelgesinde kemiğin satırındadır.
 - Bir kemiği çocuğu yapmak için başka bir kemiğin ortasına, sıralamak için üstüne ya da
   altına sürükleyin. Bunu yaptığınızda kemikler kurulum pozunda yerlerinde kalır.
 - Seçili kemik için: **Parent** (ebeveyn; ya da **None (root)**), **Color**, **Move** (X, Y),

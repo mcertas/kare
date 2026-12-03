@@ -316,6 +316,13 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   of the listed children in the value's order, unlisted ones keep their slot, unknown ids are
   ignored. In a masked group the bottom child stays the mask. Without the flag the keys are kept
   but not applied (ADR 0053).
+- Optional `animation.visibility` (kare 2.23): `{ "<layerId or boneId>": channel }` with values
+  `"visible"` or `"hidden"`; step keys (a value holds until the next key, whatever the
+  interpolation). A layer is drawn only if its stored `visible` is true and its channel says
+  `"visible"` at the layer's own frame. A bone that is `"hidden"` hides the layers bound to it
+  (`layerBindings`) and the shapes whose points are all owned by it (`pointBindings`, else the
+  bone with the largest `pointWeights` entry); flexi-bound points have no owner and keep a
+  shape visible. Older versions ignore the field (everything stays visible) (ADR 0064).
 - Optional `animation.boneParents` (kare 1.7): `{ "<boneId>": channel }` with values a bone id or
   `""` (root), step keys; it overrides the bone's `parentId` from that key on. The setup pose
   (rest) always uses `parentId`.

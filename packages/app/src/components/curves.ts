@@ -15,11 +15,11 @@ const COLORS = [
 ];
 
 /**
- * Bir kanalın eğrileri: sayı kanalı tek, konum kanalı x ve y olarak iki; switch ve renk
- * kanallarının eğrisi yok.
+ * Bir kanalın eğrileri: sayı kanalı tek, konum kanalı x ve y olarak iki; switch, görünürlük ve
+ * renk kanallarının eğrisi yok.
  */
 function curveRefs(channel: ChannelRef): CurveRef[] {
-  if (channel.kind === "switch") return [];
+  if (channel.kind === "switch" || channel.kind === "visibility") return [];
   if (channel.kind === "style" && channel.property !== "strokeWidth") return [];
   if (channel.kind === "point")
     return [

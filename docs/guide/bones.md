@@ -27,7 +27,12 @@ frame 0 of a rig.
 The **Bones** section of a bone layer lists its bones as a tree:
 
 - Double-click a bone to rename it. The ● button (**Hide bone** / **Show bone**) hides or
-  shows it.
+  shows the bone on the canvas while you edit; what it moves stays visible.
+- The eye button (**Hide bone's drawing** / **Show bone's drawing**) hides what the bone moves
+  from the current frame on, and adds a key (as in Moho): the layers bound to the bone, and the
+  shapes whose points are all bound to it (bound points, or painted weights where this bone has
+  the most). A shape with some points on another bone stays visible. Use it to swap a hand for
+  another drawing on some frames. The keys are in the bone's row in the timeline.
 - Drag a bone onto the middle of another bone to make it a child, or above/below it to
   reorder. Bones stay in place in the setup pose when you do this.
 - For the selected bone: **Parent** (or **None (root)**), **Color**, **Move** (X, Y),

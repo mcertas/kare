@@ -1,4 +1,5 @@
 import { IDENTITY, multiply, projectOnSegment, transformPoint, type Mat2D } from "@kare/geometry";
+import { withoutVisibility } from "../visibility";
 import {
   autoKey,
   evaluateLayerProperties,
@@ -180,10 +181,13 @@ export function deleteBone(doc: KareDocument, layerId: Id, boneId: Id): Command 
         : l,
     ),
     // Canlandırılmış ebeveyni silinen kemik, silinenin ebeveynine geçer.
-    animation: withoutBoneParents(
-      { ...doc.animation, bones: omitKeys(doc.animation.bones, [boneId]) },
-      new Set([boneId]),
-      () => bone.parentId,
+    animation: withoutVisibility(
+      withoutBoneParents(
+        { ...doc.animation, bones: omitKeys(doc.animation.bones, [boneId]) },
+        new Set([boneId]),
+        () => bone.parentId,
+      ),
+      [boneId],
     ),
     // Aksiyonlardan kemiğin kanalları çıkar; bu kemiğin sürdüğü aksiyon sürücüsüz kalır.
     actions: doc.actions.map((action) => ({

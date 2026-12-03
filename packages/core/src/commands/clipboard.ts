@@ -12,6 +12,7 @@ import type {
   Shape,
   ShapeStyle,
   StyleChannels,
+  VisibilityValue,
 } from "../document";
 import { createId, type Id } from "../ids";
 import { findLayer, flattenLayers, insertLayer, layerPointIds, mapLayer } from "../layers";
@@ -49,6 +50,8 @@ export interface LayerClip {
   readonly parentChannels?: Readonly<Record<Id, Channel<string>>>;
   /** Kapların çizim sırası kanalları (v2.12). */
   readonly orderChannels?: Readonly<Record<Id, Channel<string>>>;
+  /** Katmanların ve kemiklerin görünürlük kanalları (v2.23). */
+  readonly visibilityChannels?: Readonly<Record<Id, Channel<VisibilityValue>>>;
   /**
    * Katmanın içinde bulunduğu iskeletteki bağları (katı, nokta, esnek, ağırlık). Bağlar
    * kemik katmanında tutulur; aynı iskeletin içine yapıştırılınca kopyaya da uygulanır.
@@ -139,6 +142,7 @@ export function copyLayer(doc: KareDocument, layerId: Id): LayerClip | null {
       subtree.map((l) => l.id),
     ),
     orderChannels: pickChannels(doc.animation.layerOrder ?? {}, layerIds),
+    visibilityChannels: pickChannels(doc.animation.visibility ?? {}, [...layerIds, ...boneIds]),
   };
 }
 
@@ -521,8 +525,19 @@ export function pasteLayer(
     Object.keys(orders).length > 0
       ? { ...withParents0, layerOrder: { ...withParents0.layerOrder, ...orders } }
       : withParents0;
+  // Görünürlük kanalları katman ya da kemik kimliğiyle; değerleri kimlik değil.
+  const visibility = Object.fromEntries(
+    Object.entries(clip.visibilityChannels ?? {}).flatMap(([oldId, channel]) => {
+      const newId = layerMap.get(oldId) ?? boneMap.get(oldId);
+      return newId ? [[newId, channel]] : [];
+    }),
+  );
+  const withVisibility: Animation =
+    Object.keys(visibility).length > 0
+      ? { ...withParents, visibility: { ...withParents.visibility, ...visibility } }
+      : withParents;
   const animation = withStyleChannels(
-    withParents,
+    withVisibility,
     remapStyleChannels(clip.styleChannels, shapeMap),
   );
   const inserted = insertLayer(doc.layers, parentId, index, layer);

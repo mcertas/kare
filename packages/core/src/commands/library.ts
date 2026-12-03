@@ -28,7 +28,9 @@ function pickAnimation(
   const shapes = pick(animation.shapes, ids.shapes);
   const boneParents = pick(animation.boneParents, ids.bones);
   const layerOrder = pick(animation.layerOrder, ids.layers);
+  const visibility = pick(animation.visibility, new Set([...ids.layers, ...ids.bones]));
   return {
+    ...(Object.keys(visibility).length > 0 ? { visibility } : {}),
     ...(Object.keys(layerOrder).length > 0 ? { layerOrder } : {}),
     ...(Object.keys(boneParents).length > 0 ? { boneParents } : {}),
     layers: pick(animation.layers, ids.layers),

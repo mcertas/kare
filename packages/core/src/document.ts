@@ -848,7 +848,17 @@ export interface Animation {
   readonly layerOrder?: Readonly<Record<Id, Channel<string>>>;
   /** Sahne kamerasının kanalları (v1.10, isteğe bağlı). */
   readonly camera?: Readonly<Partial<Record<CameraProperty, Channel<number>>>>;
+  /**
+   * Anahtarlanabilir görünürlük (v2.23, isteğe bağlı): katman ya da kemik kimliği →
+   * `"visible"` / `"hidden"`. Değerler karışmaz; anahtar bir sonrakine kadar geçerlidir.
+   * Katmanda kayıtlı `visible` ile birlikte geçerlidir (ikisi de görünür olmalı); gizli kemik
+   * taşıdığı katmanları ve noktaları yalnızca ona bağlı şekilleri gizler.
+   */
+  readonly visibility?: Readonly<Record<Id, Channel<VisibilityValue>>>;
 }
+
+/** Görünürlük kanalının değerleri (v2.23). */
+export type VisibilityValue = "visible" | "hidden";
 
 export type CameraProperty = "x" | "y" | "zoom" | "rotation";
 

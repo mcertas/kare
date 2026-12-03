@@ -1,4 +1,5 @@
 import { rectCorners, transformPoint } from "@kare/geometry";
+import { withoutVisibility } from "../visibility";
 import { omitKeys, withoutBoneParents, withoutShapeChannels } from "../animation";
 import { renameInLayerOrder, withoutLayerOrder } from "../layer-order";
 import { renameInSkins } from "./skins";
@@ -157,7 +158,9 @@ export function convertToSymbol(
   const shapes = pick(a.shapes, shapeIds);
   const boneParents = pick(a.boneParents, boneIds);
   const layerOrder = pick(a.layerOrder, layerIds);
+  const visibility = pick(a.visibility, [...layerIds, ...boneIds]);
   const animation: Animation = {
+    ...(Object.keys(visibility).length > 0 ? { visibility } : {}),
     layers: pick(a.layers, layerIds),
     points: pick(a.points, pointIds),
     switches: pick(a.switches, layerIds),
@@ -189,7 +192,11 @@ export function convertToSymbol(
     new Set(boneIds),
   );
   // Katmanın üst kaptaki sıra anahtarlarındaki yeri örneğe geçer.
-  const rest = renameInLayerOrder(withoutLayerOrder(withoutOrder, layerIds), layerId, instance.id);
+  const rest = renameInLayerOrder(
+    withoutVisibility(withoutLayerOrder(withoutOrder, layerIds), [...layerIds, ...boneIds]),
+    layerId,
+    instance.id,
+  );
   const parentId = location.parent?.id ?? null;
   const layers = renameInSkins(
     insertLayer(removeLayer(doc.layers, layerId), parentId, location.index, instance),
