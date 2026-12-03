@@ -1165,4 +1165,8 @@ export const trPanels: Catalog = {
   Tint: "Renklendirme",
   "A soft colored light around the layer": "Katmanın çevresinde yumuşak renkli ışık",
   Glow: "Işıma",
+  // Hız grafiği (v2.23)
+  "{name} · frame {frame} · {value} per frame": "{name} · {frame}. kare · kare başına {value}",
+  "Speed graph: how fast each value changes, per frame. Flat is steady, a hill speeds up then slows down, 0 is still.":
+    "Hız grafiği: her değerin kare başına ne kadar değiştiği. Düz çizgi sabit hız, tepe önce hızlanıp sonra yavaşlamak, 0 durmak demek.",
 };

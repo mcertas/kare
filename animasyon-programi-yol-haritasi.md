@@ -631,7 +631,12 @@ Kullanıcı 3D dışa aktarma dışındakilerin hepsini onayladı; zamanla eklen
 - Kemik fiziğini dönmenin yanında konum ve ölçeğe genişletmek (Moho 14 Bone Dynamics gibi).
 - Birleşik anahtar satırı: bir grubun ya da iskeletin içindeki bütün anahtarları tek satırda
   görüp birlikte taşımak (kare'nin bunu ne kadar yaptığı başlarken kontrol edilmeli).
+  **Zaten vardı (3 Aralık 2026'da kontrol edildi):** zaman çizelgesinde kapalı grup ya da
+  iskelet satırı içindeki bütün katman ve kemiklerin anahtarlarını özetler; oradaki anahtarı
+  sürüklemek, kopyalamak, silmek o karedeki hepsini birlikte etkiler.
 - Curves görünümünde hız grafiği.
+  **Yapıldı (3 Aralık 2026, `feat/speed-graph`):** Curves'te Speed düğmesi; kare başına
+  değişim, kesikli sıfır çizgisi; anahtarlar seçilir, sürüklenmez.
 
 **Kare kare paketi (kullanıcı özellikle önemsiyor, 26 Kasım 2026)**
 Moho'nun en çok eleştirilen yanı serbest çizim ve kare kare animasyon (Lost Marble forumu:

@@ -130,6 +130,17 @@ curves. What you see here is exactly what plays.
 - Click a channel name on the left to show or hide its curve. Expand other layers with ▸ to
   add their curves too. A point's position is two curves, X and Y.
 
+### Speed graph
+
+Click **Speed** (next to **Curves**) to see how fast each value changes instead of the value
+itself: the height of the line is the change per frame, and the dashed line is 0.
+
+- A flat line is a steady speed; a slope speeds up or slows down; a hill eases in and out.
+- At 0 the value stands still. Below 0 it goes the other way (down, left, back).
+- A sudden jump in the line is a sudden change of speed, such as a bounce.
+- Click a key to select it and go to its frame. Change values and handles in the value curves
+  (click **Speed** again).
+
 ## Motion path
 
 **View → Toggle Motion Path** (Shift+P) draws the path of the active layer's pivot through the

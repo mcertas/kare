@@ -6,6 +6,8 @@ import {
   getInterpolation,
   moveKeys,
   sampleCurve,
+  sampleSpeed,
+  speedAt,
   setKeyValue,
   setKeysParams,
   type ChannelValue,
@@ -36,6 +38,11 @@ interface CurveEditorProps {
   selectedIds: ReadonlySet<string>;
   onSelect: (refs: readonly KeyRef[], additive: boolean) => void;
   onFrame: (frame: number) => void;
+  /**
+   * `value` (varsayılan): değer eğrileri, düzenlenebilir. `speed` (v2.23, hız grafiği): değerin
+   * kare başına değişimi; anahtarlar seçilir ama sürüklenmez.
+   */
+  mode?: "value" | "speed";
 }
 
 /** Değer ekseninde eğrilerin kenarlara değmemesi için pay, piksel. */
@@ -91,7 +98,9 @@ export function CurveEditor({
   selectedIds,
   onSelect,
   onFrame,
+  mode = "value",
 }: CurveEditorProps) {
+  const speed = mode === "speed";
   const svgRef = useRef<SVGSVGElement>(null);
   const { duration } = doc.meta;
   const width = duration * frameWidth;
@@ -114,6 +123,7 @@ export function CurveEditor({
 
   /** Bézier anahtarın iki kolu (kare, değer); Bézier değilse `null`. */
   const handles = (p: KeyPoint) => {
+    if (speed) return null;
     if (p.key.interpolation !== "bezier" || !p.next || p.nextValue === undefined) return null;
     const [x1 = 0, y1 = 0, x2 = 1, y2 = 1] =
       p.key.params ?? getInterpolation("bezier").defaultParams ?? [];
@@ -126,9 +136,18 @@ export function CurveEditor({
     };
   };
 
-  const samples = curves.map((view) => sampleCurve(doc.animation, view.curve, 0, duration - 1));
+  const samples = curves.map((view) =>
+    speed
+      ? sampleSpeed(doc.animation, view.curve, 0, duration - 1)
+      : sampleCurve(doc.animation, view.curve, 0, duration - 1),
+  );
+  /** Anahtarın çizildiği yükseklik: değer ya da (hız grafiğinde) o karedeki hız. */
+  const keyY = (view: CurveView, p: KeyPoint) =>
+    speed ? (speedAt(doc.animation, view.curve, p.key.frame) ?? 0) : p.value;
   const allPoints = curves.flatMap((view) => keyPoints(view));
   const range = valueRange([
+    // Hız grafiğinde sıfır çizgisi her zaman görünsün.
+    ...(speed && curves.length > 0 ? [0] : []),
     ...samples.flatMap((s) => s.map((p) => p.y)),
     ...allPoints.flatMap((p) => {
       const h = handles(p);
@@ -183,6 +202,11 @@ export function CurveEditor({
     const additive = e.shiftKey;
     if (!selectedIds.has(id) || additive) onSelect([p.ref], additive);
     onFrame(p.key.frame);
+    // Hız grafiğinde anahtar yalnızca seçilir; değeri değer eğrilerinde değişir.
+    if (speed) {
+      e.stopPropagation();
+      return;
+    }
     const start = local(e);
     const startValue = p.value;
     startDrag(
@@ -261,6 +285,9 @@ export function CurveEditor({
           </text>
         </g>
       ))}
+      {speed && curves.length > 0 && (
+        <line className="curve-zero" x1={0} x2={width} y1={y(0)} y2={y(0)} />
+      )}
       {curves.map((view, i) => (
         <polyline
           key={`${channelKey(view.curve.channel)}:${view.curve.component ?? ""}`}
@@ -300,17 +327,23 @@ export function CurveEditor({
               <circle
                 className={`curve-key ${selected ? "selected" : ""}`}
                 cx={x(p.key.frame)}
-                cy={y(p.value)}
+                cy={y(keyY(view, p))}
                 r={KEY_RADIUS}
                 stroke={view.color}
                 onPointerDown={(e) => dragKey(e, view, p)}
               >
                 <title>
-                  {t("{name} · frame {frame} · {value}", {
-                    name: view.label,
-                    frame: p.key.frame,
-                    value: Math.round(p.value * 1000) / 1000,
-                  })}
+                  {speed
+                    ? t("{name} · frame {frame} · {value} per frame", {
+                        name: view.label,
+                        frame: p.key.frame,
+                        value: Math.round(keyY(view, p) * 1000) / 1000,
+                      })
+                    : t("{name} · frame {frame} · {value}", {
+                        name: view.label,
+                        frame: p.key.frame,
+                        value: Math.round(p.value * 1000) / 1000,
+                      })}
                 </title>
               </circle>
             </g>

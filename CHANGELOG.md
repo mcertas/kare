@@ -7,6 +7,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Speed graph** in the Curves view: the **Speed** button shows how fast each value changes per
+  frame instead of the value, with a dashed zero line. Flat is steady, a hill eases in and out,
+  a jump is a sudden change (a bounce).
+
 - **Color effects** in **Layer → Blend & Effects…**: **Hue**, **Saturation**, **Brightness**,
   **Tint** (paint the layer with one color, for a white flash when hit) and **Glow** (a soft
   colored light around it). They can be animated: changing one on a frame after 0 adds a key,

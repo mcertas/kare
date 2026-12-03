@@ -43,3 +43,35 @@ export function sampleCurve(
   }
   return points;
 }
+
+/**
+ * Eğrinin hızı (v2.23, hız grafiği): değerin kare başına değişimi, `from`–`to` arasında `step`
+ * aralıkla. İleri fark kullanılır (`frame` ile biraz sonrası): adım (step) anahtarları tam kare
+ * üstündeki sıçramada sonsuz tepe vermez, sıçramanın iki yanı 0 olur.
+ */
+export function sampleSpeed(
+  animation: Animation,
+  curve: CurveRef,
+  from: number,
+  to: number,
+  step = 0.25,
+): Vec2[] {
+  const channel = getChannel(animation, curve.channel) as
+    Channel<number | Vec2 | string> | undefined;
+  if (!channel) return [];
+  const seed = channelKey(curve.channel);
+  const at = (frame: number) => curveNumber(channelValue(channel, frame, seed), curve.component);
+  const h = 0.01;
+  const points: Vec2[] = [];
+  for (let frame = from; frame <= to + 1e-9; frame += step) {
+    const a = at(frame);
+    const b = at(frame + h);
+    if (a !== null && b !== null) points.push({ x: frame, y: (b - a) / h });
+  }
+  return points;
+}
+
+/** Eğrinin `frame` karesindeki hızı (`sampleSpeed` ile aynı hesap); sayı değilse `null`. */
+export function speedAt(animation: Animation, curve: CurveRef, frame: number): number | null {
+  return sampleSpeed(animation, curve, frame, frame)[0]?.y ?? null;
+}

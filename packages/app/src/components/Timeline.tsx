@@ -168,6 +168,8 @@ export function Timeline({
   const [ripple, setRipple] = usePreference("timeline.ripple", false);
   // Görünüm: anahtar satırları ya da hareket eğrileri.
   const [view, setView] = usePreference<"keys" | "curves">("timeline.view", "keys");
+  // Eğri görünümünde değer ya da hız grafiği (v2.23).
+  const [curveMode, setCurveMode] = usePreference<"value" | "speed">("timeline.curveMode", "value");
   // Eğri görünümünde seçilen kanal satırları; boşsa etkin katmanın bütün kanalları.
   const [curveRows, setCurveRows] = useState<readonly string[]>([]);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -639,6 +641,19 @@ export function Timeline({
             {t("Curves")}
           </button>
         </div>
+        {view === "curves" && (
+          <button
+            type="button"
+            className="speed-toggle"
+            aria-pressed={curveMode === "speed"}
+            title={t(
+              "Speed graph: how fast each value changes, per frame. Flat is steady, a hill speeds up then slows down, 0 is still.",
+            )}
+            onClick={() => setCurveMode(curveMode === "speed" ? "value" : "speed")}
+          >
+            {t("Speed")}
+          </button>
+        )}
         <span className="frame-readout" title={t("Current frame / last frame")}>
           {frame} / {lastFrame} · {(frame / fps).toFixed(2)} s
         </span>
@@ -911,6 +926,7 @@ export function Timeline({
                     ]),
                   )
                 }
+                mode={curveMode}
                 onFrame={(f) => {
                   playback.stop();
                   editor.setFrame(f);

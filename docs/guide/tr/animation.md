@@ -135,6 +135,18 @@ yanında) tıklayın. Burada gördüğünüz, tam olarak oynayandır.
 - Eğrisini göstermek ya da gizlemek için soldaki bir kanal adına tıklayın. Başka katmanların
   eğrilerini de eklemek için onları ▸ ile açın. Bir noktanın konumu iki eğridir: X ve Y.
 
+### Hız grafiği
+
+Değerin kendisi yerine ne kadar hızlı değiştiğini görmek için **Speed**'e (Hız; **Curves**'ün
+yanında) tıklayın: çizginin yüksekliği kare başına değişimdir, kesikli çizgi 0'dır.
+
+- Düz çizgi sabit hızdır; eğim hızlanmak ya da yavaşlamaktır; tepe yavaş başlayıp yavaş
+  bitmektir.
+- 0'da değer durur. 0'ın altında öbür yöne gider (aşağı, sola, geri).
+- Çizgide ani bir sıçrama, hızın birden değişmesidir (örneğin bir sekme).
+- Bir anahtarı seçmek ve karesine gitmek için ona tıklayın. Değerleri ve tutamakları değer
+  eğrilerinde değiştirin (**Speed**'e yeniden tıklayın).
+
 ## Hareket yolu
 
 **View → Toggle Motion Path** (Shift+P) etkin katmanın pivotunun kareler boyunca izlediği yolu
