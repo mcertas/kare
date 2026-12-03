@@ -17,6 +17,7 @@ import { BrushPreview, SWATCH_SIZE, swatchInk } from "./BrushPreview";
 import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
 
+import { t } from "../i18n";
 interface BrushDialogProps {
   /** Asıl doküman ve depo: içe aktarılan fırçanın adı ve silinmesi dokümana aittir. */
   doc: KareDocument;
@@ -66,7 +67,7 @@ export function BrushDialog({
       store.execute(addBrush(store.getState().doc, imported));
       onSelect({ id: imported.id, settings: imported.defaults });
     } catch {
-      setError(`Couldn't read ${file.name} as an image.`);
+      setError(t("Couldn't read {file} as an image.", { file: file.name }));
     }
   };
 
@@ -95,13 +96,13 @@ export function BrushDialog({
   );
   const library = (
     <div className="brush-library">
-      <div className="brush-buttons" role="group" aria-label="Built-in brushes">
+      <div className="brush-buttons" role="group" aria-label={t("Built-in brushes")}>
         <button
           type="button"
           className="icon-button brush-button"
           aria-pressed={!brush}
-          aria-label="Plain line"
-          title="Plain line (no brush)"
+          aria-label={t("Plain line")}
+          title={t("Plain line (no brush)")}
           onClick={() => onSelect(undefined)}
         >
           <Icon name="plain-line" size={26} />
@@ -110,8 +111,8 @@ export function BrushDialog({
       </div>
       {doc.brushes.length > 0 && (
         <>
-          <h3 className="brush-library-title">Loaded brushes</h3>
-          <div className="brush-buttons" role="group" aria-label="Loaded brushes">
+          <h3 className="brush-library-title">{t("Loaded brushes")}</h3>
+          <div className="brush-buttons" role="group" aria-label={t("Loaded brushes")}>
             {doc.brushes.map((b) => swatch(b.id, b.name, b.defaults))}
           </div>
         </>
@@ -124,10 +125,12 @@ export function BrushDialog({
       <button
         type="button"
         className="wide"
-        title="Make a brush from an image (PNG with transparency works best). Dark, opaque parts take the stroke color."
+        title={t(
+          "Make a brush from an image (PNG with transparency works best). Dark, opaque parts take the stroke color.",
+        )}
         onClick={() => fileInput.current?.click()}
       >
-        Load brush from image…
+        {t("Load brush from image…")}
       </button>
       <input
         ref={fileInput}
@@ -162,7 +165,7 @@ export function BrushDialog({
           e.stopPropagation();
         }}
       >
-        <h2 id="brush-title">Brushes</h2>
+        <h2 id="brush-title">{t("Brushes")}</h2>
         {library}
         {brush ? (
           <BrushSettingsForm
@@ -178,13 +181,14 @@ export function BrushDialog({
         ) : (
           <>
             <p className="hint">
-              The stroke is a plain line. Pick a brush above, or make one from an image: a black
-              shape on a transparent background works best.
+              {t(
+                "The stroke is a plain line. Pick a brush above, or make one from an image: a black shape on a transparent background works best.",
+              )}
             </p>
             {importer}
             <div className="modal-actions">
               <button type="button" onClick={onClose}>
-                Close
+                {t("Close")}
               </button>
             </div>
           </>
@@ -240,35 +244,37 @@ function BrushSettingsForm({
 
   return (
     <>
-      <h3 className="brush-library-title">Settings · {definition?.name ?? "Missing brush"}</h3>
+      <h3 className="brush-library-title">
+        {t("Settings · {name}", { name: definition?.name ?? t("Missing brush") })}
+      </h3>
 
       <BrushPreview doc={doc} brush={draft} color={color ?? "#16171b"} width={width} />
-      <p className="hint">The stroke width is set with Width in the options bar.</p>
+      <p className="hint">{t("The stroke width is set with Width in the options bar.")}</p>
 
       {own && (
-        <div className="prop-row" title="Brushes you import are saved inside the project file">
-          <span className="prop-label">Name</span>
+        <div className="prop-row" title={t("Brushes you import are saved inside the project file")}>
+          <span className="prop-label">{t("Name")}</span>
           <input
             className="prop-name-input"
             value={name}
-            aria-label="Brush name"
+            aria-label={t("Brush name")}
             onChange={(e) => setName(e.target.value)}
           />
           <button
             type="button"
-            title="Delete this brush from the project; strokes that use it become plain lines"
+            title={t("Delete this brush from the project; strokes that use it become plain lines")}
             onClick={() => {
               store.execute(deleteBrush(store.getState().doc, own.id));
               onClose();
             }}
           >
-            Delete brush
+            {t("Delete brush")}
           </button>
         </div>
       )}
 
-      <div className="prop-row" title="Gap between brush stamps, as % of the stroke width">
-        <span className="prop-label">Spacing</span>
+      <div className="prop-row" title={t("Gap between brush stamps, as % of the stroke width")}>
+        <span className="prop-label">{t("Spacing")}</span>
         <NumberField
           className="axis-field"
           label="%"
@@ -278,11 +284,11 @@ function BrushSettingsForm({
           onCommit={(spacing) => set({ spacing })}
         />
       </div>
-      <div className="prop-row" title="Random variation for every stamp">
-        <span className="prop-label">Jitter</span>
+      <div className="prop-row" title={t("Random variation for every stamp")}>
+        <span className="prop-label">{t("Jitter")}</span>
         <NumberField
           className="axis-field"
-          label="Angle°"
+          label={t("Angle°")}
           value={settings.angleJitter}
           min={0}
           max={180}
@@ -290,7 +296,7 @@ function BrushSettingsForm({
         />
         <NumberField
           className="axis-field"
-          label="Size%"
+          label={t("Size%")}
           value={percent(settings.sizeJitter)}
           min={0}
           max={100}
@@ -301,7 +307,7 @@ function BrushSettingsForm({
         <span className="prop-label" />
         <NumberField
           className="axis-field"
-          label="Opacity%"
+          label={t("Opacity%")}
           value={percent(settings.opacityJitter)}
           min={0}
           max={100}
@@ -309,18 +315,18 @@ function BrushSettingsForm({
         />
         <NumberField
           className="axis-field"
-          label="Scatter%"
+          label={t("Scatter%")}
           value={percent(settings.scatter)}
           min={0}
           max={500}
           onCommit={(v) => set({ scatter: v / 100 })}
         />
       </div>
-      <div className="prop-row" title="Thin ends of open strokes, as % of the stroke length">
-        <span className="prop-label">Taper</span>
+      <div className="prop-row" title={t("Thin ends of open strokes, as % of the stroke length")}>
+        <span className="prop-label">{t("Taper")}</span>
         <NumberField
           className="axis-field"
-          label="Start%"
+          label={t("Start%")}
           value={percent(settings.taperStart)}
           min={0}
           max={50}
@@ -328,42 +334,49 @@ function BrushSettingsForm({
         />
         <NumberField
           className="axis-field"
-          label="End%"
+          label={t("End%")}
           value={percent(settings.taperEnd)}
           min={0}
           max={50}
           onCommit={(v) => set({ taperEnd: v / 100 })}
         />
       </div>
-      <label className="check-row" title="Turn each stamp along the stroke">
+      <label className="check-row" title={t("Turn each stamp along the stroke")}>
         <input
           type="checkbox"
           checked={settings.align}
           onChange={(e) => set({ align: e.target.checked })}
         />
-        Follow stroke direction
+
+        {t("Follow stroke direction")}
       </label>
       <label
         className="check-row"
-        title="Paint the brush in the stroke color: dark parts become the stroke color, light and transparent parts disappear"
+        title={t(
+          "Paint the brush in the stroke color: dark parts become the stroke color, light and transparent parts disappear",
+        )}
       >
         <input
           type="checkbox"
           checked={settings.tint}
           onChange={(e) => set({ tint: e.target.checked })}
         />
-        Tint with stroke color
+
+        {t("Tint with stroke color")}
       </label>
       <label
         className="check-row"
-        title="On: the stroke looks the same on every frame. Off: the random variation changes every frame (a hand-drawn 'boiling' line)"
+        title={t(
+          "On: the stroke looks the same on every frame. Off: the random variation changes every frame (a hand-drawn 'boiling' line)",
+        )}
       >
         <input
           type="checkbox"
           checked={settings.stable}
           onChange={(e) => set({ stable: e.target.checked })}
         />
-        Same on every frame
+
+        {t("Same on every frame")}
       </label>
 
       <div className="brush-import">{importer}</div>
@@ -372,16 +385,16 @@ function BrushSettingsForm({
         <button
           type="button"
           disabled={!definition}
-          title="Go back to this brush's own settings"
+          title={t("Go back to this brush's own settings")}
           onClick={() => definition && setSettings(definition.defaults)}
         >
-          Reset
+          {t("Reset")}
         </button>
         <button type="button" onClick={onClose}>
-          Cancel
+          {t("Cancel")}
         </button>
         <button type="button" className="primary" onClick={apply}>
-          Apply
+          {t("Apply")}
         </button>
       </div>
     </>

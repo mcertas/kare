@@ -17,6 +17,7 @@ import {
 } from "@kare/core";
 import type { Editor } from "@kare/tools";
 import { askConfirm, showAlert } from "./components/ConfirmDialog";
+import { t, translate } from "./i18n";
 
 /**
  * Katman işlemleri (v2.16): hem katman panelinin düğmeleri hem Layer menüsü bunları kullanır.
@@ -97,13 +98,16 @@ export function createLayerOps(store: DocumentStore, editor: Editor): LayerOps {
       if (id === null) return;
       const { blocking, warnings } = convertToSymbolIssues(doc(), id);
       if (blocking.length > 0) {
-        await showAlert(blocking.join(" "));
+        await showAlert(blocking.map((b) => translate(b)).join(" "));
         return;
       }
       if (warnings.length > 0) {
-        const ok = await askConfirm(`${warnings.join(" ")} Convert to a symbol anyway?`, {
-          confirm: "Convert",
-        });
+        const ok = await askConfirm(
+          `${warnings.map((w) => translate(w)).join(" ")} ${t("Convert to a symbol anyway?")}`,
+          {
+            confirm: t("Convert"),
+          },
+        );
         if (!ok) return;
       }
       const { command, instanceId } = convertToSymbol(doc(), id);

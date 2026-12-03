@@ -20,6 +20,7 @@ import {
 } from "../library";
 import { Icon } from "./Icon";
 
+import { t, translate } from "../i18n";
 interface LibraryPanelProps {
   /** Ana doküman ve depo (kütüphane öğeleri ana projeye eklenir). */
   doc: KareDocument;
@@ -45,7 +46,7 @@ export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelPr
   const refresh = () =>
     listLibrary()
       .then(setItems)
-      .catch(() => setMessage("Couldn't open the library in this browser."));
+      .catch(() => setMessage(t("Couldn't open the library in this browser.")));
 
   useEffect(() => {
     void refresh();
@@ -69,10 +70,10 @@ export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelPr
     if (!pkg) return;
     try {
       await saveItem(pkg);
-      setMessage(`Added "${pkg.meta.name}" to the library.`);
+      setMessage(t('Added "{name}" to the library.', { name: pkg.meta.name }));
       await refresh();
     } catch {
-      setMessage("Couldn't save to the library.");
+      setMessage(t("Couldn't save to the library."));
     }
   };
 
@@ -87,9 +88,12 @@ export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelPr
   };
 
   const remove = async (item: LibraryItem) => {
-    const ok = await askConfirm(`Remove "${item.name}" from the library? This can't be undone.`, {
-      confirm: "Remove",
-    });
+    const ok = await askConfirm(
+      t('Remove "{name}" from the library? This can\'t be undone.', { name: item.name }),
+      {
+        confirm: t("Remove"),
+      },
+    );
     if (!ok) return;
     await deleteLibraryItem(item.id);
     await refresh();
@@ -115,7 +119,9 @@ export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelPr
   const importFile = async (file: File) => {
     const result = openProject(new Uint8Array(await file.arrayBuffer()));
     if (!result.ok) {
-      setMessage(`Couldn't read ${file.name}: ${result.error}`);
+      setMessage(
+        t("Couldn't read {file}: {error}", { file: file.name, error: translate(result.error) }),
+      );
       return;
     }
     const packages = result.doc.layers.flatMap((layer) => {
@@ -125,30 +131,32 @@ export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelPr
     for (const pkg of packages) await saveItem(pkg);
     setMessage(
       packages.length === 1
-        ? `Added "${packages[0]?.meta.name ?? ""}" to the library.`
-        : `Added ${packages.length} items to the library.`,
+        ? t('Added "{name}" to the library.', { name: packages[0]?.meta.name ?? "" })
+        : t("Added {n} items to the library.", { n: packages.length }),
     );
     await refresh();
   };
 
   return (
     <section className="library-panel">
-      <h2>Library</h2>
+      <h2>{t("Library")}</h2>
       <div className="button-grid">
         <button
           type="button"
           disabled={activeLayerId === null || editingAction}
-          title="Save the active layer with everything inside it, its animation, brushes, textures and the actions that move it. The library is shared by all your projects in this browser."
+          title={t(
+            "Save the active layer with everything inside it, its animation, brushes, textures and the actions that move it. The library is shared by all your projects in this browser.",
+          )}
           onClick={() => void addActive()}
         >
-          Add layer
+          {t("Add layer")}
         </button>
         <button
           type="button"
-          title="Add items from a .karelib file (or the layers of a .kare project)"
+          title={t("Add items from a .karelib file (or the layers of a .kare project)")}
           onClick={() => fileInput.current?.click()}
         >
-          Import…
+          {t("Import…")}
         </button>
       </div>
       <input
@@ -165,18 +173,19 @@ export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelPr
       {message && <p className="hint">{message}</p>}
       {items.length === 0 ? (
         <p className="hint">
-          Empty. Select a layer (a character, a prop) and click Add layer to reuse it in any
-          project.
+          {t(
+            "Empty. Select a layer (a character, a prop) and click Add layer to reuse it in any project.",
+          )}
         </p>
       ) : (
-        <ul className="library-grid" aria-label="Library items">
+        <ul className="library-grid" aria-label={t("Library items")}>
           {items.map((item) => (
             <li key={item.id} className="library-item">
               <button
                 type="button"
                 className="library-thumb"
                 disabled={editingAction}
-                title={`Insert "${item.name}" into this project`}
+                title={t('Insert "{name}" into this project', { name: item.name })}
                 onClick={() => insert(item)}
               >
                 {item.thumbnail ? <img src={item.thumbnail} alt="" /> : <span>{item.name}</span>}
@@ -196,7 +205,7 @@ export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelPr
               ) : (
                 <span
                   className="library-name"
-                  title="Double-click to rename"
+                  title={t("Double-click to rename")}
                   onDoubleClick={() => setRenaming(item.id)}
                 >
                   {item.name}
@@ -206,8 +215,8 @@ export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelPr
                 <button
                   type="button"
                   className="icon-button"
-                  title="Export as a .karelib file"
-                  aria-label={`Export ${item.name}`}
+                  title={t("Export as a .karelib file")}
+                  aria-label={t("Export {name}", { name: item.name })}
                   onClick={() => exportItem(item)}
                 >
                   ⤓
@@ -215,8 +224,8 @@ export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelPr
                 <button
                   type="button"
                   className="icon-button"
-                  title="Remove from the library"
-                  aria-label={`Remove ${item.name}`}
+                  title={t("Remove from the library")}
+                  aria-label={t("Remove {name}", { name: item.name })}
                   onClick={() => void remove(item)}
                 >
                   <Icon name="trash" size={14} />

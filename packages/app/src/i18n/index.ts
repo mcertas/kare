@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { readPreference, writePreference } from "../preferences";
 import { tr } from "./tr";
+import { trPanels } from "./trPanels";
 
 /**
  * Arayüz dili (v2.23). kare'nin evrensel dili İngilizcedir: kaynak koddaki İngilizce metin
@@ -22,14 +23,16 @@ export const LANGUAGES: readonly { readonly id: Language; readonly name: string 
 
 export type Catalog = Readonly<Record<string, string>>;
 
-const CATALOGS: Readonly<Record<Language, Catalog>> = { en: {}, tr };
+const CATALOGS: Readonly<Record<Language, Catalog>> = { en: {}, tr: { ...trPanels, ...tr } };
 
 type Params = Readonly<Record<string, string | number>>;
 
 function detectLanguage(): Language {
   const saved = readPreference<Language | null>("language", null);
   if (saved && saved in CATALOGS) return saved;
-  const system = typeof navigator === "undefined" ? "" : (navigator.language ?? "");
+  // Yalnızca tarayıcıda: Node testleri makinenin diline göre değişmesin.
+  const system =
+    typeof document === "undefined" || typeof navigator === "undefined" ? "" : navigator.language;
   return system.toLowerCase().startsWith("tr") ? "tr" : "en";
 }
 

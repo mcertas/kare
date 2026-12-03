@@ -10,6 +10,7 @@ import { useRef, useState } from "react";
 import { ColorPicker } from "./ColorPicker";
 import { NumberField } from "./NumberField";
 
+import { msg, t } from "../i18n";
 /** Dolgu kutusunun gradyan ve doku seçenekleri (seçili şekiller için). */
 export interface FillOptions {
   readonly gradient: GradientFill | undefined;
@@ -29,10 +30,10 @@ export interface FillOptions {
 type Tab = "solid" | "linear" | "radial" | "texture";
 
 const TABS: readonly { id: Tab; label: string }[] = [
-  { id: "solid", label: "Solid" },
-  { id: "linear", label: "Linear" },
-  { id: "radial", label: "Radial" },
-  { id: "texture", label: "Texture" },
+  { id: "solid", label: msg("Solid") },
+  { id: "linear", label: msg("Linear") },
+  { id: "radial", label: msg("Radial") },
+  { id: "texture", label: msg("Texture") },
 ];
 
 /** Durakların CSS gradyanı (şerit ve kutucuk önizlemesi). */
@@ -100,7 +101,9 @@ function GradientStops({
         ref={stripRef}
         className="gradient-strip"
         style={{ background: `linear-gradient(to right, ${cssStops(stops)})` }}
-        title="Click to add a stop. Drag a stop to move it; drag it away from the strip to remove it."
+        title={t(
+          "Click to add a stop. Drag a stop to move it; drag it away from the strip to remove it.",
+        )}
         onPointerDown={(e) => {
           if (e.target !== e.currentTarget) return;
           const offset = offsetAt(e.clientX);
@@ -114,7 +117,11 @@ function GradientStops({
             key={i}
             role="button"
             tabIndex={0}
-            aria-label={`Gradient stop ${i + 1}: ${stop.color} at ${Math.round(stop.offset * 100)}%`}
+            aria-label={t("Gradient stop {n}: {color} at {percent}%", {
+              n: i + 1,
+              color: stop.color,
+              percent: Math.round(stop.offset * 100),
+            })}
             className={`gradient-stop ${i === selected ? "selected" : ""} ${
               i === selected && removing ? "removing" : ""
             }`}
@@ -153,7 +160,7 @@ function GradientStops({
       </div>
       {current && (
         <ColorPicker
-          label="Stop"
+          label={t("Stop")}
           value={current.color}
           allowNone={false}
           onChange={(color, transaction) => {
@@ -200,8 +207,12 @@ export function FillEditor({
   };
 
   return (
-    <div className="color-picker fill-editor" role="dialog" aria-label={`${label} color`}>
-      <div className="fill-tabs" role="tablist" aria-label="Fill type">
+    <div
+      className="color-picker fill-editor"
+      role="dialog"
+      aria-label={t("{name} color", { name: label })}
+    >
+      <div className="fill-tabs" role="tablist" aria-label={t("Fill type")}>
         {TABS.map(({ id, label: tabLabel }) => (
           <button
             key={id}
@@ -211,12 +222,12 @@ export function FillEditor({
             disabled={id !== "solid" && !fill.enabled}
             title={
               id !== "solid" && !fill.enabled
-                ? "Select a shape to give it a gradient or texture"
+                ? t("Select a shape to give it a gradient or texture")
                 : undefined
             }
             onClick={() => choose(id)}
           >
-            {tabLabel}
+            {t(tabLabel)}
           </button>
         ))}
       </div>
@@ -224,12 +235,14 @@ export function FillEditor({
       {(tab === "linear" || tab === "radial") && fill.gradient && (
         <>
           <GradientStops gradient={fill.gradient} onChange={fill.onGradient} />
-          <p className="hint">Drag on the shape with the Gradient tool (U) to set its direction.</p>
+          <p className="hint">
+            {t("Drag on the shape with the Gradient tool (U) to set its direction.")}
+          </p>
         </>
       )}
       {tab === "texture" && (
         <div className="texture-editor">
-          <div className="texture-list" role="listbox" aria-label="Textures">
+          <div className="texture-list" role="listbox" aria-label={t("Textures")}>
             {fill.textures.map((t) => (
               <button
                 key={t.id}
@@ -247,13 +260,13 @@ export function FillEditor({
             ))}
           </div>
           <button type="button" className="wide" onClick={fill.onImportTexture}>
-            Import image…
+            {t("Import image…")}
           </button>
           {fill.texture && (
             <div className="texture-fields">
               <NumberField
                 className="axis-field"
-                label="Scale %"
+                label={t("Scale %")}
                 value={Math.round(fill.texture.scale * 100)}
                 min={1}
                 max={10000}
@@ -263,7 +276,7 @@ export function FillEditor({
               />
               <NumberField
                 className="axis-field"
-                label="Angle °"
+                label={t("Angle °")}
                 value={fill.texture.angle}
                 min={-360}
                 max={360}
@@ -273,7 +286,7 @@ export function FillEditor({
               />
               <NumberField
                 className="axis-field"
-                label="Move X"
+                label={t("Move X")}
                 value={Math.round((fill.texture.x ?? 0) * 100) / 100}
                 min={-100000}
                 max={100000}

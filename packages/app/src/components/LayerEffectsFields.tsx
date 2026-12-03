@@ -13,19 +13,20 @@ import {
 import { ColorSwatch } from "./ColorPicker";
 import { NumberField } from "./NumberField";
 
+import { msg, t } from "../i18n";
 interface LayerEffectsFieldsProps {
   store: DocumentStore;
   layer: Layer;
 }
 
 const BLEND_LABELS: Record<BlendMode, string> = {
-  normal: "Normal",
-  multiply: "Multiply",
-  screen: "Screen",
-  overlay: "Overlay",
-  darken: "Darken",
-  lighten: "Lighten",
-  add: "Add",
+  normal: msg("Normal"),
+  multiply: msg("Multiply"),
+  screen: msg("Screen"),
+  overlay: msg("Overlay"),
+  darken: msg("Darken"),
+  lighten: msg("Lighten"),
+  add: msg("Add"),
 };
 
 const DEFAULT_SHADOW: LayerShadow = { x: 4, y: 4, blur: 6, color: "#000000", opacity: 0.5 };
@@ -56,14 +57,14 @@ export function LayerEffectsFields({ store, layer }: LayerEffectsFieldsProps) {
 
   return (
     <details className="effects-section" open={floating || active}>
-      <summary>Effects</summary>
+      <summary>{t("Effects")}</summary>
       <div className="prop-row">
-        <span className="prop-label">Blend</span>
+        <span className="prop-label">{t("Blend")}</span>
         <select
           className="prop-wide"
           value={blend}
-          aria-label="Blend mode"
-          title="How this layer mixes with the layers below it"
+          aria-label={t("Blend mode")}
+          title={t("How this layer mixes with the layers below it")}
           onChange={(e) =>
             store.execute(
               setLayerLook(store.getState().doc, layer.id, {
@@ -74,23 +75,24 @@ export function LayerEffectsFields({ store, layer }: LayerEffectsFieldsProps) {
         >
           {BLEND_MODES.map((mode) => (
             <option key={mode} value={mode}>
-              {BLEND_LABELS[mode]}
+              {t(BLEND_LABELS[mode])}
             </option>
           ))}
         </select>
       </div>
-      <label className="check-row" title="A soft drop shadow behind the layer">
+      <label className="check-row" title={t("A soft drop shadow behind the layer")}>
         <input
           type="checkbox"
           checked={effects.shadow !== undefined}
           onChange={(e) => setEffects({ shadow: e.target.checked ? DEFAULT_SHADOW : undefined })}
         />
-        Shadow
+
+        {t("Shadow")}
       </label>
       {effects.shadow && (
         <>
           <div className="prop-row">
-            <span className="prop-label">Offset</span>
+            <span className="prop-label">{t("Offset")}</span>
             <NumberField
               className="axis-field"
               label="X"
@@ -109,7 +111,7 @@ export function LayerEffectsFields({ store, layer }: LayerEffectsFieldsProps) {
             />
           </div>
           <div className="prop-row">
-            <span className="prop-label">Softness</span>
+            <span className="prop-label">{t("Softness")}</span>
             <NumberField
               className="axis-field"
               label=""
@@ -128,9 +130,9 @@ export function LayerEffectsFields({ store, layer }: LayerEffectsFieldsProps) {
             />
           </div>
           <div className="prop-row">
-            <span className="prop-label">Color</span>
+            <span className="prop-label">{t("Color")}</span>
             <ColorSwatch
-              label="Shadow"
+              label={t("Shadow")}
               value={effects.shadow.color}
               onChange={(color, tx) => {
                 if (color) setShadow({ color }, tx);
@@ -140,7 +142,7 @@ export function LayerEffectsFields({ store, layer }: LayerEffectsFieldsProps) {
         </>
       )}
       <div className="prop-row">
-        <span className="prop-label">Blur</span>
+        <span className="prop-label">{t("Blur")}</span>
         <NumberField
           className="axis-field"
           label=""
@@ -152,12 +154,14 @@ export function LayerEffectsFields({ store, layer }: LayerEffectsFieldsProps) {
       </div>
       <div
         className="prop-row"
-        title="Draws the layer at its earlier frames behind it, fading out: a trail for fast moves"
+        title={t(
+          "Draws the layer at its earlier frames behind it, fading out: a trail for fast moves",
+        )}
       >
-        <span className="prop-label">Motion blur</span>
+        <span className="prop-label">{t("Motion blur")}</span>
         <NumberField
           className="axis-field"
-          label="fr"
+          label={t("fr")}
           value={effects.motionBlur ?? 0}
           min={0}
           max={30}

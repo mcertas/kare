@@ -2,6 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import { errorReport, isHarmless } from "../errors";
 import { showText } from "./ConfirmDialog";
 
+import { t } from "../i18n";
 interface CrashGuardProps {
   readonly version: string;
   readonly children: ReactNode;
@@ -69,7 +70,7 @@ export class CrashGuard extends Component<CrashGuardProps, CrashGuardState> {
       this.setState({ copied: true });
     } catch {
       // Pano izni yoksa raporu seçilebilir metin olarak göster.
-      void showText("Copy this error report:", text);
+      void showText(t("Copy this error report:"), text);
     }
   };
 
@@ -81,27 +82,32 @@ export class CrashGuard extends Component<CrashGuardProps, CrashGuardState> {
         {error !== null && (
           <div className="modal-backdrop crash-backdrop">
             <div className="modal crash-dialog" role="alertdialog" aria-labelledby="crash-title">
-              <h2 id="crash-title">Something went wrong</h2>
+              <h2 id="crash-title">{t("Something went wrong")}</h2>
               <p>
                 {fatal
-                  ? "kare ran into an unexpected error and has to reload. Your work is autosaved in this browser and will be restored."
-                  : "kare ran into an unexpected error. You can keep working, but save your project soon. Reloading restores your autosaved work."}
+                  ? t(
+                      "kare ran into an unexpected error and has to reload. Your work is autosaved in this browser and will be restored.",
+                    )
+                  : t(
+                      "kare ran into an unexpected error. You can keep working, but save your project soon. Reloading restores your autosaved work.",
+                    )}
               </p>
               <p className="hint">
-                The error report contains the kare version, your browser and the error itself, not
-                your drawing. Nothing is sent anywhere; paste it into a bug report if you like.
+                {t(
+                  "The error report contains the kare version, your browser and the error itself, not your drawing. Nothing is sent anywhere; paste it into a bug report if you like.",
+                )}
               </p>
               <div className="modal-actions">
                 <button type="button" onClick={() => void this.copy()}>
-                  {copied ? "Copied" : "Copy error report"}
+                  {copied ? t("Copied") : t("Copy error report")}
                 </button>
                 {!fatal && (
                   <button type="button" onClick={() => this.setState(NO_ERROR)}>
-                    Continue
+                    {t("Continue")}
                   </button>
                 )}
                 <button type="button" className="primary" onClick={() => window.location.reload()}>
-                  Reload
+                  {t("Reload")}
                 </button>
               </div>
             </div>

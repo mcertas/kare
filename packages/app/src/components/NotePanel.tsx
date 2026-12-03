@@ -11,16 +11,17 @@ import { useRef } from "react";
 import { NumberField } from "./NumberField";
 import { PanelSection } from "./PanelSection";
 
+import { msg, t } from "../i18n";
 interface NotePanelProps {
   store: DocumentStore;
   layer: VectorLayer & { readonly note: NoteContent };
 }
 
 const COLOR_NAMES: Record<string, string> = {
-  "#fff3a3": "Yellow",
-  "#ffd1dc": "Pink",
-  "#c9f2d0": "Green",
-  "#cfe3ff": "Blue",
+  "#fff3a3": msg("Yellow"),
+  "#ffd1dc": msg("Pink"),
+  "#c9f2d0": msg("Green"),
+  "#cfe3ff": msg("Blue"),
 };
 
 /** Not katmanının yazısı, genişliği, yazı boyu ve rengi. Not canlandırılmaz. */
@@ -38,12 +39,12 @@ export function NotePanel({ store, layer }: NotePanelProps) {
   };
 
   return (
-    <PanelSection id="note" title="Note">
-      <p className="hint">Notes show only while editing: never in exports or the player.</p>
+    <PanelSection id="note" title={t("Note")}>
+      <p className="hint">{t("Notes show only while editing: never in exports or the player.")}</p>
       <textarea
         key={layer.id}
         className="text-content"
-        aria-label="Note"
+        aria-label={t("Note")}
         rows={4}
         value={note.content}
         // Yeni not hemen yazılabilsin: içerik seçili gelir.
@@ -57,7 +58,7 @@ export function NotePanel({ store, layer }: NotePanelProps) {
         onChange={(e) => set({ content: e.target.value }, typing.current ?? undefined, "Type note")}
       />
       <div className="prop-row">
-        <span className="prop-label">Width</span>
+        <span className="prop-label">{t("Width")}</span>
         <NumberField
           className="axis-field"
           label=""
@@ -68,15 +69,15 @@ export function NotePanel({ store, layer }: NotePanelProps) {
         />
         <NumberField
           className="axis-field"
-          label="Size"
+          label={t("Size")}
           value={note.size}
           min={4}
           max={500}
           onCommit={(size, tx) => set({ size }, tx, "Note text size")}
         />
       </div>
-      <div className="prop-row" role="radiogroup" aria-label="Note color">
-        <span className="prop-label">Color</span>
+      <div className="prop-row" role="radiogroup" aria-label={t("Note color")}>
+        <span className="prop-label">{t("Color")}</span>
         <div className="note-colors">
           {NOTE_COLORS.map((color) => (
             <button
@@ -86,8 +87,8 @@ export function NotePanel({ store, layer }: NotePanelProps) {
               aria-checked={note.color === color}
               className={`note-color ${note.color === color ? "selected" : ""}`}
               style={{ background: color }}
-              title={COLOR_NAMES[color] ?? color}
-              aria-label={COLOR_NAMES[color] ?? color}
+              title={t(COLOR_NAMES[color] ?? color)}
+              aria-label={t(COLOR_NAMES[color] ?? color)}
               onClick={() => set({ color }, undefined, "Note color")}
             />
           ))}

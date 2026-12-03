@@ -52,7 +52,7 @@ export function TopBar({ store, state, saveStatus, fileName, dirty, menus }: Top
       <MenuBar menus={menus} />
       {/* key: undo/redo ile ad değişince alan yeni değerle yeniden kurulur. */}
       <NameField key={name} value={name} onCommit={rename} />
-      <span className="file-name" title={dirty ? "Unsaved changes" : undefined}>
+      <span className="file-name" title={dirty ? t("Unsaved changes") : undefined}>
         {fileName ?? t("Not saved")}
         {dirty && " •"}
       </span>

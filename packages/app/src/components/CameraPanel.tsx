@@ -11,6 +11,7 @@ import {
 import { NumberField } from "./NumberField";
 import { PanelSection } from "./PanelSection";
 
+import { t } from "../i18n";
 interface CameraPanelProps {
   /** Ana doküman: kamera ana animasyona aittir. */
   doc: KareDocument;
@@ -28,9 +29,9 @@ const round = (v: number) => Math.round(v * 100) / 100;
 export function CameraPanel({ doc, store, frame, interpolation, editingAction }: CameraPanelProps) {
   if (editingAction) {
     return (
-      <PanelSection id="camera" title="Camera">
+      <PanelSection id="camera" title={t("Camera")}>
         <p className="hint warn">
-          The camera belongs to the main timeline. Finish editing the action to move it.
+          {t("The camera belongs to the main timeline. Finish editing the action to move it.")}
         </p>
       </PanelSection>
     );
@@ -48,9 +49,9 @@ export function CameraPanel({ doc, store, frame, interpolation, editingAction }:
     );
 
   return (
-    <PanelSection id="camera" title="Camera">
+    <PanelSection id="camera" title={t("Camera")}>
       <div className="prop-row">
-        <span className="prop-label">Move</span>
+        <span className="prop-label">{t("Move")}</span>
         <NumberField
           className="axis-field"
           label={`X${keyMark("x")}`}
@@ -69,7 +70,7 @@ export function CameraPanel({ doc, store, frame, interpolation, editingAction }:
         />
       </div>
       <div className="prop-row">
-        <span className="prop-label">Zoom</span>
+        <span className="prop-label">{t("Zoom")}</span>
         <NumberField
           className="axis-field"
           label={`%${keyMark("zoom")}`}
@@ -90,10 +91,10 @@ export function CameraPanel({ doc, store, frame, interpolation, editingAction }:
       <button
         type="button"
         className="wide"
-        title="Remove the camera's keys and show the whole page again"
+        title={t("Remove the camera's keys and show the whole page again")}
         onClick={() => store.execute(resetCamera(store.getState().doc))}
       >
-        Reset camera
+        {t("Reset camera")}
       </button>
     </PanelSection>
   );

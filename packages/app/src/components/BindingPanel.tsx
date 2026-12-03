@@ -14,6 +14,7 @@ import {
 import { allPointIds, type Editor } from "@kare/tools";
 import { PanelSection } from "./PanelSection";
 
+import { t } from "../i18n";
 interface BindingPanelProps {
   doc: KareDocument;
   store: DocumentStore;
@@ -82,54 +83,65 @@ export function BindingPanel({
   };
 
   return (
-    <PanelSection id="binding" title={`Bones · ${rig.name}`}>
+    <PanelSection id="binding" title={t("Bones · {name}", { name: rig.name })}>
       {rig.bones.length === 0 ? (
         <p className="hint">
-          {rig.name} has no bones yet. Select it and draw bones with the Add Bone tool (N).
+          {t("{name} has no bones yet. Select it and draw bones with the Add Bone tool (N).", {
+            name: rig.name,
+          })}
         </p>
       ) : (
         <>
           {unbound && (
             <div className="hint warn bind-suggest">
               <p>
-                {layer.name} is not bound to the bones yet, so it stays put when they move. Bind it:
+                {t(
+                  "{name} is not bound to the bones yet, so it stays put when they move. Bind it:",
+                  {
+                    name: layer.name,
+                  },
+                )}
               </p>
               <div className="hint-layers">
                 <button
                   type="button"
-                  title="Each point follows the nearby bones, so the drawing bends with the skeleton"
+                  title={t(
+                    "Each point follows the nearby bones, so the drawing bends with the skeleton",
+                  )}
                   onClick={() => store.execute(flexiBindLayer(doc, layer.id, null))}
                 >
-                  Bend with bones
+                  {t("Bend with bones")}
                 </button>
                 {layer.type === "vector" && (
                   <button
                     type="button"
-                    title="Bind every point to the nearest bone (in the rest pose)"
+                    title={t("Bind every point to the nearest bone (in the rest pose)")}
                     onClick={() => store.execute(autoBindPoints(doc, layer.id))}
                   >
-                    Points to nearest bones
+                    {t("Points to nearest bones")}
                   </button>
                 )}
               </div>
             </div>
           )}
           <label className="prop-row">
-            <span className="prop-label">Layer</span>
+            <span className="prop-label">{t("Layer")}</span>
             <select
               className="prop-wide"
               value={layerBone}
-              title="Bound to one bone: the whole layer moves with it. Flexible: each point follows the nearby bones, so the shape bends."
+              title={t(
+                "Bound to one bone: the whole layer moves with it. Flexible: each point follows the nearby bones, so the shape bends.",
+              )}
               onChange={(e) => setLayerBinding(e.target.value)}
             >
-              <option value="">Not bound</option>
-              {canFlexiBind(layer) && <option value={FLEXIBLE}>Flexible (bends)</option>}
+              <option value="">{t("Not bound")}</option>
+              {canFlexiBind(layer) && <option value={FLEXIBLE}>{t("Flexible (bends)")}</option>}
               {boneOptions}
             </select>
           </label>
           {isFlexi && (
             <fieldset className="influence-list">
-              <legend className="hint">Bones that bend this layer</legend>
+              <legend className="hint">{t("Bones that bend this layer")}</legend>
               {rig.bones.map((bone) => (
                 <label key={bone.id} className="check-row">
                   <input
@@ -148,14 +160,16 @@ export function BindingPanel({
             <>
               {/* Resimde ağırlık boyama (v2.14): ızgara noktalarının kimlikleri "<katman>#<k>". */}
               <label className="prop-row">
-                <span className="prop-label">Weights</span>
+                <span className="prop-label">{t("Weights")}</span>
                 <select
                   className="prop-wide"
                   value={paintBone ?? ""}
-                  title="The bone whose weights the Paint Weights tool (W) shows and paints on this image's grid"
+                  title={t(
+                    "The bone whose weights the Paint Weights tool (W) shows and paints on this image's grid",
+                  )}
                   onChange={(e) => editor.setSelectedBone(e.target.value || null)}
                 >
-                  {paintBone === null && <option value="">Pick a bone to paint</option>}
+                  {paintBone === null && <option value="">{t("Pick a bone to paint")}</option>}
                   {boneOptions}
                 </select>
               </label>
@@ -163,45 +177,51 @@ export function BindingPanel({
                 type="button"
                 className="wide"
                 disabled={imagePainted.length === 0}
-                title="Remove the weights painted on this image; it goes back to automatic weights"
+                title={t(
+                  "Remove the weights painted on this image; it goes back to automatic weights",
+                )}
                 onClick={() => store.execute(clearPointWeights(doc, layer.id, imagePainted))}
               >
-                Reset painted weights
+                {t("Reset painted weights")}
               </button>
             </>
           )}
           {layer.type === "vector" && (
             <>
               <p className="hint">
-                To bind some points to a bone, select them with Lasso (3), pick the bone, and click
-                Bind in the options bar above the canvas.
+                {t(
+                  "To bind some points to a bone, select them with Lasso (3), pick the bone, and click Bind in the options bar above the canvas.",
+                )}
               </p>
               <p className="hint binding-count">
-                {boundCount} of {pointIds.length} points bound
-                {paintedCount > 0 && `, ${paintedCount} with painted weights`}
+                {t("{bound} of {total} points bound", {
+                  bound: boundCount,
+                  total: pointIds.length,
+                })}
+                {paintedCount > 0 && t(", {n} with painted weights", { n: paintedCount })}
                 {layerBone &&
                   !isFlexi &&
                   boundCount > 0 &&
-                  " — the layer is bound too, so they move twice"}
+                  t(" — the layer is bound too, so they move twice")}
               </p>
               <button
                 type="button"
                 className="wide"
                 disabled={pointIds.length === 0}
-                title="Bind every point to the nearest bone (in the rest pose)"
+                title={t("Bind every point to the nearest bone (in the rest pose)")}
                 onClick={() => store.execute(autoBindPoints(doc, layer.id))}
               >
-                Bind all points to nearest bones
+                {t("Bind all points to nearest bones")}
               </button>
               <label className="prop-row">
-                <span className="prop-label">Weights</span>
+                <span className="prop-label">{t("Weights")}</span>
                 <select
                   className="prop-wide"
                   value={paintBone ?? ""}
-                  title="The bone whose weights the Paint Weights tool (W) shows and paints"
+                  title={t("The bone whose weights the Paint Weights tool (W) shows and paints")}
                   onChange={(e) => editor.setSelectedBone(e.target.value || null)}
                 >
-                  {paintBone === null && <option value="">Pick a bone to paint</option>}
+                  {paintBone === null && <option value="">{t("Pick a bone to paint")}</option>}
                   {boneOptions}
                 </select>
               </label>
@@ -209,14 +229,18 @@ export function BindingPanel({
                 type="button"
                 className="wide"
                 disabled={paintedCount === 0}
-                title="Remove painted weights (of the selected points, or of all points if none are selected). Flexible layers go back to automatic weights."
+                title={t(
+                  "Remove painted weights (of the selected points, or of all points if none are selected). Flexible layers go back to automatic weights.",
+                )}
                 onClick={() =>
                   store.execute(
                     clearPointWeights(doc, layer.id, selected.length > 0 ? selected : pointIds),
                   )
                 }
               >
-                {selected.length > 0 ? "Reset weights of selected points" : "Reset painted weights"}
+                {selected.length > 0
+                  ? t("Reset weights of selected points")
+                  : t("Reset painted weights")}
               </button>
             </>
           )}

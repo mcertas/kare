@@ -3,6 +3,7 @@ import { InFloatingPanel } from "./FloatingPanel";
 import { setLayerParallax, type DocumentStore, type Layer } from "@kare/core";
 import { NumberField } from "./NumberField";
 
+import { t } from "../i18n";
 interface LayerDepthFieldsProps {
   store: DocumentStore;
   layer: Layer;
@@ -17,12 +18,14 @@ export function LayerDepthFields({ store, layer }: LayerDepthFieldsProps) {
   const parallax = layer.parallax ?? 1;
   return (
     <details className="effects-section" open={floating || layer.parallax !== undefined}>
-      <summary>Depth</summary>
+      <summary>{t("Depth")}</summary>
       <div
         className="prop-row"
-        title="How much the camera moves this layer (and its children): 100% moves with the camera, 50% half as much (far background), 0% stays fixed on the screen (titles), more than 100% moves more (close foreground)."
+        title={t(
+          "How much the camera moves this layer (and its children): 100% moves with the camera, 50% half as much (far background), 0% stays fixed on the screen (titles), more than 100% moves more (close foreground).",
+        )}
       >
-        <span className="prop-label">Parallax</span>
+        <span className="prop-label">{t("Parallax")}</span>
         <NumberField
           className="axis-field"
           label="%"
@@ -35,7 +38,9 @@ export function LayerDepthFields({ store, layer }: LayerDepthFieldsProps) {
         />
       </div>
       <p className="hint">
-        Only matters when the camera moves (Camera tool, 4). 0% keeps the layer fixed on the screen.
+        {t(
+          "Only matters when the camera moves (Camera tool, 4). 0% keeps the layer fixed on the screen.",
+        )}
       </p>
     </details>
   );

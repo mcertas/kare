@@ -18,6 +18,7 @@ import {
 import { downloadBlob } from "../files";
 import { NumberField } from "./NumberField";
 
+import { t } from "../i18n";
 interface ExportDialogProps {
   doc: KareDocument;
   onClose: () => void;
@@ -92,7 +93,10 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
         const compName = comps.find((c) => c.id === target.comp)?.name;
         const skinName = skinLayer?.skins?.find((s) => s.id === target.skin?.skinId)?.name;
         const what = [compName, skinName].filter(Boolean).join(", ");
-        const label = queue.length > 1 ? `${what} (${i + 1} of ${queue.length}) · ` : "";
+        const label =
+          queue.length > 1
+            ? `${t("{what} ({n} of {total})", { what, n: i + 1, total: queue.length })} · `
+            : "";
         setStatus({ kind: "running", done: 0, total: frameCount, label });
         const result = await exportDocument(doc, {
           format,
@@ -111,21 +115,27 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
       const last = results.at(-1);
       if (!last) return;
       const size = (results.reduce((n, r) => n + r.blob.size, 0) / 1024 / 1024).toFixed(1);
-      const frames = format === "json" ? "" : ` · ${last.frames} frames`;
+      const frames = format === "json" ? "" : ` · ${t("{n} frames", { n: last.frames })}`;
       const audio =
         last.audio === "included"
-          ? " · with sound"
+          ? ` · ${t("with sound")}`
           : last.audio === "unsupported"
-            ? " · without sound (this browser can't encode audio)"
+            ? ` · ${t("without sound (this browser can't encode audio)")}`
             : "";
       const files =
         results.length > 1
-          ? `${results.length} files (${results.map((r) => r.name).join(", ")})`
+          ? t("{n} files ({names})", {
+              n: results.length,
+              names: results.map((r) => r.name).join(", "),
+            })
           : last.name;
       const warnings = [...new Set(results.flatMap((r) => r.warnings ?? []))];
       setStatus({
         kind: "done",
-        text: [`Downloaded ${files}${frames}${audio} · ${size} MB`, ...warnings].join(" "),
+        text: [
+          t("Downloaded {what}", { what: `${files}${frames}${audio} · ${size} MB` }),
+          ...warnings.map((w) => t(w)),
+        ].join(" "),
       });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") {
@@ -173,7 +183,7 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
           e.stopPropagation();
         }}
       >
-        <h2 id="export-title">Export</h2>
+        <h2 id="export-title">{t("Export")}</h2>
 
         <fieldset className="format-list" disabled={running}>
           {EXPORT_FORMATS.map((f) => (
@@ -194,8 +204,8 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                   }
                 }}
               />
-              {f.label}
-              {!f.supported() && " — not available in this browser"}
+              {t(f.label)}
+              {!f.supported() && ` — ${t("not available in this browser")}`}
             </label>
           ))}
         </fieldset>
@@ -204,7 +214,7 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
           <div className="export-options">
             {isRaster && (
               <label className="inline-field">
-                Size
+                {t("Size")}
                 <select
                   value={scale}
                   disabled={running}
@@ -221,52 +231,56 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
             {sceneDocs.length > 1 && isRaster && (
               <label
                 className="inline-field"
-                title="Export the scene you see, or all scenes one after another in one file"
+                title={t("Export the scene you see, or all scenes one after another in one file")}
               >
-                Scenes
+                {t("Scenes")}
                 <select
                   value={scenes}
                   disabled={running}
                   onChange={(e) => setScenes(e.target.value === "all" ? "all" : "current")}
                 >
-                  <option value="current">This scene</option>
-                  <option value="all">All scenes (one file)</option>
+                  <option value="current">{t("This scene")}</option>
+                  <option value="all">{t("All scenes (one file)")}</option>
                 </select>
               </label>
             )}
             {comps.length > 0 && !allScenes && (
               <label
                 className="inline-field"
-                title="Export only the layers of a layer comp (Layer Comps section)"
+                title={t("Export only the layers of a layer comp (Layer Comps section)")}
               >
-                Layers
+                {t("Layers")}
                 <select
                   value={comp ?? ""}
                   disabled={running}
                   onChange={(e) => setComp(e.target.value === "" ? null : e.target.value)}
                 >
-                  <option value="">Visible layers</option>
+                  <option value="">{t("Visible layers")}</option>
                   {comps.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
                     </option>
                   ))}
-                  {comps.length > 1 && <option value="each">Each comp (one file each)</option>}
+                  {comps.length > 1 && (
+                    <option value="each">{t("Each comp (one file each)")}</option>
+                  )}
                 </select>
               </label>
             )}
             {skinned.length > 0 && !allScenes && (
               <label
                 className="inline-field"
-                title="Export the characters in another skin (Skins section of a bone or group layer)"
+                title={t(
+                  "Export the characters in another skin (Skins section of a bone or group layer)",
+                )}
               >
-                Skins
+                {t("Skins")}
                 <select
                   value={skinChoice}
                   disabled={running}
                   onChange={(e) => setSkinChoice(e.target.value)}
                 >
-                  <option value="">As worn now</option>
+                  <option value="">{t("As worn now")}</option>
                   {skinned.map((l) => (
                     <optgroup key={l.id} label={l.name}>
                       {(l.skins ?? []).map((s) => (
@@ -275,7 +289,7 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                         </option>
                       ))}
                       {(l.skins?.length ?? 0) > 1 && (
-                        <option value={`${l.id}:each`}>Each skin (one file each)</option>
+                        <option value={`${l.id}:each`}>{t("Each skin (one file each)")}</option>
                       )}
                     </optgroup>
                   ))}
@@ -285,7 +299,7 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
             {format !== "html" && !allScenes && (
               <div className="inline-field export-range">
                 <label className="inline-field">
-                  Frames
+                  {t("Frames")}
                   <select
                     value={range ? "range" : "all"}
                     disabled={running}
@@ -293,15 +307,15 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                       setRange(e.target.value === "all" ? null : { from: 0, to: duration - 1 })
                     }
                   >
-                    <option value="all">All</option>
-                    <option value="range">Range</option>
+                    <option value="all">{t("All")}</option>
+                    <option value="range">{t("Range")}</option>
                   </select>
                 </label>
                 {range && (
                   <>
                     <NumberField
                       className="axis-field"
-                      label="From"
+                      label={t("From")}
                       live={false}
                       value={range.from}
                       min={0}
@@ -315,7 +329,7 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                     />
                     <NumberField
                       className="axis-field"
-                      label="To"
+                      label={t("To")}
                       live={false}
                       value={range.to}
                       min={0}
@@ -330,10 +344,10 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
             )}
             {format === "sheet" && (
               <p className="hint">
-                All frames in one PNG and a .json that game engines read (Aseprite format: Phaser,
-                Godot, Unity, Defold). Markers set as a clip start or an event in the marker dialog
-                become animations and events. Clips: {gameClips(doc).length}, events:{" "}
-                {gameEvents(doc).length}.
+                {t(
+                  "All frames in one PNG and a .json that game engines read (Aseprite format: Phaser, Godot, Unity, Defold). Markers set as a clip start or an event in the marker dialog become animations and events. Clips: {clips}, events: {events}.",
+                  { clips: gameClips(doc).length, events: gameEvents(doc).length },
+                )}
               </p>
             )}
             {(format === "png" || format === "sheet") && (
@@ -344,39 +358,45 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                   disabled={running}
                   onChange={(e) => setTransparent(e.target.checked)}
                 />
-                Transparent background
+
+                {t("Transparent background")}
               </label>
             )}
             {format === "html" && (
               <p className="hint">
-                One .html file with the animation and a player: it plays in any browser, also
-                offline, and can be put on a website. It always holds the whole animation
-                {doc.audio.length > 0 ? ", with sound" : ""}.
+                {doc.audio.length > 0
+                  ? t(
+                      "One .html file with the animation and a player: it plays in any browser, also offline, and can be put on a website. It always holds the whole animation, with sound.",
+                    )
+                  : t(
+                      "One .html file with the animation and a player: it plays in any browser, also offline, and can be put on a website. It always holds the whole animation.",
+                    )}
               </p>
             )}
             {format === "lottie" && (
               <p className="hint">
-                For web and mobile apps (Lottie players). Vector layers only, as moved by bones,
-                warps and the camera; images, text, gradients, effects and masks are left out.
-                {doc.audio.length > 0 ? " Lottie has no sound." : ""}
+                {t(
+                  "For web and mobile apps (Lottie players). Vector layers only, as moved by bones, warps and the camera; images, text, gradients, effects and masks are left out.",
+                )}
+                {doc.audio.length > 0 ? ` ${t("Lottie has no sound.")}` : ""}
               </p>
             )}
             {format !== "html" && (
               <p className="hint">
                 {isRaster ? `${outWidth} × ${outHeight} px · ` : ""}
-                {frameCount} frames
+                {t("{n} frames", { n: frameCount })}
                 {allScenes
-                  ? ` (${sceneDocs.length} scenes)`
+                  ? ` (${t("{n} scenes", { n: sceneDocs.length })})`
                   : range
                     ? ` (${frameList[0]}–${frameList.at(-1)})`
                     : ""}{" "}
                 · {fps} FPS · {(frameCount / fps).toFixed(1)} s
                 {format === "gif" &&
-                  " · GIF frame delays use 10 ms steps, so the speed may differ slightly"}
+                  ` · ${t("GIF frame delays use 10 ms steps, so the speed may differ slightly")}`}
                 {doc.audio.length > 0 &&
                   (format === "mp4" || format === "webm"
-                    ? " · Includes the sound"
-                    : " · This format has no sound")}
+                    ? ` · ${t("Includes the sound")}`
+                    : ` · ${t("This format has no sound")}`)}
               </p>
             )}
           </div>
@@ -386,7 +406,8 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
           <div className="progress">
             <progress value={status.done} max={status.total} />
             <span>
-              {status.label}Frame {status.done} / {status.total}
+              {status.label}
+              {t("Frame {done} / {total}", { done: status.done, total: status.total })}
             </span>
           </div>
         )}
@@ -396,15 +417,15 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
         <div className="modal-actions">
           {running ? (
             <button type="button" onClick={() => abort.current?.abort()}>
-              Cancel
+              {t("Cancel")}
             </button>
           ) : (
             <>
               <button type="button" onClick={onClose}>
-                Close
+                {t("Close")}
               </button>
               <button type="button" className="primary" onClick={() => void start()}>
-                Export
+                {t("Export")}
               </button>
             </>
           )}

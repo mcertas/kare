@@ -4,6 +4,7 @@ import { worldToScreen, type Viewport } from "@kare/render";
 import { NEW_TEXT, type Editor } from "@kare/tools";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { t } from "../i18n";
 /** Yazma kutusunun yazının altındaki boşluğu, ekran pikseli. */
 const GAP = 6;
 
@@ -64,7 +65,7 @@ function TextEditField({
     <textarea
       ref={ref}
       className="canvas-text-editor"
-      aria-label="Edit text on the canvas"
+      aria-label={t("Edit text on the canvas")}
       rows={Math.min(6, Math.max(1, text.content.split("\n").length))}
       value={text.content}
       style={{ left, top: bottom + GAP, fontFamily: text.font }}

@@ -15,6 +15,7 @@ import { showAlert } from "./ConfirmDialog";
 import type { FillOptions } from "./FillEditor";
 import { NumberField } from "./NumberField";
 
+import { t } from "../i18n";
 // Renk ve fırça alanları (v2.5): dolgu, çizgi, kalınlık ve fırça seçenek çubuğunda; çizim
 // araçlarında ve şekil seçiliyken görünür. Önceden yan paneldeki Color bölümüydü. Şekil
 // seçiliyse onun renkleri (bu karedeki halleri), değilse yeni şekillerin renkleri.
@@ -80,7 +81,7 @@ export function StyleFields({ doc, mainDoc, mainStore, editor, editorState }: St
         ...withFallback("#ffffff"),
       });
     } catch {
-      void showAlert("Couldn't open the image. Choose a PNG, JPEG, WebP or GIF file.");
+      void showAlert(t("Couldn't open the image. Choose a PNG, JPEG, WebP or GIF file."));
     }
   };
 
@@ -89,17 +90,21 @@ export function StyleFields({ doc, mainDoc, mainStore, editor, editorState }: St
       className="tool-options style-fields"
       title={
         shapes.length > 0
-          ? `Colors of the ${shapes.length} selected shape${shapes.length === 1 ? "" : "s"}`
-          : "Colors of new shapes"
+          ? shapes.length === 1
+            ? t("Colors of the {n} selected shape", { n: shapes.length })
+            : t("Colors of the {n} selected shapes", { n: shapes.length })
+          : t("Colors of new shapes")
       }
     >
       {shapes.length > 0 && (
         <span className="style-target">
-          {shapes.length} shape{shapes.length === 1 ? "" : "s"}
+          {shapes.length === 1
+            ? t("{n} shape", { n: shapes.length })
+            : t("{n} shapes", { n: shapes.length })}
         </span>
       )}
       <ColorSwatch
-        label="Fill"
+        label={t("Fill")}
         value={style.fill}
         onChange={(fill, tx) => setStyle({ fill }, tx)}
         fill={fillOptions}
@@ -116,12 +121,12 @@ export function StyleFields({ doc, mainDoc, mainStore, editor, editorState }: St
         }}
       />
       <ColorSwatch
-        label="Stroke"
+        label={t("Stroke")}
         value={style.stroke}
         onChange={(stroke, tx) => setStyle({ stroke }, tx)}
       />
       <NumberField
-        label="Width"
+        label={t("Width")}
         value={style.strokeWidth}
         min={0}
         max={500}

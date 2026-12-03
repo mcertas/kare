@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
+import { t } from "../i18n";
 
 // Uygulamanın kendi soru pencereleri. Tarayıcının confirm/alert/prompt pencereleri bazı
 // ortamlarda (ör. bir uygulamanın içine gömülü tarayıcı) hiç gösterilmeden "hayır" döner;
@@ -19,7 +20,7 @@ interface DialogProps extends DialogOptions {
   readonly onClose: (ok: boolean) => void;
 }
 
-function Dialog({ message, confirm = "OK", cancel = "Cancel", text, onClose }: DialogProps) {
+function Dialog({ message, confirm = t("OK"), cancel = t("Cancel"), text, onClose }: DialogProps) {
   const okRef = useRef<HTMLButtonElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
 
@@ -99,5 +100,5 @@ export function showAlert(message: string): Promise<void> {
 
 /** Seçilebilir metinli pencere (ör. panoya kopyalanamayan rapor). */
 export function showText(message: string, text: string): Promise<void> {
-  return open(message, { cancel: null, confirm: "Close", text }).then(() => undefined);
+  return open(message, { cancel: null, confirm: t("Close"), text }).then(() => undefined);
 }

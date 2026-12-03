@@ -5,6 +5,7 @@ import { readRecentColors, rememberRecentColor } from "../recentColors";
 import { FillEditor, fillPreview, type FillOptions } from "./FillEditor";
 import { Icon } from "./Icon";
 
+import { getLanguage, t } from "../i18n";
 /** Tarayıcının ekrandan renk alma aracı (Chrome ve Edge); yoksa damlalık düğmesi gizlenir. */
 interface EyeDropperApi {
   open(): Promise<{ sRGBHex: string }>;
@@ -76,16 +77,20 @@ export function ColorSwatch({ label, value, onChange, fill }: ColorSwatchProps) 
         type="button"
         className={`color-swatch ${value === null ? "none" : ""}`}
         style={value === null ? undefined : { background: fill ? fillPreview(fill, value) : value }}
-        aria-label={`${label}: ${value ?? "none"}`}
+        aria-label={`${label}: ${value ?? t("none")}`}
         aria-expanded={open}
-        title={value ?? `No ${label.toLowerCase()}`}
+        title={value ?? t("No {name}", { name: label.toLocaleLowerCase(getLanguage()) })}
         onClick={() => setOpen(!open)}
       />
       {open &&
         (fill ? (
           <FillEditor label={label} value={value} onChange={onChange} fill={fill} />
         ) : (
-          <div className="color-picker" role="dialog" aria-label={`${label} color`}>
+          <div
+            className="color-picker"
+            role="dialog"
+            aria-label={t("{name} color", { name: label })}
+          >
             <ColorPicker label={label} value={value} onChange={onChange} />
           </div>
         ))}
@@ -184,7 +189,7 @@ export function ColorPicker({ label, value, onChange, allowNone = true }: ColorP
         min={0}
         max={359}
         value={Math.round(hsv.h)}
-        aria-label="Hue"
+        aria-label={t("Hue")}
         onPointerDown={() => (transaction.current = createId("tx"))}
         onPointerUp={() => {
           transaction.current = undefined;
@@ -193,14 +198,14 @@ export function ColorPicker({ label, value, onChange, allowNone = true }: ColorP
         onChange={(e) => apply({ ...hsv, h: Number(e.target.value) })}
       />
       {recent.length > 0 && (
-        <div className="recent-colors" role="group" aria-label="Recent colors">
+        <div className="recent-colors" role="group" aria-label={t("Recent colors")}>
           {recent.map((color) => (
             <button
               key={color}
               type="button"
               className="recent-color"
               style={{ background: color }}
-              aria-label={`Use ${color}`}
+              aria-label={t("Use {color}", { color })}
               title={color}
               onClick={() => choose(color)}
             />
@@ -211,10 +216,10 @@ export function ColorPicker({ label, value, onChange, allowNone = true }: ColorP
         <span className="picker-preview" style={{ background: value === null ? undefined : hex }} />
         <input
           className="hex-input"
-          aria-label="Hex code"
+          aria-label={t("Hex code")}
           spellCheck={false}
           value={draft ?? (value === null ? "" : hex)}
-          placeholder="none"
+          placeholder={t("none")}
           onChange={(e) => setDraft(e.target.value)}
           onBlur={commitDraft}
           onKeyDown={(e) => {
@@ -228,8 +233,10 @@ export function ColorPicker({ label, value, onChange, allowNone = true }: ColorP
           <button
             type="button"
             className="icon-button"
-            aria-label="Pick a color from the screen"
-            title="Pick a color from the screen: click anywhere, on the canvas or elsewhere (Esc cancels)"
+            aria-label={t("Pick a color from the screen")}
+            title={t(
+              "Pick a color from the screen: click anywhere, on the canvas or elsewhere (Esc cancels)",
+            )}
             onClick={() => {
               void eyeDropper()
                 ?.open()
@@ -246,10 +253,14 @@ export function ColorPicker({ label, value, onChange, allowNone = true }: ColorP
           <button
             type="button"
             aria-pressed={value === null}
-            title={value === null ? `Add ${label.toLowerCase()}` : `No ${label.toLowerCase()}`}
+            title={
+              value === null
+                ? t("Add {name}", { name: label.toLocaleLowerCase(getLanguage()) })
+                : t("No {name}", { name: label.toLocaleLowerCase(getLanguage()) })
+            }
             onClick={() => onChange(value === null ? hex : null)}
           >
-            None
+            {t("None")}
           </button>
         )}
       </div>

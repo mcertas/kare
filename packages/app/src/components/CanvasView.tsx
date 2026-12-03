@@ -29,6 +29,7 @@ import {
   toEditorEvent,
 } from "../pointer";
 
+import { t } from "../i18n";
 const WHEEL_ZOOM_SPEED = 0.0015;
 const PINCH_ZOOM_SPEED = 0.01;
 const LINE_HEIGHT_PX = 16;
@@ -552,7 +553,7 @@ export function CanvasView({
       <canvas
         ref={canvasRef}
         className="canvas"
-        aria-label="Drawing canvas"
+        aria-label={t("Drawing canvas")}
         style={{ cursor: panCursor ?? toolCursor }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -581,8 +582,12 @@ export function CanvasView({
       )}
       {showStats && stats && (
         <div className="perf-stats" aria-live="off">
-          {stats.fps} FPS · render {stats.renderMs.toFixed(1)} ms · worst {stats.worstMs.toFixed(1)}{" "}
-          ms ·{" "}
+          {t("{fps} FPS · render {render} ms · worst {worst} ms", {
+            fps: stats.fps,
+            render: stats.renderMs.toFixed(1),
+            worst: stats.worstMs.toFixed(1),
+          })}{" "}
+          ·{" "}
           {backend?.backend === "webgpu"
             ? "WebGPU"
             : `Canvas2D${backend?.reason ? ` (${backend.reason})` : ""}`}
@@ -593,8 +598,10 @@ export function CanvasView({
           type="button"
           className="canvas-zoom"
           onClick={actualSize}
-          title="Actual size: 100% (Shift+0). Zoom in and out with = and −, or Ctrl + mouse wheel."
-          aria-label={`Zoom ${Math.round(zoom * 100)}%, set to 100%`}
+          title={t(
+            "Actual size: 100% (Shift+0). Zoom in and out with = and −, or Ctrl + mouse wheel.",
+          )}
+          aria-label={t("Zoom {percent}%, set to 100%", { percent: Math.round(zoom * 100) })}
         >
           {Math.round(zoom * 100)}%
         </button>
@@ -603,14 +610,14 @@ export function CanvasView({
             type="button"
             className="canvas-rotation"
             onClick={resetRotation}
-            title="Reset rotation (Shift+5)"
-            aria-label={`View rotated ${rotation}°, reset rotation`}
+            title={t("Reset rotation (Shift+5)")}
+            aria-label={t("View rotated {angle}°, reset rotation", { angle: rotation })}
           >
             {rotation}° ↺
           </button>
         )}
-        <button type="button" onClick={fit} title="Fit to screen (Shift+1)">
-          Fit
+        <button type="button" onClick={fit} title={t("Fit to screen (Shift+1)")}>
+          {t("Fit")}
         </button>
       </div>
     </main>

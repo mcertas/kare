@@ -12,6 +12,7 @@ import { askConfirm } from "./ConfirmDialog";
 import { NumberField } from "./NumberField";
 import { PanelSection } from "./PanelSection";
 
+import { t } from "../i18n";
 interface WarpPanelProps {
   /** Düzenlenen doküman ve depo (aksiyon düzenlenirken aksiyon görünümü). */
   store: DocumentStore;
@@ -42,8 +43,8 @@ export function WarpPanel({
     if (
       keyed &&
       !(await askConfirm(
-        "This removes the mesh's keys (also in actions). The current bend is kept.",
-        { confirm: "Remove keys" },
+        t("This removes the mesh's keys (also in actions). The current bend is kept."),
+        { confirm: t("Remove keys") },
       ))
     ) {
       return;
@@ -53,16 +54,17 @@ export function WarpPanel({
   const selected = points.filter((p) => selection.has(p.id));
 
   return (
-    <PanelSection id="warp" title={`Warp · ${layer.name}`}>
+    <PanelSection id="warp" title={t("Warp · {name}", { name: layer.name })}>
       <p className="hint">
-        Drag mesh points with Warp Mesh (G) to bend everything in this layer. ] turns on soft
-        selection, [ turns it down. To bend with a dial, edit an action and move the mesh there.
+        {t(
+          "Drag mesh points with Warp Mesh (G) to bend everything in this layer. ] turns on soft selection, [ turns it down. To bend with a dial, edit an action and move the mesh there.",
+        )}
       </p>
       <div className="prop-row">
-        <span className="prop-label">Mesh</span>
+        <span className="prop-label">{t("Mesh")}</span>
         <NumberField
           className="axis-field"
-          label="Columns"
+          label={t("Columns")}
           live={false}
           value={cols}
           min={1}
@@ -73,7 +75,7 @@ export function WarpPanel({
         />
         <NumberField
           className="axis-field"
-          label="Rows"
+          label={t("Rows")}
           live={false}
           value={rows}
           min={1}
@@ -86,17 +88,17 @@ export function WarpPanel({
       <div className="layer-actions">
         <button
           type="button"
-          title="Fit the mesh around this layer's drawings"
+          title={t("Fit the mesh around this layer's drawings")}
           onClick={() => void rebuild(() => mainStore.execute(fitWarpMesh(mainDoc, layer.id)))}
         >
-          Fit to content
+          {t("Fit to content")}
         </button>
         <button
           type="button"
           title={
             selected.length > 0
-              ? "Move the selected mesh points back to their rest place on this frame"
-              : "Move all mesh points back to their rest place on this frame"
+              ? t("Move the selected mesh points back to their rest place on this frame")
+              : t("Move all mesh points back to their rest place on this frame")
           }
           onClick={() => {
             const doc = store.getState().doc;
@@ -104,7 +106,7 @@ export function WarpPanel({
             store.execute(resetWarpPoints(doc, layer.id, frame, interpolation, ids));
           }}
         >
-          {selected.length > 0 ? "Reset selected" : "Reset mesh"}
+          {selected.length > 0 ? t("Reset selected") : t("Reset mesh")}
         </button>
       </div>
     </PanelSection>

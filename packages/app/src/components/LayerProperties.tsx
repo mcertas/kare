@@ -19,6 +19,7 @@ import {
 import { useRef } from "react";
 import { PanelSection } from "./PanelSection";
 
+import { t } from "../i18n";
 interface LayerPropertiesProps {
   doc: KareDocument;
   store: DocumentStore;
@@ -57,12 +58,18 @@ export function LayerProperties({
 
   return (
     // Katman listesinin hemen altında, ayırıcı çizgisiz: hangi katmanın ayarları olduğu belli olsun.
-    <PanelSection id="layerSettings" title={`${layer.name} settings`} className="attached">
+    <PanelSection
+      id="layerSettings"
+      title={t("{name} settings", { name: layer.name })}
+      className="attached"
+    >
       {layer.type === "group" && (
         <>
           <label
             className="check-row"
-            title="The bottom layer of this group decides where the other layers show: only the parts inside its filled shapes are visible (e.g. a pupil inside the eye)."
+            title={t(
+              "The bottom layer of this group decides where the other layers show: only the parts inside its filled shapes are visible (e.g. a pupil inside the eye).",
+            )}
           >
             <input
               type="checkbox"
@@ -77,12 +84,13 @@ export function LayerProperties({
                 )
               }
             />
-            Mask with bottom layer
+
+            {t("Mask with bottom layer")}
           </label>
           {layer.mask && (
             <label
               className="check-row"
-              title="Also draw the mask layer itself (normally it is hidden)."
+              title={t("Also draw the mask layer itself (normally it is hidden).")}
             >
               <input
                 type="checkbox"
@@ -93,7 +101,8 @@ export function LayerProperties({
                   )
                 }
               />
-              Show mask
+
+              {t("Show mask")}
             </label>
           )}
         </>
@@ -101,7 +110,9 @@ export function LayerProperties({
       {isOrderable(layer) && (
         <label
           className="check-row"
-          title="Lets the layers inside change their front-to-back order over time (e.g. an arm moves in front of the body). While on, moving a layer inside this one on a frame other than 0 sets a layer order key instead of changing the order for the whole animation."
+          title={t(
+            "Lets the layers inside change their front-to-back order over time (e.g. an arm moves in front of the body). While on, moving a layer inside this one on a frame other than 0 sets a layer order key instead of changing the order for the whole animation.",
+          )}
         >
           <input
             type="checkbox"
@@ -110,13 +121,16 @@ export function LayerProperties({
               store.execute(setAnimatedOrder(store.getState().doc, layer.id, e.target.checked))
             }
           />
-          Animated layer order
+
+          {t("Animated layer order")}
         </label>
       )}
       {layer.type === "vector" && (
         <label
           className="check-row"
-          title="A patch layer is not drawn itself. Inside its shapes, the fills of the layers below it in the same group are drawn again without their lines, hiding the seam where two parts meet (like Moho's patch layer)."
+          title={t(
+            "A patch layer is not drawn itself. Inside its shapes, the fills of the layers below it in the same group are drawn again without their lines, hiding the seam where two parts meet (like Moho's patch layer).",
+          )}
         >
           <input
             type="checkbox"
@@ -125,13 +139,16 @@ export function LayerProperties({
               store.execute(setPatchLayer(store.getState().doc, layer.id, e.target.checked))
             }
           />
-          Patch layer
+
+          {t("Patch layer")}
         </label>
       )}
       {!(layer.type === "vector" && layer.note) && (
         <label
           className="check-row"
-          title="A guide layer is for sketches and reference drawings: it shows faded while you edit, but never in the player, exports or onion skins. On a group, everything inside becomes a guide."
+          title={t(
+            "A guide layer is for sketches and reference drawings: it shows faded while you edit, but never in the player, exports or onion skins. On a group, everything inside becomes a guide.",
+          )}
         >
           <input
             type="checkbox"
@@ -140,12 +157,14 @@ export function LayerProperties({
               store.execute(setLayerGuide(store.getState().doc, layer.id, e.target.checked))
             }
           />
-          Guide (editor only)
+
+          {t("Guide (editor only)")}
         </label>
       )}
       <div className="prop-row">
         <span className="prop-label">
-          Opacity<span className="key-mark">{keyMark("opacity")}</span>
+          {t("Opacity")}
+          <span className="key-mark">{keyMark("opacity")}</span>
         </span>
         <div className="range-field">
           <input
@@ -153,7 +172,7 @@ export function LayerProperties({
             min={0}
             max={100}
             value={Math.round(opacity * 100)}
-            aria-label="Opacity"
+            aria-label={t("Opacity")}
             onPointerDown={() => (opacityTransaction.current = createId("tx"))}
             onPointerUp={() => (opacityTransaction.current = undefined)}
             onChange={(e) =>

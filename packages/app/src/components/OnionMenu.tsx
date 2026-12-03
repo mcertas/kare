@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { menuPlacement, type MenuPlacement } from "../menuPlacement";
 import { DEFAULT_ONION, ONION_FRAME_COUNTS, type OnionSettings } from "../onionSettings";
 
+import { t } from "../i18n";
 interface OnionMenuProps {
   onion: OnionSettings;
   onChange: (onion: OnionSettings) => void;
@@ -78,8 +79,11 @@ export function OnionMenu({ onion, onChange }: OnionMenuProps) {
         tabIndex={onion.enabled ? undefined : -1}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`Onion skin settings: ${onion.frames} ${unit} before and after`}
-        title="Onion skin settings"
+        aria-label={t("Onion skin settings: {n} {unit} before and after", {
+          n: onion.frames,
+          unit,
+        })}
+        title={t("Onion skin settings")}
         onClick={() => setOpen(!open)}
       >
         ±{onion.frames} ▾
@@ -89,7 +93,7 @@ export function OnionMenu({ onion, onChange }: OnionMenuProps) {
           ref={popupRef}
           className="menu-popup onion-settings"
           role="dialog"
-          aria-label="Onion skin settings"
+          aria-label={t("Onion skin settings")}
           style={
             placement
               ? { top: placement.top, left: placement.left, maxHeight: placement.maxHeight }
@@ -97,10 +101,10 @@ export function OnionMenu({ onion, onChange }: OnionMenuProps) {
           }
         >
           <label className="prop-row">
-            <span className="prop-label">Show</span>
+            <span className="prop-label">{t("Show")}</span>
             <select
               className="prop-wide"
-              aria-label="Show"
+              aria-label={t("Show")}
               value={onion.frames}
               onChange={(e) => set({ frames: Number(e.target.value) })}
             >
@@ -111,20 +115,26 @@ export function OnionMenu({ onion, onChange }: OnionMenuProps) {
               ))}
             </select>
           </label>
-          <div className="prop-row" role="radiogroup" aria-label="Count">
-            <span className="prop-label">Count</span>
-            <label className="check-row" title="The frames just before and after the current frame">
+          <div className="prop-row" role="radiogroup" aria-label={t("Count")}>
+            <span className="prop-label">{t("Count")}</span>
+            <label
+              className="check-row"
+              title={t("The frames just before and after the current frame")}
+            >
               <input
                 type="radio"
                 name="onion-mode"
                 checked={onion.mode === "frames"}
                 onChange={() => set({ mode: "frames" })}
               />
-              Frames
+
+              {t("Frames")}
             </label>
             <label
               className="check-row"
-              title="In frame-by-frame animation: the drawings before and after, however many frames each one is shown"
+              title={t(
+                "In frame-by-frame animation: the drawings before and after, however many frames each one is shown",
+              )}
             >
               <input
                 type="radio"
@@ -132,68 +142,74 @@ export function OnionMenu({ onion, onChange }: OnionMenuProps) {
                 checked={onion.mode === "drawings"}
                 onChange={() => set({ mode: "drawings" })}
               />
-              Drawings
+
+              {t("Drawings")}
             </label>
           </div>
-          <div className="prop-row" role="radiogroup" aria-label="Layers">
-            <span className="prop-label">Layers</span>
-            <label className="check-row" title="Only the active layer (or its switch layer)">
+          <div className="prop-row" role="radiogroup" aria-label={t("Layers")}>
+            <span className="prop-label">{t("Layers")}</span>
+            <label className="check-row" title={t("Only the active layer (or its switch layer)")}>
               <input
                 type="radio"
                 name="onion-layers"
                 checked={onion.layers === "active"}
                 onChange={() => set({ layers: "active" })}
               />
-              Active
+
+              {t("Active")}
             </label>
-            <label className="check-row" title="Every visible layer">
+            <label className="check-row" title={t("Every visible layer")}>
               <input
                 type="radio"
                 name="onion-layers"
                 checked={onion.layers === "all"}
                 onChange={() => set({ layers: "all" })}
               />
-              All
+
+              {t("All")}
             </label>
           </div>
-          <label className="check-row" title="Draw only thin outlines, without fills">
+          <label className="check-row" title={t("Draw only thin outlines, without fills")}>
             <input
               type="checkbox"
               checked={onion.outline}
               onChange={(e) => set({ outline: e.target.checked })}
             />
-            Outlines only
+
+            {t("Outlines only")}
           </label>
           <div className="prop-row">
-            <span className="prop-label">Colors</span>
-            <label className="onion-color" title="Color of the frames before">
+            <span className="prop-label">{t("Colors")}</span>
+            <label className="onion-color" title={t("Color of the frames before")}>
               <input
                 type="color"
-                aria-label="Color before"
+                aria-label={t("Color before")}
                 value={onion.beforeColor}
                 onChange={(e) => set({ beforeColor: e.target.value })}
               />
-              Before
+
+              {t("Before")}
             </label>
-            <label className="onion-color" title="Color of the frames after">
+            <label className="onion-color" title={t("Color of the frames after")}>
               <input
                 type="color"
-                aria-label="Color after"
+                aria-label={t("Color after")}
                 value={onion.afterColor}
                 onChange={(e) => set({ afterColor: e.target.value })}
               />
-              After
+
+              {t("After")}
             </label>
           </div>
           <label
             className="prop-row"
-            title="How strong the nearest frame shows; farther ones are fainter"
+            title={t("How strong the nearest frame shows; farther ones are fainter")}
           >
-            <span className="prop-label">Opacity</span>
+            <span className="prop-label">{t("Opacity")}</span>
             <input
               type="range"
               className="prop-wide"
-              aria-label="Opacity"
+              aria-label={t("Opacity")}
               min={5}
               max={100}
               value={Math.round(onion.opacity * 100)}
@@ -206,7 +222,7 @@ export function OnionMenu({ onion, onChange }: OnionMenuProps) {
             className="wide"
             onClick={() => onChange({ ...DEFAULT_ONION, enabled: onion.enabled })}
           >
-            Reset to defaults
+            {t("Reset to defaults")}
           </button>
         </div>
       )}

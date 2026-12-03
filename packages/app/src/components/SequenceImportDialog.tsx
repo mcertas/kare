@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
+import { t } from "../i18n";
 // Resim dizisi içe aktarma penceresi (v2.22): kaç resim, nereden başlayacak, her biri kaç kare
 // görünecek, kılavuz mu olacak.
 
@@ -52,14 +53,21 @@ function Dialog({ name, fileNames, frame, duration, onClose }: DialogProps) {
         aria-modal="true"
         aria-labelledby="sequence-title"
       >
-        <h2 id="sequence-title">Import image sequence</h2>
+        <h2 id="sequence-title">{t("Import image sequence")}</h2>
         <p className="hint">
-          {count} image{count === 1 ? "" : "s"}, in this order: {fileNames[0]}
-          {count > 1 ? ` … ${fileNames[count - 1]}` : ""}. They become one raster layer,{" "}
-          <strong>{name}</strong>, with one drawing per image.
+          {t(
+            count === 1
+              ? "{n} image, in this order: {files}. It becomes one raster layer, {name}, with one drawing per image."
+              : "{n} images, in this order: {files}. They become one raster layer, {name}, with one drawing per image.",
+            {
+              n: count,
+              files: count > 1 ? `${fileNames[0]} … ${fileNames[count - 1]}` : (fileNames[0] ?? ""),
+              name,
+            },
+          )}
         </p>
         <label className="prop-row">
-          <span className="prop-label">Start at frame</span>
+          <span className="prop-label">{t("Start at frame")}</span>
           <input
             type="number"
             className="prop-wide"
@@ -70,7 +78,7 @@ function Dialog({ name, fileNames, frame, duration, onClose }: DialogProps) {
           />
         </label>
         <label className="prop-row">
-          <span className="prop-label">Each image</span>
+          <span className="prop-label">{t("Each image")}</span>
           <select
             className="prop-wide"
             value={hold}
@@ -79,7 +87,7 @@ function Dialog({ name, fileNames, frame, duration, onClose }: DialogProps) {
             {HOLDS.map((n) => (
               <option key={n} value={n}>
                 {n === 1
-                  ? "1 frame (on ones)"
+                  ? t("1 frame (on ones)")
                   : `${n} frames (on ${["", "", "twos", "threes", "fours"][n]})`}
               </option>
             ))}
@@ -87,19 +95,24 @@ function Dialog({ name, fileNames, frame, duration, onClose }: DialogProps) {
         </label>
         <label
           className="check-row"
-          title="A guide shows only while you work and is never exported: draw the clean lines on a layer above it"
+          title={t(
+            "A guide shows only while you work and is never exported: draw the clean lines on a layer above it",
+          )}
         >
           <input type="checkbox" checked={guide} onChange={(e) => setGuide(e.target.checked)} />
-          Reference only (guide layer, not exported)
+
+          {t("Reference only (guide layer, not exported)")}
         </label>
         <p className="hint">
-          Frames {startFrame}–{end - 1}.
-          {end > duration ? ` The document gets longer: ${end} frames instead of ${duration}.` : ""}{" "}
-          Move the keys on the layer's row in the timeline to change the timing later.
+          {t("Frames {first}–{last}.", { first: startFrame, last: end - 1 })}
+          {end > duration
+            ? ` ${t("The document gets longer: {end} frames instead of {duration}.", { end, duration })}`
+            : ""}{" "}
+          {t("Move the keys on the layer's row in the timeline to change the timing later.")}
         </p>
         <div className="modal-actions">
           <button type="button" onClick={() => onClose(null)}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             ref={okRef}
@@ -107,7 +120,7 @@ function Dialog({ name, fileNames, frame, duration, onClose }: DialogProps) {
             className="primary"
             onClick={() => onClose({ startFrame, hold, guide })}
           >
-            Import
+            {t("Import")}
           </button>
         </div>
       </div>

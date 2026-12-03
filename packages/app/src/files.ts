@@ -1,5 +1,6 @@
 import type { KareDocument } from "@kare/core";
 import { openProject, serializeJson, writeKare, type OpenResult } from "@kare/io";
+import { t } from "./i18n";
 
 // Dosya seçme ve kaydetme. Chrome/Edge'de File System Access API ile aynı dosyanın üzerine
 // kaydedilebilir (Ctrl+S); diğer tarayıcılarda dosya seçici ve indirme kullanılır.
@@ -21,11 +22,11 @@ interface FileSystemApi {
 }
 
 const KARE_TYPE: PickerType = {
-  description: "kare project",
+  description: t("kare project"),
   accept: { "application/zip": [".kare"] },
 };
 const JSON_TYPE: PickerType = {
-  description: "kare project (JSON)",
+  description: t("kare project (JSON)"),
   accept: { "application/json": [".json"] },
 };
 

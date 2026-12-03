@@ -551,7 +551,10 @@ export function App({
           const psd = await import("./import/psd");
           const read = psd.readPsdFile(await file.arrayBuffer());
           if (!read.ok) {
-            setNotice({ kind: "error", text: `Couldn't import ${file.name}. ${read.error}` });
+            setNotice({
+              kind: "error",
+              text: `${t("Couldn't import {file}.", { file: file.name })} ${translate(read.error)}`,
+            });
             return;
           }
           const { askPsdImport } = await import("./components/PsdImportDialog");
@@ -560,7 +563,10 @@ export function App({
           result = psd.buildPsdImport(read.file, name, options);
         }
         if (!result.ok) {
-          setNotice({ kind: "error", text: `Couldn't import ${file.name}. ${result.error}` });
+          setNotice({
+            kind: "error",
+            text: `${t("Couldn't import {file}.", { file: file.name })} ${translate(result.error)}`,
+          });
           return;
         }
         const current = store.getState().doc;

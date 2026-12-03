@@ -15,6 +15,7 @@ import { ColorSwatch } from "./ColorPicker";
 import { NumberField } from "./NumberField";
 import { PanelSection } from "./PanelSection";
 
+import { msg, t } from "../i18n";
 interface TextPanelProps {
   doc: KareDocument;
   store: DocumentStore;
@@ -44,9 +45,9 @@ const FONTS = [
 ];
 
 const ALIGNS: { value: TextAlign; label: string }[] = [
-  { value: "left", label: "Left" },
-  { value: "center", label: "Center" },
-  { value: "right", label: "Right" },
+  { value: "left", label: msg("Left") },
+  { value: "center", label: msg("Center") },
+  { value: "right", label: msg("Right") },
 ];
 
 /** Metin katmanının yazısı ve görünüşü; Reveal (daktilo) canlandırılır. */
@@ -74,11 +75,11 @@ export function TextPanel({ doc, store, layer, reveal, frame, interpolation }: T
     : "";
 
   return (
-    <PanelSection id="text" title="Text">
+    <PanelSection id="text" title={t("Text")}>
       <textarea
         key={layer.id}
         className="text-content"
-        aria-label="Text"
+        aria-label={t("Text")}
         rows={3}
         value={text.content}
         onFocus={(e) => {
@@ -90,10 +91,10 @@ export function TextPanel({ doc, store, layer, reveal, frame, interpolation }: T
         onChange={(e) => set({ content: e.target.value }, typing.current ?? undefined, "Type text")}
       />
       <label className="prop-row">
-        <span className="prop-label">Font</span>
+        <span className="prop-label">{t("Font")}</span>
         <select
           className="prop-wide"
-          aria-label="Font"
+          aria-label={t("Font")}
           value={text.font}
           onChange={(e) => set({ font: e.target.value }, undefined, "Text font")}
         >
@@ -105,7 +106,7 @@ export function TextPanel({ doc, store, layer, reveal, frame, interpolation }: T
         </select>
       </label>
       <div className="prop-row">
-        <span className="prop-label">Size</span>
+        <span className="prop-label">{t("Size")}</span>
         <NumberField
           className="axis-field"
           label=""
@@ -116,7 +117,7 @@ export function TextPanel({ doc, store, layer, reveal, frame, interpolation }: T
         />
         <NumberField
           className="axis-field"
-          label="Lines ×"
+          label={t("Lines ×")}
           value={text.lineHeight}
           min={0.5}
           max={5}
@@ -124,9 +125,9 @@ export function TextPanel({ doc, store, layer, reveal, frame, interpolation }: T
         />
       </div>
       <div className="prop-row">
-        <span className="prop-label">Color</span>
+        <span className="prop-label">{t("Color")}</span>
         <ColorSwatch
-          label="Text color"
+          label={t("Text color")}
           value={text.color}
           onChange={(color, tx) => {
             if (color) set({ color }, tx, "Text color");
@@ -134,14 +135,15 @@ export function TextPanel({ doc, store, layer, reveal, frame, interpolation }: T
         />
       </div>
       <div className="prop-row">
-        <span className="prop-label">Style</span>
+        <span className="prop-label">{t("Style")}</span>
         <label className="check-row">
           <input
             type="checkbox"
             checked={text.bold}
             onChange={(e) => set({ bold: e.target.checked }, undefined, "Bold text")}
           />
-          Bold
+
+          {t("Bold")}
         </label>
         <label className="check-row">
           <input
@@ -149,30 +151,34 @@ export function TextPanel({ doc, store, layer, reveal, frame, interpolation }: T
             checked={text.italic}
             onChange={(e) => set({ italic: e.target.checked }, undefined, "Italic text")}
           />
-          Italic
+
+          {t("Italic")}
         </label>
       </div>
       <label className="prop-row">
-        <span className="prop-label">Align</span>
+        <span className="prop-label">{t("Align")}</span>
         <select
           className="prop-wide"
-          aria-label="Text alignment"
+          aria-label={t("Text alignment")}
           value={text.align}
           onChange={(e) => set({ align: e.target.value as TextAlign }, undefined, "Align text")}
         >
           {ALIGNS.map((a) => (
             <option key={a.value} value={a.value}>
-              {a.label}
+              {t(a.label)}
             </option>
           ))}
         </select>
       </label>
       <div
         className="prop-row"
-        title="How much of the text shows, letter by letter: animate it from 0% to 100% for a typewriter effect"
+        title={t(
+          "How much of the text shows, letter by letter: animate it from 0% to 100% for a typewriter effect",
+        )}
       >
         <span className="prop-label">
-          Reveal<span className="key-mark">{revealMark}</span>
+          {t("Reveal")}
+          <span className="key-mark">{revealMark}</span>
         </span>
         <NumberField
           className="axis-field"

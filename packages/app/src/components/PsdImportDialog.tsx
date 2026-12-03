@@ -8,25 +8,33 @@ import {
   type PsdSummary,
 } from "../import/psd";
 
+import { msg, t } from "../i18n";
 // PSD içe aktarma penceresi (v2.3): içe aktarmadan önce neyin kurulacağını (resimler, kemikler,
 // switch'ler…) gösterir; gizli katmanları atlama seçeneği özeti hemen günceller.
 
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+/** Sayılı ifade: İngilizcede tekil/çoğul ayrı anahtar (v2.23). */
+const plural = (n: number, one: string, many: string) => (n === 1 ? t(one, { n }) : t(many, { n }));
 
 /** Özetin satırları ("12 pictures", "2 bones (1 bends)"…). */
 export function summaryLines(summary: PsdSummary): string[] {
-  const lines = [plural(summary.images, "picture")];
+  const lines = [plural(summary.images, msg("{n} picture"), msg("{n} pictures"))];
   if (summary.bones > 0) {
     lines.push(
-      plural(summary.bones, "bone") +
-        (summary.flexible > 0 ? ` (${plural(summary.flexible, "picture")} bend)` : ""),
+      plural(summary.bones, msg("{n} bone"), msg("{n} bones")) +
+        (summary.flexible > 0
+          ? ` (${plural(summary.flexible, msg("{n} picture bends"), msg("{n} pictures bend"))})`
+          : ""),
     );
   }
-  if (summary.switches > 0) lines.push(plural(summary.switches, "switch layer"));
-  if (summary.masks > 0) lines.push(plural(summary.masks, "masked group"));
-  if (summary.merged > 0) lines.push(plural(summary.merged, "merged group"));
-  if (summary.ignored > 0) lines.push(`${summary.ignored} left out with [ignore]`);
-  if (summary.hidden > 0) lines.push(`${summary.hidden} hidden left out`);
+  if (summary.switches > 0) {
+    lines.push(plural(summary.switches, msg("{n} switch layer"), msg("{n} switch layers")));
+  }
+  if (summary.masks > 0)
+    lines.push(plural(summary.masks, msg("{n} masked group"), msg("{n} masked groups")));
+  if (summary.merged > 0)
+    lines.push(plural(summary.merged, msg("{n} merged group"), msg("{n} merged groups")));
+  if (summary.ignored > 0) lines.push(t("{n} left out with [ignore]", { n: summary.ignored }));
+  if (summary.hidden > 0) lines.push(t("{n} hidden left out", { n: summary.hidden }));
   return lines;
 }
 
@@ -76,11 +84,13 @@ function Dialog({ fileName, name, file, update, onClose }: DialogProps) {
     >
       <div className="modal psd-import" role="dialog" aria-modal="true" aria-labelledby="psd-title">
         <h2 id="psd-title">
-          {update ? `Update ${update.targetName} from ${fileName}` : `Import ${fileName}`}
+          {update
+            ? t("Update {layer} from {file}", { layer: update.targetName, file: fileName })
+            : t("Import {file}", { file: fileName })}
         </h2>
         {"lines" in preview ? (
           <>
-            <p className="hint">{update ? "kare will change:" : "kare will add:"}</p>
+            <p className="hint">{update ? t("kare will change:") : t("kare will add:")}</p>
             <ul className="psd-summary">
               {preview.lines.map((line) => (
                 <li key={line}>{line}</li>
@@ -88,14 +98,19 @@ function Dialog({ fileName, name, file, update, onClose }: DialogProps) {
             </ul>
             {update && (
               <p className="hint">
-                Bones, bindings and animation are kept. Layers no longer in the file are not
-                deleted.
+                {t(
+                  "Bones, bindings and animation are kept. Layers no longer in the file are not deleted.",
+                )}
               </p>
             )}
             {!update && !tagged && (
               <p className="hint">
-                Tip: tags in layer names, like <code>arm [bone]</code>, build a rig while importing.
-                See the user guide (Files and export → Import PSD).
+                {t(
+                  "Tip: tags in layer names, like {example}, build a rig while importing. See the user guide (Files and export → Import PSD).",
+                  {
+                    example: "arm [bone]",
+                  },
+                )}
               </p>
             )}
           </>
@@ -108,11 +123,12 @@ function Dialog({ fileName, name, file, update, onClose }: DialogProps) {
             checked={skipHidden}
             onChange={(e) => setSkipHidden(e.target.checked)}
           />
-          Skip hidden layers
+
+          {t("Skip hidden layers")}
         </label>
         <div className="modal-actions">
           <button type="button" onClick={() => onClose(null)}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button
             ref={okRef}
@@ -121,7 +137,7 @@ function Dialog({ fileName, name, file, update, onClose }: DialogProps) {
             disabled={!("lines" in preview)}
             onClick={() => onClose({ skipHidden })}
           >
-            {update ? "Update" : "Import"}
+            {update ? t("Update") : t("Import")}
           </button>
         </div>
       </div>

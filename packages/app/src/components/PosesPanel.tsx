@@ -14,6 +14,7 @@ import { useState } from "react";
 import { Icon } from "./Icon";
 import { PanelSection } from "./PanelSection";
 
+import { t } from "../i18n";
 interface PosesPanelProps {
   doc: KareDocument;
   store: DocumentStore;
@@ -52,14 +53,14 @@ export function PosesPanel({ doc, store, layer, resolved, frame, interpolation }
   };
 
   return (
-    <PanelSection id="poses" title="Poses">
+    <PanelSection id="poses" title={t("Poses")}>
       {poses.length > 0 && (
-        <ul className="layer-list pose-list" aria-label="Poses">
+        <ul className="layer-list pose-list" aria-label={t("Poses")}>
           {poses.map((pose) => (
             <li
               key={pose.id}
               className="layer-row"
-              title="Click to apply this pose at the current frame (a key is made)"
+              title={t("Click to apply this pose at the current frame (a key is made)")}
               onClick={() =>
                 store.execute(
                   applyPose(store.getState().doc, layer.id, pose.id, frame, interpolation),
@@ -93,8 +94,8 @@ export function PosesPanel({ doc, store, layer, resolved, frame, interpolation }
               <button
                 type="button"
                 className="icon-button"
-                title="Delete pose"
-                aria-label="Delete pose"
+                title={t("Delete pose")}
+                aria-label={t("Delete pose")}
                 onClick={(e) => {
                   e.stopPropagation();
                   store.execute(deletePose(store.getState().doc, layer.id, pose.id));
@@ -109,10 +110,12 @@ export function PosesPanel({ doc, store, layer, resolved, frame, interpolation }
       <button
         type="button"
         className="wide"
-        title="Save the bones' pose at this frame under a name; click it later to apply it on any frame"
+        title={t(
+          "Save the bones' pose at this frame under a name; click it later to apply it on any frame",
+        )}
         onClick={save}
       >
-        Save pose
+        {t("Save pose")}
       </button>
     </PanelSection>
   );

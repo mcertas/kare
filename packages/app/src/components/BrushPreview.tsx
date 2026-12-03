@@ -1,4 +1,5 @@
 import { createPoint, type KareDocument, type ResolvedShape, type StrokeBrush } from "@kare/core";
+import { msg, t } from "../i18n";
 import { createBrushImages, drawStamps, shapeStamps } from "@kare/render";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -53,7 +54,7 @@ export function BrushPreview({
   color,
   width,
   size = DEFAULT_SIZE,
-  label = "Brush preview",
+  label = msg("Brush preview"),
   mode = "stroke",
 }: BrushPreviewProps) {
   const { width: W, height: H } = size;
@@ -124,7 +125,7 @@ export function BrushPreview({
       width={W * (window.devicePixelRatio || 1)}
       height={H * (window.devicePixelRatio || 1)}
       style={{ width: W, height: H }}
-      aria-label={label}
+      aria-label={t(label)}
     />
   );
 }

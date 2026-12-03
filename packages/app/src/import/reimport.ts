@@ -9,6 +9,7 @@ import {
   type Layer,
 } from "@kare/core";
 import type { PsdImport } from "./psd";
+import { t } from "../i18n";
 
 // PSD'yi yeniden içe aktarma (v2.3): daha önce içe aktarılmış katmanı (kök grup ya da kemik
 // katmanı) güncel PSD'den günceller. Katmanlar adlarına ve gruplardaki yerlerine göre eşleşir:
@@ -209,10 +210,14 @@ export function reimportPsd(
 
 /** Raporun tek satırlık özeti (bildirim ve pencere için). */
 export function reportText(report: ReimportReport): string[] {
-  const lines = [`${report.updated} picture${report.updated === 1 ? "" : "s"} updated`];
-  if (report.added.length > 0) lines.push(`added: ${report.added.join(", ")}`);
+  const lines = [
+    report.updated === 1
+      ? t("{n} picture updated", { n: report.updated })
+      : t("{n} pictures updated", { n: report.updated }),
+  ];
+  if (report.added.length > 0) lines.push(t("added: {names}", { names: report.added.join(", ") }));
   if (report.missing.length > 0) {
-    lines.push(`no longer in the file (kept): ${report.missing.join(", ")}`);
+    lines.push(t("no longer in the file (kept): {names}", { names: report.missing.join(", ") }));
   }
   return lines;
 }

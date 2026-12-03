@@ -12,6 +12,7 @@ import {
 import { useRef } from "react";
 import { PanelSection } from "./PanelSection";
 
+import { t } from "../i18n";
 interface DialsPanelProps {
   doc: KareDocument;
   store: DocumentStore;
@@ -85,17 +86,20 @@ export function DialsPanel({ doc, store, scene, frame, interpolation }: DialsPan
       ?.ownValues.angle;
 
   return (
-    <PanelSection id="dials" title="Dials">
+    <PanelSection id="dials" title={t("Dials")}>
       {dials.map((dial) => {
         const angle = ownAngle(dial.boneId) ?? dial.min;
         return (
           <label
             key={dial.boneId}
             className="dial-row"
-            title={`Turns ${dial.name}: ${[
-              ...dial.actions.map((a) => `plays ${a.name}`),
-              ...dial.switches.map((s) => `switches ${s}`),
-            ].join(", ")}`}
+            title={t("Turns {name}: {effects}", {
+              name: dial.name,
+              effects: [
+                ...dial.actions.map((a) => t("plays {name}", { name: a.name })),
+                ...dial.switches.map((s) => t("switches {name}", { name: s })),
+              ].join(", "),
+            })}
           >
             <span className="dial-name">
               {dial.name}
@@ -107,7 +111,7 @@ export function DialsPanel({ doc, store, scene, frame, interpolation }: DialsPan
               max={dial.max}
               step={1}
               value={Math.min(dial.max, Math.max(dial.min, angle))}
-              aria-label={`${dial.name} dial`}
+              aria-label={t("{name} dial", { name: dial.name })}
               onPointerDown={() => {
                 transaction.current = createId("tx");
               }}

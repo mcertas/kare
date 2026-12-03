@@ -11,6 +11,7 @@ import { BrushDialog } from "./BrushDialog";
 import { BrushPreview, SWATCH_SIZE, swatchInk } from "./BrushPreview";
 import { Icon } from "./Icon";
 
+import { t } from "../i18n";
 interface BrushFieldsProps {
   /** Asıl doküman ve depo: içe aktarılan fırçalar dokümana aittir. */
   doc: KareDocument;
@@ -46,14 +47,14 @@ export function BrushFields({ doc, store, brush, color, width, onChange }: Brush
   return (
     <div className="brush-fields">
       <div className="prop-row brush-row">
-        <span className="prop-label">Brush</span>
-        <div className="brush-buttons" role="group" aria-label="Brush">
+        <span className="prop-label">{t("Brush")}</span>
+        <div className="brush-buttons" role="group" aria-label={t("Brush")}>
           <button
             type="button"
             className="icon-button brush-button"
             aria-pressed={!brush}
-            aria-label="Plain line"
-            title="Plain line (no brush)"
+            aria-label={t("Plain line")}
+            title={t("Plain line (no brush)")}
             onClick={() => select(null)}
           >
             <Icon name="plain-line" size={26} />
@@ -83,18 +84,18 @@ export function BrushFields({ doc, store, brush, color, width, onChange }: Brush
             type="button"
             className="icon-button brush-button"
             aria-pressed={other !== undefined}
-            aria-label="All brushes and settings"
-            title={`All brushes, brush settings (spacing, jitter, taper…) and loading a brush from an image${other ? `\nCurrent: ${other.name}` : ""}`}
+            aria-label={t("All brushes and settings")}
+            title={`${t("All brushes, brush settings (spacing, jitter, taper…) and loading a brush from an image")}${other ? `\n${t("Current: {name}", { name: other.name })}` : ""}`}
             onClick={() => setSettingsOpen(true)}
           >
             <Icon name="settings" size={18} />
           </button>
         </div>
       </div>
-      {other && <p className="hint">Brush: {other.name}</p>}
+      {other && <p className="hint">{t("Brush: {name}", { name: other.name })}</p>}
       {brush && !known && (
         <p className="hint warn">
-          This brush is not in the project; the stroke is drawn as a plain line.
+          {t("This brush is not in the project; the stroke is drawn as a plain line.")}
         </p>
       )}
       {settingsOpen && (

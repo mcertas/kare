@@ -8,6 +8,7 @@ import {
 } from "@kare/core";
 import { useState } from "react";
 
+import { msg, t } from "../i18n";
 interface DocumentDialogProps {
   doc: KareDocument;
   store: DocumentStore;
@@ -29,10 +30,10 @@ interface Field {
 }
 
 const FIELDS: Field[] = [
-  { key: "width", label: "Width", min: 1, max: 16384, unit: "px" },
-  { key: "height", label: "Height", min: 1, max: 16384, unit: "px" },
-  { key: "fps", label: "Frame rate", min: 1, max: 120, unit: "FPS" },
-  { key: "duration", label: "Duration", min: 1, max: 100000, unit: "frames" },
+  { key: "width", label: msg("Width"), min: 1, max: 16384, unit: "px" },
+  { key: "height", label: msg("Height"), min: 1, max: 16384, unit: "px" },
+  { key: "fps", label: msg("Frame rate"), min: 1, max: 120, unit: "FPS" },
+  { key: "duration", label: msg("Duration"), min: 1, max: 100000, unit: msg("frames") },
 ];
 
 /** Doküman ayarları: ad, boyut, kare hızı, süre ve içerik özeti. Tek undo adımıyla uygulanır. */
@@ -116,10 +117,10 @@ export function DocumentDialog({ doc, store, gridSize, onGridSize, onClose }: Do
           e.stopPropagation();
         }}
       >
-        <h2 id="doc-title">Document settings</h2>
+        <h2 id="doc-title">{t("Document settings")}</h2>
 
         <label className="field">
-          <span>Name</span>
+          <span>{t("Name")}</span>
           <input
             className="text-input"
             value={name}
@@ -130,7 +131,7 @@ export function DocumentDialog({ doc, store, gridSize, onGridSize, onClose }: Do
         <div className="doc-grid">
           {FIELDS.map(({ key, label, min, max, unit }) => (
             <label key={key} className={`field ${parsed[key] === null ? "invalid" : ""}`}>
-              <span>{label}</span>
+              <span>{t(label)}</span>
               <div className="unit-input">
                 <input
                   type="number"
@@ -140,15 +141,17 @@ export function DocumentDialog({ doc, store, gridSize, onGridSize, onClose }: Do
                   value={values[key]}
                   onChange={(e) => setValues({ ...values, [key]: e.target.value })}
                 />
-                <span>{unit}</span>
+                <span>{t(unit)}</span>
               </div>
             </label>
           ))}
           <label
             className={`field ${gridValid ? "" : "invalid"}`}
-            title="Spacing of the grid shown with View → Toggle Grid ('). Saved in this browser, not in the file."
+            title={t(
+              "Spacing of the grid shown with View → Toggle Grid ('). Saved in this browser, not in the file.",
+            )}
           >
-            <span>Grid</span>
+            <span>{t("Grid")}</span>
             <div className="unit-input">
               <input
                 type="number"
@@ -158,33 +161,34 @@ export function DocumentDialog({ doc, store, gridSize, onGridSize, onClose }: Do
                 value={grid}
                 onChange={(e) => setGrid(e.target.value)}
               />
-              <span>px</span>
+              <span>{t("px")}</span>
             </div>
           </label>
         </div>
         <p className="hint">
-          {duration} frames = {(duration / fps).toFixed(2)} seconds. Keys stay on their frame
-          numbers: changing the frame rate speeds the animation up or slows it down. Changing the
-          size doesn't scale the drawings; it only changes the stage area.
+          {t(
+            "{frames} frames = {seconds} seconds. Keys stay on their frame numbers: changing the frame rate speeds the animation up or slows it down. Changing the size doesn't scale the drawings; it only changes the stage area.",
+            { frames: duration, seconds: (duration / fps).toFixed(2) },
+          )}
         </p>
 
         <dl className="props doc-stats">
-          <dt>Layers</dt>
+          <dt>{t("Layers")}</dt>
           <dd>{layers.length}</dd>
-          <dt>Shapes / points</dt>
+          <dt>{t("Shapes / points")}</dt>
           <dd>
             {shapes.length} / {points}
           </dd>
-          <dt>Keys</dt>
+          <dt>{t("Keys")}</dt>
           <dd>{keys}</dd>
         </dl>
 
         <div className="modal-actions">
           <button type="button" onClick={onClose}>
-            Cancel
+            {t("Cancel")}
           </button>
           <button type="submit" className="primary" disabled={!valid}>
-            Apply
+            {t("Apply")}
           </button>
         </div>
       </form>

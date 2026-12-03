@@ -19,6 +19,7 @@ import { audioEngine } from "../audio/engine";
 import { encodePng } from "./png";
 import { sheetJson, sheetLayout, MAX_SHEET_SIZE } from "./spritesheet";
 import { exportFrames } from "./frames";
+import { msg } from "../i18n";
 
 export { exportFrames };
 
@@ -35,24 +36,24 @@ export interface ExportFormatInfo {
 const hasVideoEncoder = () => typeof VideoEncoder !== "undefined";
 
 export const EXPORT_FORMATS: readonly ExportFormatInfo[] = [
-  { id: "mp4", label: "Video (MP4, H.264)", extension: "mp4", supported: hasVideoEncoder },
-  { id: "webm", label: "Video (WebM)", extension: "webm", supported: hasVideoEncoder },
+  { id: "mp4", label: msg("Video (MP4, H.264)"), extension: "mp4", supported: hasVideoEncoder },
+  { id: "webm", label: msg("Video (WebM)"), extension: "webm", supported: hasVideoEncoder },
   { id: "gif", label: "GIF", extension: "gif", supported: () => true },
-  { id: "png", label: "PNG sequence (.zip)", extension: "zip", supported: () => true },
+  { id: "png", label: msg("PNG sequence (.zip)"), extension: "zip", supported: () => true },
   {
     id: "sheet",
-    label: "Sprite sheet for games (.png + .json)",
+    label: msg("Sprite sheet for games (.png + .json)"),
     extension: "zip",
     supported: () => true,
   },
   {
     id: "html",
-    label: "Web page (.html, with player)",
+    label: msg("Web page (.html, with player)"),
     extension: "html",
     supported: () => true,
   },
-  { id: "lottie", label: "Lottie (.json)", extension: "json", supported: () => true },
-  { id: "json", label: "Project (.json)", extension: "json", supported: () => true },
+  { id: "lottie", label: msg("Lottie (.json)"), extension: "json", supported: () => true },
+  { id: "json", label: msg("Project (.json)"), extension: "json", supported: () => true },
 ];
 
 export interface ExportOptions {

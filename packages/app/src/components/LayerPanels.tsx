@@ -16,18 +16,19 @@ import { LayerEffectsFields } from "./LayerEffectsFields";
 import { LayerPathFields } from "./LayerPathFields";
 import { LayerTimeFields } from "./LayerTimeFields";
 import { PosesPanel } from "./PosesPanel";
+import { msg, t } from "../i18n";
 
 /** Menüden açılan paneller (v2.2): Layer menüsünde katman ayarları, Animation'da aksiyonlar. */
 export type FloatingPanelId = "path" | "time" | "depth" | "effects" | "comps" | "actions" | "poses";
 
 export const FLOATING_PANEL_TITLES: Readonly<Record<FloatingPanelId, string>> = {
-  path: "Follow Path",
-  time: "Layer Time",
-  depth: "Depth (Parallax)",
-  effects: "Blend & Effects",
-  comps: "Layer Comps",
-  actions: "Actions",
-  poses: "Poses",
+  path: msg("Follow Path"),
+  time: msg("Layer Time"),
+  depth: msg("Depth (Parallax)"),
+  effects: msg("Blend & Effects"),
+  comps: msg("Layer Comps"),
+  actions: msg("Actions"),
+  poses: msg("Poses"),
 };
 
 interface LayerPanelsProps {
@@ -75,7 +76,7 @@ export function LayerPanels(props: LayerPanelsProps) {
         <FloatingPanel
           key={id}
           id={id}
-          title={FLOATING_PANEL_TITLES[id]}
+          title={t(FLOATING_PANEL_TITLES[id])}
           position={positions[id] ?? defaultPosition(index)}
           z={index}
           onMove={(p) => onMove(id, p)}
@@ -110,16 +111,17 @@ function PanelContent({
       return actionId === null ? (
         <CompsPanel doc={mainDoc} store={mainStore} />
       ) : (
-        hint("Layer comps belong to the main animation. Click Done in Actions first.")
+        hint(t("Layer comps belong to the main animation. Click Done in Actions first."))
       );
     case "actions":
       return symbolId === null ? (
         <ActionsPanel doc={mainDoc} store={mainStore} editor={editor} editorState={editorState} />
       ) : (
-        hint("Actions belong to the main document. Click Done to leave the symbol first.")
+        hint(t("Actions belong to the main document. Click Done to leave the symbol first."))
       );
     case "poses": {
-      if (layer?.type !== "bone") return hint("Select a bone layer to save and apply its poses.");
+      if (layer?.type !== "bone")
+        return hint(t("Select a bone layer to save and apply its poses."));
       const resolved = editor.getScene().layers.find((l) => l.id === layer.id);
       return (
         <PosesPanel
@@ -137,7 +139,7 @@ function PanelContent({
       break;
   }
 
-  if (!layer) return hint("Select a layer.");
+  if (!layer) return hint(t("Select a layer."));
   const title = <p className="floating-panel-layer">{layer.name}</p>;
   switch (id) {
     case "path": {

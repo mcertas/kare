@@ -13,26 +13,27 @@ import {
   type Layer,
 } from "@kare/core";
 import { treeRows, type TreeRow } from "../tree";
+import { msg, t } from "../i18n";
 
 // Zaman çizelgesinin satırları: katman ağacı ve katmanların kanal satırları (saf, test edilebilir).
 
 const PROPERTY_LABELS: Record<AnimatableLayerProperty, string> = {
-  x: "Position X",
-  y: "Position Y",
-  rotation: "Angle",
-  scaleX: "Scale X",
-  scaleY: "Scale Y",
-  opacity: "Opacity",
-  path: "Path",
-  reveal: "Reveal",
+  x: msg("Position X"),
+  y: msg("Position Y"),
+  rotation: msg("Angle"),
+  scaleX: msg("Scale X"),
+  scaleY: msg("Scale Y"),
+  opacity: msg("Opacity"),
+  path: msg("Path"),
+  reveal: msg("Reveal"),
 };
 
 const STYLE_ROWS: readonly (readonly [AnimatableStyleProperty, string])[] = [
-  ["fill", "Fill color"],
-  ["stroke", "Line color"],
-  ["strokeWidth", "Line width"],
-  ["strokeStart", "Line start"],
-  ["strokeEnd", "Line end"],
+  ["fill", msg("Fill color")],
+  ["stroke", msg("Line color")],
+  ["strokeWidth", msg("Line width")],
+  ["strokeStart", msg("Line start")],
+  ["strokeEnd", msg("Line end")],
 ];
 
 export interface Row {
@@ -58,25 +59,25 @@ export function rowsFor(doc: KareDocument, layer: Layer): Row[] {
   const rows: Row[] = [];
   for (const property of ANIMATABLE_LAYER_PROPERTIES) {
     const ref = refs.find((r) => r.kind === "layer" && r.property === property);
-    if (ref) rows.push({ id: property, label: PROPERTY_LABELS[property], channels: [ref] });
+    if (ref) rows.push({ id: property, label: t(PROPERTY_LABELS[property]), channels: [ref] });
   }
   const switchRef = refs.find((r) => r.kind === "switch");
   // Kemik katmanında switch kanalı etkin kemik setidir.
   if (switchRef) {
     const label =
-      layer.type === "bone" ? "Bone set" : layer.type === "raster" ? "Drawing" : "Switch";
+      layer.type === "bone" ? t("Bone set") : layer.type === "raster" ? t("Drawing") : t("Switch");
     rows.push({ id: "switch", label, channels: [switchRef] });
   }
   // Alt katmanların çizim sırası (v2.12).
   const orderRef = refs.find((r) => r.kind === "order");
-  if (orderRef) rows.push({ id: "order", label: "Layer order", channels: [orderRef] });
+  if (orderRef) rows.push({ id: "order", label: t("Layer order"), channels: [orderRef] });
   // Stil kanalları özelliğe göre birleşir (katmandaki bütün şekiller tek satırda).
   for (const [property, label] of STYLE_ROWS) {
     const channels = refs.filter((r) => r.kind === "style" && r.property === property);
-    if (channels.length > 0) rows.push({ id: `style:${property}`, label, channels });
+    if (channels.length > 0) rows.push({ id: `style:${property}`, label: t(label), channels });
   }
   const points = refs.filter((r) => r.kind === "point");
-  if (points.length > 0) rows.push({ id: "points", label: "Points", channels: points });
+  if (points.length > 0) rows.push({ id: "points", label: t("Points"), channels: points });
   // Kemik katmanında her canlandırılmış kemik bir satır.
   if (layer.type === "bone") {
     for (const bone of layer.bones) {
@@ -90,10 +91,10 @@ export function rowsFor(doc: KareDocument, layer: Layer): Row[] {
 }
 
 const CAMERA_LABELS: Record<CameraProperty, string> = {
-  x: "Camera X",
-  y: "Camera Y",
-  zoom: "Camera zoom",
-  rotation: "Camera angle",
+  x: msg("Camera X"),
+  y: msg("Camera Y"),
+  zoom: msg("Camera zoom"),
+  rotation: msg("Camera angle"),
 };
 
 /** Sahne kamerasının canlandırılmış özellikleri (v1.10); her biri bir satır. */

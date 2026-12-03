@@ -46,6 +46,7 @@ import { PanelSection } from "./PanelSection";
 import { TreeGuides } from "./TreeGuides";
 import { NumberField } from "./NumberField";
 
+import { t } from "../i18n";
 interface BonePanelProps {
   doc: KareDocument;
   store: DocumentStore;
@@ -156,14 +157,15 @@ export function BonePanel({
   };
 
   return (
-    <PanelSection id="bones" title="Bones" className="bone-panel">
+    <PanelSection id="bones" title={t("Bones")} className="bone-panel">
       {layer.bones.length === 0 ? (
         <p className="hint">
-          Pick the Add Bone tool (N) and drag on the canvas to draw bones. Then drag layers into
-          this bone layer.
+          {t(
+            "Pick the Add Bone tool (N) and drag on the canvas to draw bones. Then drag layers into this bone layer.",
+          )}
         </p>
       ) : (
-        <ul className="layer-list bone-list" aria-label="Bones">
+        <ul className="layer-list bone-list" aria-label={t("Bones")}>
           {boneRows(layer.bones).map((row) => {
             const b = row.item;
             const dropHere = drop?.id === b.id ? `drop-${drop.position}` : "";
@@ -228,8 +230,8 @@ export function BonePanel({
                 <button
                   type="button"
                   className="icon-button"
-                  title={b.hidden ? "Show bone" : "Hide bone"}
-                  aria-label={b.hidden ? "Show bone" : "Hide bone"}
+                  title={b.hidden ? t("Show bone") : t("Hide bone")}
+                  aria-label={b.hidden ? t("Show bone") : t("Hide bone")}
                   onClick={(e) => {
                     e.stopPropagation();
                     const label = b.hidden ? "Show bone" : "Hide bone";
@@ -247,12 +249,14 @@ export function BonePanel({
       {sets.length > 0 && (
         <label
           className="prop-row"
-          title="Bone sets (like Moho's Vitruvian bones): only the bones of the active set show and move the drawing. Changing it on a frame after 0 makes a key. Switch layers inside this bone layer with children named like the sets follow along."
+          title={t(
+            "Bone sets (like Moho's Vitruvian bones): only the bones of the active set show and move the drawing. Changing it on a frame after 0 makes a key. Switch layers inside this bone layer with children named like the sets follow along.",
+          )}
         >
-          <span className="prop-label">Active set</span>
+          <span className="prop-label">{t("Active set")}</span>
           <select
             className="prop-wide"
-            aria-label="Active bone set"
+            aria-label={t("Active bone set")}
             value={activeSet ?? ""}
             onChange={(e) =>
               store.execute(setActiveBoneSet(store.getState().doc, layer.id, e.target.value, frame))
@@ -268,21 +272,25 @@ export function BonePanel({
       )}
       {frame === 0 && layer.bones.length > 0 && (
         <p className="hint warn">
-          Frame 0 is the setup pose: bones moved here change where shapes are bound, so bound shapes
-          stay put. Go to frame 1 or later to animate.
+          {t(
+            "Frame 0 is the setup pose: bones moved here change where shapes are bound, so bound shapes stay put. Go to frame 1 or later to animate.",
+          )}
         </p>
       )}
       {bone && values && (
         <>
           <div className="prop-row">
             <span className="prop-label">
-              Parent<span className="key-mark">{parentMark}</span>
+              {t("Parent")}
+              <span className="key-mark">{parentMark}</span>
             </span>
             <select
               className="prop-wide"
               value={parentNow ?? ""}
-              aria-label="Parent bone"
-              title="On frame 0 this sets the setup parent. On later frames the parent changes from this frame on (the bone stays where it is), e.g. a hand picking up a ball."
+              aria-label={t("Parent bone")}
+              title={t(
+                "On frame 0 this sets the setup parent. On later frames the parent changes from this frame on (the bone stays where it is), e.g. a hand picking up a ball.",
+              )}
               onChange={(e) =>
                 store.execute(
                   setBoneParentAt(
@@ -296,7 +304,7 @@ export function BonePanel({
                 )
               }
             >
-              <option value="">None (root)</option>
+              <option value="">{t("None (root)")}</option>
               {layer.bones
                 .filter((b) => canReparentBone(layer.bones, bone.id, b.id))
                 .map((b) => (
@@ -307,9 +315,9 @@ export function BonePanel({
             </select>
           </div>
           <div className="prop-row">
-            <span className="prop-label">Color</span>
+            <span className="prop-label">{t("Color")}</span>
             <ColorSwatch
-              label="Bone color"
+              label={t("Bone color")}
               value={bone.color}
               onChange={(color, tx) =>
                 color &&
@@ -321,7 +329,7 @@ export function BonePanel({
             />
           </div>
           <div className="prop-row">
-            <span className="prop-label">Move</span>
+            <span className="prop-label">{t("Move")}</span>
             <NumberField
               className="axis-field"
               label={`X${keyMark("x")}`}
@@ -340,7 +348,7 @@ export function BonePanel({
             />
           </div>
           <div className="prop-row">
-            <span className="prop-label">Angle</span>
+            <span className="prop-label">{t("Angle")}</span>
             <NumberField
               className="axis-field"
               label={`°${keyMark("angle")}`}
@@ -351,7 +359,7 @@ export function BonePanel({
             />
           </div>
           <div className="prop-row">
-            <span className="prop-label">Length</span>
+            <span className="prop-label">{t("Length")}</span>
             <NumberField
               className="axis-field"
               label={keyMark("length")}
@@ -362,7 +370,7 @@ export function BonePanel({
             />
             <NumberField
               className="axis-field"
-              label={`Scale${keyMark("scale")}`}
+              label={`${t("Scale")}${keyMark("scale")}`}
               value={round(values.scale)}
               min={-100}
               max={100}
@@ -371,9 +379,11 @@ export function BonePanel({
           </div>
           <div
             className="prop-row"
-            title="How far the bone reaches on flexi-bound shapes (not animated). The Bone Strength tool (S) shows and changes it on the canvas."
+            title={t(
+              "How far the bone reaches on flexi-bound shapes (not animated). The Bone Strength tool (S) shows and changes it on the canvas.",
+            )}
           >
-            <span className="prop-label">Strength</span>
+            <span className="prop-label">{t("Strength")}</span>
             <NumberField
               className="axis-field"
               label=""
@@ -387,15 +397,17 @@ export function BonePanel({
           </div>
           <label
             className="prop-row"
-            title="Bone set (Vitruvian bones): give bones of one view (e.g. Front, Side) the same set name; only the active set works. Empty: the bone always works."
+            title={t(
+              "Bone set (Vitruvian bones): give bones of one view (e.g. Front, Side) the same set name; only the active set works. Empty: the bone always works.",
+            )}
           >
-            <span className="prop-label">Set</span>
+            <span className="prop-label">{t("Set")}</span>
             <input
               className="prop-wide text-field"
-              aria-label="Bone set"
+              aria-label={t("Bone set")}
               defaultValue={bone.set ?? ""}
               key={`set-${bone.id}-${bone.set ?? ""}`}
-              placeholder="All sets"
+              placeholder={t("All sets")}
               onBlur={(e) => {
                 const set = e.target.value.trim() || undefined;
                 if (set !== bone.set) {
@@ -412,12 +424,14 @@ export function BonePanel({
           </label>
           <div
             className="prop-row"
-            title="Follow-through: the bone follows its parents' motion this many frames late, like hair, a tail or ears. Amount is how strong the lag is."
+            title={t(
+              "Follow-through: the bone follows its parents' motion this many frames late, like hair, a tail or ears. Amount is how strong the lag is.",
+            )}
           >
-            <span className="prop-label">Delay</span>
+            <span className="prop-label">{t("Delay")}</span>
             <NumberField
               className="axis-field"
-              label="fr"
+              label={t("fr")}
               value={bone.delay?.frames ?? 0}
               min={0}
               max={60}
@@ -463,7 +477,9 @@ export function BonePanel({
           <PhysicsFields doc={doc} store={store} layer={layer} bone={bone} />
           <label
             className="check-row"
-            title="A pin bone has no length: it holds the points around it and moves them on its own (eyebrows, cheeks). Alt+click with Add Bone adds one."
+            title={t(
+              "A pin bone has no length: it holds the points around it and moves them on its own (eyebrows, cheeks). Alt+click with Add Bone adds one.",
+            )}
           >
             <input
               type="checkbox"
@@ -472,13 +488,16 @@ export function BonePanel({
                 store.execute(setBonePin(store.getState().doc, layer.id, bone.id, e.target.checked))
               }
             />
-            Pin bone
+
+            {t("Pin bone")}
           </label>
           {!bone.pin && (
             <>
               <label
                 className="check-row"
-                title="When the bone is longer or shorter than in the setup pose, the drawing bound to it stretches or squashes along the bone. Drag the handle at the bone's tip with Manipulate Bones (M) on a frame after 0."
+                title={t(
+                  "When the bone is longer or shorter than in the setup pose, the drawing bound to it stretches or squashes along the bone. Drag the handle at the bone's tip with Manipulate Bones (M) on a frame after 0.",
+                )}
               >
                 <input
                   type="checkbox"
@@ -495,14 +514,17 @@ export function BonePanel({
                     )
                   }
                 />
-                Squash &amp; stretch
+
+                {t("Squash & stretch")}
               </label>
               {bone.squash && (
                 <div
                   className="prop-row"
-                  title="How much the drawing gets thinner when stretched (and fatter when squashed): 100% keeps its area, 0% only stretches"
+                  title={t(
+                    "How much the drawing gets thinner when stretched (and fatter when squashed): 100% keeps its area, 0% only stretches",
+                  )}
                 >
-                  <span className="prop-label">Volume</span>
+                  <span className="prop-label">{t("Volume")}</span>
                   <NumberField
                     className="axis-field"
                     label="%"
@@ -526,16 +548,17 @@ export function BonePanel({
               )}
               {bone.squash && (
                 <p className="hint">
-                  To stretch, drag the round handle at the bone&apos;s tip with Manipulate Bones (M)
-                  on a frame after 0.
+                  {t(
+                    "To stretch, drag the round handle at the bone's tip with Manipulate Bones (M) on a frame after 0.",
+                  )}
                 </p>
               )}
             </>
           )}
-          <p className="hint constraint-heading">Constraints</p>
+          <p className="hint constraint-heading">{t("Constraints")}</p>
           <label
             className="check-row"
-            title="Keep the bone's angle (relative to its parent) between Min and Max"
+            title={t("Keep the bone's angle (relative to its parent) between Min and Max")}
           >
             <input
               type="checkbox"
@@ -555,14 +578,15 @@ export function BonePanel({
                 }
               }}
             />
-            Limit angle
+
+            {t("Limit angle")}
           </label>
           {(constraints.minAngle !== undefined || constraints.maxAngle !== undefined) && (
             <div className="prop-row">
-              <span className="prop-label">Range</span>
+              <span className="prop-label">{t("Range")}</span>
               <NumberField
                 className="axis-field"
-                label="Min°"
+                label={t("Min°")}
                 value={round(constraints.minAngle ?? -180)}
                 min={-36000}
                 max={36000}
@@ -570,7 +594,7 @@ export function BonePanel({
               />
               <NumberField
                 className="axis-field"
-                label="Max°"
+                label={t("Max°")}
                 value={round(constraints.maxAngle ?? 180)}
                 min={-36000}
                 max={36000}
@@ -580,13 +604,15 @@ export function BonePanel({
           )}
           <div
             className="prop-row"
-            title="Follow: this bone turns along when the chosen bone turns (Ratio 1 = the same amount, -1 = the opposite way)"
+            title={t(
+              "Follow: this bone turns along when the chosen bone turns (Ratio 1 = the same amount, -1 = the opposite way)",
+            )}
           >
-            <span className="prop-label">Follow</span>
+            <span className="prop-label">{t("Follow")}</span>
             <select
               className="prop-wide"
               value={constraints.follow?.boneId ?? ""}
-              aria-label="Follow bone"
+              aria-label={t("Follow bone")}
               onChange={(e) =>
                 e.target.value
                   ? setConstraints(
@@ -596,7 +622,7 @@ export function BonePanel({
                   : replaceConstraints(withoutKey("follow"), "Stop following")
               }
             >
-              <option value="">None</option>
+              <option value="">{t("None")}</option>
               {layer.bones
                 .filter((b) => b.id !== bone.id)
                 .map((b) => (
@@ -611,7 +637,7 @@ export function BonePanel({
               <span className="prop-label" />
               <NumberField
                 className="axis-field"
-                label="Ratio"
+                label={t("Ratio")}
                 value={round(constraints.follow.ratio)}
                 min={-10}
                 max={10}
@@ -624,13 +650,15 @@ export function BonePanel({
           )}
           <div
             className="prop-row"
-            title="IK target: every frame, this bone and its parents turn so its tip reaches the target bone (e.g. a foot stays on the ground). Put the target bone at the tip."
+            title={t(
+              "IK target: every frame, this bone and its parents turn so its tip reaches the target bone (e.g. a foot stays on the ground). Put the target bone at the tip.",
+            )}
           >
-            <span className="prop-label">IK target</span>
+            <span className="prop-label">{t("IK target")}</span>
             <select
               className="prop-wide"
               value={constraints.target?.boneId ?? ""}
-              aria-label="IK target bone"
+              aria-label={t("IK target bone")}
               onChange={(e) =>
                 e.target.value
                   ? setConstraints(
@@ -645,7 +673,7 @@ export function BonePanel({
                   : replaceConstraints(withoutKey("target"), "Remove IK target")
               }
             >
-              <option value="">None</option>
+              <option value="">{t("None")}</option>
               {layer.bones
                 .filter((b) =>
                   canTargetBone(layer.bones, bone.id, b.id, constraints.target?.chain ?? 2),
@@ -660,12 +688,12 @@ export function BonePanel({
           {constraints.target && (
             <div
               className="prop-row"
-              title="How many bones turn to reach the target, counting this one"
+              title={t("How many bones turn to reach the target, counting this one")}
             >
               <span className="prop-label" />
               <NumberField
                 className="axis-field"
-                label="Bones"
+                label={t("Bones")}
                 value={constraints.target.chain}
                 min={1}
                 max={20}
@@ -683,7 +711,9 @@ export function BonePanel({
           {constraints.target && (
             <label
               className="check-row"
-              title="Near full stretch the tip eases toward the target instead of snapping straight; the limb then never gets fully straight"
+              title={t(
+                "Near full stretch the tip eases toward the target instead of snapping straight; the limb then never gets fully straight",
+              )}
             >
               <input
                 type="checkbox"
@@ -698,18 +728,19 @@ export function BonePanel({
                   );
                 }}
               />
-              Soften full stretch
+
+              {t("Soften full stretch")}
             </label>
           )}
           {constraints.target && constraints.target.chain === 2 && (
             <div
               className="prop-row"
-              title="Which way the joint (knee, elbow) bends. Auto keeps the way it bends now."
+              title={t("Which way the joint (knee, elbow) bends. Auto keeps the way it bends now.")}
             >
-              <span className="prop-label">Bend</span>
+              <span className="prop-label">{t("Bend")}</span>
               <select
                 className="prop-wide"
-                aria-label="IK bend direction"
+                aria-label={t("IK bend direction")}
                 value={constraints.target.bend ?? ""}
                 onChange={(e) => {
                   if (!constraints.target) return;
@@ -727,16 +758,18 @@ export function BonePanel({
                   );
                 }}
               >
-                <option value="">Auto</option>
-                <option value="clockwise">Clockwise ↻</option>
-                <option value="counterclockwise">Counterclockwise ↺</option>
+                <option value="">{t("Auto")}</option>
+                <option value="clockwise">{t("Clockwise ↻")}</option>
+                <option value="counterclockwise">{t("Counterclockwise ↺")}</option>
               </select>
             </div>
           )}
           {constraints.target && (
             <label
               className="check-row"
-              title="When the target is farther than the chain can reach, the bones grow longer so the tip still touches it"
+              title={t(
+                "When the target is farther than the chain can reach, the bones grow longer so the tip still touches it",
+              )}
             >
               <input
                 type="checkbox"
@@ -751,7 +784,8 @@ export function BonePanel({
                   );
                 }}
               />
-              Stretch to reach
+
+              {t("Stretch to reach")}
             </label>
           )}
           <PathFields
@@ -781,22 +815,24 @@ export function BonePanel({
             <button
               type="button"
               className="wide"
-              title="Write what the constraints do as keys on every frame, then remove all constraints of this bone layer (for game export and other programs)"
+              title={t(
+                "Write what the constraints do as keys on every frame, then remove all constraints of this bone layer (for game export and other programs)",
+              )}
               onClick={() => store.execute(bakeBoneConstraints(doc, layer.id))}
             >
-              Bake constraints to keys
+              {t("Bake constraints to keys")}
             </button>
           )}
           <button
             type="button"
             className="wide"
-            title="Delete the selected bone; its children stay where they are (Delete)"
+            title={t("Delete the selected bone; its children stay where they are (Delete)")}
             onClick={() => {
               store.execute(deleteBone(doc, layer.id, bone.id));
               editor.setSelectedBone(null);
             }}
           >
-            Delete bone
+            {t("Delete bone")}
           </button>
         </>
       )}
@@ -848,7 +884,9 @@ function PhysicsFields({
     <>
       <label
         className="check-row"
-        title="Physics: the bone's tip swings behind the motion like a weight on a spring (hair, a tail, ears). It starts at rest on frame 0."
+        title={t(
+          "Physics: the bone's tip swings behind the motion like a weight on a spring (hair, a tail, ears). It starts at rest on frame 0.",
+        )}
       >
         <input
           type="checkbox"
@@ -856,38 +894,45 @@ function PhysicsFields({
           disabled={bone.pin === true}
           onChange={(e) => set(e.target.checked ? {} : null)}
         />
-        Physics
+
+        {t("Physics")}
       </label>
       {field(
         "stiffness",
-        "Stiffness",
+        t("Stiffness"),
         1,
-        "How hard the spring pulls the tip back where the animation wants it: low values swing loosely and lag more",
+        t(
+          "How hard the spring pulls the tip back where the animation wants it: low values swing loosely and lag more",
+        ),
       )}
       {field(
         "damping",
-        "Damping",
+        t("Damping"),
         0,
-        "How fast the swinging dies down: 0 keeps swinging for a long time",
+        t("How fast the swinging dies down: 0 keeps swinging for a long time"),
       )}
       {field(
         "gravity",
-        "Gravity",
+        t("Gravity"),
         -100,
-        "Pulls the tip down (negative: up), like a heavy ponytail",
+        t("Pulls the tip down (negative: up), like a heavy ponytail"),
       )}
       {physics && (
         <button
           type="button"
           className="wide"
-          title="Write the swing as an angle key on every frame of this bone and turn its physics off, so you can adjust it by hand"
+          title={t(
+            "Write the swing as an angle key on every frame of this bone and turn its physics off, so you can adjust it by hand",
+          )}
           onClick={() => store.execute(bakeBonePhysics(store.getState().doc, layer.id, [bone.id]))}
         >
-          Bake physics to keys
+          {t("Bake physics to keys")}
         </button>
       )}
       {physics && doc.meta.duration > 600 && (
-        <p className="hint">Long animations take a moment to simulate when the bone changes.</p>
+        <p className="hint">
+          {t("Long animations take a moment to simulate when the bone changes.")}
+        </p>
       )}
     </>
   );
@@ -932,12 +977,14 @@ function TransformFields({
     <>
       <div
         className="prop-row"
-        title="Copy transform: this bone takes the angle, place and size of the chosen bone (a sword in a hand, two characters holding hands). It keeps its distance from it as it is now."
+        title={t(
+          "Copy transform: this bone takes the angle, place and size of the chosen bone (a sword in a hand, two characters holding hands). It keeps its distance from it as it is now.",
+        )}
       >
-        <span className="prop-label">Copy from</span>
+        <span className="prop-label">{t("Copy from")}</span>
         <select
           className="prop-wide"
-          aria-label="Copy transform from bone"
+          aria-label={t("Copy transform from bone")}
           value={transform?.boneId ?? ""}
           onChange={(e) => {
             const targetId = e.target.value;
@@ -961,7 +1008,7 @@ function TransformFields({
             );
           }}
         >
-          <option value="">None</option>
+          <option value="">{t("None")}</option>
           {layer.bones
             .filter((b) => canTransformBone(layer.bones, bone.id, b.id))
             .map((b) => (
@@ -973,17 +1020,17 @@ function TransformFields({
       </div>
       {percent(
         "rotate",
-        "Rotate",
-        "How much of the target's angle the bone takes (0: none, 100: all)",
+        t("Rotate"),
+        t("How much of the target's angle the bone takes (0: none, 100: all)"),
       )}
-      {percent("translate", "Move", "How much of the target's position the bone takes")}
-      {percent("scale", "Scale", "How much of the target's size the bone takes")}
+      {percent("translate", t("Move"), t("How much of the target's position the bone takes"))}
+      {percent("scale", t("Scale"), t("How much of the target's size the bone takes"))}
       {transform && (
         <div
           className="prop-row"
-          title="Offset from the target, in the target bone's own direction"
+          title={t("Offset from the target, in the target bone's own direction")}
         >
-          <span className="prop-label">Offset</span>
+          <span className="prop-label">{t("Offset")}</span>
           <NumberField
             className="axis-field"
             label="X"
@@ -1028,17 +1075,17 @@ function TransformFields({
           <span className="prop-label" />
           <button
             type="button"
-            title="Put the bone right on the target bone (no offset)"
+            title={t("Put the bone right on the target bone (no offset)")}
             onClick={() => set({ offsetX: 0, offsetY: 0, offsetAngle: 0, offsetScale: 1 })}
           >
-            Snap to target
+            {t("Snap to target")}
           </button>
           <button
             type="button"
-            title="Keep the distance and angle the bone has from the target in the setup pose"
+            title={t("Keep the distance and angle the bone has from the target in the setup pose")}
             onClick={() => set(restTransformOffsets(layer.bones, bone.id, transform.boneId))}
           >
-            Keep setup offset
+            {t("Keep setup offset")}
           </button>
         </div>
       )}
@@ -1094,12 +1141,14 @@ function PathFields({
     <>
       <div
         className="prop-row"
-        title="Follow path: this bone and its parents line up along the line of a shape, the top one first (a snake, a rope, a tail). Draw the path on a vector layer."
+        title={t(
+          "Follow path: this bone and its parents line up along the line of a shape, the top one first (a snake, a rope, a tail). Draw the path on a vector layer.",
+        )}
       >
-        <span className="prop-label">Path</span>
+        <span className="prop-label">{t("Path")}</span>
         <select
           className="prop-wide"
-          aria-label="Bone path"
+          aria-label={t("Bone path")}
           value={path ? `${path.layerId}/${path.shapeId}` : ""}
           onChange={(e) => {
             const choice = choices.find((c) => c.value === e.target.value);
@@ -1123,9 +1172,9 @@ function PathFields({
             );
           }}
         >
-          <option value="">None</option>
+          <option value="">{t("None")}</option>
           {path && !choices.some((c) => c.value === `${path.layerId}/${path.shapeId}`) && (
-            <option value={`${path.layerId}/${path.shapeId}`}>(missing path)</option>
+            <option value={`${path.layerId}/${path.shapeId}`}>{t("(missing path)")}</option>
           )}
           {choices.map((c) => (
             <option key={c.value} value={c.value}>
@@ -1135,14 +1184,17 @@ function PathFields({
         </select>
       </div>
       {choices.length === 0 && !path && (
-        <p className="hint">Draw the path as a shape on a vector layer first.</p>
+        <p className="hint">{t("Draw the path as a shape on a vector layer first.")}</p>
       )}
       {path && (
-        <div className="prop-row" title="How many bones line up on the path, counting this one">
+        <div
+          className="prop-row"
+          title={t("How many bones line up on the path, counting this one")}
+        >
           <span className="prop-label" />
           <NumberField
             className="axis-field"
-            label="Bones"
+            label={t("Bones")}
             value={path.chain}
             min={1}
             max={50}
@@ -1153,7 +1205,9 @@ function PathFields({
       {path && (
         <div
           className="prop-row"
-          title="Where the chain starts on the path, as a share of its length. Animate it to move the chain along the path; on a closed path it goes round."
+          title={t(
+            "Where the chain starts on the path, as a share of its length. Animate it to move the chain along the path; on a closed path it goes round.",
+          )}
         >
           <span className="prop-label">Position {mark}</span>
           <NumberField
@@ -1181,9 +1235,11 @@ function PathFields({
       {path && (
         <div
           className="prop-row"
-          title="How much the bones turn to follow the direction of the path (0: they only move)"
+          title={t(
+            "How much the bones turn to follow the direction of the path (0: they only move)",
+          )}
         >
-          <span className="prop-label">Rotate</span>
+          <span className="prop-label">{t("Rotate")}</span>
           <NumberField
             className="axis-field"
             label="%"

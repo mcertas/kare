@@ -15,6 +15,7 @@ import {
 } from "@kare/core";
 import { NumberField } from "./NumberField";
 
+import { msg, t } from "../i18n";
 // Katmanın dönüşüm alanları (v2.5): seçenek çubuğunda araca göre gösterilir (Transform Layer:
 // Move, Scale, Angle; Move: Move; Rotate: Angle; Pivot: Pivot). Önceden yan paneldeydi.
 
@@ -27,7 +28,7 @@ const GROUPS: Record<
   { label: string; min: number; max: number; axes: Axis[] }
 > = {
   move: {
-    label: "Move",
+    label: msg("Move"),
     min: -100000,
     max: 100000,
     axes: [
@@ -36,7 +37,7 @@ const GROUPS: Record<
     ],
   },
   scale: {
-    label: "Scale",
+    label: msg("Scale"),
     min: -100,
     max: 100,
     axes: [
@@ -44,9 +45,9 @@ const GROUPS: Record<
       { key: "scaleY", label: "Y" },
     ],
   },
-  angle: { label: "Angle", min: -36000, max: 36000, axes: [{ key: "rotation", label: "°" }] },
+  angle: { label: msg("Angle"), min: -36000, max: 36000, axes: [{ key: "rotation", label: "°" }] },
   pivot: {
-    label: "Pivot",
+    label: msg("Pivot"),
     min: -100000,
     max: 100000,
     axes: [
@@ -132,7 +133,7 @@ export function TransformFields({
         const row = GROUPS[group];
         return (
           <div key={group} className="prop-row transform-row">
-            <span className="prop-label">{row.label}</span>
+            <span className="prop-label">{t(row.label)}</span>
             {row.axes.map(({ key, label }) => (
               <NumberField
                 key={key}
@@ -154,10 +155,10 @@ export function TransformFields({
       {reset && (
         <button
           type="button"
-          title="Reset position, angle and scale at this frame (pivot is kept)"
+          title={t("Reset position, angle and scale at this frame (pivot is kept)")}
           onClick={() => setValues({ x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1 })}
         >
-          Reset
+          {t("Reset")}
         </button>
       )}
       {centerPivot && (
@@ -166,12 +167,14 @@ export function TransformFields({
           disabled={!canCenterPivot}
           title={
             canCenterPivot
-              ? "Move the pivot (the point the layer turns and scales around) to the middle of its drawing; the layer stays where it is"
-              : "The pivot of an animated layer can't be moved; set it before animating"
+              ? t(
+                  "Move the pivot (the point the layer turns and scales around) to the middle of its drawing; the layer stays where it is",
+                )
+              : t("The pivot of an animated layer can't be moved; set it before animating")
           }
           onClick={() => store.execute(centerLayerPivot(store.getState().doc, layer.id))}
         >
-          Center pivot
+          {t("Center pivot")}
         </button>
       )}
     </>

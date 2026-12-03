@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 
+import { msg, t } from "../i18n";
 interface TourStep {
   /** Vurgulanacak öğe; yoksa adım ortada gösterilir. */
   readonly target?: string;
@@ -10,38 +11,52 @@ interface TourStep {
 // İlk kullanım turu: arayüzü tanıtırken adım adım zıplayan bir top yaptırır.
 const STEPS: readonly [TourStep, ...TourStep[]] = [
   {
-    title: "Welcome to kare",
-    text: "Let's make a bouncing ball in a few minutes. You can leave the tour any time with Esc and open it again from Help → Show Tour.",
+    title: msg("Welcome to kare"),
+    text: msg(
+      "Let's make a bouncing ball in a few minutes. You can leave the tour any time with Esc and open it again from Help → Show Tour.",
+    ),
   },
   {
     target: ".toolbar",
-    title: "1 · Pick a drawing tool",
-    text: "Choose Pencil (P) to draw freehand, or Curve (C) to place points. Hover a tool to see its hint.",
+    title: msg("1 · Pick a drawing tool"),
+    text: msg(
+      "Choose Pencil (P) to draw freehand, or Curve (C) to place points. Hover a tool to see its hint.",
+    ),
   },
   {
     target: ".canvas-area",
-    title: "2 · Draw the ball",
-    text: "Draw a circle near the top of the page. Dragging with the middle mouse button pans, the mouse wheel zooms and Shift+1 fits the page.",
+    title: msg("2 · Draw the ball"),
+    text: msg(
+      "Draw a circle near the top of the page. Dragging with the middle mouse button pans, the mouse wheel zooms and Shift+1 fits the page.",
+    ),
   },
   {
     target: ".options-bar",
-    title: "3 · Give it a color",
-    text: "With the ball selected, click Fill in the options bar above the canvas to pick a color.",
+    title: msg("3 · Give it a color"),
+    text: msg(
+      "With the ball selected, click Fill in the options bar above the canvas to pick a color.",
+    ),
   },
   {
     target: ".layer-panel",
     title: "4 · Layers",
-    text: "The ball lives on a layer. The Transform Layer tool (L) moves, scales and rotates the whole layer.",
+    text: msg(
+      "The ball lives on a layer. The Transform Layer tool (L) moves, scales and rotates the whole layer.",
+    ),
   },
   {
     target: ".timeline",
     title: "5 · Animate",
-    text: "Go to frame 12 and drag the ball down with Transform Layer: a key is recorded automatically. At frame 24 drag it back up. Press Enter to play.",
+    text: msg(
+      "Go to frame 12 and drag the ball down with Transform Layer: a key is recorded automatically. At frame 24 drag it back up. Press Enter to play.",
+    ),
   },
   {
     target: ".menubar",
-    title: "Find any command",
-    text: "Menus list every command with its shortcut. Press Ctrl+Space to search commands by name; shortcuts can be changed in Help → Keyboard Shortcuts.",
+    title: msg("Find any command"),
+    text: msg(
+      "Menus list every command with its shortcut. Press Ctrl+Space to search commands by name; shortcuts can be changed in Help → Keyboard Shortcuts.",
+    ),
   },
 ];
 
@@ -123,15 +138,15 @@ export function Tour({ onClose }: { onClose: () => void }) {
         <span className="tour-progress">
           {index + 1} / {STEPS.length}
         </span>
-        <h2 id="tour-title">{step.title}</h2>
-        <p>{step.text}</p>
+        <h2 id="tour-title">{t(step.title)}</h2>
+        <p>{t(step.text)}</p>
         <div className="modal-actions">
           <button type="button" onClick={onClose}>
-            {last ? "Close" : "Skip tour"}
+            {last ? t("Close") : t("Skip tour")}
           </button>
           {index > 0 && (
             <button type="button" onClick={() => setIndex(index - 1)}>
-              Back
+              {t("Back")}
             </button>
           )}
           <button
@@ -140,7 +155,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
             autoFocus
             onClick={() => (last ? onClose() : setIndex(index + 1))}
           >
-            {last ? "Start animating" : "Next"}
+            {last ? t("Start animating") : t("Next")}
           </button>
         </div>
       </div>

@@ -49,6 +49,7 @@ import { CurveEditor, refId } from "./CurveEditor";
 import { curvesFor } from "./curves";
 import { useElementHeight } from "../useElementHeight";
 
+import { t, translate } from "../i18n";
 const FRAME_WIDTH = 12;
 const RULER_HEIGHT = 22;
 /** Ses izi satırının yüksekliği (dalga formu). */
@@ -246,23 +247,23 @@ export function Timeline({
     const current =
       refs.length > 0 ? (types.size === 1 ? [...types][0] : null) : editorState.interpolation;
     const paste: ContextMenuItem = {
-      label: "Paste keys",
+      label: t("Paste keys"),
       shortcut: "Ctrl+V",
       disabled: clipboard.current.length === 0,
-      title: "Paste the copied keys at the current frame",
+      title: t("Paste the copied keys at the current frame"),
       onSelect: () => store.execute(pasteKeys(store.getState().doc, clipboard.current, keyFrame)),
     };
     return [
       {
-        heading: refs.length > 0 ? "Interpolation" : "Interpolation for new keys",
+        heading: refs.length > 0 ? t("Interpolation") : t("Interpolation for new keys"),
       },
       ...listInterpolations().map((i): ContextMenuItem => ({
-        label: i.label,
+        label: translate(i.label),
         checked: i.id === current,
         title:
           refs.length > 0
-            ? "Use this for the selected keys and for keys you create from now on"
-            : "Use this for keys you create from now on",
+            ? t("Use this for the selected keys and for keys you create from now on")
+            : t("Use this for keys you create from now on"),
         onSelect: () => {
           editor.setInterpolation(i.id);
           if (refs.length > 0) {
@@ -274,7 +275,7 @@ export function Timeline({
       ...(refs.length > 0
         ? [
             {
-              label: "Copy keys",
+              label: t("Copy keys"),
               shortcut: "Ctrl+C",
               onSelect: () => {
                 clipboard.current = copyKeys(store.getState().doc, refs);
@@ -282,7 +283,7 @@ export function Timeline({
             },
             paste,
             {
-              label: "Delete keys",
+              label: t("Delete keys"),
               shortcut: "Delete",
               onSelect: () => {
                 store.execute(deleteKeys(store.getState().doc, refs));
@@ -541,13 +542,13 @@ export function Timeline({
   keyLookup.current = lookup;
 
   return (
-    <section className="timeline" tabIndex={0} onKeyDown={onKeyDown} aria-label="Timeline">
+    <section className="timeline" tabIndex={0} onKeyDown={onKeyDown} aria-label={t("Timeline")}>
       <div className="timeline-controls">
         <button
           type="button"
           className="transport"
-          title="Go to start (Home)"
-          aria-label="Go to start"
+          title={t("Go to start (Home)")}
+          aria-label={t("Go to start")}
           onClick={() => jump(0)}
         >
           <Icon name="go-first" size={14} />
@@ -555,8 +556,8 @@ export function Timeline({
         <button
           type="button"
           className="transport"
-          title="Previous frame (,)"
-          aria-label="Previous frame"
+          title={t("Previous frame (,)")}
+          aria-label={t("Previous frame")}
           onClick={() => jump(frame - 1)}
         >
           <Icon name="step-back" size={14} />
@@ -564,8 +565,8 @@ export function Timeline({
         <button
           type="button"
           className="transport play-button"
-          title="Play / pause (Space or Enter)"
-          aria-label={playback.playing ? "Pause" : "Play"}
+          title={t("Play / pause (Space or Enter)")}
+          aria-label={playback.playing ? t("Pause") : t("Play")}
           aria-pressed={playback.playing}
           onClick={playback.toggle}
         >
@@ -574,8 +575,8 @@ export function Timeline({
         <button
           type="button"
           className="transport"
-          title="Next frame (.)"
-          aria-label="Next frame"
+          title={t("Next frame (.)")}
+          aria-label={t("Next frame")}
           onClick={() => jump(frame + 1)}
         >
           <Icon name="step-forward" size={14} />
@@ -583,8 +584,8 @@ export function Timeline({
         <button
           type="button"
           className="transport"
-          title="Go to end (End)"
-          aria-label="Go to end"
+          title={t("Go to end (End)")}
+          aria-label={t("Go to end")}
           onClick={() => jump(lastFrame)}
         >
           <Icon name="go-last" size={14} />
@@ -592,8 +593,8 @@ export function Timeline({
         <button
           type="button"
           className="transport loop-toggle"
-          title="Loop"
-          aria-label="Loop"
+          title={t("Loop")}
+          aria-label={t("Loop")}
           aria-pressed={playback.loop}
           onClick={() => playback.setLoop(!playback.loop)}
         >
@@ -602,8 +603,8 @@ export function Timeline({
         <button
           type="button"
           className="transport onion-toggle"
-          title="Onion skin: show nearby frames faintly (Shift+O)"
-          aria-label="Onion skin"
+          title={t("Onion skin: show nearby frames faintly (Shift+O)")}
+          aria-label={t("Onion skin")}
           aria-pressed={onion.enabled}
           onClick={() => onOnionChange({ ...onion, enabled: !onion.enabled })}
         >
@@ -613,19 +614,21 @@ export function Timeline({
             kaymasın (v2.16). Ayarlar menüsü v2.22. */}
         <OnionMenu onion={onion} onChange={onOnionChange} />
         {flip && <FlipButtons flip={flip} />}
-        <div className="view-switch" role="group" aria-label="Timeline view">
+        <div className="view-switch" role="group" aria-label={t("Timeline view")}>
           <button
             type="button"
             aria-pressed={view === "keys"}
-            title="Key rows"
+            title={t("Key rows")}
             onClick={() => setView("keys")}
           >
-            Keys
+            {t("Keys")}
           </button>
           <button
             type="button"
             aria-pressed={view === "curves"}
-            title="Motion curves: drag keys to change values, drag Bezier handles to shape the motion"
+            title={t(
+              "Motion curves: drag keys to change values, drag Bezier handles to shape the motion",
+            )}
             onClick={() => {
               setView("curves");
               // Eğriler alçak alanda okunmaz: iz alanı en az CURVES_MIN_HEIGHT olsun.
@@ -633,10 +636,10 @@ export function Timeline({
               if (body < CURVES_MIN_HEIGHT) onGrow?.(CURVES_MIN_HEIGHT - body);
             }}
           >
-            Curves
+            {t("Curves")}
           </button>
         </div>
-        <span className="frame-readout" title="Current frame / last frame">
+        <span className="frame-readout" title={t("Current frame / last frame")}>
           {frame} / {lastFrame} · {(frame / fps).toFixed(2)} s
         </span>
 
@@ -644,30 +647,30 @@ export function Timeline({
         <button
           type="button"
           disabled={!layer}
-          title="Key the active layer's values at this frame"
+          title={t("Key the active layer's values at this frame")}
           onClick={addKeys}
         >
-          ◆ Add key
+          {t("◆ Add key")}
         </button>
         <button
           type="button"
           disabled={selection.length === 0 && activeRefs.length === 0}
-          title="Delete the selected keys (or the active layer's keys at this frame)"
+          title={t("Delete the selected keys (or the active layer's keys at this frame)")}
           onClick={removeKeys}
         >
-          Delete key
+          {t("Delete key")}
         </button>
         <button
           type="button"
-          title="Ripple: moving keys also moves the later keys of the same channels"
+          title={t("Ripple: moving keys also moves the later keys of the same channels")}
           aria-pressed={ripple}
           onClick={() => setRipple(!ripple)}
         >
-          Ripple
+          {t("Ripple")}
         </button>
         <NumberField
           className="inline-field scale-field"
-          label="Scale %"
+          label={t("Scale %")}
           live={false}
           value={100}
           min={1}
@@ -696,10 +699,10 @@ export function Timeline({
         {selectedClip && (
           <>
             <span className="divider" />
-            <span className="clip-label">Clip</span>
+            <span className="clip-label">{t("Clip")}</span>
             <NumberField
               className="inline-field"
-              label="Repeat"
+              label={t("Repeat")}
               value={selectedClip.repeat}
               min={1}
               max={1000}
@@ -714,7 +717,7 @@ export function Timeline({
             />
             <NumberField
               className="inline-field"
-              label="Speed %"
+              label={t("Speed %")}
               value={Math.round(selectedClip.speed * 1000) / 10}
               min={1}
               max={10000}
@@ -727,13 +730,13 @@ export function Timeline({
             />
             <button
               type="button"
-              title="Remove this clip from the timeline (Delete)"
+              title={t("Remove this clip from the timeline (Delete)")}
               onClick={() => {
                 store.execute(deleteClips(doc, new Set([selectedClip.id])));
                 setClipId(null);
               }}
             >
-              Remove clip
+              {t("Remove clip")}
             </button>
           </>
         )}
@@ -742,7 +745,7 @@ export function Timeline({
         <div className="meta-fields">
           {/* FPS yalnızca File → Document Settings'te (kullanıcı isteğiyle, v2.15.1). */}
           <NumberField
-            label="Duration"
+            label={t("Duration")}
             live={false}
             value={duration}
             min={1}
@@ -755,17 +758,20 @@ export function Timeline({
       <div className="timeline-body" ref={bodyRef}>
         <div className="timeline-labels">
           <div className="timeline-label ruler-label" style={{ height: RULER_HEIGHT }}>
-            Layers
+            {t("Layers")}
           </div>
-          <div className="timeline-label" title="Markers: Shift+M adds one at the current frame">
-            Markers
+          <div
+            className="timeline-label"
+            title={t("Markers: Shift+M adds one at the current frame")}
+          >
+            {t("Markers")}
           </div>
           {clips.length > 0 && (
             <div
               className="timeline-label"
-              title="Action clips: actions placed on the timeline (Actions → Insert clip)"
+              title={t("Action clips: actions placed on the timeline (Actions → Insert clip)")}
             >
-              Clips
+              {t("Clips")}
             </div>
           )}
           {doc.audio.map((track) => (
@@ -786,7 +792,7 @@ export function Timeline({
                   className={
                     "timeline-label tree-label" + (view === "curves" ? " curve-label" : "")
                   }
-                  title={view === "curves" ? "Click to show or hide this curve" : undefined}
+                  title={view === "curves" ? t("Click to show or hide this curve") : undefined}
                   onClick={view === "curves" ? () => toggleCurve(item.row.id) : undefined}
                 >
                   <TreeGuides row={entry} />
@@ -806,7 +812,7 @@ export function Timeline({
               <div
                 key={item.row.id}
                 className={"timeline-label tree-label layer-label" + (active ? " active" : "")}
-                title={item.layer.name + " · click to select"}
+                title={t("{name} · click to select", { name: item.layer.name })}
                 onClick={() => editor.setActiveLayer(item.layer.id)}
               >
                 <TreeGuides row={entry} />
@@ -815,7 +821,7 @@ export function Timeline({
                     type="button"
                     className="tl-toggle"
                     aria-expanded={isOpen}
-                    aria-label={isOpen ? "Collapse" : "Expand"}
+                    aria-label={isOpen ? t("Collapse") : t("Expand")}
                     onClick={(e) => {
                       e.stopPropagation();
                       toggleOpen(item.layer.id);
@@ -913,8 +919,9 @@ export function Timeline({
             )}
             {view === "curves" && curves.length === 0 && (
               <p className="timeline-empty">
-                No curves to show. Select an animated layer, or click channel names (open a layer
-                with ▸) to pick curves.
+                {t(
+                  "No curves to show. Select an animated layer, or click channel names (open a layer with ▸) to pick curves.",
+                )}
               </p>
             )}
 
@@ -950,8 +957,8 @@ export function Timeline({
                         style={{ left: shown * FRAME_WIDTH }}
                         title={
                           own === at
-                            ? `Frame ${at}`
-                            : `Frame ${Math.round(at)} (layer frame ${own})`
+                            ? t("Frame {n}", { n: at })
+                            : t("Frame {n} (layer frame {own})", { n: Math.round(at), own })
                         }
                         onPointerDown={(e) => keyPointerDown(e, refs)}
                         onContextMenu={(e) => keyContextMenu(e, refs)}
@@ -963,8 +970,9 @@ export function Timeline({
 
             {view === "keys" && rows.every((row) => row.channels.length === 0) && (
               <p className="timeline-empty">
-                No keys yet. Go to a frame other than 0 and change a layer or its points; a key is
-                created automatically.
+                {t(
+                  "No keys yet. Go to a frame other than 0 and change a layer or its points; a key is created automatically.",
+                )}
               </p>
             )}
 
@@ -981,7 +989,7 @@ export function Timeline({
         <ContextMenu
           x={menu.x}
           y={menu.y}
-          label="Keys"
+          label={t("Keys")}
           items={menuItems(menu.refs)}
           onClose={closeMenu}
         />
@@ -1010,7 +1018,7 @@ function FlipButtons({
 }) {
   const button = (direction: -1 | 1) => {
     const back = direction === -1;
-    const name = back ? "Previous drawing" : "Next drawing";
+    const name = back ? t("Previous drawing") : t("Next drawing");
     const key = back ? "Shift+," : "Shift+.";
     return (
       <button
@@ -1020,8 +1028,8 @@ function FlipButtons({
         aria-label={name}
         title={
           flip.available
-            ? `${name} (${key}). Hold to look at it, release to come back.`
-            : `${name}: select a frame-by-frame drawing (switch or raster layer) first.`
+            ? t("{name} ({key}). Hold to look at it, release to come back.", { name, key })
+            : t("{name}: select a frame-by-frame drawing (switch or raster layer) first.", { name })
         }
         onPointerDown={(e) => {
           if (e.button !== 0) return;
@@ -1042,7 +1050,7 @@ function FlipButtons({
     );
   };
   return (
-    <div className="flip-buttons" role="group" aria-label="Light table">
+    <div className="flip-buttons" role="group" aria-label={t("Light table")}>
       {button(-1)}
       {button(1)}
     </div>

@@ -17,6 +17,7 @@ import {
 } from "@kare/core";
 import type { Vec2 } from "@kare/geometry";
 import { useRef, useState } from "react";
+import { t } from "../i18n";
 
 /** Eğri editöründe gösterilen eğri. */
 export interface CurveView {
@@ -304,7 +305,13 @@ export function CurveEditor({
                 stroke={view.color}
                 onPointerDown={(e) => dragKey(e, view, p)}
               >
-                <title>{`${view.label} · frame ${p.key.frame} · ${Math.round(p.value * 1000) / 1000}`}</title>
+                <title>
+                  {t("{name} · frame {frame} · {value}", {
+                    name: view.label,
+                    frame: p.key.frame,
+                    value: Math.round(p.value * 1000) / 1000,
+                  })}
+                </title>
               </circle>
             </g>
           );

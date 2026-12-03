@@ -1,6 +1,6 @@
 import type { Tool } from "@kare/tools";
 import { Icon } from "./Icon";
-import { translate } from "../i18n";
+import { t, translate } from "../i18n";
 
 // Araç simgeleri arayüze aittir (Icon.tsx); araç kaydı yalnızca davranışı tanımlar.
 
@@ -80,7 +80,7 @@ interface ToolbarProps {
 
 export function Toolbar({ tools, activeId, onSelect, shortcutFor }: ToolbarProps) {
   return (
-    <nav className="toolbar" aria-label="Tools">
+    <nav className="toolbar" aria-label={t("Tools")}>
       {arrangeTools(tools).map((tool, index) =>
         tool === "separator" ? (
           <hr key={`separator-${index}`} className="tool-separator" />

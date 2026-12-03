@@ -14,6 +14,7 @@ import { useState } from "react";
 import { Icon } from "./Icon";
 import { PanelSection } from "./PanelSection";
 
+import { t } from "../i18n";
 interface CompsPanelProps {
   doc: KareDocument;
   store: DocumentStore;
@@ -43,9 +44,9 @@ export function CompsPanel({ doc, store }: CompsPanelProps) {
   };
 
   return (
-    <PanelSection id="comps" title="Layer Comps">
+    <PanelSection id="comps" title={t("Layer Comps")}>
       {comps.length > 0 && (
-        <ul className="layer-list comp-list" aria-label="Layer comps">
+        <ul className="layer-list comp-list" aria-label={t("Layer comps")}>
           {comps.map((comp) => {
             const current = compMatches(doc, comp.id);
             return (
@@ -53,7 +54,7 @@ export function CompsPanel({ doc, store }: CompsPanelProps) {
                 key={comp.id}
                 className={`layer-row ${current ? "active" : ""}`}
                 aria-current={current}
-                title="Click to show only this comp's layers"
+                title={t("Click to show only this comp's layers")}
                 onClick={() => {
                   if (!current) store.execute(applyComp(store.getState().doc, comp.id));
                 }}
@@ -77,7 +78,7 @@ export function CompsPanel({ doc, store }: CompsPanelProps) {
                 ) : (
                   <span
                     className="layer-name"
-                    title="Double-click to rename"
+                    title={t("Double-click to rename")}
                     onDoubleClick={(e) => {
                       e.stopPropagation();
                       setRenaming(comp.id);
@@ -89,8 +90,8 @@ export function CompsPanel({ doc, store }: CompsPanelProps) {
                 <button
                   type="button"
                   className="icon-button"
-                  title="Update: save the layers visible now into this comp"
-                  aria-label={`Update ${comp.name}`}
+                  title={t("Update: save the layers visible now into this comp")}
+                  aria-label={t("Update {name}", { name: comp.name })}
                   disabled={current}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -102,8 +103,8 @@ export function CompsPanel({ doc, store }: CompsPanelProps) {
                 <button
                   type="button"
                   className="icon-button"
-                  title="Delete comp (the layers stay)"
-                  aria-label={`Delete ${comp.name}`}
+                  title={t("Delete comp (the layers stay)")}
+                  aria-label={t("Delete {name}", { name: comp.name })}
                   onClick={(e) => {
                     e.stopPropagation();
                     store.execute(deleteComp(store.getState().doc, comp.id));
@@ -119,10 +120,12 @@ export function CompsPanel({ doc, store }: CompsPanelProps) {
       <button
         type="button"
         className="wide"
-        title="Save which layers are visible now under a name. Layers added later are hidden in the comp."
+        title={t(
+          "Save which layers are visible now under a name. Layers added later are hidden in the comp.",
+        )}
         onClick={save}
       >
-        Save visible layers as comp
+        {t("Save visible layers as comp")}
       </button>
     </PanelSection>
   );

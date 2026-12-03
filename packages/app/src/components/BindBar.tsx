@@ -7,6 +7,7 @@ import {
 } from "@kare/core";
 import type { Editor, EditorState } from "@kare/tools";
 
+import { t } from "../i18n";
 interface BindBarProps {
   store: DocumentStore;
   editor: Editor;
@@ -30,20 +31,20 @@ export function BindBar({ store, editor, editorState, layer, rig }: BindBarProps
   const bound = selected.filter((id) => bindings[id] !== undefined).length;
 
   return (
-    <div className="bind-bar" role="group" aria-label="Bind points">
+    <div className="bind-bar" role="group" aria-label={t("Bind points")}>
       <span className="bind-count">
         {selected.length === 0
-          ? "Select points"
+          ? t("Select points")
           : `${selected.length} point${selected.length === 1 ? "" : "s"}${bound > 0 ? ` (${bound} bound)` : ""}`}
       </span>
       <span aria-hidden="true">→</span>
       <select
-        aria-label="Bone"
-        title="The bone to bind to (or Ctrl+click a bone on the canvas)"
+        aria-label={t("Bone")}
+        title={t("The bone to bind to (or Ctrl+click a bone on the canvas)")}
         value={boneId ?? ""}
         onChange={(e) => editor.setSelectedBone(e.target.value === "" ? null : e.target.value)}
       >
-        <option value="">Pick a bone</option>
+        <option value="">{t("Pick a bone")}</option>
         {rig.bones.map((bone) => (
           <option key={bone.id} value={bone.id}>
             {bone.name}
@@ -53,21 +54,23 @@ export function BindBar({ store, editor, editorState, layer, rig }: BindBarProps
       <button
         type="button"
         disabled={selected.length === 0 || boneId === null}
-        title="Bind the selected points to the bone: they move with it (their place in the setup pose, frame 0, is kept)"
+        title={t(
+          "Bind the selected points to the bone: they move with it (their place in the setup pose, frame 0, is kept)",
+        )}
         onClick={() => {
           if (boneId === null) return;
           store.execute(bindPoints(store.getState().doc, layer.id, selected, boneId));
         }}
       >
-        Bind
+        {t("Bind")}
       </button>
       <button
         type="button"
         disabled={bound === 0}
-        title="Remove the bone binding of the selected points"
+        title={t("Remove the bone binding of the selected points")}
         onClick={() => store.execute(bindPoints(store.getState().doc, layer.id, selected, null))}
       >
-        Unbind
+        {t("Unbind")}
       </button>
     </div>
   );

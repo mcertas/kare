@@ -1,6 +1,7 @@
 import { createContext, useRef, type ReactNode } from "react";
 import { useFocusOnOpen } from "./focusOnOpen";
 
+import { t } from "../i18n";
 /**
  * Bileşen yüzen panelin içinde mi (v2.2)? İçindeyse katlanır bölümler (PanelSection, details)
  * başlıksız ve hep açık gösterilir; başlık pencerenin kendisindedir.
@@ -89,8 +90,8 @@ export function FloatingPanel({
         <button
           type="button"
           className="icon-button"
-          aria-label={`Close ${title}`}
-          title="Close"
+          aria-label={t("Close {name}", { name: title })}
+          title={t("Close")}
           onClick={onClose}
         >
           ×

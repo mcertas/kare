@@ -21,6 +21,7 @@ import { NumberField } from "./NumberField";
 import { PanelSection } from "./PanelSection";
 import { Icon } from "./Icon";
 
+import { t } from "../i18n";
 interface ActionsPanelProps {
   /** Asıl doküman ve depo: aksiyon listesi ana animasyona değil dokümana aittir. */
   doc: KareDocument;
@@ -90,12 +91,12 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
     );
   };
 
-  const boneName = (id: Id) => bones.find((b) => b.bone.id === id)?.bone.name ?? "missing bone";
+  const boneName = (id: Id) => bones.find((b) => b.bone.id === id)?.bone.name ?? t("missing bone");
 
   return (
-    <PanelSection id="actions" title="Actions" className="actions-panel">
+    <PanelSection id="actions" title={t("Actions")} className="actions-panel">
       {doc.actions.length > 0 && (
-        <ul className="layer-list action-list" aria-label="Actions">
+        <ul className="layer-list action-list" aria-label={t("Actions")}>
           {doc.actions.map((action) => (
             <li
               key={action.id}
@@ -122,7 +123,9 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
                 <span className="layer-name" onDoubleClick={() => setRenaming(action.id)}>
                   {action.name}
                   <span className="action-driver">
-                    {action.driver ? ` · ${boneName(action.driver.boneId)}` : " · no smart bone"}
+                    {action.driver
+                      ? ` · ${boneName(action.driver.boneId)}`
+                      : ` · ${t("no smart bone")}`}
                   </span>
                 </span>
               )}
@@ -132,8 +135,8 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
                 aria-pressed={action.id === editingId}
                 title={
                   action.id === editingId
-                    ? "Stop editing and go back to the main animation"
-                    : "Edit this action: changes go into the action"
+                    ? t("Stop editing and go back to the main animation")
+                    : t("Edit this action: changes go into the action")
                 }
                 onClick={(e) => {
                   e.stopPropagation();
@@ -141,13 +144,13 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
                   editor.setEditingAction(action.id === editingId ? null : action.id);
                 }}
               >
-                {action.id === editingId ? "Done" : "Edit"}
+                {action.id === editingId ? t("Done") : t("Edit")}
               </button>
               <button
                 type="button"
                 className="icon-button"
-                title="Delete action"
-                aria-label="Delete action"
+                title={t("Delete action")}
+                aria-label={t("Delete action")}
                 onClick={(e) => {
                   e.stopPropagation();
                   store.execute(deleteAction(doc, action.id));
@@ -162,16 +165,16 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
       <button
         type="button"
         className="wide"
-        title="Make a new action; the selected bone becomes its smart bone"
+        title={t("Make a new action; the selected bone becomes its smart bone")}
         onClick={createNew}
       >
-        New action
+        {t("New action")}
       </button>
 
       {shown && (
         <>
-          <label className="prop-row" title="The bone whose angle plays this action">
-            <span className="prop-label">Smart bone</span>
+          <label className="prop-row" title={t("The bone whose angle plays this action")}>
+            <span className="prop-label">{t("Smart bone")}</span>
             <select
               className="prop-wide"
               value={shown.driver?.boneId ?? ""}
@@ -196,7 +199,7 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
                 );
               }}
             >
-              <option value="">None</option>
+              <option value="">{t("None")}</option>
               {bones.map(({ layer, bone }) => (
                 <option key={bone.id} value={bone.id}>
                   {layer.name} · {bone.name}
@@ -207,12 +210,14 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
           {shown.driver && (
             <div
               className="prop-row"
-              title="Turning the smart bone from the first angle to the second plays the action from its frame 0 to its last frame"
+              title={t(
+                "Turning the smart bone from the first angle to the second plays the action from its frame 0 to its last frame",
+              )}
             >
-              <span className="prop-label">Angle</span>
+              <span className="prop-label">{t("Angle")}</span>
               <NumberField
                 className="axis-field"
-                label="From°"
+                label={t("From°")}
                 value={shown.driver.from}
                 min={-36000}
                 max={36000}
@@ -220,7 +225,7 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
               />
               <NumberField
                 className="axis-field"
-                label="To°"
+                label={t("To°")}
                 value={shown.driver.to}
                 min={-36000}
                 max={36000}
@@ -228,11 +233,11 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
               />
             </div>
           )}
-          <div className="prop-row" title="Last frame of the action">
-            <span className="prop-label">Length</span>
+          <div className="prop-row" title={t("Last frame of the action")}>
+            <span className="prop-label">{t("Length")}</span>
             <NumberField
               className="axis-field"
-              label="Frames"
+              label={t("Frames")}
               live={false}
               value={shown.duration}
               min={1}
@@ -248,17 +253,21 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
             <div className="button-grid">
               <button
                 type="button"
-                title="Place this action on the timeline at the current frame as a clip. The clip plays the action on top of the animation and follows later changes to the action."
+                title={t(
+                  "Place this action on the timeline at the current frame as a clip. The clip plays the action on top of the animation and follows later changes to the action.",
+                )}
                 onClick={() => store.execute(addClip(doc, createClip(shown.id, editorState.frame)))}
               >
-                Insert clip
+                {t("Insert clip")}
               </button>
               <button
                 type="button"
-                title="Copy the action's keys into the animation at the current frame. The copied keys are normal keys and don't change when the action changes."
+                title={t(
+                  "Copy the action's keys into the animation at the current frame. The copied keys are normal keys and don't change when the action changes.",
+                )}
                 onClick={() => store.execute(insertActionCopy(doc, shown.id, editorState.frame))}
               >
-                Insert copy
+                {t("Insert copy")}
               </button>
             </div>
           )}

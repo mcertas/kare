@@ -78,7 +78,7 @@ export function TabletStrip({
   }, [picking]);
 
   return (
-    <nav className="tablet-strip" aria-label="Tablet controls">
+    <nav className="tablet-strip" aria-label={t("Tablet controls")}>
       <div className="strip-tool-wrap" ref={picker}>
         <button
           type="button"
@@ -105,7 +105,10 @@ export function TabletStrip({
         )}
       </div>
       <hr className="strip-separator" />
-      <label className="strip-slider" title="Line width of new shapes (and of selected shapes)">
+      <label
+        className="strip-slider"
+        title={t("Line width of new shapes (and of selected shapes)")}
+      >
         <input
           type="range"
           aria-label={t("Line width")}

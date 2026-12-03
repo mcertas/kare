@@ -9,6 +9,7 @@ import {
 import { askConfirm } from "./ConfirmDialog";
 import { PanelSection } from "./PanelSection";
 
+import { t } from "../i18n";
 interface RasterPanelProps {
   doc: KareDocument;
   store: DocumentStore;
@@ -31,39 +32,47 @@ export function RasterPanel({ doc, store, layer, frame }: RasterPanelProps) {
   const remove = async () => {
     if (drawingId === null) return;
     const ok = await askConfirm(
-      "Delete this drawing? The frames that showed it show the drawing before it.",
-      { confirm: "Delete drawing" },
+      t("Delete this drawing? The frames that showed it show the drawing before it."),
+      { confirm: t("Delete drawing") },
     );
     if (ok) store.execute(deleteRasterDrawing(store.getState().doc, layer.id, drawingId));
   };
 
   return (
-    <PanelSection id="raster" title="Raster">
+    <PanelSection id="raster" title={t("Raster")}>
       <p className="hint">
         {drawingId === null
-          ? "No drawing yet: paint with Paint Brush (5) to start one on this frame."
-          : `Drawing ${index + 1} of ${layer.drawings.length}${
-              since === undefined ? "" : `, shown from frame ${since}`
-            }. Each drawing stays until the next one on the timeline.`}
+          ? t("No drawing yet: paint with Paint Brush (5) to start one on this frame.")
+          : since === undefined
+            ? t("Drawing {n} of {total}. Each drawing stays until the next one on the timeline.", {
+                n: index + 1,
+                total: layer.drawings.length,
+              })
+            : t(
+                "Drawing {n} of {total}, shown from frame {frame}. Each drawing stays until the next one on the timeline.",
+                { n: index + 1, total: layer.drawings.length, frame: since },
+              )}
       </p>
       <p className="hint">
-        {layer.width} × {layer.height} pixels. Paint Brush (5) uses the line color; Raster Eraser
-        (6) erases.
+        {t(
+          "{width} × {height} pixels. Paint Brush (5) uses the line color; Raster Eraser (6) erases.",
+          { width: layer.width, height: layer.height },
+        )}
       </p>
       <div className="button-grid">
         <button
           type="button"
-          title="Start an empty drawing on this frame (frame-by-frame animation)"
+          title={t("Start an empty drawing on this frame (frame-by-frame animation)")}
           onClick={() => add(false)}
         >
-          New drawing
+          {t("New drawing")}
         </button>
         <button
           type="button"
-          title="Start a copy of the visible drawing on this frame, to change it a little"
+          title={t("Start a copy of the visible drawing on this frame, to change it a little")}
           onClick={() => add(true)}
         >
-          Duplicate drawing
+          {t("Duplicate drawing")}
         </button>
       </div>
       <button
@@ -72,7 +81,7 @@ export function RasterPanel({ doc, store, layer, frame }: RasterPanelProps) {
         disabled={drawingId === null}
         onClick={() => void remove()}
       >
-        Delete drawing
+        {t("Delete drawing")}
       </button>
     </PanelSection>
   );

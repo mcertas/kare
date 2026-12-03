@@ -13,6 +13,7 @@ import {
   type DocumentStore,
 } from "@kare/core";
 import { selectedShapes, type Editor } from "@kare/tools";
+import { t } from "./i18n";
 
 /** Aynı katmana yapıştırılan şekiller aslının üstüne binmesin diye kaydırılır (katman birimi). */
 const PASTE_OFFSET = 20;
@@ -60,6 +61,18 @@ export function createClipboard(store: DocumentStore, editor: Editor) {
     return true;
   };
 
+  /** Kopyalama/kesme iletisi (v2.23: çevrilebilsin diye tam cümleler). */
+  const message = (c: Clip, cut: boolean): string => {
+    if (c.kind !== "shapes") {
+      return cut
+        ? t('Cut layer "{name}".', { name: c.layer.name })
+        : t('Copied layer "{name}".', { name: c.layer.name });
+    }
+    const n = c.shapes.length;
+    if (cut) return n === 1 ? t("Cut {n} shape.", { n }) : t("Cut {n} shapes.", { n });
+    return n === 1 ? t("Copied {n} shape.", { n }) : t("Copied {n} shapes.", { n });
+  };
+
   return {
     hasContent: () => clip !== null,
     canCopy: () => editor.getState().activeLayerId !== null,
@@ -67,13 +80,11 @@ export function createClipboard(store: DocumentStore, editor: Editor) {
     copy(): string | null {
       clip = capture();
       if (!clip) return null;
-      return clip.kind === "shapes"
-        ? `Copied ${clip.shapes.length} ${clip.shapes.length === 1 ? "shape" : "shapes"}.`
-        : `Copied layer "${clip.layer.name}".`;
+      return message(clip, false);
     },
 
     cut(): string | null {
-      const message = this.copy();
+      clip = capture();
       if (!clip) return null;
       const doc = store.getState().doc;
       const { activeLayerId } = editor.getState();
@@ -90,7 +101,7 @@ export function createClipboard(store: DocumentStore, editor: Editor) {
       } else {
         store.execute(deleteLayer(doc, activeLayerId));
       }
-      return message?.replace("Copied", "Cut") ?? null;
+      return message(clip, true);
     },
 
     paste(): boolean {

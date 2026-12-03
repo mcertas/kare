@@ -32,11 +32,12 @@ import { SkinsPanel } from "./SkinsPanel";
 import { WarpPanel } from "./WarpPanel";
 import { NumberField } from "./NumberField";
 
+import { msg, t } from "../i18n";
 const ORDER_BUTTONS: { direction: OrderDirection; label: string }[] = [
-  { direction: "front", label: "To front" },
-  { direction: "forward", label: "Forward" },
-  { direction: "backward", label: "Backward" },
-  { direction: "back", label: "To back" },
+  { direction: "front", label: msg("To front") },
+  { direction: "forward", label: msg("Forward") },
+  { direction: "backward", label: msg("Backward") },
+  { direction: "back", label: msg("To back") },
 ];
 
 interface SidePanelProps {
@@ -241,7 +242,7 @@ export function SidePanel({
         />
       )}
       {shapes.length > 0 && (
-        <PanelSection id="shape" title="Shape">
+        <PanelSection id="shape" title={t("Shape")}>
           <div className="button-grid">
             {ORDER_BUTTONS.map(({ direction, label }) => (
               <button
@@ -249,37 +250,39 @@ export function SidePanel({
                 type="button"
                 onClick={() => editor.perform({ type: "order", direction })}
               >
-                {label}
+                {t(label)}
               </button>
             ))}
           </div>
           <label className="field">
-            <span>Fill rule</span>
+            <span>{t("Fill rule")}</span>
             <select
               value={fillRule}
               onChange={(e) => setStyle({ fillRule: e.target.value as FillRule })}
             >
-              <option value="evenodd">Even-odd (nested = hole)</option>
-              <option value="nonzero">Nonzero (direction-based)</option>
+              <option value="evenodd">{t("Even-odd (nested = hole)")}</option>
+              <option value="nonzero">{t("Nonzero (direction-based)")}</option>
             </select>
           </label>
           <button
             type="button"
             className="wide"
             disabled={shapes.length < 2}
-            title="Combines the selected shapes into one; nested ones become holes"
+            title={t("Combines the selected shapes into one; nested ones become holes")}
             onClick={() => editor.perform({ type: "combine" })}
           >
-            Combine (cut holes)
+            {t("Combine (cut holes)")}
           </button>
           <div
             className="prop-row"
-            title="Wobble makes the points jitter a little, like a hand-drawn line that boils. Every N frames sets how often it changes; 0 turns it off."
+            title={t(
+              "Wobble makes the points jitter a little, like a hand-drawn line that boils. Every N frames sets how often it changes; 0 turns it off.",
+            )}
           >
-            <span className="prop-label">Wobble</span>
+            <span className="prop-label">{t("Wobble")}</span>
             <NumberField
               className="axis-field"
-              label="Amount"
+              label={t("Amount")}
               value={wobble?.amount ?? 0}
               min={0}
               max={1000}
@@ -292,7 +295,7 @@ export function SidePanel({
             />
             <NumberField
               className="axis-field"
-              label="Every"
+              label={t("Every")}
               value={wobble?.every ?? 2}
               min={1}
               max={240}
@@ -303,12 +306,14 @@ export function SidePanel({
           </div>
           <div
             className="prop-row"
-            title="Line exposure draws only part of the line, from Start to End along its length: animate End from 0% to 100% to draw the line on. The fill is not affected."
+            title={t(
+              "Line exposure draws only part of the line, from Start to End along its length: animate End from 0% to 100% to draw the line on. The fill is not affected.",
+            )}
           >
-            <span className="prop-label">Exposure</span>
+            <span className="prop-label">{t("Exposure")}</span>
             <NumberField
               className="axis-field"
-              label="Start %"
+              label={t("Start %")}
               value={Math.round((exposure.strokeStart ?? 0) * 1000) / 10}
               min={0}
               max={100}
@@ -316,7 +321,7 @@ export function SidePanel({
             />
             <NumberField
               className="axis-field"
-              label="End %"
+              label={t("End %")}
               value={Math.round((exposure.strokeEnd ?? 1) * 1000) / 10}
               min={0}
               max={100}
@@ -328,21 +333,24 @@ export function SidePanel({
 
       {/* Smooth/Sharpen yalnızca vektör noktalarında; warp ızgara noktalarının tutamağı yok (v2.16). */}
       {editorState.selection.size > 0 && layer?.type === "vector" && (
-        <PanelSection id="points" title={`Points · ${editorState.selection.size} selected`}>
+        <PanelSection
+          id="points"
+          title={t("Points · {n} selected", { n: editorState.selection.size })}
+        >
           <div className="button-grid">
             <button
               type="button"
-              title="Compute handles automatically from neighboring points"
+              title={t("Compute handles automatically from neighboring points")}
               onClick={() => editor.perform({ type: "smooth" })}
             >
-              Smooth
+              {t("Smooth")}
             </button>
             <button
               type="button"
-              title="Remove handles and make a sharp corner"
+              title={t("Remove handles and make a sharp corner")}
               onClick={() => editor.perform({ type: "sharpen" })}
             >
-              Sharpen
+              {t("Sharpen")}
             </button>
           </div>
         </PanelSection>

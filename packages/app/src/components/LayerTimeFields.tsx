@@ -3,6 +3,7 @@ import { InFloatingPanel } from "./FloatingPanel";
 import { findLayer, setLayerTiming, type DocumentStore, type Layer } from "@kare/core";
 import { NumberField } from "./NumberField";
 
+import { t } from "../i18n";
 interface LayerTimeFieldsProps {
   store: DocumentStore;
   layer: Layer;
@@ -25,15 +26,17 @@ export function LayerTimeFields({ store, layer }: LayerTimeFieldsProps) {
 
   return (
     <details className="effects-section" open={floating || layer.timing !== undefined}>
-      <summary>Time</summary>
+      <summary>{t("Time")}</summary>
       <div
         className="prop-row"
-        title="Starts this layer's animation (and its children's) this many frames later. Negative: earlier."
+        title={t(
+          "Starts this layer's animation (and its children's) this many frames later. Negative: earlier.",
+        )}
       >
-        <span className="prop-label">Offset</span>
+        <span className="prop-label">{t("Offset")}</span>
         <NumberField
           className="axis-field"
-          label="fr"
+          label={t("fr")}
           value={offset}
           min={-100000}
           max={100000}
@@ -42,9 +45,11 @@ export function LayerTimeFields({ store, layer }: LayerTimeFieldsProps) {
       </div>
       <div
         className="prop-row"
-        title="Plays this layer's animation faster or slower: 50% is half speed, 200% twice as fast."
+        title={t(
+          "Plays this layer's animation faster or slower: 50% is half speed, 200% twice as fast.",
+        )}
       >
-        <span className="prop-label">Speed</span>
+        <span className="prop-label">{t("Speed")}</span>
         <NumberField
           className="axis-field"
           label="%"

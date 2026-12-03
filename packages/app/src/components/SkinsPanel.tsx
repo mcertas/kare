@@ -14,6 +14,7 @@ import { useState } from "react";
 import { askConfirm } from "./ConfirmDialog";
 import { PanelSection } from "./PanelSection";
 
+import { t } from "../i18n";
 interface SkinsPanelProps {
   doc: KareDocument;
   store: DocumentStore;
@@ -39,40 +40,45 @@ export function SkinsPanel({ doc, store, layer, frame }: SkinsPanelProps) {
   };
 
   const remove = async (id: string, name: string) => {
-    const ok = await askConfirm(`Delete the skin "${name}"? Its drawing choices are lost.`, {
-      confirm: "Delete",
-    });
+    const ok = await askConfirm(
+      t('Delete the skin "{name}"? Its drawing choices are lost.', { name }),
+      {
+        confirm: t("Delete"),
+      },
+    );
     if (ok) store.execute(deleteSkin(store.getState().doc, layer.id, id));
   };
 
   return (
-    <PanelSection id="skins" title={`Skins · ${layer.name}`}>
+    <PanelSection id="skins" title={t("Skins · {name}", { name: layer.name })}>
       {switches.length === 0 ? (
         <p className="hint">
-          A skin picks which drawing each switch layer inside {layer.name} shows (another outfit,
-          the back of the head). Add switch layers with the drawings to choose from first.
+          {t(
+            "A skin picks which drawing each switch layer inside {name} shows (another outfit, the back of the head). Add switch layers with the drawings to choose from first.",
+            { name: layer.name },
+          )}
         </p>
       ) : (
         <>
           {skins.length > 0 && (
-            <ul className="layer-list switch-list" aria-label="Skins">
+            <ul className="layer-list switch-list" aria-label={t("Skins")}>
               <li
                 className={`layer-row ${active ? "" : "active"}`}
                 aria-selected={!active}
-                title="No skin: every switch layer follows its own keys"
+                title={t("No skin: every switch layer follows its own keys")}
                 onClick={() => store.execute(setActiveSkin(doc, layer.id, null))}
               >
                 <span className="switch-mark" aria-hidden="true">
                   {active ? "○" : "●"}
                 </span>
-                <span className="layer-name hidden-layer">None</span>
+                <span className="layer-name hidden-layer">{t("None")}</span>
               </li>
               {skins.map((skin) => (
                 <li
                   key={skin.id}
                   className={`layer-row ${skin.id === active?.id ? "active" : ""}`}
                   aria-selected={skin.id === active?.id}
-                  title="Wear this skin. Double-click to rename"
+                  title={t("Wear this skin. Double-click to rename")}
                   onClick={() => store.execute(setActiveSkin(doc, layer.id, skin.id))}
                 >
                   <span className="switch-mark" aria-hidden="true">
@@ -83,7 +89,7 @@ export function SkinsPanel({ doc, store, layer, frame }: SkinsPanelProps) {
                       className="layer-name-input"
                       defaultValue={skin.name}
                       autoFocus
-                      aria-label="Skin name"
+                      aria-label={t("Skin name")}
                       onClick={(e) => e.stopPropagation()}
                       onKeyDown={(e) => {
                         e.stopPropagation();
@@ -106,8 +112,8 @@ export function SkinsPanel({ doc, store, layer, frame }: SkinsPanelProps) {
                   <button
                     type="button"
                     className="icon-button"
-                    aria-label={`Delete skin ${skin.name}`}
-                    title="Delete this skin"
+                    aria-label={t("Delete skin {name}", { name: skin.name })}
+                    title={t("Delete this skin")}
                     onClick={(e) => {
                       e.stopPropagation();
                       void remove(skin.id, skin.name);
@@ -124,21 +130,29 @@ export function SkinsPanel({ doc, store, layer, frame }: SkinsPanelProps) {
             className="wide"
             title={
               skins.length === 0
-                ? "Make a skin from the drawings the switch layers show now; it controls all of them"
-                : "Make another skin, starting from the drawings shown now"
+                ? t(
+                    "Make a skin from the drawings the switch layers show now; it controls all of them",
+                  )
+                : t("Make another skin, starting from the drawings shown now")
             }
             onClick={create}
           >
-            New skin
+            {t("New skin")}
           </button>
           <p className="hint">
             {skins.length === 0
-              ? `A skin remembers which drawing each of the ${switches.length} switch ${
-                  switches.length === 1 ? "layer" : "layers"
-                } inside shows. Make one, then another, and pick drawings in the Switch section: each skin keeps its own.`
+              ? t(
+                  switches.length === 1
+                    ? "A skin remembers which drawing each of the {n} switch layer inside shows. Make one, then another, and pick drawings in the Switch section: each skin keeps its own."
+                    : "A skin remembers which drawing each of the {n} switch layers inside shows. Make one, then another, and pick drawings in the Switch section: each skin keeps its own.",
+                  { n: switches.length },
+                )
               : active
-                ? `Wearing ${active.name}. Picking a drawing in a switch it controls (${controlled.size} of ${switches.length}) changes the skin, not the keys.`
-                : "No skin: the switch layers follow their own keys."}
+                ? t(
+                    "Wearing {name}. Picking a drawing in a switch it controls ({n} of {total}) changes the skin, not the keys.",
+                    { name: active.name, n: controlled.size, total: switches.length },
+                  )
+                : t("No skin: the switch layers follow their own keys.")}
           </p>
         </>
       )}

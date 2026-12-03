@@ -14,6 +14,7 @@ import {
 } from "@kare/core";
 import { NumberField } from "./NumberField";
 
+import { t } from "../i18n";
 interface LayerPathFieldsProps {
   doc: KareDocument;
   store: DocumentStore;
@@ -85,19 +86,21 @@ export function LayerPathFields({
 
   return (
     <details className="effects-section" open={floating || follow !== undefined}>
-      <summary>Path</summary>
+      <summary>{t("Path")}</summary>
       <div
         className="prop-row"
-        title="The center of the layer's drawing travels along this shape's line. Move X / Y shift the layer off the path."
+        title={t(
+          "The center of the layer's drawing travels along this shape's line. Move X / Y shift the layer off the path.",
+        )}
       >
-        <span className="prop-label">Follow</span>
+        <span className="prop-label">{t("Follow")}</span>
         <select
           className="prop-wide"
-          aria-label="Follow path"
+          aria-label={t("Follow path")}
           value={follow ? `${follow.layerId}/${follow.shapeId}` : ""}
           onChange={(e) => choose(e.target.value)}
         >
-          <option value="">None</option>
+          <option value="">{t("None")}</option>
           {choices.map((c) => (
             <option key={c.value} value={c.value}>
               {c.label}
@@ -106,16 +109,19 @@ export function LayerPathFields({
         </select>
       </div>
       {choices.length === 0 && !follow && (
-        <p className="hint">Draw the path as a shape on another vector layer first.</p>
+        <p className="hint">{t("Draw the path as a shape on another vector layer first.")}</p>
       )}
       {follow && (
         <>
           <div
             className="prop-row"
-            title="How far along the path: 0% is the first point, 100% the end. Animate it with keys; on a closed path, 150% is one and a half laps."
+            title={t(
+              "How far along the path: 0% is the first point, 100% the end. Animate it with keys; on a closed path, 150% is one and a half laps.",
+            )}
           >
             <span className="prop-label">
-              Progress<span className="key-mark">{keyMark}</span>
+              {t("Progress")}
+              <span className="key-mark">{keyMark}</span>
             </span>
             <NumberField
               className="axis-field"
@@ -126,7 +132,10 @@ export function LayerPathFields({
               onCommit={(value, tx) => onProgress(value / 100, tx)}
             />
           </div>
-          <label className="check-row" title="Turn the layer to face the direction of the path">
+          <label
+            className="check-row"
+            title={t("Turn the layer to face the direction of the path")}
+          >
             <input
               type="checkbox"
               checked={follow.orient}
@@ -137,7 +146,8 @@ export function LayerPathFields({
                 );
               }}
             />
-            Orient along path
+
+            {t("Orient along path")}
           </label>
         </>
       )}

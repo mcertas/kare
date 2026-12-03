@@ -61,7 +61,12 @@ export function CommandPalette({ actions, overrides, onClose }: CommandPalettePr
       className="modal-backdrop palette-backdrop"
       onPointerDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="command-palette" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div
+        className="command-palette"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("Command palette")}
+      >
         <input
           className="palette-input"
           autoFocus
@@ -83,7 +88,7 @@ export function CommandPalette({ actions, overrides, onClose }: CommandPalettePr
           }}
         />
         <ul className="palette-results" id="palette-results" role="listbox" ref={listRef}>
-          {results.length === 0 && <li className="palette-empty">No matching commands</li>}
+          {results.length === 0 && <li className="palette-empty">{t("No matching commands")}</li>}
           {results.map((action, i) => (
             <li
               key={action.id}

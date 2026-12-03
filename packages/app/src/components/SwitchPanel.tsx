@@ -23,6 +23,7 @@ import { audioEngine } from "../audio/engine";
 import { PanelSection } from "./PanelSection";
 import { NumberField } from "./NumberField";
 
+import { t } from "../i18n";
 interface SwitchPanelProps {
   doc: KareDocument;
   store: DocumentStore;
@@ -67,10 +68,10 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
   const report = (count: number, missing: readonly string[], source: string) =>
     setLipSync(
       count === 0
-        ? "No mouth layer matches. Name the layers AI, E, O, U, etc, FV, L, MBP, WQ and rest."
-        : `Keyed ${count} mouth changes from ${source}.` +
+        ? t("No mouth layer matches. Name the layers AI, E, O, U, etc, FV, L, MBP, WQ and rest.")
+        : t("Keyed {n} mouth changes from {source}.", { n: count, source }) +
             (missing.length > 0
-              ? ` No layer for ${missing.join(", ")}: similar mouths were used.`
+              ? ` ${t("No layer for {names}: similar mouths were used.", { names: missing.join(", ") })}`
               : ""),
     );
 
@@ -90,7 +91,11 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
       "Lip-sync from text",
     );
     if (count > 0) store.execute(command);
-    report(count, missing, track && levels ? `the text and ${track.name}` : "the text");
+    report(
+      count,
+      missing,
+      track && levels ? t("the text and {name}", { name: track.name }) : t("the text"),
+    );
     if (count > 0) setSpeech(null);
   };
 
@@ -98,7 +103,11 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
   const importFile = async (file: File) => {
     const parsed = parseLipSyncFile(await file.text(), doc.meta.fps);
     if (!parsed) {
-      setLipSync(`Couldn't read ${file.name}: not a Moho, Papagayo or Rhubarb lip-sync file.`);
+      setLipSync(
+        t("Couldn't read {file}: not a Moho, Papagayo or Rhubarb lip-sync file.", {
+          file: file.name,
+        }),
+      );
       return;
     }
     const current = store.getState().doc;
@@ -118,14 +127,16 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
     if (!track) return;
     const levels = await audioEngine.levels(track.src, doc.meta.fps);
     if (!levels) {
-      setLipSync(`Couldn't read ${track.name}.`);
+      setLipSync(t("Couldn't read {file}.", { file: track.name }));
       return;
     }
     const current = store.getState().doc;
     const { command, count } = keySwitchFromLevels(current, layer.id, levels, track.startFrame);
     if (count > 0) store.execute(command);
     setLipSync(
-      count > 0 ? `Keyed ${count} mouth changes from ${track.name}.` : "The audio is silent.",
+      count > 0
+        ? t("Keyed {n} mouth changes from {source}.", { n: count, source: track.name })
+        : t("The audio is silent."),
     );
   };
 
@@ -135,20 +146,23 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
     if (count > 0) store.execute(command);
     setLipSync(
       count > 0
-        ? `Keyed ${count} ${count === 1 ? "marker" : "markers"}.`
-        : "No marker label matches a layer name in this switch.",
+        ? count === 1
+          ? t("Keyed {n} marker.", { n: count })
+          : t("Keyed {n} markers.", { n: count })
+        : t("No marker label matches a layer name in this switch."),
     );
   };
 
   return (
-    <PanelSection id="switch" title={`Switch · ${layer.name}`}>
+    <PanelSection id="switch" title={t("Switch · {name}", { name: layer.name })}>
       {children.length === 0 ? (
         <p className="hint">
-          Add drawings with New drawing below, or drag layers into this switch layer. One of them is
-          shown at a time.
+          {t(
+            "Add drawings with New drawing below, or drag layers into this switch layer. One of them is shown at a time.",
+          )}
         </p>
       ) : (
-        <ul className="layer-list switch-list" aria-label="Switch layers">
+        <ul className="layer-list switch-list" aria-label={t("Switch layers")}>
           {children.map((child) => (
             <li
               key={child.id}
@@ -156,10 +170,12 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
               aria-selected={child.id === visible}
               title={
                 skinOwner
-                  ? `Show this layer in the skin ${skinOwner.skin.name}`
+                  ? t("Show this layer in the skin {name}", { name: skinOwner.skin.name })
                   : driver
-                    ? "This switch follows its bone; turn the bone (or its dial) to change layers"
-                    : "Show this layer from the current frame on"
+                    ? t(
+                        "This switch follows its bone; turn the bone (or its dial) to change layers",
+                      )
+                    : t("Show this layer from the current frame on")
               }
               onClick={() => pick(child.id)}
               onDoubleClick={() => editor.setActiveLayer(child.id)}
@@ -175,16 +191,18 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
       {skinOwner && (
         <div className="skin-note">
           <p className="hint">
-            Controlled by the skin <strong>{skinOwner.skin.name}</strong> of {skinOwner.layer.name}:
-            clicking a layer changes the skin, and this switch's keys are not used.
+            {t(
+              "Controlled by the skin {skin} of {layer}: clicking a layer changes the skin, and this switch's keys are not used.",
+              { skin: skinOwner.skin.name, layer: skinOwner.layer.name },
+            )}
           </p>
           <button
             type="button"
             className="wide"
-            title="Let this switch follow its own keys again in every skin"
+            title={t("Let this switch follow its own keys again in every skin")}
             onClick={() => store.execute(removeSwitchFromSkins(doc, skinOwner.layer.id, layer.id))}
           >
-            Remove from skins
+            {t("Remove from skins")}
           </button>
         </div>
       )}
@@ -192,20 +210,25 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
         <button
           type="button"
           className="wide"
-          title={`Let the skins of ${skinHolder.name} choose this switch's drawing (each skin starts with the one shown now)`}
+          title={t(
+            "Let the skins of {name} choose this switch's drawing (each skin starts with the one shown now)",
+            { name: skinHolder.name },
+          )}
           onClick={() => store.execute(addSwitchToSkins(doc, skinHolder.id, layer.id, visible))}
         >
-          Add to skins
+          {t("Add to skins")}
         </button>
       )}
       <label
         className="prop-row"
-        title="Let a bone choose the layer: turning it from the first angle to the second goes through the layers from top to bottom (it also gets a dial)"
+        title={t(
+          "Let a bone choose the layer: turning it from the first angle to the second goes through the layers from top to bottom (it also gets a dial)",
+        )}
       >
-        <span className="prop-label">Driven by</span>
+        <span className="prop-label">{t("Driven by")}</span>
         <select
           className="prop-wide"
-          aria-label="Switch driven by bone"
+          aria-label={t("Switch driven by bone")}
           value={driver?.boneId ?? ""}
           onChange={(e) => {
             const bone = bones.find((b) => b.bone.id === e.target.value)?.bone;
@@ -221,7 +244,7 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
             );
           }}
         >
-          <option value="">None (keys)</option>
+          <option value="">{t("None (keys)")}</option>
           {bones.map(({ layer: owner, bone }) => (
             <option key={bone.id} value={bone.id}>
               {owner.name} · {bone.name}
@@ -230,11 +253,14 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
         </select>
       </label>
       {driver && (
-        <div className="prop-row" title="The bone angle range that goes through all the layers">
-          <span className="prop-label">Angle</span>
+        <div
+          className="prop-row"
+          title={t("The bone angle range that goes through all the layers")}
+        >
+          <span className="prop-label">{t("Angle")}</span>
           <NumberField
             className="axis-field"
-            label="From°"
+            label={t("From°")}
             value={driver.from}
             min={-36000}
             max={36000}
@@ -242,7 +268,7 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
           />
           <NumberField
             className="axis-field"
-            label="To°"
+            label={t("To°")}
             value={driver.to}
             min={-36000}
             max={36000}
@@ -253,39 +279,43 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
       <div className="button-grid">
         <button
           type="button"
-          title="Add an empty drawing shown from this frame on (Shift+N)"
+          title={t("Add an empty drawing shown from this frame on (Shift+N)")}
           onClick={() => onAddDrawing(false)}
         >
-          New drawing
+          {t("New drawing")}
         </button>
         <button
           type="button"
           disabled={visible === null}
-          title="Copy the drawing shown at this frame and show the copy from here on (Alt+Shift+N)"
+          title={t(
+            "Copy the drawing shown at this frame and show the copy from here on (Alt+Shift+N)",
+          )}
           onClick={() => onAddDrawing(true)}
         >
-          Duplicate drawing
+          {t("Duplicate drawing")}
         </button>
       </div>
       <p className="hint">
         {driver
-          ? "Driven by a bone: turn it to change layers. Double-click: edit that drawing."
-          : "Click: show from this frame. Double-click: edit that drawing."}
+          ? t("Driven by a bone: turn it to change layers. Double-click: edit that drawing.")
+          : t("Click: show from this frame. Double-click: edit that drawing.")}
       </p>
       <button
         type="button"
         className="wide"
         disabled={doc.markers.length === 0}
-        title="Lip-sync: at each marker whose label matches a layer name here (e.g. AI, O, MBP), show that layer"
+        title={t(
+          "Lip-sync: at each marker whose label matches a layer name here (e.g. AI, O, MBP), show that layer",
+        )}
         onClick={keyFromMarkers}
       >
-        Key from markers
+        {t("Key from markers")}
       </button>
       {doc.audio.length > 0 && (
         <div className="lip-sync-audio">
           {doc.audio.length > 1 && (
             <select
-              aria-label="Audio for lip-sync"
+              aria-label={t("Audio for lip-sync")}
               value={track?.id ?? ""}
               onChange={(e) => setAudioId(e.target.value)}
             >
@@ -300,10 +330,12 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
             type="button"
             className="wide"
             disabled={layer.children.length < 2}
-            title="Automatic lip-sync by loudness: quiet = the bottom layer (closed mouth), louder = layers further up (more open). Replaces this switch's keys while the audio plays."
+            title={t(
+              "Automatic lip-sync by loudness: quiet = the bottom layer (closed mouth), louder = layers further up (more open). Replaces this switch's keys while the audio plays.",
+            )}
             onClick={() => void keyFromAudio()}
           >
-            Lip-sync from audio
+            {t("Lip-sync from audio")}
           </button>
         </div>
       )}
@@ -311,18 +343,22 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
         <button
           type="button"
           disabled={layer.children.length < 2}
-          title="Phoneme lip-sync: type what is said (English); the words are spread over the spoken part of the audio and turned into mouth shapes"
+          title={t(
+            "Phoneme lip-sync: type what is said (English); the words are spread over the spoken part of the audio and turned into mouth shapes",
+          )}
           onClick={() => setSpeech(speech === null ? "" : null)}
         >
-          From text…
+          {t("From text…")}
         </button>
         <button
           type="button"
           disabled={layer.children.length < 2}
-          title="Import timed mouth shapes made with Papagayo or Moho (.dat) or Rhubarb Lip Sync (.tsv, .json); they start where the audio starts"
+          title={t(
+            "Import timed mouth shapes made with Papagayo or Moho (.dat) or Rhubarb Lip Sync (.tsv, .json); they start where the audio starts",
+          )}
           onClick={() => fileInput.current?.click()}
         >
-          Import file…
+          {t("Import file…")}
         </button>
       </div>
       <input
@@ -340,9 +376,9 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
         <div className="lip-sync-text">
           <textarea
             className="text-content"
-            aria-label="Spoken text"
+            aria-label={t("Spoken text")}
             rows={3}
-            placeholder="Type the words that are said, e.g. Hello, how are you?"
+            placeholder={t("Type the words that are said, e.g. Hello, how are you?")}
             value={speech}
             autoFocus
             onKeyDown={(e) => e.stopPropagation()}
@@ -354,15 +390,18 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
             disabled={!speech.trim()}
             onClick={() => void keyFromText()}
           >
-            {track ? `Lip-sync with ${track.name}` : "Lip-sync from this frame"}
+            {track
+              ? t("Lip-sync with {name}", { name: track.name })
+              : t("Lip-sync from this frame")}
           </button>
         </div>
       )}
       {lipSync && <p className="hint">{lipSync}</p>}
       {doc.audio.length > 0 && (
         <p className="hint">
-          Lip-sync from audio uses loudness: put the closed mouth at the bottom and more open shapes
-          above it.
+          {t(
+            "Lip-sync from audio uses loudness: put the closed mouth at the bottom and more open shapes above it.",
+          )}
         </p>
       )}
     </PanelSection>

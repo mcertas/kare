@@ -23,6 +23,7 @@ import { askConfirm, showAlert } from "./ConfirmDialog";
 import { NumberField } from "./NumberField";
 import { PanelSection } from "./PanelSection";
 
+import { t } from "../i18n";
 interface SymbolsPanelProps {
   /** Asıl doküman ve depo: semboller ana dokümanda tutulur. */
   doc: KareDocument;
@@ -59,7 +60,7 @@ export function SymbolsPanel({ doc, store, editor, editorState, layer }: Symbols
       {editing && (
         <EditingSection editing={editing} doc={doc} store={store} editor={editor} nameTx={nameTx} />
       )}
-      <PanelSection id="symbols" title="Symbols">
+      <PanelSection id="symbols" title={t("Symbols")}>
         {instance && (
           <InstanceSection
             instance={instance}
@@ -111,13 +112,20 @@ function EditingSection({
     store.execute(commitSymbolView(current, editing.id, next, "Symbol length"));
   };
   return (
-    <PanelSection id="symbol-editing" title="Symbol">
+    <PanelSection id="symbol-editing" title={t("Symbol")}>
       <p className="hint">
-        Editing &ldquo;{editing.name}&rdquo;. Changes appear in all {count} instance
-        {count === 1 ? "" : "s"}.
+        {count === 1
+          ? t("Editing “{name}”. Changes appear in all {n} instance.", {
+              name: editing.name,
+              n: count,
+            })
+          : t("Editing “{name}”. Changes appear in all {n} instances.", {
+              name: editing.name,
+              n: count,
+            })}
       </p>
       <label className="field">
-        <span>Name</span>
+        <span>{t("Name")}</span>
         <input
           type="text"
           value={editing.name}
@@ -132,7 +140,7 @@ function EditingSection({
         />
       </label>
       <NumberField
-        label="Length (frames)"
+        label={t("Length (frames)")}
         value={editing.duration}
         min={1}
         max={100000}
@@ -142,19 +150,23 @@ function EditingSection({
       <button
         type="button"
         className="wide"
-        title={outer ? `Go back to editing "${outer.name}"` : "Go back to the main animation"}
+        title={
+          outer
+            ? t('Go back to editing "{name}"', { name: outer.name })
+            : t("Go back to the main animation")
+        }
         onClick={() => editor.exitSymbol()}
       >
-        {outer ? `Done (back to "${outer.name}")` : "Done"}
+        {outer ? t('Done (back to "{name}")', { name: outer.name }) : t("Done")}
       </button>
       {outer && (
         <button
           type="button"
           className="wide"
-          title="Leave every symbol and go back to the main animation"
+          title={t("Leave every symbol and go back to the main animation")}
           onClick={() => editor.setEditingSymbol(null)}
         >
-          Back to main animation
+          {t("Back to main animation")}
         </button>
       )}
     </PanelSection>
@@ -179,37 +191,43 @@ function InstanceSection({
     <>
       <p className="hint">
         {instanceOf
-          ? `Instance of "${instanceOf.name}" (${instanceOf.duration} frames). Move, turn, scale, fade and time it like any layer; edit the symbol to change every instance.`
-          : "This symbol is missing from the project."}
+          ? t(
+              'Instance of "{name}" ({n} frames). Move, turn, scale, fade and time it like any layer; edit the symbol to change every instance.',
+              { name: instanceOf.name, n: instanceOf.duration },
+            )
+          : t("This symbol is missing from the project.")}
       </p>
       {instanceOf && (
         <>
-          <label className="check-row" title="Start the symbol again when it reaches its end">
+          <label className="check-row" title={t("Start the symbol again when it reaches its end")}>
             <input
               type="checkbox"
               checked={instance.loop !== false}
               onChange={(e) => run(setSymbolLoop(target(), instance.id, e.target.checked))}
             />
-            Loop
+
+            {t("Loop")}
           </label>
           <button
             type="button"
             className="wide"
             onClick={() => editor.setEditingSymbol(instanceOf.id)}
           >
-            Edit symbol
+            {t("Edit symbol")}
           </button>
           <button
             type="button"
             className="wide"
-            title="Turn this instance into ordinary layers (a copy of the symbol's layers). The symbol and its other instances don't change."
+            title={t(
+              "Turn this instance into ordinary layers (a copy of the symbol's layers). The symbol and its other instances don't change.",
+            )}
             onClick={() => {
               const { command, warnings } = detachSymbol(target(), instance.id);
               run(command);
               if (warnings.length > 0) void showAlert(warnings.join(" "));
             }}
           >
-            Detach from symbol
+            {t("Detach from symbol")}
           </button>
         </>
       )}
@@ -250,9 +268,11 @@ function SymbolList({
     const count = symbolInstances(store.getState().doc, symbolId).length;
     const ok = await askConfirm(
       count === 0
-        ? `Delete the symbol "${name}"?`
-        : `Delete the symbol "${name}" and its ${count} instance${count === 1 ? "" : "s"}?`,
-      { confirm: "Delete symbol" },
+        ? t('Delete the symbol "{name}"?', { name })
+        : count === 1
+          ? t('Delete the symbol "{name}" and its {n} instance?', { name, n: count })
+          : t('Delete the symbol "{name}" and its {n} instances?', { name, n: count }),
+      { confirm: t("Delete symbol") },
     );
     if (ok) store.execute(deleteSymbol(store.getState().doc, symbolId));
   };
@@ -264,7 +284,12 @@ function SymbolList({
         const nestable = canNestSymbol(doc, s.id, editing?.id ?? null);
         return (
           <li key={s.id} className="symbol-row">
-            <span className="symbol-name" title={`${count} instance${count === 1 ? "" : "s"}`}>
+            <span
+              className="symbol-name"
+              title={
+                count === 1 ? t("{n} instance", { n: count }) : t("{n} instances", { n: count })
+              }
+            >
               {s.name} <span className="muted">×{count}</span>
             </span>
             <button
@@ -273,29 +298,29 @@ function SymbolList({
               title={
                 nestable
                   ? editing
-                    ? `Add an instance of this symbol inside "${editing.name}"`
-                    : "Add an instance of this symbol"
-                  : "A symbol can't contain itself or a symbol that contains it"
+                    ? t('Add an instance of this symbol inside "{name}"', { name: editing.name })
+                    : t("Add an instance of this symbol")
+                  : t("A symbol can't contain itself or a symbol that contains it")
               }
               onClick={() => insert(s.id)}
             >
-              Insert
+              {t("Insert")}
             </button>
             {!editing && (
               <>
                 <button
                   type="button"
-                  title="Edit the symbol (all instances change)"
+                  title={t("Edit the symbol (all instances change)")}
                   onClick={() => editor.setEditingSymbol(s.id)}
                 >
-                  Edit
+                  {t("Edit")}
                 </button>
                 <button
                   type="button"
-                  title="Delete the symbol and its instances"
+                  title={t("Delete the symbol and its instances")}
                   onClick={() => void remove(s.id, s.name)}
                 >
-                  Delete
+                  {t("Delete")}
                 </button>
               </>
             )}

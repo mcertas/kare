@@ -32,6 +32,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createLayerOps } from "../layerOps";
 import { menuPlacement, type MenuPlacement } from "../menuPlacement";
 
+import { msg, t } from "../i18n";
 interface LayerPanelProps {
   doc: KareDocument;
   store: DocumentStore;
@@ -60,14 +61,14 @@ function layerExtras(layer: Layer): FloatingPanelId[] {
 }
 
 const TYPE_LABELS: Record<Layer["type"], string> = {
-  vector: "Vector",
-  group: "Group",
-  image: "Image",
-  raster: "Raster",
-  symbol: "Symbol",
-  bone: "Bone",
-  switch: "Switch",
-  warp: "Warp",
+  vector: msg("Vector layer"),
+  group: msg("Layer group"),
+  image: msg("Image layer"),
+  raster: msg("Raster layer"),
+  symbol: msg("Symbol layer"),
+  bone: msg("Bone layer"),
+  switch: msg("Switch layer"),
+  warp: msg("Warp layer"),
 };
 
 /** Metin katmanı (metinli vektör katmanı); listede T ile gösterilir. */
@@ -77,13 +78,13 @@ const isNote = (layer: Layer) => layer.type === "vector" && layer.note !== undef
 
 /** Listede gösterilen tür: ipucu ve renk sınıfı (ikon adı `layer-<kind>`). */
 function typeBadge(layer: Layer): { title: string; kind: string } {
-  if (isText(layer)) return { title: "Text layer", kind: "text" };
-  if (isNote(layer)) return { title: "Note layer (not exported)", kind: "note" };
+  if (isText(layer)) return { title: t("Text layer"), kind: "text" };
+  if (isNote(layer)) return { title: t("Note layer (not exported)"), kind: "note" };
   // Kapların kendi ikonu kalır; taslak olduğu adın yanındaki işaretle belli olur.
   if (layer.guide && layer.type === "vector") {
-    return { title: "Guide layer (editor only, not exported)", kind: "guide" };
+    return { title: t("Guide layer (editor only, not exported)"), kind: "guide" };
   }
-  return { title: `${TYPE_LABELS[layer.type]} layer`, kind: layer.type };
+  return { title: t(TYPE_LABELS[layer.type]), kind: layer.type };
 }
 
 function nextName(doc: KareDocument, prefix: string): string {
@@ -169,7 +170,7 @@ export function LayerPanel({
       };
       insert(layer);
     } catch {
-      setError("Couldn't open the image. Choose a PNG or JPG file.");
+      setError(t("Couldn't open the image. Choose a PNG or JPG file."));
     }
   };
 
@@ -202,10 +203,10 @@ export function LayerPanel({
   const rows = visibleRows(doc, doc.layers, collapsed, frame);
 
   return (
-    <PanelSection id="layers" title="Layers" className="layer-panel">
+    <PanelSection id="layers" title={t("Layers")} className="layer-panel">
       {error && <p className="error">{error}</p>}
 
-      <ul className="layer-list" role="tree" aria-label="Layers">
+      <ul className="layer-list" role="tree" aria-label={t("Layers")}>
         {rows.map((row) => {
           const layer = row.item;
           const active = layer.id === activeLayerId;
@@ -254,7 +255,7 @@ export function LayerPanel({
                 <button
                   type="button"
                   className="icon-button"
-                  aria-label={collapsed.has(layer.id) ? "Expand group" : "Collapse group"}
+                  aria-label={collapsed.has(layer.id) ? t("Expand group") : t("Collapse group")}
                   onClick={(e) => {
                     e.stopPropagation();
                     const next = new Set(collapsed);
@@ -290,8 +291,8 @@ export function LayerPanel({
                   className={`layer-name ${layer.visible ? "" : "hidden-layer"} ${layer.guide ? "guide-layer" : ""}`}
                   title={
                     layer.guide
-                      ? "Guide layer: shows only while editing. Double-click to rename"
-                      : "Double-click to rename"
+                      ? t("Guide layer: shows only while editing. Double-click to rename")
+                      : t("Double-click to rename")
                   }
                   onDoubleClick={() => setRenaming(layer.id)}
                 >
@@ -302,13 +303,16 @@ export function LayerPanel({
                 const extras = layerExtras(layer);
                 const first = extras[0];
                 if (!first || !onOpenPanel) return null;
-                const names = extras.map((id) => FLOATING_PANEL_TITLES[id]).join(", ");
+                const names = extras.map((id) => t(FLOATING_PANEL_TITLES[id])).join(", ");
                 return (
                   <button
                     type="button"
                     className="layer-fx"
-                    title={`Uses ${names}. Click to open ${FLOATING_PANEL_TITLES[first]}.`}
-                    aria-label={`Layer settings in use: ${names}`}
+                    title={t("Uses {names}. Click to open {panel}.", {
+                      names,
+                      panel: t(FLOATING_PANEL_TITLES[first]),
+                    })}
+                    aria-label={t("Layer settings in use: {names}", { names })}
                     onClick={(e) => {
                       e.stopPropagation();
                       editor.setActiveLayer(layer.id);
@@ -322,8 +326,8 @@ export function LayerPanel({
               <button
                 type="button"
                 className="icon-button"
-                aria-label={layer.visible ? "Hide" : "Show"}
-                title={layer.visible ? "Hide" : "Show"}
+                aria-label={layer.visible ? t("Hide") : t("Show")}
+                title={layer.visible ? t("Hide") : t("Show")}
                 onClick={(e) => {
                   e.stopPropagation();
                   toggle(layer, "visible");
@@ -335,8 +339,8 @@ export function LayerPanel({
                 type="button"
                 className="icon-button"
                 aria-pressed={layer.locked}
-                aria-label={layer.locked ? "Unlock" : "Lock"}
-                title={layer.locked ? "Unlock" : "Lock"}
+                aria-label={layer.locked ? t("Unlock") : t("Lock")}
+                title={layer.locked ? t("Unlock") : t("Lock")}
                 onClick={(e) => {
                   e.stopPropagation();
                   toggle(layer, "locked");
@@ -348,12 +352,12 @@ export function LayerPanel({
           );
         })}
       </ul>
-      <div className="layer-actions" role="toolbar" aria-label="Layer actions">
+      <div className="layer-actions" role="toolbar" aria-label={t("Layer actions")}>
         <button
           type="button"
           className="icon-button"
-          title="New vector layer"
-          aria-label="New vector layer"
+          title={t("New vector layer")}
+          aria-label={t("New vector layer")}
           onClick={ops.newVectorLayer}
         >
           <Icon name="add-layer" />
@@ -361,8 +365,8 @@ export function LayerPanel({
         <button
           type="button"
           className="icon-button"
-          title="New group: drag layers into it"
-          aria-label="New group"
+          title={t("New group: drag layers into it")}
+          aria-label={t("New group")}
           onClick={ops.newGroup}
         >
           <Icon name="add-group" />
@@ -370,24 +374,28 @@ export function LayerPanel({
         <AddLayerMenu
           items={[
             {
-              label: "Bone layer",
+              label: t("Bone layer"),
               icon: "layer-bone",
-              hint: "Skeleton: draw bones with Add Bone (N), then drag layers into it",
+              hint: t("Skeleton: draw bones with Add Bone (N), then drag layers into it"),
               onSelect: () => insert(withCenter(createBoneLayer(nextName(doc, "Skeleton")))),
             },
             {
-              label: "Switch layer",
+              label: t("Switch layer"),
               icon: "layer-switch",
-              hint: "Shows one of its layers at a time: mouth shapes, poses, frame-by-frame drawings",
+              hint: t(
+                "Shows one of its layers at a time: mouth shapes, poses, frame-by-frame drawings",
+              ),
               onSelect: () => insert(withCenter(createSwitchLayer(nextName(doc, "Switch")))),
             },
             {
-              label: "Warp",
+              label: t("Warp"),
               icon: "layer-warp",
               hint:
                 activeLayerId === null
-                  ? "Select a layer first: Warp wraps the active layer in a bendable mesh"
-                  : "Wraps the active layer in a bendable mesh; drag its points with Warp Mesh (G)",
+                  ? t("Select a layer first: Warp wraps the active layer in a bendable mesh")
+                  : t(
+                      "Wraps the active layer in a bendable mesh; drag its points with Warp Mesh (G)",
+                    ),
               disabled: activeLayerId === null,
               onSelect: () => {
                 if (activeLayerId === null) return;
@@ -402,25 +410,31 @@ export function LayerPanel({
               },
             },
             {
-              label: "Raster layer",
+              label: t("Raster layer"),
               icon: "layer-raster",
-              hint: "Paint pixels with Paint Brush (5) and Raster Eraser (6); one drawing per frame for frame-by-frame animation",
+              hint: t(
+                "Paint pixels with Paint Brush (5) and Raster Eraser (6); one drawing per frame for frame-by-frame animation",
+              ),
               onSelect: () => {
                 insert(createRasterLayer(nextName(doc, "Raster"), doc.meta));
                 editor.setTool("paint-brush");
               },
             },
             {
-              label: "Guide layer",
+              label: t("Guide layer"),
               icon: "layer-guide",
-              hint: "For sketches and reference drawings: shows faded while editing, never in exports",
+              hint: t(
+                "For sketches and reference drawings: shows faded while editing, never in exports",
+              ),
               onSelect: () =>
                 insert(withCenter({ ...createVectorLayer(nextName(doc, "Guide")), guide: true })),
             },
             {
-              label: "Note",
+              label: t("Note"),
               icon: "layer-note",
-              hint: "A sticky note for yourself or your team; shows only while editing, never in exports",
+              hint: t(
+                "A sticky note for yourself or your team; shows only while editing, never in exports",
+              ),
               onSelect: () => {
                 // Not sayfanın ortasında açılır.
                 const size = noteBoxSize({ ...DEFAULT_NOTE, content: "Note", x: 0, y: 0 });
@@ -432,9 +446,9 @@ export function LayerPanel({
               },
             },
             {
-              label: "Image…",
+              label: t("Image…"),
               icon: "layer-image",
-              hint: "Import a PNG or JPG",
+              hint: t("Import a PNG or JPG"),
               onSelect: () => fileInput.current?.click(),
             },
           ]}
@@ -443,8 +457,8 @@ export function LayerPanel({
         <button
           type="button"
           className="icon-button"
-          title="Duplicate the active layer"
-          aria-label="Duplicate layer"
+          title={t("Duplicate the active layer")}
+          aria-label={t("Duplicate layer")}
           disabled={activeLayerId === null}
           onClick={ops.duplicate}
         >
@@ -453,8 +467,8 @@ export function LayerPanel({
         <button
           type="button"
           className="icon-button"
-          title="Delete the active layer"
-          aria-label="Delete layer"
+          title={t("Delete the active layer")}
+          aria-label={t("Delete layer")}
           disabled={activeLayerId === null}
           onClick={ops.remove}
         >
@@ -543,8 +557,8 @@ function AddLayerMenu({ items }: { items: readonly AddLayerItem[] }) {
         className="icon-button add-more"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="More layer types"
-        title="More layer types: bone, switch, warp, raster, guide, note, image"
+        aria-label={t("More layer types")}
+        title={t("More layer types: bone, switch, warp, raster, guide, note, image")}
         onClick={() => setOpen(!open)}
       >
         <Icon name="add-more" size={16} />

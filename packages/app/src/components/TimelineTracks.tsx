@@ -15,6 +15,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { WAVEFORM_SAMPLES_PER_FRAME, type Waveform } from "../audio/useWaveforms";
 
+import { t } from "../i18n";
 /**
  * Yatay sürükleyerek kare cinsinden bir değeri değiştirir (işaretçi, ses başlangıcı). Fare hiç
  * kımıldamazsa `onClick` çağrılır. Bir sürükleme tek undo adımıdır.
@@ -103,17 +104,17 @@ function MarkerFlag({
     game?.kind === "clip" ? (game.loop ? "↻ " : "▶ ") : game?.kind === "event" ? "⚡ " : "";
   const roleText =
     game?.kind === "clip"
-      ? `Clip start${game.loop ? " (loops)" : ""}${game.next ? `, then ${game.next}` : ""}`
+      ? `${game.loop ? t("Clip start (loops)") : t("Clip start")}${game.next ? t(", then {name}", { name: game.next }) : ""}`
       : game?.kind === "event"
-        ? "Event"
+        ? t("Event")
         : "";
-  const title = [marker.label || "(no label)", roleText, marker.note].filter(Boolean).join("\n");
+  const title = [marker.label || t("(no label)"), roleText, marker.note].filter(Boolean).join("\n");
   return (
     <button
       type="button"
       className="marker"
       style={{ left: marker.frame * frameWidth }}
-      title={`${title}\nFrame ${marker.frame} · drag to move, double-click to edit`}
+      title={`${title}\n${t("Frame {n} · drag to move, double-click to edit", { n: marker.frame })}`}
       onPointerDown={(e) => drag(e, marker.frame)}
       onDoubleClick={onEdit}
     >
@@ -175,10 +176,12 @@ export function AudioTrackRow({ store, track, waveform, frameWidth, height }: Au
         ref={canvasRef}
         className="waveform"
         style={{ left: track.startFrame * frameWidth, width, height }}
-        title={`${track.name} · drag to move in time`}
+        title={t("{name} · drag to move in time", { name: track.name })}
         onPointerDown={(e) => drag(e, track.startFrame)}
       />
-      {!waveform && <span className="waveform-loading">Loading {track.name}…</span>}
+      {!waveform && (
+        <span className="waveform-loading">{t("Loading {name}…", { name: track.name })}</span>
+      )}
     </div>
   );
 }
@@ -200,7 +203,10 @@ export function AudioTrackLabel({
       <button
         type="button"
         className="audio-name"
-        title={`${track.name} · volume ${Math.round(track.volume * 100)}% · click for settings`}
+        title={t("{name} · volume {percent}% · click for settings", {
+          name: track.name,
+          percent: Math.round(track.volume * 100),
+        })}
         onClick={onEdit}
       >
         ♪ {track.name}
@@ -209,8 +215,8 @@ export function AudioTrackLabel({
         type="button"
         className="icon-button"
         aria-pressed={track.muted}
-        aria-label={track.muted ? "Unmute" : "Mute"}
-        title={track.muted ? "Unmute" : "Mute"}
+        aria-label={track.muted ? t("Unmute") : t("Mute")}
+        title={track.muted ? t("Unmute") : t("Mute")}
         onClick={() =>
           store.execute(
             updateAudioTrack(
@@ -227,8 +233,8 @@ export function AudioTrackLabel({
       <button
         type="button"
         className="icon-button"
-        aria-label="Remove audio"
-        title="Remove audio"
+        aria-label={t("Remove audio")}
+        title={t("Remove audio")}
         onClick={() => store.execute(deleteAudioTrack(store.getState().doc, track.id))}
       >
         ×
@@ -305,19 +311,19 @@ export function MarkerDialog({ doc, store, markerId, onClose }: MarkerDialogProp
           e.stopPropagation();
         }}
       >
-        <h2 id="marker-title">Marker</h2>
+        <h2 id="marker-title">{t("Marker")}</h2>
         <label className="field">
-          <span>Label</span>
+          <span>{t("Label")}</span>
           <input
             className="text-input"
             autoFocus
             value={label}
-            placeholder="e.g. AI, O, MBP for lip-sync"
+            placeholder={t("e.g. AI, O, MBP for lip-sync")}
             onChange={(e) => setLabel(e.target.value)}
           />
         </label>
         <label className="field">
-          <span>Frame</span>
+          <span>{t("Frame")}</span>
           <input
             className="text-input"
             type="number"
@@ -328,28 +334,31 @@ export function MarkerDialog({ doc, store, markerId, onClose }: MarkerDialogProp
         </label>
         <label
           className="field"
-          title="For the sprite sheet export (games): a clip start begins a named animation that runs to the next clip start; an event (footstep, sound, effect) fires on this frame"
+          title={t(
+            "For the sprite sheet export (games): a clip start begins a named animation that runs to the next clip start; an event (footstep, sound, effect) fires on this frame",
+          )}
         >
-          <span>In games</span>
+          <span>{t("In games")}</span>
           <select
             className="text-input"
             value={role}
             onChange={(e) => setRole(e.target.value as "none" | "clip" | "event")}
           >
-            <option value="none">Just a marker</option>
-            <option value="clip">Clip start (label = clip name)</option>
-            <option value="event">Event (label = event name, note = data)</option>
+            <option value="none">{t("Just a marker")}</option>
+            <option value="clip">{t("Clip start (label = clip name)")}</option>
+            <option value="event">{t("Event (label = event name, note = data)")}</option>
           </select>
         </label>
         {role === "clip" && (
           <>
             <label className="check-row">
               <input type="checkbox" checked={loop} onChange={(e) => setLoop(e.target.checked)} />
-              Loop (walk, idle)
+
+              {t("Loop (walk, idle)")}
             </label>
             {otherClips.length > 0 && (
-              <label className="field" title="The clip a game plays when this one ends">
-                <span>Then play</span>
+              <label className="field" title={t("The clip a game plays when this one ends")}>
+                <span>{t("Then play")}</span>
                 <select
                   className="text-input"
                   value={next}
@@ -367,7 +376,7 @@ export function MarkerDialog({ doc, store, markerId, onClose }: MarkerDialogProp
           </>
         )}
         <label className="field">
-          <span>Note</span>
+          <span>{t("Note")}</span>
           <textarea
             className="text-input"
             rows={3}
@@ -383,10 +392,10 @@ export function MarkerDialog({ doc, store, markerId, onClose }: MarkerDialogProp
               onClose();
             }}
           >
-            Delete
+            {t("Delete")}
           </button>
           <button type="submit" className="primary">
-            Done
+            {t("Done")}
           </button>
         </div>
       </form>
@@ -426,9 +435,9 @@ export function AudioDialog({ doc, store, trackId, onClose }: AudioDialogProps) 
           e.stopPropagation();
         }}
       >
-        <h2 id="audio-title">Audio</h2>
+        <h2 id="audio-title">{t("Audio")}</h2>
         <label className="field">
-          <span>Name</span>
+          <span>{t("Name")}</span>
           <input
             className="text-input"
             defaultValue={track.name}
@@ -439,7 +448,7 @@ export function AudioDialog({ doc, store, trackId, onClose }: AudioDialogProps) 
           />
         </label>
         <label className="field">
-          <span>Start frame</span>
+          <span>{t("Start frame")}</span>
           <input
             className="text-input"
             type="number"
@@ -454,14 +463,14 @@ export function AudioDialog({ doc, store, trackId, onClose }: AudioDialogProps) 
           />
         </label>
         <div className="field">
-          <span>Volume</span>
+          <span>{t("Volume")}</span>
           <div className="range-field">
             <input
               type="range"
               min={0}
               max={100}
               value={Math.round(track.volume * 100)}
-              aria-label="Volume"
+              aria-label={t("Volume")}
               onPointerDown={() => (volumeTx.current = createId("tx"))}
               onPointerUp={() => (volumeTx.current = undefined)}
               onChange={(e) =>
@@ -479,7 +488,8 @@ export function AudioDialog({ doc, store, trackId, onClose }: AudioDialogProps) 
               change({ muted: e.target.checked }, e.target.checked ? "Mute audio" : "Unmute audio")
             }
           />
-          Mute
+
+          {t("Mute")}
         </label>
         <div className="modal-actions">
           <button
@@ -489,10 +499,10 @@ export function AudioDialog({ doc, store, trackId, onClose }: AudioDialogProps) 
               onClose();
             }}
           >
-            Remove
+            {t("Remove")}
           </button>
           <button type="button" className="primary" onClick={onClose}>
-            Done
+            {t("Done")}
           </button>
         </div>
       </div>

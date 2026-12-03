@@ -7,6 +7,7 @@ import {
   type KareDocument,
 } from "@kare/core";
 import { useState } from "react";
+import { t } from "../i18n";
 
 interface ClipTrackProps {
   doc: KareDocument;
@@ -46,7 +47,12 @@ export function ClipTrack({
             key={clip.id}
             className={`clip-bar ${clip.id === selectedId ? "selected" : ""}`}
             style={{ left: start * frameWidth, width: Math.max(4, (end - start) * frameWidth) }}
-            title={`${action.name}: frames ${start}–${Math.round(end)}${repeat}${speed}. Drag to move, Delete removes it.`}
+            title={t("{name}: frames {start}–{end}{extra}. Drag to move, Delete removes it.", {
+              name: action.name,
+              start,
+              end: Math.round(end),
+              extra: `${repeat}${speed}`,
+            })}
             onPointerDown={(e) => {
               e.stopPropagation();
               if (e.button !== 0) return;

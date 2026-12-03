@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import { askConfirm } from "./ConfirmDialog";
 import { Icon } from "./Icon";
 
+import { t } from "../i18n";
 interface ScenesMenuProps {
   /** Asıl doküman ve depo: sahneler ana dokümana aittir. */
   doc: KareDocument;
@@ -66,9 +67,12 @@ export function ScenesMenu({ doc, store, editor }: ScenesMenuProps) {
 
   const remove = async () => {
     if (!current) return;
-    const ok = await askConfirm(`Delete the scene "${current.name}" and everything in it?`, {
-      confirm: "Delete scene",
-    });
+    const ok = await askConfirm(
+      t('Delete the scene "{name}" and everything in it?', { name: current.name }),
+      {
+        confirm: t("Delete scene"),
+      },
+    );
     if (!ok) return;
     leaveEditing();
     store.execute(deleteScene(store.getState().doc, current.id));
@@ -81,7 +85,7 @@ export function ScenesMenu({ doc, store, editor }: ScenesMenuProps) {
         className="scenes-menu-button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        title="Scenes: go to another scene, add, rename, reorder or delete scenes"
+        title={t("Scenes: go to another scene, add, rename, reorder or delete scenes")}
         onClick={() => setOpen(!open)}
       >
         <Icon name="scenes" size={16} />
@@ -94,15 +98,15 @@ export function ScenesMenu({ doc, store, editor }: ScenesMenuProps) {
         <Icon name="chevron-down" size={14} />
       </button>
       {open && (
-        <div className="scenes-popover" role="dialog" aria-label="Scenes">
-          <ul className="scene-list" aria-label="Scenes">
+        <div className="scenes-popover" role="dialog" aria-label={t("Scenes")}>
+          <ul className="scene-list" aria-label={t("Scenes")}>
             {scenes.map((s, i) => (
               <li key={s.id}>
                 <button
                   type="button"
                   className={`scene-row ${s.id === active ? "active" : ""}`}
                   aria-current={s.id === active ? "true" : undefined}
-                  title={s.id === active ? "The scene you are editing" : "Go to this scene"}
+                  title={s.id === active ? t("The scene you are editing") : t("Go to this scene")}
                   onClick={() => {
                     if (s.id === active) return;
                     leaveEditing();
@@ -111,14 +115,16 @@ export function ScenesMenu({ doc, store, editor }: ScenesMenuProps) {
                 >
                   <span className="scene-number">{i + 1}</span>
                   <span className="scene-name">{s.name}</span>
-                  {s.content && <span className="muted">{s.content.duration} fr</span>}
+                  {s.content && (
+                    <span className="muted">{t("{n} fr", { n: s.content.duration })}</span>
+                  )}
                 </button>
               </li>
             ))}
           </ul>
           {current && (
             <label className="field">
-              <span>Name</span>
+              <span>{t("Name")}</span>
               <input
                 type="text"
                 value={current.name}
@@ -136,47 +142,47 @@ export function ScenesMenu({ doc, store, editor }: ScenesMenuProps) {
           <div className="button-grid">
             <button
               type="button"
-              title="Add an empty scene after this one"
+              title={t("Add an empty scene after this one")}
               onClick={() => run((d) => addScene(d))}
             >
-              New scene
+              {t("New scene")}
             </button>
             <button
               type="button"
-              title="Copy this scene with its layers, animation and sound"
+              title={t("Copy this scene with its layers, animation and sound")}
               onClick={() => run((d) => duplicateScene(d))}
             >
-              Duplicate
+              {t("Duplicate")}
             </button>
             <button
               type="button"
               disabled={index <= 0}
-              title="Move this scene earlier"
+              title={t("Move this scene earlier")}
               onClick={() =>
                 current && store.execute(moveScene(store.getState().doc, current.id, -1))
               }
             >
-              Move up
+              {t("Move up")}
             </button>
             <button
               type="button"
               disabled={index === -1 || index >= scenes.length - 1}
-              title="Move this scene later"
+              title={t("Move this scene later")}
               onClick={() =>
                 current && store.execute(moveScene(store.getState().doc, current.id, 1))
               }
             >
-              Move down
+              {t("Move down")}
             </button>
           </div>
           <button
             type="button"
             className="wide"
             disabled={scenes.length <= 1}
-            title="Delete this scene"
+            title={t("Delete this scene")}
             onClick={() => void remove()}
           >
-            Delete scene
+            {t("Delete scene")}
           </button>
         </div>
       )}

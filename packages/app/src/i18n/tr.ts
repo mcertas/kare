@@ -161,11 +161,11 @@ export const tr: Catalog = {
   "Drag to draw a regular polygon; set the number of sides in the panel. Shift: even size. Alt: draw from the center.":
     "Sürükleyerek düzgün çokgen çiz; kenar sayısını panelden ayarla. Shift: eşit boyut. Alt: merkezden çiz.",
   "Click on the canvas to add a text there and type it; click a text to edit it. Enter or Esc finishes, Shift+Enter starts a new line. Font, size, color and Reveal (typewriter) are in the text's Text section.":
-    "Tuvale tıklayarak oraya metin ekle ve yaz; düzenlemek için metne tıkla. Enter ya da Esc bitirir, Shift+Enter yeni satır açar. Yazı tipi, boyut, renk ve Reveal (daktilo) metnin Text bölümündedir.",
+    "Tuvale tıklayarak oraya metin ekle ve yaz; düzenlemek için metne tıkla. Enter ya da Esc bitirir, Shift+Enter yeni satır açar. Yazı tipi, boyut, renk ve Görünme (daktilo) metnin Metin bölümündedir.",
   "Click inside a shape: apply the fill color. Click an empty area enclosed by lines: fill it with a new shape (small gaps in the lines are closed). Click a line or hold Shift: apply the stroke color. Alt+click: pick up the shape's colors.":
     "Şeklin içine tıkla: dolgu rengini uygula. Çizgilerle çevrili boş bir alana tıkla: yeni bir şekille doldur (çizgilerdeki küçük boşluklar kapatılır). Çizgiye tıkla ya da Shift'e bas: çizgi rengini uygula. Alt+tık: şeklin renklerini al.",
   "Drag across a shape to set its gradient from start to end; a shape without one gets a gradient from its fill color to white. Drag the round ends to adjust them. Shift: 15° steps. Pick Linear or Radial and edit the colors in the Fill box.":
-    "Şeklin üzerinde sürükleyerek gradyanın başını ve sonunu belirle; gradyanı olmayan şekil, dolgu renginden beyaza giden bir gradyan alır. Ayarlamak için yuvarlak uçları sürükle. Shift: 15° adımlar. Fill kutusunda Linear ya da Radial seç ve renkleri düzenle.",
+    "Şeklin üzerinde sürükleyerek gradyanın başını ve sonunu belirle; gradyanı olmayan şekil, dolgu renginden beyaza giden bir gradyan alır. Ayarlamak için yuvarlak uçları sürükle. Shift: 15° adımlar. Dolgu kutusunda Doğrusal ya da Dairesel seç ve renkleri düzenle.",
   "Drag a point right to thicken the line there, left to thin it. Selected points change together. ] turns on soft selection (nearby points change less) and grows it, [ shrinks or turns it off. A pen's pressure sets the width while drawing with Pencil.":
     "Noktayı sağa sürükle: çizgi orada kalınlaşır, sola: incelir. Seçili noktalar birlikte değişir. ] yumuşak seçimi açar (yakındaki noktalar daha az değişir) ve büyütür, [ küçültür ya da kapatır. Kalemle çizerken kalınlığı kalem ucunun basıncı belirler.",
   "Click a line between two points to hide it; the fill stays. Click a hidden line again to show it. The line under the pointer is highlighted.":
@@ -183,7 +183,7 @@ export const tr: Catalog = {
   "On a bone layer, drag to draw a bone. A new bone is attached to the selected bone; press Esc first to start a new chain. Alt+click: add a pin bone (no length) to hold and move points.":
     "Kemik katmanında sürükleyerek kemik çiz. Yeni kemik seçili kemiğe bağlanır; yeni bir zincir başlatmak için önce Esc'ye bas. Alt+tık: noktaları tutup taşımak için iğne kemik (uzunluksuz) ekle.",
   "Click a bone to select it. Drag it to rotate (Shift: 15° steps), with Squash & stretch on, drag the handle at its tip to turn and stretch it together with the drawing, Ctrl+drag to pull its tip with the parent bone following (IK), Alt+drag to change only its length, drag its round end to move it. Child bones follow.":
-    "Kemiğe tıklayarak seç. Sürükleyerek döndür (Shift: 15° adımlar); Squash & stretch açıkken ucundaki tutamağı sürükleyerek çizimle birlikte döndür ve uzat; Ctrl+sürükle: ucunu çek, üst kemik de peşinden gelsin (IK); Alt+sürükle: yalnızca uzunluğunu değiştir; yuvarlak ucunu sürükle: taşı. Alt kemikler de izler.",
+    "Kemiğe tıklayarak seç. Sürükleyerek döndür (Shift: 15° adımlar); Ezme ve uzatma açıkken ucundaki tutamağı sürükleyerek çizimle birlikte döndür ve uzat; Ctrl+sürükle: ucunu çek, üst kemik de peşinden gelsin (IK); Alt+sürükle: yalnızca uzunluğunu değiştir; yuvarlak ucunu sürükle: taşı. Alt kemikler de izler.",
   "Click a bone to select it, then drag away from or toward it to grow or shrink its shaded area of influence. Flexi-bound shapes follow the bones whose areas they are in.":
     "Kemiğe tıklayarak seç, sonra ondan uzağa ya da ona doğru sürükleyerek gölgeli etki alanını büyüt ya da küçült. Esnek bağlı şekiller, alanında bulundukları kemikleri izler.",
   "On a layer inside a bone layer: paint to make the selected bone move these points more (Alt: less). Red = follows the bone fully, blue = not at all. Ctrl+click a bone to pick it; [ and ] change the brush size.":
@@ -509,23 +509,23 @@ export const tr: Catalog = {
   Medium: "Orta",
   Large: "Büyük",
   "{tool} works on raster layers. Add one with More layer types (+ ▾) ▸ Raster layer, or select an existing raster layer.":
-    "{tool} raster katmanlarda çalışır. More layer types (+ ▾) ▸ Raster layer ile bir tane ekle ya da var olan bir raster katmanı seç.",
+    "{tool} raster katmanlarda çalışır. Diğer katman türleri (+ ▾) ▸ Raster katman ile bir tane ekle ya da var olan bir raster katmanı seç.",
   "{tool} works on bone layers. Add one with + Bone in Layers, or select an existing bone layer.":
-    "{tool} kemik katmanlarında çalışır. Katmanlar'daki + Bone ile bir tane ekle ya da var olan bir kemik katmanı seç.",
+    "{tool} kemik katmanlarında çalışır. Katmanlar'daki Diğer katman türleri (+ ▾) ▸ Kemik katmanı ile bir tane ekle ya da var olan bir kemik katmanı seç.",
   "This drawing doesn't follow the bones yet. Select it to bind it under Bones:":
-    "Bu çizim henüz kemikleri izlemiyor. Bones altında bağlamak için seç:",
+    "Bu çizim henüz kemikleri izlemiyor. Kemikler bölümünde bağlamak için seç:",
   "These drawings don't follow the bones yet. Select one to bind it under Bones:":
-    "Bu çizimler henüz kemikleri izlemiyor. Bones altında bağlamak için birini seç:",
+    "Bu çizimler henüz kemikleri izlemiyor. Kemikler bölümünde bağlamak için birini seç:",
   "Warp Mesh works on warp layers. Select a layer and choose More layer types (+ ▾) ▸ Warp under the layer list to wrap it in a mesh, or select an existing warp layer.":
-    "Bükme Ağı bükme katmanlarında çalışır. Bir katman seç ve katman listesinin altındaki More layer types (+ ▾) ▸ Warp ile onu bir ağa sar ya da var olan bir bükme katmanı seç.",
+    "Bükme Ağı bükme katmanlarında çalışır. Bir katman seç ve katman listesinin altındaki Diğer katman türleri (+ ▾) ▸ Bükme ile onu bir ağa sar ya da var olan bir bükme katmanı seç.",
   "Paint Weights works on a vector layer inside a bone layer, or on an image bound to the bones as Flexible (bends). Select one first.":
-    "Ağırlık Boya, kemik katmanının içindeki vektör katmanında ya da kemiklere Flexible (bükülür) olarak bağlı resimde çalışır. Önce birini seç.",
+    "Ağırlık Boya, kemik katmanının içindeki vektör katmanında ya da kemiklere Esnek (bükülür) olarak bağlı resimde çalışır. Önce birini seç.",
   "Ctrl+click a bone, or pick one under Weights below, to choose whose weights to paint.":
-    "Hangi kemiğin ağırlıklarını boyayacağını seçmek için bir kemiğe Ctrl+tıkla ya da aşağıdaki Weights altından seç.",
+    "Hangi kemiğin ağırlıklarını boyayacağını seçmek için bir kemiğe Ctrl+tıkla ya da aşağıdaki Ağırlıklar bölümünden seç.",
   "A note layer holds only its note. To draw, select a vector layer or add one with the New vector layer button in Layers.":
-    "Not katmanında yalnızca not bulunur. Çizmek için bir vektör katmanı seç ya da Katmanlar'daki New vector layer düğmesiyle ekle.",
+    "Not katmanında yalnızca not bulunur. Çizmek için bir vektör katmanı seç ya da Katmanlar'daki Yeni vektör katmanı düğmesiyle ekle.",
   "A text layer holds only its text. To draw, select a vector layer or add one with the New vector layer button in Layers.":
-    "Metin katmanında yalnızca metin bulunur. Çizmek için bir vektör katmanı seç ya da Katmanlar'daki New vector layer düğmesiyle ekle.",
+    "Metin katmanında yalnızca metin bulunur. Çizmek için bir vektör katmanı seç ya da Katmanlar'daki Yeni vektör katmanı düğmesiyle ekle.",
   "{tool} edits the shapes of one vector layer. Pick the layer inside {layer}:":
     "{tool} tek bir vektör katmanının şekillerini düzenler. {layer} içindeki katmanı seç:",
   "{tool} tool only works on vector layers. To move the whole layer, use the Transform Layer (L) tool.":
