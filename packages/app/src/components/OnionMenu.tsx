@@ -9,7 +9,7 @@ interface OnionMenuProps {
 }
 
 /**
- * Onion skin ayarları (v2.22): zaman çizelgesindeki soğan düğmesinin yanında, kaç kare ya da
+ * Onion skin ayarları (v2.23): zaman çizelgesindeki soğan düğmesinin yanında, kaç kare ya da
  * çizim gösterildiğini yazan düğme; tıklayınca ayarlar açılır. Soğan kabuğu kapalıyken görünmez
  * ama yerini korur (yandaki düğmeler kaymasın).
  */

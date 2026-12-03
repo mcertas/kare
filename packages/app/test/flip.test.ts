@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createFlip, PEEK_HOLD_MS } from "../src/flip";
 
-// Işık masası (v2.22): kısa basış gider, uzun basış bırakınca geri döner.
+// Işık masası (v2.23): kısa basış gider, uzun basış bırakınca geri döner.
 
 function setup(targets: Record<string, number | null>) {
   let frame = 10;

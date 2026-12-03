@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
 import { t } from "../i18n";
-// Resim dizisi içe aktarma penceresi (v2.22): kaç resim, nereden başlayacak, her biri kaç kare
+// Resim dizisi içe aktarma penceresi (v2.23): kaç resim, nereden başlayacak, her biri kaç kare
 // görünecek, kılavuz mu olacak.
 
 export interface SequenceImportOptions {

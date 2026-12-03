@@ -2,7 +2,7 @@ import { setPointPositions, type Id } from "@kare/core";
 import { distance, invert, transformPoint, type Mat2D, type Vec2 } from "@kare/geometry";
 import type { LiquifyMode, Tool, ToolContext, ToolPointerEvent } from "../tool";
 
-// Liquify (v2.22): fırçayı çizimin üzerinde gezdirerek noktaları biçimlendirme. Magnet tutup
+// Liquify (v2.23): fırçayı çizimin üzerinde gezdirerek noktaları biçimlendirme. Magnet tutup
 // sürükler (etki tutulduğu anda sabitlenir); Liquify fırçanın o anki yerindeki noktaları her
 // harekette biraz etkiler, fırça gezdikçe çizim yoğrulur (Photoshop'taki Liquify gibi).
 // Push hareket yönünde iter; Twirl döndürür; Pinch merkeze toplar. Alt: Twirl ters yöne,

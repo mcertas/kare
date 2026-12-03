@@ -152,7 +152,7 @@ export function App({
   const [editStore] = useState(() => createEditingStore(store, editor));
   const [clipboard] = useState(() => createClipboard(editStore, editor));
   const [layerOps] = useState(() => createLayerOps(editStore, editor));
-  // Işık masası (v2.22): önceki/sonraki çizime bas-git, basılı tut-bak.
+  // Işık masası (v2.23): önceki/sonraki çizime bas-git, basılı tut-bak.
   const [flip] = useState(() =>
     createFlip({
       frame: () => editor.getState().frame,
@@ -210,7 +210,7 @@ export function App({
   useLanguage();
   const [perfStats, setPerfStats] = usePreference("perfStats", false);
   const [storedOnion, setOnion] = usePreference<unknown>("onion", DEFAULT_ONION);
-  // Eski sürümlerin kaydında yeni alanlar yok: eksikler varsayılanla dolar (v2.22).
+  // Eski sürümlerin kaydında yeni alanlar yok: eksikler varsayılanla dolar (v2.23).
   const onion = useMemo(() => normalizeOnion(storedOnion), [storedOnion]);
   const onionRef = useRef(onion);
   onionRef.current = onion;
@@ -246,7 +246,7 @@ export function App({
   const motionPathRef = useRef(motionPath);
   motionPathRef.current = motionPath;
   useEffect(() => editor.setShowMotionPath(motionPath), [editor, motionPath]);
-  // Bütün noktalar (v2.22): kapalıyken yalnızca seçili ve üzerine gelinen şekillerin noktaları.
+  // Bütün noktalar (v2.23): kapalıyken yalnızca seçili ve üzerine gelinen şekillerin noktaları.
   const [allPoints, setAllPoints] = usePreference("allPoints", false);
   const allPointsRef = useRef(allPoints);
   allPointsRef.current = allPoints;
@@ -649,7 +649,7 @@ export function App({
   );
 
   /**
-   * Resim dizisi (v2.22): kaba animasyonun karelerini seçtirir, sıralar, seçenekleri sorar,
+   * Resim dizisi (v2.23): kaba animasyonun karelerini seçtirir, sıralar, seçenekleri sorar,
    * resimleri aynı boyutta çizimlere çevirir ve tek bir raster katmanı ekler.
    */
   const importSequence = useCallback(
@@ -991,7 +991,7 @@ export function App({
       layers: onion.layers,
     }).map((ghost) => ({
       scene: ghost.scene,
-      // Etkin katmanın altına: opak bir arka plan hayaletleri örtmesin (v2.22).
+      // Etkin katmanın altına: opak bir arka plan hayaletleri örtmesin (v2.23).
       under: onionRootId(editDoc, activeLayerId) ?? undefined,
       color: ghost.offset < 0 ? onion.beforeColor : onion.afterColor,
       // Uzaklaştıkça soluklaşır.
@@ -1045,7 +1045,7 @@ export function App({
         }
       }
       if (!action || (typing && !action.global)) return;
-      // Işık masası: tuş bırakılınca (uzun basıldıysa) geri dönmek için hangi tuş (v2.22).
+      // Işık masası: tuş bırakılınca (uzun basıldıysa) geri dönmek için hangi tuş (v2.23).
       if (FLIP_ACTIONS.has(action.id) && !e.repeat) flipKey.current = e.code;
       // Basılı tutulan tuş yalnızca kare/araç gezintisini tekrarlar; Save, Open, New gibi
       // eylemler bir kez çalışır.

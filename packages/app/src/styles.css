@@ -1006,7 +1006,7 @@ button.primary {
   touch-action: none;
 }
 
-/* Kutu seçimi (v2.22). */
+/* Kutu seçimi (v2.23). */
 .key-box {
   position: absolute;
   z-index: 3;
@@ -1328,14 +1328,14 @@ button.primary {
   width: auto;
 }
 
-/* Işık masası düğmeleri (v2.22): soğan kabuğu ayarlarının yanında. */
+/* Işık masası düğmeleri (v2.23): soğan kabuğu ayarlarının yanında. */
 .flip-buttons {
   display: flex;
   gap: 2px;
   margin-right: 10px;
 }
 
-/* Onion skin ayarları (v2.22): sabit konumlu açılır pencere (menuPlacement). */
+/* Onion skin ayarları (v2.23): sabit konumlu açılır pencere (menuPlacement). */
 .onion-menu {
   position: relative;
   display: flex;
@@ -3129,7 +3129,7 @@ kbd {
   outline: none;
 }
 
-/* Sağ tık menüsü (v2.22): tıklanan noktada, sabit konumlu. */
+/* Sağ tık menüsü (v2.23): tıklanan noktada, sabit konumlu. */
 .context-menu {
   position: fixed;
   z-index: 70;

@@ -150,7 +150,7 @@ export function createPencilTool(): Tool {
 
       const smoothed = smoothPressure(drawn);
       let points = simplifyPolyline(smoothed, SIMPLIFY_TOLERANCE_PX * pixelSize);
-      // Keskin köşeler (v2.22): elin yolu bir noktada sert dönüyorsa o nokta köşe olur; yoksa
+      // Keskin köşeler (v2.23): elin yolu bir noktada sert dönüyorsa o nokta köşe olur; yoksa
       // otomatik kollar köşeyi yuvarlayıp taşırıyordu (V, Z gibi çizimlerde 25–30 piksel).
       const indexOf = new Map(smoothed.map((sample, i) => [sample, i]));
       const corners = new Set(

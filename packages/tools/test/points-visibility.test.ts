@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { EditorPointerEvent } from "../src";
 import { createHarness } from "./helpers";
 
-// Noktalar yalnızca seçili ya da üzerine gelinen şekillerde görünür (v2.22).
+// Noktalar yalnızca seçili ya da üzerine gelinen şekillerde görünür (v2.23).
 
 const at = (x: number, y: number): EditorPointerEvent => ({
   point: { x, y },

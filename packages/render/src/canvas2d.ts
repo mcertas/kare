@@ -112,7 +112,7 @@ function drawPaper(ctx: Context2D, scene: ResolvedScene, theme: Canvas2DTheme, v
 interface Tint {
   readonly color: string;
   readonly opacity: number;
-  /** Yalnızca ana hatlar (onion skin, v2.22). */
+  /** Yalnızca ana hatlar (onion skin, v2.23). */
   readonly outline?: boolean;
 }
 
@@ -1206,7 +1206,7 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
         ctx.fillRect(0, 0, scene.width, scene.height);
       }
       // Onion skin: komşu karelerin soluk, renklendirilmiş kopyaları etkin katmanın altında
-      // (v2.22; önce sahnenin en altındaydı ve opak bir arka plan onları örtüyordu).
+      // (v2.23; önce sahnenin en altındaydı ve opak bir arka plan onları örtüyordu).
       const under = ghosts.find((g) => g.under !== undefined)?.under;
       const [below, above] = under ? splitSceneAt(scene, under) : [null, scene];
       if (below) drawScene(ctx, below, images, brushes, output, undefined, canvases);

@@ -9,7 +9,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { splitSceneAt } from "../src";
 
-// Onion skin hayaletleri etkin katmanın altına çizilir (v2.22): sahne etkin katmanın kök
+// Onion skin hayaletleri etkin katmanın altına çizilir (v2.23): sahne etkin katmanın kök
 // atasından bölünür.
 
 function doc(): KareDocument {

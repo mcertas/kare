@@ -1327,7 +1327,7 @@ export async function createWebGPURenderer(
 
   const renderer: WebGPURenderer = {
     unsupported(scene, ghosts = []) {
-      // Ana hat modundaki onion skin (v2.22) Canvas2D ile çizilir.
+      // Ana hat modundaki onion skin (v2.23) Canvas2D ile çizilir.
       if (ghosts.some((g) => g.outline)) return "onion skin outlines";
       // Renk efektleri (v2.23) şimdilik yalnızca Canvas2D'de.
       if (scene.layers.some((l) => l.visible && hasColorEffects(l.effects))) return "color effects";
@@ -1376,7 +1376,7 @@ export async function createWebGPURenderer(
           texture: null,
         });
       }
-      // Onion skin: komşu karelerin soluk kopyaları etkin katmanın altında (v2.22).
+      // Onion skin: komşu karelerin soluk kopyaları etkin katmanın altında (v2.23).
       const under = ghosts.find((g) => g.under !== undefined)?.under;
       const [below, above] = under ? splitSceneAt(scene, under) : [null, scene];
       if (below) buildScene(below, view, null);

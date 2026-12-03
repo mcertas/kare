@@ -182,7 +182,7 @@ const ICONS: Record<string, IconDef> = {
     f(circle(12, 12, 3)),
   ],
   // Mıknatıs: dolu at nalı, açık uçlar.
-  // Liquify (v2.22): fırça dairesi ve içinde kıvrılan çizgi.
+  // Liquify (v2.23): fırça dairesi ve içinde kıvrılan çizgi.
   liquify: [
     s("M12 3.5a8.5 8.5 0 1 0 0.01 0", { width: 1.6 }),
     s("M6.5 13.5c2-4 4.5-4.5 6-2.5s3.5 1.5 5-1.5", { width: 2.2 }),
@@ -350,7 +350,7 @@ const ICONS: Record<string, IconDef> = {
   play: [f("M7 4.5 L19.5 12 L7 19.5 Z")],
   pause: [f("M6.5 5h4v14h-4z M13.5 5h4v14h-4z")],
   "step-forward": [f("M15.4 5.5H18v13h-2.6z"), f("M5 6 L14.5 12 L5 18 Z")],
-  // Işık masası (v2.22): kâğıt yaprağı ve yön oku.
+  // Işık masası (v2.23): kâğıt yaprağı ve yön oku.
   "drawing-back": [s("M9.5 5.5h9.5v13H9.5z", { width: 1.8 }), f("M2.5 12 L7.5 8 V16 Z")],
   "drawing-forward": [s("M5 5.5h9.5v13H5z", { width: 1.8 }), f("M21.5 12 L16.5 8 V16 Z")],
   "go-last": [f("M17.4 5H20v14h-2.6z"), f("M4 6 L10 12 L4 18 Z M11 6 L17 12 L11 18 Z")],

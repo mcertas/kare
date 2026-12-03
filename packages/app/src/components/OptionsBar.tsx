@@ -57,7 +57,7 @@ const VECTOR_TOOLS = new Set([
   "liquify",
 ]);
 
-/** Liquify modları (v2.22): düğme adı ve açıklaması. */
+/** Liquify modları (v2.23): düğme adı ve açıklaması. */
 const LIQUIFY_BUTTONS: { mode: LiquifyMode; label: string; title: string }[] = [
   {
     mode: "push",

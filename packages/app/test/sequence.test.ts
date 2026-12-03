@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { sequenceName, sequenceOrder, sequenceSize } from "../src/import/sequence";
 
-// Resim dizisi içe aktarma (v2.22).
+// Resim dizisi içe aktarma (v2.23).
 
 describe("resim dizisi", () => {
   it("dosyalar içlerindeki numaraya göre sıralanır", () => {

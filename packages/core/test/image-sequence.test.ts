@@ -8,7 +8,7 @@ import {
   type KareDocument,
 } from "../src";
 
-// Resim dizisi içe aktarma (v2.22): kaba çizimden temize çekmek için raster katmanı.
+// Resim dizisi içe aktarma (v2.23): kaba çizimden temize çekmek için raster katmanı.
 
 const sources = [
   "data:image/png;base64,AA==",

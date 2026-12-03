@@ -165,7 +165,7 @@ export interface RasterSequenceOptions {
 }
 
 /**
- * Resim dizisini (v2.22, kaba çizimden temize çekme) tek bir raster katmanı olarak ekler: her
+ * Resim dizisini (v2.23, kaba çizimden temize çekme) tek bir raster katmanı olarak ekler: her
  * resim bir çizim, `startFrame`'den başlayarak `hold` karede bir. Zamanlama switch kanalındaki
  * anahtarlardır; zaman çizelgesinde sürüklenerek değiştirilebilir. `startFrame`'den önce boş bir
  * çizim görünür. Dizi belgeden uzunsa belge uzar. Tek geri alma adımı.

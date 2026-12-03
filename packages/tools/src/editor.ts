@@ -149,14 +149,14 @@ export interface EditorState {
   readonly polygonSides: number;
   /** Lasso aracının seçim biçimi (v2.5): serbest, dikdörtgen, elips ya da çokgen. */
   readonly lassoShape: LassoShape;
-  /** Liquify aracının modu (v2.22). */
+  /** Liquify aracının modu (v2.23). */
   readonly liquifyMode: LiquifyMode;
   /** Paint Bucket'ın kapattığı boşluk boyu (v1.14; arayüz tercihi). */
   readonly fillGap: FillGap;
   /** Hareket yolu gösterilsin mi (View → Motion Path; arayüz tercihi). */
   readonly showMotionPath: boolean;
   /**
-   * Etkin katmanın bütün noktaları görünsün mü (v2.22; arayüz tercihi)? Kapalıyken (varsayılan)
+   * Etkin katmanın bütün noktaları görünsün mü (v2.23; arayüz tercihi)? Kapalıyken (varsayılan)
    * yalnızca seçili noktası olan ve fareyle üzerine gelinen şekillerin noktaları görünür.
    */
   readonly showAllPoints: boolean;
@@ -229,7 +229,7 @@ export interface Editor {
   setPolygonSides(sides: number): void;
   /** Lasso aracının seçim biçimi. */
   setLassoShape(shape: LassoShape): void;
-  /** Liquify aracının modu (v2.22). */
+  /** Liquify aracının modu (v2.23). */
   setLiquifyMode(mode: LiquifyMode): void;
   /** Metin katmanının yazısını tuvalde düzenlemeye başlar ya da (`null`) bitirir (v2.16). */
   editText(id: Id | null): void;
@@ -241,7 +241,7 @@ export interface Editor {
   subscribeNotice(listener: (text: string) => void): () => void;
   /** Hareket yolunu gösterir/gizler. */
   setShowMotionPath(show: boolean): void;
-  /** Etkin katmanın bütün noktalarını göster (v2.22, View → Show All Points). */
+  /** Etkin katmanın bütün noktalarını göster (v2.23, View → Show All Points). */
   setShowAllPoints(show: boolean): void;
   /**
    * Hareket yolunun hedefi: etkin kemik katmanında seçili kemiğin ucu, yoksa etkin katmanın
@@ -301,7 +301,7 @@ function sameSet<T>(a: ReadonlySet<T>, b: ReadonlySet<T>): boolean {
 
 function hitKey(hit: HitResult | null): string {
   if (!hit) return "";
-  // Dolgu da sayılır (v2.22): üzerine gelinen şeklin noktaları görünür.
+  // Dolgu da sayılır (v2.23): üzerine gelinen şeklin noktaları görünür.
   if (hit.kind === "fill") return `f:${hit.shapeId}`;
   return hit.kind === "point" ? `p:${hit.pointId}` : `s:${hit.contourId}:${hit.index}`;
 }
@@ -1486,7 +1486,7 @@ export function createEditor(
     const points: OverlayPoint[] = [];
     const highlightedCurves: Cubic[] = [];
 
-    // Noktalar yalnızca seçili ya da üzerine gelinen şekillerde (v2.22): çok şekilli çizimde
+    // Noktalar yalnızca seçili ya da üzerine gelinen şekillerde (v2.23): çok şekilli çizimde
     // nokta kalabalığı çizimi örtmesin. View → Show All Points hepsini gösterir.
     const hoverShapeId = hover && "shapeId" in hover ? hover.shapeId : null;
     const showPointsOf = (shape: (typeof layer.shapes)[number]) =>

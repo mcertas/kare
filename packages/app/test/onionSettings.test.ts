@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_ONION, ghostOpacity, normalizeOnion } from "../src/onionSettings";
 
-// Onion skin ayarları (v2.22).
+// Onion skin ayarları (v2.23).
 
 describe("onion skin ayarları", () => {
   it("eski kayıt (yalnızca açık/kapalı ve kare sayısı) varsayılanlarla tamamlanır", () => {

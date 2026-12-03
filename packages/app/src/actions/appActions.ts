@@ -24,7 +24,7 @@ export interface ActionContext {
     importSvg(): void;
     /** PSD dosyasının katmanlarını resim katmanları olarak içe aktarır. */
     importPsd(): void;
-    /** Resim dizisini (kaba animasyonun kareleri) raster katmanı olarak içe aktarır (v2.22). */
+    /** Resim dizisini (kaba animasyonun kareleri) raster katmanı olarak içe aktarır (v2.23). */
     importSequence(): void;
     /** Daha önce içe aktarılmış PSD katmanını güncel dosyadan günceller (v2.3). */
     reimportPsd(): void;
@@ -39,7 +39,7 @@ export interface ActionContext {
     canAdd(): boolean;
     add(copyCurrent: boolean): void;
     /**
-     * Işık masası (v2.22): önceki (-1) ya da sonraki (1) çizime geç; tuş basılı tutulursa
+     * Işık masası (v2.23): önceki (-1) ya da sonraki (1) çizime geç; tuş basılı tutulursa
      * bırakınca geri dönülür (bkz. `flip.ts`).
      */
     flip(direction: -1 | 1): void;
@@ -75,7 +75,7 @@ export interface ActionContext {
     /** Izgarayı göster/gizle; snap da onunla açılıp kapanır. */
     toggleGrid(): void;
     toggleSnap(): void;
-    /** Etkin katmanın bütün noktalarını göster/gizle (v2.22; kapalıyken seçili şekilde). */
+    /** Etkin katmanın bütün noktalarını göster/gizle (v2.23; kapalıyken seçili şekilde). */
     toggleAllPoints(): void;
     /** Etkin katmanın (ya da seçili kemiğin) hareket yolunu göster/gizle. */
     toggleMotionPath(): void;

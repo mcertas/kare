@@ -25,7 +25,7 @@ import type { Mat2D, Rect, Segment, Vec2 } from "@kare/geometry";
 export type LassoShape = "freehand" | "rectangle" | "ellipse" | "polygon";
 export const LASSO_SHAPES: readonly LassoShape[] = ["freehand", "rectangle", "ellipse", "polygon"];
 
-/** Liquify aracının modu (v2.22): it, döndür, topla. */
+/** Liquify aracının modu (v2.23): it, döndür, topla. */
 export type LiquifyMode = "push" | "twirl" | "pinch";
 export const LIQUIFY_MODES: readonly LiquifyMode[] = ["push", "twirl", "pinch"];
 
@@ -241,7 +241,7 @@ export interface ToolContext {
   polygonSides(): number;
   /** Lasso aracının seçim biçimi (v2.5, editör durumu). */
   lassoShape(): LassoShape;
-  /** Liquify aracının modu (v2.22, editör durumu). */
+  /** Liquify aracının modu (v2.23, editör durumu). */
   liquifyMode(): LiquifyMode;
   /** Metin katmanının yazısını tuvalde düzenlemeye başlar ya da bitirir (v2.16). */
   editText(id: Id | null): void;

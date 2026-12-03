@@ -13,7 +13,7 @@ import {
   type KareDocument,
 } from "../src";
 
-// Onion skin seçenekleri (v2.22): çizimlere göre sayma ve bütün katmanlar.
+// Onion skin seçenekleri (v2.23): çizimlere göre sayma ve bütün katmanlar.
 
 /** Ağız switch'i: 0–3 "o", 4–5 "a", 6'dan sonra "e". */
 function mouth(): KareDocument {

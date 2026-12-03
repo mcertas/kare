@@ -590,6 +590,12 @@ Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Ara
 - Tauri ile Windows/macOS/Linux kurulum dosyaları; yerel dosya erişimi.
 - Tauri ile Android ve iOS (iOS derlemesi için Mac ve Apple geliştirici hesabı gerekir).
 
+#### v2.23 — Türkçe arayüz, kare kare paketi ve animatör istekleri (yayımlandı 3 Aralık 2026)
+- Aşağıdaki bekleyen isteklerden 2–3 Aralık'ta yapılanlar ("Yapıldı" notları) bu sürümde
+  toplandı: Türkçe arayüz, zaman çizelgesi anahtarları, Liquify, soğan kabuğu, ışık masası,
+  resim dizisi, masaüstü hataları, anahtarlanabilir görünürlük, renk efektleri, hız grafiği,
+  pozlama tablosu, kemik fiziğinde konum ve ölçek. v2.22 numarası kullanılmadı.
+
 ### Bekleyen istekler (sürümü henüz belirlenmedi)
 
 Kullanıcının biriktirdiği istekler (26 Kasım 2026). Kullanıcı "başlayalım" deyince birlikte

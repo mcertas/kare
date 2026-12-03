@@ -9,12 +9,12 @@ export interface SceneGhost {
   /** 0–1. */
   readonly opacity: number;
   /**
-   * Yalnızca ana hatlar (v2.22): dolgusuz, ekranda ince sabit kalınlıkta çizgiler; dolu
+   * Yalnızca ana hatlar (v2.23): dolgusuz, ekranda ince sabit kalınlıkta çizgiler; dolu
    * çizimlerin altındaki çizgiler de görünür. Resimler yine soluk renkli çizilir.
    */
   readonly outline?: boolean;
   /**
-   * Hayalet bu katmanın (en üst düzeydeki atasının) hemen altına çizilir (v2.22): arka plan
+   * Hayalet bu katmanın (en üst düzeydeki atasının) hemen altına çizilir (v2.23): arka plan
    * gibi alttaki katmanlar hayaletin altında, etkin çizim üstünde kalır. Verilmezse sahnenin en
    * altına (opak bir arka plan hayaleti örterdi).
    */

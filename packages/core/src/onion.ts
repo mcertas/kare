@@ -16,7 +16,7 @@ export interface OnionFrame {
 }
 
 /**
- * Komşular nasıl sayılır (v2.22): `frames` geçerli karenin önündeki ve arkasındaki kareler;
+ * Komşular nasıl sayılır (v2.23): `frames` geçerli karenin önündeki ve arkasındaki kareler;
  * `drawings` kare kare çizimde önceki ve sonraki çizimler (her biri kaç kare görünürse görünsün,
  * Toon Boom'daki gibi). Çizim sayılamayan katmanlarda `drawings` kareler gibi çalışır.
  */
@@ -24,7 +24,7 @@ export type OnionMode = "frames" | "drawings";
 
 export interface OnionOptions {
   readonly mode?: OnionMode;
-  /** `active`: etkin katman (bkz. `onionLayerIds`); `all`: bütün görünen katmanlar (v2.22). */
+  /** `active`: etkin katman (bkz. `onionLayerIds`); `all`: bütün görünen katmanlar (v2.23). */
   readonly layers?: "active" | "all";
 }
 
@@ -121,7 +121,7 @@ export function onionSkin(
 }
 
 /**
- * Önceki (`-1`) ya da sonraki (`1`) çizimin başladığı kare (ışık masası, v2.22): kare kare
+ * Önceki (`-1`) ya da sonraki (`1`) çizimin başladığı kare (ışık masası, v2.23): kare kare
  * çizimde (switch ya da raster katmanı) geçerli çizimden önceki/sonraki çizime geçiş. Önceki
  * çizim için o çizimin ilk karesi; çizim kavramı yoksa ya da o yönde çizim yoksa `null`.
  */
@@ -144,7 +144,7 @@ export function neighborDrawingFrame(
   return f;
 }
 
-/** Katmanda (ya da içinde olduğu switch'te) kare kare çizim var mı (ışık masası, v2.22)? */
+/** Katmanda (ya da içinde olduğu switch'te) kare kare çizim var mı (ışık masası, v2.23)? */
 export function hasDrawings(doc: KareDocument, layerId: Id): boolean {
   return drawingAt(doc, layerId) !== null;
 }

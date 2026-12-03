@@ -1,5 +1,5 @@
 /**
- * Işık masası (v2.22): kare kare çizimde önceki ya da sonraki çizime geçiş. Kısa basış o çizime
+ * Işık masası (v2.23): kare kare çizimde önceki ya da sonraki çizime geçiş. Kısa basış o çizime
  * gider ve orada kalır; basılı tutunca o çizim görünür, bırakınca çalışılan kareye dönülür
  * (Toon Boom ve TVPaint'teki "flip" gibi). Klavye tuşu ve zaman çizelgesi düğmesi aynı
  * denetleyiciyi kullanır.

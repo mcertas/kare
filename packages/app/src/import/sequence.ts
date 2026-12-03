@@ -1,6 +1,6 @@
 import { MAX_RASTER_SIZE } from "@kare/io";
 
-// Resim dizisi içe aktarma (v2.22): kaba animasyonun kareleri (walk_001.png, walk_002.png…) tek
+// Resim dizisi içe aktarma (v2.23): kaba animasyonun kareleri (walk_001.png, walk_002.png…) tek
 // bir raster katmanına, her biri bir çizim olarak.
 
 /** Dosya adının sırası: içindeki sayılar sayı olarak karşılaştırılır (frame2 < frame10). */

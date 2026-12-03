@@ -110,7 +110,7 @@ interface TimelineProps {
   onion: OnionSettings;
   onOnionChange: (onion: OnionSettings) => void;
   /**
-   * Işık masası (v2.22): önceki (-1) ya da sonraki (1) çizime bas-git; bırakınca (uzun
+   * Işık masası (v2.23): önceki (-1) ya da sonraki (1) çizime bas-git; bırakınca (uzun
    * basıldıysa) geri dön. `available`: etkin katman kare kare çizim mi.
    */
   flip?: { press(direction: -1 | 1): void; release(): void; available: boolean };
@@ -203,7 +203,7 @@ export function Timeline({
     if (e.buttons === 1) editor.setFrame(frameAt(e.clientX));
   };
 
-  // Kutu seçimi (v2.22): satırların boş yerinde sürükleyince kutunun içindeki anahtarlar
+  // Kutu seçimi (v2.23): satırların boş yerinde sürükleyince kutunun içindeki anahtarlar
   // seçilir (Shift: eklenir). Sürüklemeden tıklamak o kareye gider. Kareler arasında sürükleyerek
   // gezinmek yalnızca cetveldedir.
   const [box, setBox] = useState<{
@@ -215,7 +215,7 @@ export function Timeline({
   /** Çizilen anahtar işaretlerinin kimliği → anahtarları (kutu seçimi için, her çizimde yenilenir). */
   const keyLookup = useRef(new Map<string, KeyRef[]>());
 
-  // Sağ tık menüsü (v2.22): anahtarda ara değerleme, kopyala, yapıştır, sil; boş yerde yeni
+  // Sağ tık menüsü (v2.23): anahtarda ara değerleme, kopyala, yapıştır, sil; boş yerde yeni
   // anahtarların ara değerlemesi ve yapıştır. Üstteki Interpolation listesinin yerini aldı.
   const [menu, setMenu] = useState<{ x: number; y: number; refs: KeyRef[] } | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
@@ -613,7 +613,7 @@ export function Timeline({
           <Icon name="onion" size={16} />
         </button>
         {/* Ayarlar yalnızca soğan kabuğu açıkken görünür; yeri hep ayrılır ki yandaki düğmeler
-            kaymasın (v2.16). Ayarlar menüsü v2.22. */}
+            kaymasın (v2.16). Ayarlar menüsü v2.23. */}
         <OnionMenu onion={onion} onChange={onOnionChange} />
         {flip && <FlipButtons flip={flip} />}
         <div className="view-switch" role="group" aria-label={t("Timeline view")}>
@@ -1024,7 +1024,7 @@ export function Timeline({
 }
 
 /**
- * Işık masası düğmeleri (v2.22): tıklayınca önceki/sonraki çizime gider; basılı tutunca o
+ * Işık masası düğmeleri (v2.23): tıklayınca önceki/sonraki çizime gider; basılı tutunca o
  * çizim görünür, bırakınca geri dönülür. Klavyeyle (Enter, Space) basmak gitmek gibidir.
  */
 function FlipButtons({

@@ -10,7 +10,7 @@ export function pickFile(accept: string): Promise<File | null> {
   });
 }
 
-/** Birden çok dosya seçtirir (v2.22, resim dizisi); vazgeçilirse boş liste. */
+/** Birden çok dosya seçtirir (v2.23, resim dizisi); vazgeçilirse boş liste. */
 export function pickFiles(accept: string): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement("input");

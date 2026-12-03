@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { menuPlacement, type MenuPlacement } from "../menuPlacement";
 
-/** Sağ tık menüsünün bir satırı (v2.22). */
+/** Sağ tık menüsünün bir satırı (v2.23). */
 export type ContextMenuItem =
   | "separator"
   | { readonly heading: string }
@@ -25,7 +25,7 @@ interface ContextMenuProps {
 }
 
 /**
- * Sağ tık menüsü (v2.22): tıklanan noktada açılır, sığdığı yöne; dışarı tıklayınca, Esc, kaydırma
+ * Sağ tık menüsü (v2.23): tıklanan noktada açılır, sığdığı yöne; dışarı tıklayınca, Esc, kaydırma
  * ya da pencere boyutu değişince kapanır.
  */
 export function ContextMenu({ x, y, label, items, onClose }: ContextMenuProps) {

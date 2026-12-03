@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { liquifyStep, type EditorPointerEvent } from "../src";
 import { createHarness } from "./helpers";
 
-// Liquify (v2.22): fırçayla noktaları itme, döndürme, toplama.
+// Liquify (v2.23): fırçayla noktaları itme, döndürme, toplama.
 
 const at = (x: number, y: number, altKey = false): EditorPointerEvent => ({
   point: { x, y },

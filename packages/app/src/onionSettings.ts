@@ -5,16 +5,16 @@ export interface OnionSettings {
   readonly enabled: boolean;
   /** Önceki ve sonraki kaç kare ya da çizim (1–5). */
   readonly frames: number;
-  /** Kareler mi çizimler mi sayılır (v2.22). */
+  /** Kareler mi çizimler mi sayılır (v2.23). */
   readonly mode: OnionMode;
-  /** Yalnızca etkin katman mı, bütün katmanlar mı (v2.22). */
+  /** Yalnızca etkin katman mı, bütün katmanlar mı (v2.23). */
   readonly layers: "active" | "all";
-  /** Yalnızca ana hatlar (v2.22). */
+  /** Yalnızca ana hatlar (v2.23). */
   readonly outline: boolean;
-  /** Önceki ve sonraki karelerin rengi, `#rrggbb` (v2.22). */
+  /** Önceki ve sonraki karelerin rengi, `#rrggbb` (v2.23). */
   readonly beforeColor: string;
   readonly afterColor: string;
-  /** En yakın komşunun saydamlığı, 0.05–1; uzaklaştıkça soluklaşır (v2.22). */
+  /** En yakın komşunun saydamlığı, 0.05–1; uzaklaştıkça soluklaşır (v2.23). */
   readonly opacity: number;
 }
 
