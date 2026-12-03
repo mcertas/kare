@@ -173,6 +173,14 @@ const bone = z.looseObject({
       stiffness: z.number().min(0).max(1),
       damping: z.number().min(0).max(1),
       gravity: z.number().min(-1).max(1),
+      // Açı sallanması kapatılabilir; konum ve ölçek dinamiği (v2.23, isteğe bağlı).
+      angle: z.boolean().optional(),
+      position: z
+        .looseObject({ stiffness: z.number().min(0).max(1), damping: z.number().min(0).max(1) })
+        .optional(),
+      scale: z
+        .looseObject({ stiffness: z.number().min(0).max(1), damping: z.number().min(0).max(1) })
+        .optional(),
     })
     .optional(),
   // Kısıtlar (v0.11): açı sınırı, açı takibi, IK hedefi. Hepsi isteğe bağlı.

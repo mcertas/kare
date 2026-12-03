@@ -572,6 +572,27 @@ export interface BonePhysics {
   readonly damping: number;
   /** Yerçekimi: pozitif aşağı, negatif yukarı (kemik boyuna göre). */
   readonly gravity: number;
+  /**
+   * Açı sallanması (v2.23): `false` ise uç dönmez (yalnızca konum ya da ölçek dinamiği).
+   * Yoksa açık. Yukarıdaki sertlik, sönüm ve yerçekimi bunun ayarlarıdır.
+   */
+  readonly angle?: boolean;
+  /**
+   * Konum dinamiği (v2.23, Moho 14 gibi): kemiğin başlangıcı hareketin arkasından yaylanarak
+   * gelir (yanak, karın, göbek). Pin kemiklerde de çalışır.
+   */
+  readonly position?: PhysicsSpring;
+  /**
+   * Ölçek dinamiği (v2.23): uç çekilince ya da itilince kemik uzayıp kısalır ve yaylanarak geri
+   * döner (jöle gibi); kemiğin ölçeği değişir.
+   */
+  readonly scale?: PhysicsSpring;
+}
+
+/** Konum ve ölçek dinamiğinin yayı (0–1). */
+export interface PhysicsSpring {
+  readonly stiffness: number;
+  readonly damping: number;
 }
 
 /**

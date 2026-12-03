@@ -37,7 +37,7 @@ const boneLayer = (doc: KareDocument) => findLayer(doc, "rig") as BoneLayer;
 
 /** Kuyruğun fizik farkı (derece). */
 const offset = (doc: KareDocument, frame: number) =>
-  bonePhysicsAt(boneLayer(doc), doc.animation, frame).get("tail") ?? 0;
+  bonePhysicsAt(boneLayer(doc), doc.animation, frame).get("tail")?.angle ?? 0;
 
 /** Kuyruğun ucunun sahnedeki yeri. */
 function tailTip(doc: KareDocument, frame: number) {
@@ -123,5 +123,65 @@ describe("kemik fiziği", () => {
     }
     expect(command.revert(baked)).toEqual(doc);
     expect(() => bakeBonePhysics(rig(null), "rig")).toThrow();
+  });
+});
+
+describe("konum ve ölçek dinamiği (v2.23)", () => {
+  const physicsOf = (doc: KareDocument, frame: number) =>
+    bonePhysicsAt(boneLayer(doc), doc.animation, frame).get("tail");
+
+  it("konum dinamiği: başlangıç hareketin arkasından gelir ve yerine döner", () => {
+    const doc = rig({ ...LOOSE, angle: false, position: { stiffness: 0.2, damping: 0.2 } });
+    // Katman aşağı iner (y artar): başlangıç geride, yukarıda kalır (yerel y negatif).
+    const moving = physicsOf(doc, 6);
+    expect(moving?.y ?? 0).toBeLessThan(-5);
+    expect(moving?.angle).toBe(0);
+    expect(Math.abs(physicsOf(doc, 119)?.y ?? 0)).toBeLessThan(0.5);
+    // Sahnede kuyruğun ucu kinematik yerinden yukarıda.
+    expect(tailTip(doc, 6).y).toBeLessThan(tailTip(rig(null), 6).y - 5);
+  });
+
+  it("pin kemikte de konum dinamiği çalışır", () => {
+    const base = rig(null);
+    const layer = boneLayer(base);
+    const pin = {
+      ...createBone({ parentId: "body", x: 50, y: 0, length: 0 }),
+      id: "cheek",
+      pin: true,
+      physics: { ...LOOSE, position: { stiffness: 0.2, damping: 0.2 } },
+    };
+    const doc: KareDocument = {
+      ...base,
+      layers: [{ ...layer, bones: [...layer.bones, pin] }],
+    };
+    const o = bonePhysicsAt(boneLayer(doc), doc.animation, 6).get("cheek");
+    expect(o?.y ?? 0).toBeLessThan(-5);
+  });
+
+  it("ölçek dinamiği: hızlanan katmanda kemik uzar ya da kısalır, sonra 1'e döner", () => {
+    // Kuyruk aşağı bakar: katman aşağı inerken uç geride kalır, kemik kısalır.
+    const doc = rig({ ...LOOSE, angle: false, scale: { stiffness: 0.2, damping: 0.2 } });
+    const tilted = setBoneValues(doc, "rig", "tail", { angle: 90 }, 0).apply(doc);
+    const moving = physicsOf(tilted, 4)?.scale ?? 1;
+    expect(Math.abs(moving - 1)).toBeGreaterThan(0.05);
+    expect(physicsOf(tilted, 4)?.angle).toBe(0);
+    expect(physicsOf(tilted, 119)?.scale ?? 0).toBeCloseTo(1, 2);
+  });
+
+  it("pişirme konum ve ölçek anahtarlarını da yazar, aynı hareketi verir", () => {
+    const doc = rig({
+      ...LOOSE,
+      position: { stiffness: 0.3, damping: 0.3 },
+      scale: { stiffness: 0.3, damping: 0.3 },
+    });
+    const baked = bakeBonePhysics(doc, "rig").apply(doc);
+    const channels = baked.animation.bones["tail"] ?? {};
+    expect(Object.keys(channels).sort()).toEqual(["angle", "scale", "x", "y"]);
+    for (const frame of [3, 6, 20]) {
+      const a = tailTip(doc, frame);
+      const b = tailTip(baked, frame);
+      expect(b.x).toBeCloseTo(a.x, 0);
+      expect(b.y).toBeCloseTo(a.y, 0);
+    }
   });
 });

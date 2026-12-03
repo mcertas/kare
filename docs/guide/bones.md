@@ -119,18 +119,29 @@ swings on its own.
 spring: hair, a tail, ears or a ponytail move on their own when the character moves, turns or
 stops. You animate the body; kare works out the swing.
 
-- **Stiffness**: how hard the spring pulls the tip back to where the animation puts it. Low
-  values swing loosely and lag more.
-- **Damping**: how fast the swinging dies down. At 0 it keeps swinging for a long time.
-- **Gravity**: pulls the tip down (a negative value pulls it up), like a heavy ponytail.
+Under **Physics**, three kinds of motion can be turned on separately (as in Moho's bone
+dynamics):
+
+- **Swing** (on by default): the tip swings and the bone turns.
+  - **Stiffness**: how hard the spring pulls the tip back to where the animation puts it. Low
+    values swing loosely and lag more.
+  - **Damping**: how fast the swinging dies down. At 0 it keeps swinging for a long time.
+  - **Gravity**: pulls the tip down (a negative value pulls it up), like a heavy ponytail.
+- **Position**: the bone's start lags behind the motion and springs back: a cheek, a belly,
+  a nose. It works on pin bones too (for a pin bone it is the only one).
+- **Scale**: the bone stretches when its tip is pulled and squashes when it is pushed, then
+  springs back, like jelly. Everything the bone moves grows and shrinks with it.
+
+**Position** and **Scale** have their own **Stiffness** and **Damping**.
 
 The simulation starts at rest on frame 0 (the setup pose) and runs forward, so a frame always
 looks the same however you reach it. Moving the bone layer itself (its **Move** keys) shakes the
 bones too. Give each bone of a tail physics for a chain that waves. A bone moving along its own
 direction doesn't swing; a sideways or turning motion does.
 
-**Bake physics to keys** writes the swing as an angle key on every frame of that bone and turns
-its physics off, so you can fine-tune it by hand or send it to a program without physics.
+**Bake physics to keys** writes the motion as keys on every frame of that bone (angle, and
+position and scale when those are on) and turns its physics off, so you can fine-tune it by hand
+or send it to a program without physics.
 
 ## Pose library
 

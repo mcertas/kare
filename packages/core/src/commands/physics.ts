@@ -32,7 +32,8 @@ export function setBonePhysics(
 }
 
 /**
- * Fiziği pişirir: fizikli kemiklerin (ya da yalnızca `boneIds`) açısı her kareye anahtar olarak
+ * Fiziği pişirir: fizikli kemiklerin (ya da yalnızca `boneIds`) açısı (v2.23: açık olan konum ve
+ * ölçek dinamiğinde konumu ve ölçeği de) her kareye anahtar olarak
  * yazılır (animasyonun kendi açısı + fiziğin farkı) ve fizikleri kapatılır. Sonra anahtarlar
  * elle düzeltilebilir. Kareler kemik katmanının kendi zamanındadır.
  */
@@ -47,17 +48,28 @@ export function bakeBonePhysics(doc: KareDocument, layerId: Id, boneIds?: readon
   const offsets = Array.from({ length: frames }, (_, f) => bonePhysicsAt(layer, doc.animation, f));
   let animation = doc.animation;
   for (const bone of targets) {
-    let channel: Channel<number> | undefined;
-    for (let f = 0; f < frames; f++) {
-      const angle = evaluateBoneValues(doc.animation, bone, f).angle;
-      const value = Math.round((angle + (offsets[f]?.get(bone.id) ?? 0)) * 1000) / 1000;
-      channel = upsertKey(channel, { frame: f, value, interpolation: "linear" });
+    const physics = bone.physics;
+    const tip = !bone.pin && bone.length > 0;
+    // Açı, konum ve ölçek: yalnızca açık olan dinamiklerin değerleri anahtarlanır (v2.23).
+    const properties = [
+      ...(tip && physics?.angle !== false ? (["angle"] as const) : []),
+      ...(physics?.position ? (["x", "y"] as const) : []),
+      ...(tip && physics?.scale ? (["scale"] as const) : []),
+    ];
+    for (const property of properties) {
+      let channel: Channel<number> | undefined;
+      for (let f = 0; f < frames; f++) {
+        const own = evaluateBoneValues(doc.animation, bone, f)[property];
+        const o = offsets[f]?.get(bone.id);
+        const value = property === "scale" ? own * (o?.scale ?? 1) : own + (o?.[property] ?? 0);
+        channel = upsertKey(channel, {
+          frame: f,
+          value: Math.round(value * 1000) / 1000,
+          interpolation: "linear",
+        });
+      }
+      animation = withChannel(animation, { kind: "bone", boneId: bone.id, property }, channel);
     }
-    animation = withChannel(
-      animation,
-      { kind: "bone", boneId: bone.id, property: "angle" },
-      channel,
-    );
   }
   const baked = new Set(targets.map((b) => b.id));
   const bones = layer.bones.map((b): Bone => {

@@ -632,6 +632,8 @@ Kullanıcı 3D dışa aktarma dışındakilerin hepsini onayladı; zamanla eklen
   katmanlarında çizim adı ve tutma çizgisi, öteki katmanlarda anahtarlar, Action (işaretçiler)
   ve Sound sütunları; satıra tıklayınca kareye gider; Print… yalnızca tabloyu basar.
 - Kemik fiziğini dönmenin yanında konum ve ölçeğe genişletmek (Moho 14 Bone Dynamics gibi).
+  **Yapıldı (3 Aralık 2026, `feat/bone-physics`):** Physics altında Swing (kapatılabilir),
+  Position (pin kemiklerde de) ve Scale; her birinin sertliği ve sönümü; Bake hepsini yazar.
 - Birleşik anahtar satırı: bir grubun ya da iskeletin içindeki bütün anahtarları tek satırda
   görüp birlikte taşımak (kare'nin bunu ne kadar yaptığı başlarken kontrol edilmeli).
   **Zaten vardı (3 Aralık 2026'da kontrol edildi):** zaman çizelgesinde kapalı grup ya da

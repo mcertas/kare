@@ -125,18 +125,27 @@ Kemiğin ayarlarındaki **Physics**, ucunu bir yaya bağlı ağırlık gibi hare
 sallar: saç, kuyruk, kulaklar ya da at kuyruğu, karakter hareket ettiğinde, döndüğünde ya da
 durduğunda kendiliğinden hareket eder. Siz gövdeyi canlandırırsınız; sallanmayı kare hesaplar.
 
-- **Stiffness** (sertlik): yayın ucu animasyonun koyduğu yere ne kadar güçlü çektiği. Düşük
-  değerler gevşek sallanır ve daha çok geride kalır.
-- **Damping** (sönüm): sallanmanın ne kadar çabuk durduğu. 0'da uzun süre sallanır.
-- **Gravity** (yerçekimi): ucu aşağı çeker (negatif değer yukarı), ağır bir at kuyruğu gibi.
+**Physics** altında üç tür hareket ayrı ayrı açılabilir (Moho'nun kemik dinamikleri gibi):
+
+- **Swing** (Sallanma, varsayılan olarak açık): uç sallanır ve kemik döner.
+  - **Stiffness** (sertlik): yayın ucu animasyonun koyduğu yere ne kadar güçlü çektiği.
+    Düşük değerler gevşek sallanır ve daha çok geride kalır.
+  - **Damping** (sönüm): sallanmanın ne kadar çabuk durduğu. 0'da uzun süre sallanır.
+  - **Gravity** (yerçekimi): ucu aşağı çeker (negatif değer yukarı), ağır bir at kuyruğu gibi.
+- **Position** (Konum): kemiğin başlangıcı hareketin gerisinde kalır ve yaylanarak döner: yanak,
+  karın, burun. Pin kemiklerde de çalışır (pin kemikte tek seçenek budur).
+- **Scale** (Ölçek): kemik ucu çekilince uzar, itilince kısalır, sonra jöle gibi yaylanarak
+  döner. Kemiğin taşıdığı her şey onunla büyüyüp küçülür.
+
+**Position** ve **Scale**'in kendi **Stiffness** ve **Damping** ayarları vardır.
 
 Benzetim 0. karede (kurulum pozu) durgun başlar ve ileri doğru ilerler; bu yüzden bir kare, ona
 nasıl gelirseniz gelin hep aynı görünür. Kemik katmanının kendisini taşımak (**Move**
 anahtarları) da kemikleri sallar. Sallanan bir zincir için bir kuyruğun her kemiğine fizik
 verin. Kendi doğrultusunda giden bir kemik sallanmaz; yana ya da dönerek giden hareket sallar.
 
-**Bake physics to keys** sallanmayı o kemiğin her karesine bir açı anahtarı olarak yazar ve
-fiziğini kapatır; böylece elle ince ayar yapabilir ya da fiziği olmayan bir programa
+**Bake physics to keys** hareketi o kemiğin her karesine anahtar olarak yazar (açı; açıksa konum
+ve ölçek de) ve fiziğini kapatır; böylece elle ince ayar yapabilir ya da fiziği olmayan bir programa
 gönderebilirsiniz.
 
 ## Poz kütüphanesi

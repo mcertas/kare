@@ -25,6 +25,7 @@ import {
   restTransformOffsets,
   type TransformConstraint,
   DEFAULT_PHYSICS,
+  DEFAULT_SPRING,
   setBonePhysics,
   type BonePhysics,
   updateBone,
@@ -878,8 +879,9 @@ export function BonePanel({
 }
 
 /**
- * Kemik fiziği (v2.13): uç, animasyonun arkasından bir yay gibi sallanır. Sertlik, sönüm ve
- * yerçekimi yüzde olarak; Bake her kareye açı anahtarı yazıp fiziği kapatır.
+ * Kemik fiziği (v2.13): uç, animasyonun arkasından bir yay gibi sallanır. v2.23: açı sallanması
+ * kapatılabilir; konum (başlangıç geride kalır) ve ölçek (kemik uzayıp kısalır) dinamikleri
+ * kendi yaylarıyla. Değerler yüzde; Bake her kareye anahtar yazıp fiziği kapatır.
  */
 function PhysicsFields({
   doc,
@@ -893,73 +895,161 @@ function PhysicsFields({
   bone: Bone;
 }) {
   const physics = bone.physics;
+  const pin = bone.pin === true || bone.length <= 0;
   const set = (patch: Partial<BonePhysics> | null, tx?: string) =>
     store.execute(
       setBonePhysics(
         store.getState().doc,
         layer.id,
         bone.id,
-        patch === null ? null : { ...(physics ?? DEFAULT_PHYSICS), ...patch },
+        patch === null
+          ? null
+          : // Kapatılan dinamikler (undefined) kayıttan çıkar.
+            (Object.fromEntries(
+              Object.entries({ ...(physics ?? DEFAULT_PHYSICS), ...patch }).filter(
+                ([, v]) => v !== undefined,
+              ),
+            ) as unknown as BonePhysics),
       ),
       tx,
     );
-  const field = (key: keyof BonePhysics, label: string, min: number, title: string) =>
-    physics && (
-      <div className="prop-row" title={title}>
-        <span className="prop-label">{label}</span>
-        <NumberField
-          className="axis-field"
-          label="%"
-          value={Math.round(physics[key] * 100)}
-          min={min}
-          max={100}
-          onCommit={(value, tx) => set({ [key]: value / 100 }, tx)}
-        />
-      </div>
+  /** Ayarı yüzde alan olarak; `apply` yeni değeri (0–1) ayarlara yazar. */
+  const percent = (
+    label: string,
+    value: number,
+    min: number,
+    title: string,
+    apply: (value: number, tx?: string) => void,
+  ) => (
+    <div className="prop-row physics-sub" title={title}>
+      <span className="prop-label">{label}</span>
+      <NumberField
+        className="axis-field"
+        label="%"
+        value={Math.round(value * 100)}
+        min={min}
+        max={100}
+        onCommit={(v, tx) => apply(v / 100, tx)}
+      />
+    </div>
+  );
+  const springFields = (key: "position" | "scale") => {
+    const spring = physics?.[key];
+    if (!spring) return null;
+    return (
+      <>
+        {percent(
+          t("Stiffness"),
+          spring.stiffness,
+          1,
+          t("How hard the spring pulls back: low values lag and wobble more"),
+          (stiffness, tx) => set({ [key]: { ...spring, stiffness } }, tx),
+        )}
+        {percent(
+          t("Damping"),
+          spring.damping,
+          0,
+          t("How fast the wobbling dies down: 0 keeps wobbling for a long time"),
+          (damping, tx) => set({ [key]: { ...spring, damping } }, tx),
+        )}
+      </>
     );
+  };
+  const swing = physics !== undefined && !pin && physics.angle !== false;
   return (
     <>
       <label
         className="check-row"
         title={t(
-          "Physics: the bone's tip swings behind the motion like a weight on a spring (hair, a tail, ears). It starts at rest on frame 0.",
+          "Physics: parts of the bone follow the motion like a weight on a spring (hair, a tail, ears, cheeks). It starts at rest on frame 0.",
         )}
       >
         <input
           type="checkbox"
           checked={physics !== undefined}
-          disabled={bone.pin === true}
-          onChange={(e) => set(e.target.checked ? {} : null)}
+          onChange={(e) =>
+            set(!e.target.checked ? null : pin ? { angle: false, position: DEFAULT_SPRING } : {})
+          }
         />
-
         {t("Physics")}
       </label>
-      {field(
-        "stiffness",
-        t("Stiffness"),
-        1,
-        t(
-          "How hard the spring pulls the tip back where the animation wants it: low values swing loosely and lag more",
-        ),
+      {physics && !pin && (
+        <label
+          className="check-row physics-sub"
+          title={t("The tip swings behind the motion: the bone turns")}
+        >
+          <input
+            type="checkbox"
+            checked={physics.angle !== false}
+            onChange={(e) => set({ angle: e.target.checked ? undefined : false })}
+          />
+          {t("Swing")}
+        </label>
       )}
-      {field(
-        "damping",
-        t("Damping"),
-        0,
-        t("How fast the swinging dies down: 0 keeps swinging for a long time"),
+      {swing &&
+        percent(
+          t("Stiffness"),
+          physics.stiffness,
+          1,
+          t(
+            "How hard the spring pulls the tip back where the animation wants it: low values swing loosely and lag more",
+          ),
+          (stiffness, tx) => set({ stiffness }, tx),
+        )}
+      {swing &&
+        percent(
+          t("Damping"),
+          physics.damping,
+          0,
+          t("How fast the swinging dies down: 0 keeps swinging for a long time"),
+          (damping, tx) => set({ damping }, tx),
+        )}
+      {swing &&
+        percent(
+          t("Gravity"),
+          physics.gravity,
+          -100,
+          t("Pulls the tip down (negative: up), like a heavy ponytail"),
+          (gravity, tx) => set({ gravity }, tx),
+        )}
+      {physics && (
+        <label
+          className="check-row physics-sub"
+          title={t(
+            "The bone's start lags behind the motion and springs back, like a cheek or a belly. Works on pin bones too.",
+          )}
+        >
+          <input
+            type="checkbox"
+            checked={physics.position !== undefined}
+            onChange={(e) => set({ position: e.target.checked ? DEFAULT_SPRING : undefined })}
+          />
+          {t("Position")}
+        </label>
       )}
-      {field(
-        "gravity",
-        t("Gravity"),
-        -100,
-        t("Pulls the tip down (negative: up), like a heavy ponytail"),
+      {springFields("position")}
+      {physics && !pin && (
+        <label
+          className="check-row physics-sub"
+          title={t(
+            "The bone stretches when its tip is pulled and squashes when it is pushed, then springs back, like jelly",
+          )}
+        >
+          <input
+            type="checkbox"
+            checked={physics.scale !== undefined}
+            onChange={(e) => set({ scale: e.target.checked ? DEFAULT_SPRING : undefined })}
+          />
+          {t("Scale")}
+        </label>
       )}
+      {!pin && springFields("scale")}
       {physics && (
         <button
           type="button"
           className="wide"
           title={t(
-            "Write the swing as an angle key on every frame of this bone and turn its physics off, so you can adjust it by hand",
+            "Write the motion as keys on every frame of this bone (angle, position, scale) and turn its physics off, so you can adjust it by hand",
           )}
           onClick={() => store.execute(bakeBonePhysics(store.getState().doc, layer.id, [bone.id]))}
         >

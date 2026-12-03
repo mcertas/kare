@@ -1,6 +1,6 @@
 import { childrenAt } from "./layer-order";
 import { skinChoiceFor, withSkinChoices } from "./skins";
-import { physicsBones, physicsOffsets, type KinematicPose } from "./physics";
+import { physicsBones, physicsOffsets, type KinematicPose, type PhysicsOffset } from "./physics";
 import {
   IDENTITY,
   invert,
@@ -614,6 +614,24 @@ function applyDelays(
   return next;
 }
 
+/** Fizik farklarını kemik değerlerine ekler: açı ve konum toplanır, ölçek çarpılır (v2.23). */
+function withPhysics(
+  values: ReadonlyMap<Id, BoneValues>,
+  offsets: ReadonlyMap<Id, PhysicsOffset>,
+): ReadonlyMap<Id, BoneValues> {
+  if (offsets.size === 0) return values;
+  return new Map(
+    [...values].map(([id, v]) => {
+      const o = offsets.get(id);
+      if (!o) return [id, v];
+      return [
+        id,
+        { ...v, angle: v.angle + o.angle, x: v.x + o.x, y: v.y + o.y, scale: v.scale * o.scale },
+      ];
+    }),
+  );
+}
+
 /**
  * Fizik (v2.13) için kinematik duruş: `f` karesinde aksiyonsuz kendi değerler, verilen açı
  * farklarıyla; matrisler kemik katmanının üstünün koordinatında (katmanın kendi hareketi de
@@ -627,19 +645,23 @@ function kinematicPose(
   return (f, offsets) => {
     const bones = bonesAtFrame(source, animation, f);
     const own = ownWithActions(bones, animation, f, []).own;
-    const shifted =
-      offsets.size === 0
-        ? own
-        : new Map(
-            [...own].map(([id, v]) => [id, { ...v, angle: v.angle + (offsets.get(id) ?? 0) }]),
-          );
+    const shifted = withPhysics(own, offsets);
     const { values, matrices } = poseBones(bones, shifted);
     const outer = layerMatrix(evaluateLayerProperties(animation, layer, f).transform);
+    const parentOf = new Map(bones.map((b) => [b.id, b.parentId]));
     return new Map(
-      [...matrices].map(([id, m]) => [
-        id,
-        { matrix: multiply(outer, m), length: values.get(id)?.length ?? 0 },
-      ]),
+      [...matrices].map(([id, m]) => {
+        const parentId = parentOf.get(id) ?? null;
+        const parentMatrix = parentId === null ? undefined : matrices.get(parentId);
+        return [
+          id,
+          {
+            matrix: multiply(outer, m),
+            length: values.get(id)?.length ?? 0,
+            parent: parentMatrix ? multiply(outer, parentMatrix) : outer,
+          },
+        ];
+      }),
     );
   };
 }
@@ -652,7 +674,7 @@ export function bonePhysicsAt(
   layer: Layer & { type: "bone" },
   animation: Animation,
   frame: number,
-): ReadonlyMap<Id, number> {
+): ReadonlyMap<Id, PhysicsOffset> {
   if (physicsBones(layer.bones).length === 0) return new Map();
   return physicsOffsets(
     layer,
@@ -689,10 +711,7 @@ function resolveBones(
       kinematicPose(source, animation, layer),
     );
     if (offsets.size > 0) {
-      const input = delayed ?? withActions;
-      const shifted = new Map(
-        [...input].map(([id, v]) => [id, { ...v, angle: v.angle + (offsets.get(id) ?? 0) }]),
-      );
+      const shifted = withPhysics(delayed ?? withActions, offsets);
       ({ values, matrices } = poseBones(bones, shifted, paths));
     }
   }

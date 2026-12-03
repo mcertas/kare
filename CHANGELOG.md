@@ -7,6 +7,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Bone physics: position and scale** (as in Moho 14's bone dynamics). Under a bone's
+  **Physics**, **Swing** (the old behavior) can be turned off, **Position** makes the bone's
+  start lag behind and spring back (cheeks, a belly; pin bones too) and **Scale** makes the bone
+  stretch and squash like jelly. Each has its own stiffness and damping; **Bake physics to keys**
+  writes angle, position and scale keys.
+
 - **Exposure sheet** (**Animation → Exposure Sheet…**): the animation as a classic X-sheet, one
   row per frame. Switch and frame-by-frame layers show which drawing starts where and how long
   it is held; other animated layers show their keys; markers and sounds have their own columns.

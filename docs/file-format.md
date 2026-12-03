@@ -339,6 +339,12 @@ Channel, "strokeWidth": Channel } }`, each part optional. Color values are `#rrg
   The bone's tip is simulated as a damped spring toward its animated tip from frame 0 (at rest)
   onward, with the bone length kept; the resulting angle is added after delays. Pin bones and
   bones of length 0 are not simulated (ADR 0055).
+  Since kare 2.23 `physics` may also hold `"angle": false` (no swing), `"position": {
+"stiffness", "damping" }` (the bone's start is a damped spring toward its animated start; the
+  offset is added to the bone's `x`/`y` in its parent's coordinates; pin bones too) and
+  `"scale": { "stiffness", "damping" }` (the tip may move along the bone with its own spring,
+  0.25–4 times the length; the ratio multiplies the bone's `scale`). Older versions ignore
+  them and keep only the swing.
 - Optional `set` (string) and `delay` (`{ "frames": integer 0–60, "amount": 0–1 }`) on a bone, and
   `activeSet` on a bone layer (kare 1.7). The active set is the bone layer's switch channel
   (`animation.switches[<boneLayerId>]`, values set names), else `activeSet`, else the first set;

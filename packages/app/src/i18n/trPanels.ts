@@ -1184,4 +1184,21 @@ export const trPanels: Catalog = {
   "Print the sheet, or choose Save as PDF in the print window":
     "Tabloyu yazdır ya da yazdırma penceresinde PDF olarak kaydet’i seç",
   "Print…": "Yazdır…",
+  // Kemik fiziği: konum ve ölçek (v2.23)
+  "How hard the spring pulls back: low values lag and wobble more":
+    "Yayın ne kadar sert geri çektiği: düşük değerler daha çok geride kalır ve sallanır",
+  "How fast the wobbling dies down: 0 keeps wobbling for a long time":
+    "Sallanmanın ne kadar çabuk söndüğü: 0 uzun süre sallanır",
+  "Physics: parts of the bone follow the motion like a weight on a spring (hair, a tail, ears, cheeks). It starts at rest on frame 0.":
+    "Fizik: kemiğin parçaları hareketi yaya bağlı bir ağırlık gibi izler (saç, kuyruk, kulak, yanak). 0. karede durgun başlar.",
+  "The tip swings behind the motion: the bone turns":
+    "Uç hareketin arkasından sallanır: kemik döner",
+  Swing: "Sallanma",
+  "The bone's start lags behind the motion and springs back, like a cheek or a belly. Works on pin bones too.":
+    "Kemiğin başlangıcı hareketin gerisinde kalır ve yaylanarak döner (yanak, karın gibi). Pin kemiklerde de çalışır.",
+  Position: "Konum",
+  "The bone stretches when its tip is pulled and squashes when it is pushed, then springs back, like jelly":
+    "Kemik ucu çekilince uzar, itilince kısalır, sonra jöle gibi yaylanarak geri döner",
+  "Write the motion as keys on every frame of this bone (angle, position, scale) and turn its physics off, so you can adjust it by hand":
+    "Hareketi bu kemiğin her karesine anahtar olarak yaz (açı, konum, ölçek) ve fiziğini kapat; sonra elle düzeltebilirsin",
 };
