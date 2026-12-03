@@ -1,4 +1,5 @@
-import type { DocumentStore, KareDocument } from "@kare/core";
+import { createId, type DocumentStore, type KareDocument } from "@kare/core";
+import { ASSET_PREFIX, createAssetLedger, hydrate } from "./draftAssets";
 import { parseDocument } from "@kare/io";
 import type { ProjectFile } from "./files";
 
@@ -32,21 +33,79 @@ async function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) 
   }
 }
 
+/** Ayrı saklanan büyük dosyaların (v2.24) anahtar öneki. */
+const ASSET_KEY = "asset:";
+
+/** Oturumun dosya defteri: hangi büyük dosya hangi kimlikle saklı (bkz. draftAssets.ts). */
+const ledger = createAssetLedger(() => createId("ast"));
+
+/** Kayıttaki referansların kimlikleri. */
+function referencedIds(value: unknown, out = new Set<string>()): Set<string> {
+  if (typeof value === "string") {
+    if (value.startsWith(ASSET_PREFIX)) out.add(value.slice(ASSET_PREFIX.length));
+  } else if (typeof value === "object" && value !== null) {
+    for (const item of Array.isArray(value) ? value : Object.values(value)) {
+      referencedIds(item, out);
+    }
+  }
+  return out;
+}
+
 export async function loadAutosave(): Promise<KareDocument | null> {
   try {
     const value = await run<unknown>("readonly", (store) => store.get(KEY));
     // Eski biçimdeki kayıt dosya açar gibi güncel formata geçirilir.
     if (value === undefined) return null;
-    const parsed = parseDocument(value);
+    // Ayrı saklanan dosyalar (v2.24) yerlerine konur ve deftere işlenir.
+    const assets = new Map<string, string>();
+    for (const id of referencedIds(value)) {
+      const data = await run<unknown>("readonly", (store) => store.get(ASSET_KEY + id));
+      if (typeof data === "string") {
+        assets.set(id, data);
+        ledger.remember(id, data);
+      }
+    }
+    const parsed = parseDocument(assets.size > 0 ? hydrate(value, (id) => assets.get(id)) : value);
     return parsed.ok ? parsed.doc : null;
   } catch {
     return null;
   }
 }
 
+/**
+ * Belgeyi yazar: büyük dosyalar ayrı kayıtlara (yalnızca yeniler), belge referanslarla; artık
+ * kullanılmayan dosya kayıtları silinir. Hepsi tek işlemde.
+ */
+async function writeDraft(doc: KareDocument): Promise<void> {
+  const { value, fresh, used } = ledger.dehydrate(doc);
+  const db = await openDb();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, "readwrite");
+      const store = tx.objectStore(STORE_NAME);
+      for (const [id, data] of fresh) store.put(data, ASSET_KEY + id);
+      store.put(value, KEY);
+      const keys = store.getAllKeys();
+      keys.onsuccess = () => {
+        for (const key of keys.result) {
+          if (typeof key === "string" && key.startsWith(ASSET_KEY)) {
+            if (!used.has(key.slice(ASSET_KEY.length))) store.delete(key);
+          }
+        }
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error ?? new Error("IndexedDB error"));
+      tx.onabort = () => reject(tx.error ?? new Error("IndexedDB aborted"));
+    });
+    ledger.markSaved(fresh.keys());
+  } finally {
+    db.close();
+  }
+}
+
 /** Hemen kaydeder (ör. oynatıcı aynı kaydı okumadan önce). */
 export async function saveDraft(doc: KareDocument): Promise<void> {
-  await run("readwrite", (store) => store.put(doc, KEY));
+  await writeDraft(doc);
 }
 
 /** Kaydedilen dosyanın kaydı (ad, biçim ve dosya erişimi); sayfa yenilenince geri gelir. */
@@ -78,6 +137,12 @@ export async function loadUnsaved(): Promise<boolean | null> {
 
 export async function clearAutosave(): Promise<void> {
   await run("readwrite", (store) => store.delete(KEY));
+  const keys = await run("readonly", (store) => store.getAllKeys());
+  for (const key of keys) {
+    if (typeof key === "string" && key.startsWith(ASSET_KEY)) {
+      await run("readwrite", (store) => store.delete(key));
+    }
+  }
   await run("readwrite", (store) => store.delete(FILE_KEY));
   await run("readwrite", (store) => store.delete(DIRTY_KEY));
 }
@@ -131,7 +196,7 @@ export function startAutosave(
     lastDoc = doc;
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
-      run("readwrite", (s) => s.put(doc, KEY)).then(() => onSaved(new Date()), onError);
+      writeDraft(doc).then(() => onSaved(new Date()), onError);
     }, DELAY_MS);
   });
   return () => {

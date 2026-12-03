@@ -9,7 +9,8 @@ vector layer; if another layer type is active, the options bar above the canvas 
 - **Add Point (A):** click to add points one after another. Click the first point to close
   and fill the shape. Click a line to insert a point. Esc finishes the shape.
 - **Pencil (P):** drag to draw freehand. When you let go, the line becomes a smooth curve; where
-  your hand turns sharply (a V, a zigzag, a corner) it keeps a sharp corner. End where you started to close and fill the shape. Esc cancels. With a pen or tablet, pressing
+  your hand turns sharply (a V, a zigzag, a corner) it keeps a sharp corner. The tiny hooks a pen makes when it touches down or lifts off are
+  trimmed. End where you started to close and fill the shape. Esc cancels. With a pen or tablet, pressing
   harder draws a thicker line (with a mouse the line keeps one width); see
   [Drawing with a pen](#drawing-with-a-pen).
 - **Blob (O):** paint with a round brush; the stroke becomes a filled shape in the fill color,
@@ -172,9 +173,10 @@ In the **Points** section of the side panel:
   the mode in the options bar: **Push** moves the drawing along with the brush, **Twirl** turns
   it, **Pinch** draws it in toward the brush (hold Alt to turn the other way or to push it out).
   Unlike Magnet, it works where the brush is now, so sweeping over a drawing keeps reshaping
-  it. **[** and **]** change the brush size; one stroke is one undo step. It moves the existing
-  points, so a shape with few points (like a rectangle) bends in straight pieces; add points
-  first where you need a smooth bend.
+  it. **[** and **]** change the brush size; one stroke is one undo step. Where the brush
+  touches a long edge with few points (like the side of a rectangle), it first adds points
+  along it without changing the shape, so the edge bends smoothly. Edges whose points are
+  animated or bound to bones one by one are not split; there it moves only the existing points.
 - **Simplify (K):** click a shape to remove points it doesn't need while keeping its look;
   useful after drawing with Pencil. Click again to simplify further. If the shape is selected,
   all selected shapes are simplified. **[** makes it gentler, **]** stronger. Points you

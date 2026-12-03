@@ -758,6 +758,11 @@ _Ölçülmemiş ya da yarım kalanlar_
 - Soğan kabuğunun arka plan düzeltmesini WebGPU çizicide denemek.
 - Liquify: fırçanın altına kendiliğinden nokta ekleme (az noktalı şekiller yumuşak bükülsün).
 - Kalem: kalem kalkarken oluşan küçük uç kancalarını ayıklama (isteğe bağlı).
+  **Beşi de yapıldı (3 Aralık 2026, `feat/measurements`):** çizim 240×30 kare kare işte iki
+  çizicide de 60 fps (render 0,3–1,6 ms); otomatik kayıt resimli 70 MB belgede 84 ms kilitliyordu,
+  büyük dosyalar ayrı saklanınca 23 ms; WebGPU soğan kabuğu arka planın üstünde, Canvas2D ile
+  aynı (%0,06 piksel fark); Liquify seyrek kenarlara nokta ekliyor; kalem uç kancalarını
+  kesiyor. Ayrıntılar docs/performance.md.
 
 _Eksik özellikler_
 - Video içe aktarma (MP4 → kareler); şimdilik önce resim dizisine çevirmek gerekiyor.

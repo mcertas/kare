@@ -1,4 +1,4 @@
-import { evaluate, onionSkin, type KareDocument } from "@kare/core";
+import { evaluate, onionRootId, onionSkin, type KareDocument } from "@kare/core";
 import {
   createCanvas2DRenderer,
   createViewport,
@@ -142,13 +142,21 @@ async function makeDrawer(
 }
 
 /** Uygulamadaki gibi ±3 karelik onion skin hayaletleri (ilk katman etkin). */
-function ghostsFor(doc: KareDocument, frame: number, on: boolean): SceneGhost[] {
-  const layerId = doc.layers[0]?.id;
+function ghostsFor(
+  doc: KareDocument,
+  frame: number,
+  on: boolean,
+  active: string | undefined,
+): SceneGhost[] {
+  const layerId = active ?? doc.layers[0]?.id;
   if (!on || !layerId) return [];
+  // Uygulamadaki gibi hayaletler etkin katmanın (kökünün) altına çizilir (v2.23).
+  const under = onionRootId(doc, layerId) ?? undefined;
   return onionSkin(doc, frame, layerId, 3).map((g) => ({
     scene: g.scene,
     color: g.offset < 0 ? "#ff4d6a" : "#3ddc84",
     opacity: 0.35 * (1 - (Math.abs(g.offset) - 1) / 4),
+    ...(under ? { under } : {}),
   }));
 }
 
@@ -164,7 +172,7 @@ async function displayInterval(): Promise<number> {
 }
 
 async function runScene(
-  scene: { id: string; name: string; ghosts?: boolean },
+  scene: { id: string; name: string; ghosts?: boolean; active?: string },
   doc: KareDocument,
   backend: string,
   host: HTMLElement,
@@ -186,7 +194,7 @@ async function runScene(
   for (let f = 0; f < LOOP_FRAMES; f++) {
     const t0 = performance.now();
     const resolved = evaluate(doc, f % FRAMES);
-    const ghosts = ghostsFor(doc, f % FRAMES, !!scene.ghosts);
+    const ghosts = ghostsFor(doc, f % FRAMES, !!scene.ghosts, scene.active);
     const t1 = performance.now();
     d.draw(resolved, ghosts);
     const t2 = performance.now();
@@ -248,7 +256,7 @@ function pixels(canvas: HTMLCanvasElement): Uint8ClampedArray {
 }
 
 async function compareScene(
-  scene: { id: string; name: string; ghosts?: boolean },
+  scene: { id: string; name: string; ghosts?: boolean; active?: string },
   doc: KareDocument,
   host: HTMLElement,
 ): Promise<CompareResult> {
@@ -260,7 +268,7 @@ async function compareScene(
   const resolved = evaluate(doc, 30);
   await cpu.renderer.prepare(resolved);
   await gpu.renderer.prepare(resolved);
-  const ghosts = ghostsFor(doc, 30, !!scene.ghosts);
+  const ghosts = ghostsFor(doc, 30, !!scene.ghosts, scene.active);
   cpu.draw(resolved, ghosts);
   gpu.draw(resolved, ghosts);
   const pa = pixels(a);

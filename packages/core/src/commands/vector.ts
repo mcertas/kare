@@ -1,4 +1,4 @@
-import { lerp, splitCubic, sub, type Vec2 } from "@kare/geometry";
+import { cubicAt, lerp, splitCubic, sub, type Vec2 } from "@kare/geometry";
 import type { Command } from "../command";
 import {
   createPoint,
@@ -15,6 +15,7 @@ import { autoKey, withChannel } from "../animation";
 import { createId, type Id } from "../ids";
 import { findLayer, mapLayer } from "../layers";
 import { keyPointPositions, patchDocument } from "./animation";
+import { rigOf } from "./bones";
 import { isStraight, resolveAutoHandles, segmentCount, segmentCubic, segmentEnds } from "../path";
 
 type ShapeList = readonly Shape[];
@@ -143,6 +144,82 @@ export function splitSegment(
       return { ...contour, points: insertAt(points, index + 1, point) };
     }),
   );
+}
+
+/**
+ * Fırçanın altındaki seyrek kenarlara nokta ekler (Liquify, v2.24): `center` çevresinde
+ * `radius` içinden geçen ve `spacing`'den uzun her kenar, şekil değişmeden `spacing`'den kısa
+ * parçalara bölünür. Böylece az noktalı bir şekil (4 noktalı daire) fırçayla yumuşakça bükülür.
+ * Yalnızca iki ucu da sabit (anahtarsız) ve kemiğe tek tek bağlı olmayan kenarlar bölünür:
+ * yeni nokta anahtarsız ve bağsız olacağından ötekilerde başka karelerde şekil bozulurdu.
+ * Konumlar katmanın kayıtlı koordinatındadır. Bölünecek kenar yoksa `null`.
+ */
+export function refineUnderBrush(
+  doc: KareDocument,
+  layerId: Id,
+  center: Vec2,
+  radius: number,
+  spacing: number,
+  maxPoints = 64,
+): Command | null {
+  if (!(radius > 0) || !(spacing > 0)) return null;
+  const shapes = vectorShapes(doc, layerId);
+  const rig = rigOf(doc, layerId);
+  const pinned = (id: Id) =>
+    doc.animation.points[id] !== undefined ||
+    rig?.pointBindings?.[id] !== undefined ||
+    rig?.pointWeights?.[id] !== undefined;
+  const splits: { contourId: Id; index: number; pieces: number }[] = [];
+  let budget = maxPoints;
+  for (const shape of shapes) {
+    for (const contour of shape.contours) {
+      const resolved = resolveAutoHandles(contour);
+      const count = segmentCount(resolved);
+      for (let index = 0; index < count && budget > 0; index++) {
+        const ends = segmentEnds(resolved, index);
+        if (!ends || pinned(ends.a.id) || pinned(ends.b.id)) continue;
+        const cubic = segmentCubic(ends.a, ends.b);
+        // Kaba eleme: eğri kontrol noktalarının kutusunun içindedir.
+        const xs = cubic.map((q) => q.x);
+        const ys = cubic.map((q) => q.y);
+        const dx = Math.max(Math.min(...xs) - center.x, 0, center.x - Math.max(...xs));
+        const dy = Math.max(Math.min(...ys) - center.y, 0, center.y - Math.max(...ys));
+        if (Math.hypot(dx, dy) > radius) continue;
+        // Kenarın uzunluğu ve fırçaya en yakın yeri (örnekleyerek).
+        let length = 0;
+        let near = Infinity;
+        let prev = cubic[0];
+        for (let k = 0; k <= 24; k++) {
+          const q = cubicAt(cubic, k / 24);
+          length += Math.hypot(q.x - prev.x, q.y - prev.y);
+          near = Math.min(near, Math.hypot(q.x - center.x, q.y - center.y));
+          prev = q;
+        }
+        if (near > radius || length <= spacing) continue;
+        const pieces = Math.min(Math.ceil(length / spacing), budget + 1);
+        if (pieces < 2) continue;
+        splits.push({ contourId: contour.id, index, pieces });
+        budget -= pieces - 1;
+      }
+    }
+  }
+  if (splits.length === 0) return null;
+  // Sondaki kenardan başa doğru: önceki kenarların sırası kaymasın. Bir kenar, sondan başa
+  // `j / (j + 1)` noktalarından bölünerek eşit (parametre) parçalara ayrılır.
+  let next = doc;
+  for (const split of [...splits].reverse()) {
+    for (let j = split.pieces - 1; j >= 1; j--) {
+      next = splitSegment(
+        next,
+        layerId,
+        split.contourId,
+        split.index,
+        j / (j + 1),
+        createId("pt"),
+      ).apply(next);
+    }
+  }
+  return patchDocument(doc, "Liquify", { layers: next.layers });
 }
 
 export type PointPatch = Partial<Omit<PathPoint, "id">>;

@@ -10,7 +10,8 @@ araçları yalnızca vektör katmanında çalışır; başka türde bir katman e
 - **Add Point (A):** noktaları birbiri ardına eklemek için tıklayın. Şekli kapatıp doldurmak
   için ilk noktaya tıklayın. Araya nokta eklemek için bir çizgiye tıklayın. Esc şekli bitirir.
 - **Pencil (P):** serbest çizmek için sürükleyin. Bıraktığınızda çizgi yumuşak bir eğriye
-  dönüşür; elinizin sert döndüğü yerlerde (V, zikzak, köşe) keskin köşe kalır. Şekli kapatıp doldurmak için başladığınız yerde bitirin. Esc vazgeçer. Kalem ya da
+  dönüşür; elinizin sert döndüğü yerlerde (V, zikzak, köşe) keskin köşe kalır. Kalem konarken ya da kalkarken oluşan küçük kancalar
+  kesilir. Şekli kapatıp doldurmak için başladığınız yerde bitirin. Esc vazgeçer. Kalem ya da
   tabletle daha sert bastıkça çizgi kalınlaşır (fareyle çizgi tek kalınlıkta kalır); bkz.
   [Kalemle çizim](#kalemle-çizim).
 - **Blob (O):** yuvarlak bir fırçayla boyayın; fırça darbesi dolgu renginde, çizgisiz dolu bir
@@ -178,8 +179,10 @@ Yan paneldeki **Points** bölümünde:
   iter, **Twirl** döndürür, **Pinch** fırçaya doğru toplar (Alt basılıyken ters yöne döner ya
   da dışarı iter). Magnet'in aksine fırçanın o anki yerinde çalışır; çizimin üzerinde
   gezdikçe onu yoğurmaya devam eder. **[** ve **]** fırça boyutunu değiştirir; bir vuruş tek
-  geri alma adımıdır. Var olan noktaları taşır: az noktalı bir şekil (ör. dikdörtgen) düz
-  parçalar halinde bükülür; yumuşak bükülmesi gereken yere önce nokta ekleyin.
+  geri alma adımıdır. Fırça az noktalı uzun bir kenara (ör. dikdörtgenin bir yanına) değince
+  önce şekli değiştirmeden o kenara nokta ekler; böylece kenar yumuşakça bükülür. Noktaları
+  canlandırılmış ya da kemiğe tek tek bağlı kenarlar bölünmez; orada yalnızca var olan noktalar
+  taşınır.
 - **Simplify (K):** görünüşünü koruyarak şeklin gereksiz noktalarını kaldırmak için şekle
   tıklayın; Pencil ile çizdikten sonra işe yarar. Daha da sadeleştirmek için yeniden tıklayın.
   Şekil seçiliyse seçili bütün şekiller sadeleşir. **[** etkiyi yumuşatır, **]** güçlendirir.

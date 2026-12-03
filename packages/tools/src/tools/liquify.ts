@@ -1,4 +1,4 @@
-import { setPointPositions, type Id } from "@kare/core";
+import { refineUnderBrush, setPointPositions, type Id } from "@kare/core";
 import { distance, invert, transformPoint, type Mat2D, type Vec2 } from "@kare/geometry";
 import type { LiquifyMode, Tool, ToolContext, ToolPointerEvent } from "../tool";
 
@@ -16,6 +16,11 @@ const PUSH_STRENGTH = 0.8;
 const TWIRL_STEP = 0.08;
 /** Pinch'te her harekette merkezdeki yaklaşma oranı. */
 const PINCH_STEP = 0.06;
+/**
+ * Fırçanın altındaki kenarlar en çok fırça yarıçapının bu oranı uzunlukta olsun (v2.24): az
+ * noktalı şekillere nokta eklenir ki fırça onları yumuşakça büksün.
+ */
+const REFINE_SPACING = 0.4;
 
 /** Fırçanın etkisi: merkezde 1, kenarda 0 (yumuşak). */
 export function liquifyFalloff(d: number, radius: number): number {
@@ -100,9 +105,25 @@ export function createLiquifyTool(): Tool {
   let stroke: Stroke | null = null;
   let cursor: Vec2 | null = null;
 
+  /** Fırçanın altındaki seyrek kenarlara nokta ekler; yeni noktalar vuruşa katılır. */
+  const refine = (ctx: ToolContext, at: Vec2, radius: number, s: Stroke) => {
+    const command = refineUnderBrush(ctx.doc(), s.layerId, at, radius, radius * REFINE_SPACING);
+    if (!command) return;
+    ctx.execute(command, s.transaction);
+    const layer = ctx.resolvedLayer();
+    for (const shape of layer?.shapes ?? []) {
+      for (const contour of shape.contours) {
+        for (const p of contour.points) {
+          if (!s.shown.has(p.id)) s.shown.set(p.id, { x: p.x, y: p.y });
+        }
+      }
+    }
+  };
+
   const apply = (ctx: ToolContext, e: ToolPointerEvent, s: Stroke) => {
     const mode = ctx.liquifyMode();
     const radius = radiusPx * e.pixelSize;
+    refine(ctx, mode === "push" ? s.last : e.point, radius, s);
     const positions = new Map<Id, Vec2>();
     for (const [id, p] of s.shown) {
       const next = liquifyStep(mode, p, s.last, e.point, radius, e.altKey);

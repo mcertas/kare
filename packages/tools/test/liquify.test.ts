@@ -64,4 +64,17 @@ describe("Liquify aracı", () => {
     const corner = h2.points().find((p) => p.x > 50 && p.y > 50);
     expect(corner && corner.x).toBeGreaterThan(100);
   });
+
+  it("seyrek kenara nokta ekler: noktasız kenarın ortası da itilir (v2.24)", () => {
+    const h = box();
+    const before = h.undoSteps();
+    const count = h.points().length;
+    // Üst kenarın ortası (50, 0); en yakın köşe 50 birim uzakta, fırça yarıçapı 50.
+    h.drag([50, 0], [50, -25]);
+    expect(h.points().length).toBeGreaterThan(count);
+    // Üst kenarda ortası yukarı itilmiş bir nokta var; köşeler yerinde.
+    expect(h.points().some((p) => p.x > 30 && p.x < 70 && p.y < -5)).toBe(true);
+    expect(h.points().some((p) => p.x === 0 && p.y === 0)).toBe(true);
+    expect(h.undoSteps()).toBe(before + 1);
+  });
 });

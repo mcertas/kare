@@ -21,6 +21,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Liquify bends edges with few points smoothly:** where the brush touches a long edge (the
+  side of a rectangle), it first adds points along it without changing the shape.
+- **Pencil trims end hooks:** the tiny curls a pen makes when it touches down or lifts off are
+  cut (only within 6 screen pixels of the ends; short strokes are left alone).
+- **Autosave no longer stutters on large documents with images:** big embedded files are
+  stored once and only the changed parts are written (with 60 MB of images, from 84 ms to 23 ms
+  per save). Measurements of long frame-by-frame work are in `docs/performance.md`.
 - **Desktop app: system file windows.** Open, Save, Save As, Export and library export use the
   system's own file windows on Windows, macOS and Linux. On macOS and Linux saving and exporting
   didn't work before (their web views can't save files or download); Ctrl+S now saves over the

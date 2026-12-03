@@ -108,6 +108,34 @@ work: waiting for it costs 190 ms per frame (13 ms with WebGPU).
 In Playwright's WebKit for Windows (no WebGPU) the first six scenes ran at 38, 36, 21, 6, 4 and
 5 FPS; that build draws in software and is slower than Safari on a Mac.
 
+### Frame-by-frame and onion skin (2.24)
+
+Measured 2026-12-03, same machine, Chrome 158 headless. The `fbf` scene is a switch layer with
+240 drawings of 30 pencil strokes each, one drawing per frame; `fbfOnion` adds onion skin ±3;
+`fbfOnionBg` puts it over an opaque background (`compare=1` checks that both renderers draw the
+ghosts above the background and below the drawing, as since 2.23).
+
+| Scene                               | evaluate | Canvas2D render | WebGPU render | FPS |
+| ----------------------------------- | -------- | --------------- | ------------- | --- |
+| Frame by frame, 240 × 30 strokes    | 2.5      | 0.3             | 0.7           | 60  |
+| Same with onion skin ±3             | 4.4      | 0.4             | 1.6           | 60  |
+| Onion skin over a background (diff) | —        | —               | 0.06 % pixels | —   |
+
+### Autosave (2.24)
+
+Autosave writes the whole document to IndexedDB 0.8 s after each change; copying it blocks the
+page. Measured the same way (time the page could not run, median of 5):
+
+| Document                         | JSON size | Before 2.24 | Since 2.24 |
+| -------------------------------- | --------- | ----------- | ---------- |
+| Frame by frame, 240 × 30 strokes | 10 MB     | 24 ms       | 23 ms      |
+| Same with 60 images of 1 MB      | 70 MB     | 84 ms       | 23 ms      |
+
+Since 2.24 large embedded files (images, raster drawings, sounds, textures over 32 KB) are stored
+once as separate records and the document refers to them (`packages/app/src/draftAssets.ts`);
+unchanged parts of the document are not walked again. The first save after opening a large file
+writes the files once (264 ms for the 60 MB example).
+
 ## If the budget is exceeded
 
 Known ways to improve (when needed, together with measurements):

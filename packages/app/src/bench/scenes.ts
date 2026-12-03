@@ -8,6 +8,7 @@ import {
   createTextLayer,
   createPoint,
   createShape,
+  createSwitchLayer,
   createVectorLayer,
   createWarpLayer,
   createWarpMesh,
@@ -27,6 +28,54 @@ import type { Vec2 } from "@kare/geometry";
 export const FRAMES = 120;
 const LAYERS = 10;
 const POINTS_PER_SHAPE = 8;
+
+/**
+ * Uzun kare kare iş (v2.24 ölçümü): bir switch katmanında 240 çizim, her birinde 30 kalem
+ * çizgisi (10 otomatik noktalı açık eğri, 4 birim kalınlık); her kare başka bir çizim. Kalemin
+ * gerçek çıktısına benzesin diye çizgiler hafifçe dalgalı ve çizimden çizime kayar.
+ */
+export function fbfDocument(): KareDocument {
+  const DRAWINGS = 240;
+  const STROKES = 30;
+  const children: Layer[] = [];
+  for (let d = 0; d < DRAWINGS; d++) {
+    const shapes = [];
+    for (let k = 0; k < STROKES; k++) {
+      const x0 = 300 + ((k * 97) % 1300) + d * 1.5;
+      const y0 = 150 + ((k * 61) % 750);
+      const points = Array.from({ length: 10 }, (_, i) => ({
+        ...createPoint(x0 + i * 22, y0 + Math.sin((i + d * 0.3 + k) * 0.9) * 18),
+        mode: "auto" as const,
+      }));
+      shapes.push(createShape(points, { fill: null, stroke: "#222222", strokeWidth: 4 }));
+    }
+    children.push({ ...createVectorLayer(`Frame ${d}`), id: `d${d}`, shapes });
+  }
+  const sw = { ...createSwitchLayer("Walk", children), id: "walk" };
+  const keys = children.map((c, f) => ({ frame: f, value: c.id, interpolation: "step" }));
+  return {
+    ...createDocument({ width: 1920, height: 1080, duration: DRAWINGS }),
+    layers: [sw],
+    animation: { ...EMPTY_ANIMATION, switches: { walk: { keys } } },
+  };
+}
+
+/** Belgenin en altına sayfayı kaplayan opak bir arka plan katmanı ekler. */
+function withBackground(doc: KareDocument): KareDocument {
+  const { width, height } = doc.meta;
+  const rect = [
+    createPoint(0, 0),
+    createPoint(width, 0),
+    createPoint(width, height),
+    createPoint(0, height),
+  ];
+  const background = {
+    ...createVectorLayer("Background"),
+    id: "bg",
+    shapes: [createShape(rect, { fill: "#f4ead5", stroke: null }, true)],
+  };
+  return { ...doc, layers: [background, ...doc.layers] };
+}
 
 /** 10 katmana dağılmış `count` kapalı şekil; noktaların yarısı ve tüm katmanlar canlı. */
 export function shapesDocument(count = 500): KareDocument {
@@ -391,6 +440,8 @@ export const SCENES: readonly {
   build: () => KareDocument;
   /** Karşılaştırmada onion skin hayaletleriyle çizilir. */
   ghosts?: boolean;
+  /** Soğan kabuğunun etkin katmanı; yoksa en alttaki katman. */
+  active?: string;
 }[] = [
   { id: "shapes500", name: "500 shapes (fill + stroke)", build: () => shapesDocument(500) },
   { id: "shapes2000", name: "2000 shapes", build: () => shapesDocument(2000) },
@@ -402,6 +453,22 @@ export const SCENES: readonly {
   { id: "mask", name: "Group masks and a patch layer", build: maskDocument },
   { id: "text", name: "Text layers", build: textDocument },
   { id: "motion", name: "200 shapes with motion blur", build: motionDocument },
+  { id: "fbf", name: "Frame by frame: 240 drawings × 30 strokes", build: fbfDocument },
+  {
+    id: "fbfOnion",
+    name: "Frame by frame with onion skin ±3",
+    build: fbfDocument,
+    ghosts: true,
+  },
+  {
+    // Soğan kabuğu opak bir arka planın üstünde (v2.23 düzeltmesi): hayaletler etkin katmanın
+    // altına, arka planın üstüne çizilmeli; iki çizici aynı sonucu vermeli.
+    id: "fbfOnionBg",
+    name: "Onion skin over an opaque background",
+    build: () => withBackground(fbfDocument()),
+    ghosts: true,
+    active: "walk",
+  },
   {
     id: "onion",
     name: "500 shapes with onion skin ±3",

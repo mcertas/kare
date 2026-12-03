@@ -16,6 +16,12 @@ const PRESSURE_SMOOTHING = 3;
 const CORNER_WINDOW_PX = 8;
 /** Elin yolu bir noktada bundan fazla dönüyorsa nokta keskin köşe olur (derece). */
 const CORNER_ANGLE = 70;
+/**
+ * Uç kancası (v2.24): kalem konarken ya da kalkarken çizginin ucunda oluşan küçük kıvrım. Uçtan
+ * en çok bu kadar (ekran pikseli) içeride, bu açıdan sert bir dönüş varsa uç oradan kesilir.
+ */
+const HOOK_MAX_PX = 6;
+const HOOK_TURN = 60;
 
 interface Sample extends Vec2 {
   readonly pressure?: number;
@@ -88,6 +94,37 @@ function turnAt(path: readonly Vec2[], index: number, window: number): number {
 }
 
 /**
+ * Çizginin iki ucundaki küçük kancaları keser (v2.24): uçtan `HOOK_MAX_PX` içinde elin yolu
+ * `HOOK_TURN` dereceden fazla dönüyorsa, dönüşten sonrası atılır. Kısa çizgilere dokunulmaz
+ * (kancası çizginin kendisinden büyük olur).
+ */
+export function trimHooks<T extends Vec2>(path: readonly T[], pixelSize: number): T[] {
+  const max = HOOK_MAX_PX * pixelSize;
+  if (path.length < 4 || polylineLength(path) < max * 5) return [...path];
+  /** Sondaki kancanın başladığı örnek; kanca yoksa son örnek. */
+  const hookStart = (p: readonly T[]): number => {
+    let tail = 0;
+    let best = p.length - 1;
+    let bestTurn = HOOK_TURN;
+    for (let i = p.length - 2; i > 0; i--) {
+      tail += distance(p[i] as T, p[i + 1] as T);
+      if (tail > max) break;
+      const turn = turnAt(p, i, max);
+      if (turn > bestTurn) {
+        bestTurn = turn;
+        best = i;
+      }
+    }
+    return best;
+  };
+  const end = hookStart(path);
+  const trimmed = path.slice(0, end + 1);
+  const reversed = [...trimmed].reverse();
+  const start = hookStart(reversed);
+  return reversed.slice(0, start + 1).reverse();
+}
+
+/**
  * Serbest çizim. Sürüklerken fare yolu kaydedilir; bırakınca gereksiz noktalar ayıklanır
  * ve kalan noktalar otomatik yumuşak kollu bir eğri olur. Bitiş başlangıca yakınsa şekil
  * kapanır ve geçerli dolgu rengiyle boyanır. Her çizim tek undo adımıdır. Kalem (tablet)
@@ -148,7 +185,8 @@ export function createPencilTool(): Tool {
       drawn.push(stabilizer.finish(sample(e)));
       if (polylineLength(drawn) < MIN_LENGTH_PX * pixelSize) return;
 
-      const smoothed = smoothPressure(drawn);
+      // Uç kancaları (v2.24): kalem konarken ve kalkarken oluşan küçük kıvrımlar atılır.
+      const smoothed = smoothPressure(trimHooks(drawn, pixelSize));
       let points = simplifyPolyline(smoothed, SIMPLIFY_TOLERANCE_PX * pixelSize);
       // Keskin köşeler (v2.23): elin yolu bir noktada sert dönüyorsa o nokta köşe olur; yoksa
       // otomatik kollar köşeyi yuvarlayıp taşırıyordu (V, Z gibi çizimlerde 25–30 piksel).
