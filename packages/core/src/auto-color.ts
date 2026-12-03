@@ -90,6 +90,89 @@ function samplesOf(shape: Shape): { points: Vec2[]; area: number } {
   return { points, area: step * step };
 }
 
+/** Şekillerin çizgileri boyunca `step` aralıklı noktalar (hizalama için). */
+function linePoints(shapes: readonly Shape[], step: number, m: Mat2D): Vec2[] {
+  const out: Vec2[] = [];
+  for (const shape of shapes) {
+    if (isPaintShape(shape)) continue;
+    for (const contour of shape.contours) {
+      if (contour.points.length < 2) continue;
+      for (const q of densePolyline(contour, step)) out.push(transformPoint(m, q));
+    }
+  }
+  return out;
+}
+
+/**
+ * Çizimin bir çizimden ötekine ne kadar kaydığı (v2.24): iki çizimin çizgileri kaba bir
+ * ızgarada üst üste en çok örtüşecek biçimde kaydırılır (önce kaba, sonra ince arama). Büyük
+ * hareketlerde (karakter yürüyor) renkler doğru alanlara gitsin diye örnekler bu kadar kaydırılır.
+ * Kayma örtüşmeyi belirgin artırmıyorsa (çizim yerinde) sıfır.
+ */
+export function drawingOffset(
+  source: readonly Shape[],
+  target: readonly Shape[],
+  toTarget: Mat2D = [1, 0, 0, 1, 0, 0],
+): Vec2 {
+  // Arama alanı iki çizimin birleşik kutusu: kayma çizimin boyundan büyük olabilir.
+  const b = boundsOf(target);
+  const moved = linePoints(source, Infinity, toTarget);
+  const xs = [b.minX, b.maxX, ...moved.map((q) => q.x)];
+  const ys = [b.minY, b.maxY, ...moved.map((q) => q.y)];
+  const size = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  if (!(size > 0) || !Number.isFinite(size)) return { x: 0, y: 0 };
+  /** `cell` hücreli ızgarada `from` noktalarının `(dx, dy)` kaymayla `to`'ya değme sayısı. */
+  const search = (cell: number, radius: number, start: Vec2): { offset: Vec2; score: number } => {
+    const a = linePoints(source, cell / 2, toTarget);
+    const t = linePoints(target, cell / 2, [1, 0, 0, 1, 0, 0]);
+    const key = (x: number, y: number) => x * 73856093 + y;
+    const hits = new Set<number>();
+    // Hedefin çizgileri bir hücre kalınlaştırılır: küçük farklar da örtüşsün.
+    for (const q of t) {
+      const x = Math.floor(q.x / cell);
+      const y = Math.floor(q.y / cell);
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) hits.add(key(x + dx, y + dy));
+    }
+    const cells = new Map<number, Vec2>();
+    for (const q of a) {
+      const x = Math.floor((q.x + start.x) / cell);
+      const y = Math.floor((q.y + start.y) / cell);
+      cells.set(key(x, y), { x, y });
+    }
+    const list = [...cells.values()];
+    const scoreAt = (dx: number, dy: number) => {
+      let n = 0;
+      for (const c of list) if (hits.has(key(c.x + dx, c.y + dy))) n++;
+      return n;
+    };
+    let best = { dx: 0, dy: 0, score: scoreAt(0, 0) };
+    for (let dy = -radius; dy <= radius; dy++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        const score = scoreAt(dx, dy);
+        // Eşitlikte küçük kayma yeğlenir.
+        if (
+          score > best.score ||
+          (score === best.score && dx * dx + dy * dy < best.dx ** 2 + best.dy ** 2)
+        ) {
+          best = { dx, dy, score };
+        }
+      }
+    }
+    return {
+      offset: { x: start.x + best.dx * cell, y: start.y + best.dy * cell },
+      score: best.score,
+    };
+  };
+  const coarse = size / 48;
+  const first = search(coarse, 24, { x: 0, y: 0 });
+  const fine = size / 192;
+  const refined = search(fine, 6, first.offset);
+  // Kaymasız örtüşme aynı ölçekte; kayma onu belirgin aşmıyorsa çizim yerinde sayılır.
+  const still = search(fine, 0, { x: 0, y: 0 }).score;
+  return refined.score > still * 1.15 ? refined.offset : { x: 0, y: 0 };
+}
+
 /** Bir çizimin koordinatından ötekinin koordinatına (ikisi de aynı üst katmanın içinde). */
 function between(from: Layer, to: Layer): Mat2D {
   const inverse = invert(layerMatrix(to.transform)) ?? [1, 0, 0, 1, 0, 0];
@@ -116,6 +199,8 @@ function colorShapes(
 
   // Oylar: alan → (kaynak dolgu → örnek sayısı).
   const toTarget = between(source, target);
+  // Büyük hareket (v2.24): örnekler çizimin kaydığı kadar kaydırılır.
+  const shift = drawingOffset(source.shapes, target.shapes, toTarget);
   const votes = new Map<number, Map<number, number>>();
   const totals: number[] = [];
   const sampleArea: number[] = [];
@@ -124,7 +209,8 @@ function colorShapes(
     totals[index] = points.length;
     sampleArea[index] = area;
     for (const p of points) {
-      const region = map.regionAt(transformPoint(toTarget, p));
+      const q = transformPoint(toTarget, p);
+      const region = map.regionAt({ x: q.x + shift.x, y: q.y + shift.y });
       if (region === null) continue;
       let byFill = votes.get(region);
       if (!byFill) votes.set(region, (byFill = new Map()));

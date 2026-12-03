@@ -89,7 +89,9 @@ Bu komutlar, etkin katman bir switch katmanıysa ya da onun içindeki bir katman
   renklerini alır. Tek geri alma adımıdır.
 
 Yeni çizimin her kapalı alanı, önceki çizimde onun çoğunu kaplayan dolgunun rengini alır.
-Çizimler birbirine yakın olduğunda (ara çizimlerde olduğu gibi) en iyi sonucu verir. Zaten
+Çizimin tamamı kaymışsa (sayfada yürüyen bir karakter), kare önce ne kadar kaydığını bulur ve
+iki çizimi üst üste getirir. İki çizim arasındaki dönmeler ve büyük biçim değişiklikleri renkleri
+yine karıştırabilir; onları kovayla düzeltin. Zaten
 boyalı alanlara dokunulmaz; yanlış bir rengi kovayla düzeltip geri kalanı için yeniden
 çalıştırabilirsiniz. Karşılığı olmayan yeni bir alan (beliren bir el) boş kalır. Kovanın
 **Close gaps** (boşlukları kapat) ayarı, çizgilerdeki ne kadar genişlikteki bir açıklığın yine de kapalı

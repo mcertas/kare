@@ -702,8 +702,10 @@ Sıra önemli: önce ölçüm.
    CTG, CACANi gibi).
    **Yapıldı (3 Aralık 2026, `feat/auto-color`):** Animation menüsünde önceki çizimden ve
    sonraki bütün çizimlere; örnek noktalarla oylama, boya kovasının boşluk kapatması, bütün
-   alanlar tek ızgarada (1920 genişlikte 12 alanlı çizim yaklaşık 0,2 sn). Raster çizimler ve
-   büyük hareketlerde eşleme (alanları kaydırarak hizalama) sonraya.
+   alanlar tek ızgarada (1920 genişlikte 12 alanlı çizim yaklaşık 0,2 sn). Büyük hareketlerde
+   hizalama da yapıldı (`feat/auto-color-align`): iki çizimin çizgilerini en çok örtüştüren kayma
+   kaba ve ince aramayla bulunur. Kalan: dönme ve ölçek; raster çizimler (önce raster boya kovası
+   gerekiyor, kare'de yok).
 
 **Arayüz**
 - Üst çubuktaki geri al / yinele düğmeleri sağ uçta fark edilmiyor: menülerin hemen sağına,

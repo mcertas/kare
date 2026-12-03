@@ -6,6 +6,8 @@ import {
   createDocument,
   createSwitchLayer,
   createVectorLayer,
+  drawingOffset,
+  mapLayer,
   fillArea,
   findLayer,
   isPaintShape,
@@ -159,5 +161,37 @@ describe("otomatik renklendirme", () => {
     const plain = { ...createDocument(), layers: [{ ...createVectorLayer("V"), id: "v" }] };
     expect(canAutoColor(plain, "v")).toBe(false);
     expect(autoColorFromPrevious(plain, "v", 0, OPTIONS).command).toBeNull();
+  });
+
+  it("büyük harekette (kutu yarı genişliği kadar kaydı) renkler doğru alanlara gider", () => {
+    const base = scene();
+    // B'yi 170 birim sağa taşınmış, biraz büyümüş kutuyla değiştir.
+    const moved = {
+      ...base,
+      layers: mapLayer(base.layers, "b", (l) =>
+        l.type === "vector" ? { ...l, shapes: box("b", 170, 6) } : l,
+      ),
+    };
+    expect(
+      drawingOffset(
+        paints(moved, "a").length ? (findLayer(moved, "a") as VectorLayer).shapes : [],
+        (findLayer(moved, "b") as VectorLayer).shapes,
+      ).x,
+    ).toBeGreaterThan(140);
+    const result = autoColorFromPrevious(moved, "b", 5, OPTIONS);
+    expect(result.filled).toBe(2);
+    const next = result.command?.apply(moved);
+    if (!next) throw new Error("komut yok");
+    const fills = paints(next, "b").sort((p, q) => centerX(p) - centerX(q));
+    expect(fills.map((f) => f.style.fill)).toEqual(["#ff0000", "#0000ff"]);
+    // B'nin bölme çizgisi x = 370.
+    expect(centerX(fills[0] as Shape)).toBeLessThan(370);
+    expect(centerX(fills[1] as Shape)).toBeGreaterThan(370);
+  });
+
+  it("çizim yerindeyse kayma sıfır", () => {
+    const doc = scene();
+    const a = (findLayer(doc, "a") as VectorLayer).shapes;
+    expect(drawingOffset(a, box("x", 0))).toEqual({ x: 0, y: 0 });
   });
 });

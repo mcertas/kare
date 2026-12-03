@@ -85,7 +85,9 @@ next drawings, as TVPaint's and CACANi's coloring tools do:
   order: each takes the colors of the one before (just colored). It is one undo step.
 
 Each enclosed area of the new drawing takes the color of the fill that covers most of it in the
-previous drawing. It works best when the drawings are close, as in-betweens are. Areas that are
+previous drawing. If the whole drawing has moved (a character walking across the page), kare first finds how far
+it moved and lines the two drawings up. Turns and big changes of shape between two drawings
+can still mix up colors; fix those with the bucket. Areas that are
 already painted are left alone, so you can fix a wrong color with the bucket and run it again
 for the rest. A new area with no counterpart (a hand that appears) stays empty. The bucket's
 **Close gaps** setting decides how wide a gap in the lines still closes an area. Fills are the bucket's
