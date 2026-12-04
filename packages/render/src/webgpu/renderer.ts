@@ -49,7 +49,18 @@ import {
   transformPolygon,
   type Box,
 } from "./geometry";
-import { BLUR, COMPOSITE, COVER, FX_FLOATS, IMAGE, PAINT_FLOATS, STAMP, STENCIL } from "./shaders";
+import {
+  BLUR,
+  COLOR,
+  COMPOSITE,
+  COVER,
+  FX_FLOATS,
+  IMAGE,
+  PAINT_FLOATS,
+  PARTICLE,
+  STAMP,
+  STENCIL,
+} from "./shaders";
 
 // WebGPU çizicisi (v2.8, ADR 0051). Sahne her karede bir çizim listesine çevrilir. Dolgular
 // "önce şablon, sonra kaplama" ile (sarım kuralı birebir), kenarlar 4× çoklu örnekleme (MSAA) ile
@@ -60,6 +71,9 @@ import { BLUR, COMPOSITE, COVER, FX_FLOATS, IMAGE, PAINT_FLOATS, STAMP, STENCIL 
 // basılıp doku olarak çizilir. Editör yardımcıları üstteki Canvas2D tuvalindedir (hybrid.ts).
 
 const SAMPLES = 4;
+/** Parçacık örneği: merkez, u, v, tür (+boşluk), renk = 12 × f32. */
+const PARTICLE_FLOATS = 12;
+const PARTICLE_KIND: Record<"dot" | "square" | "streak", number> = { dot: 0, square: 1, streak: 2 };
 const STENCIL_FORMAT: GPUTextureFormat = "stencil8";
 /** Bulanıklığın bir yöndeki en çok örnek sayısı (büyük yarıçapta örnekler seyrekleşir). */
 const MAX_BLUR_TAPS = 48;
@@ -113,6 +127,8 @@ type Op =
   | { kind: "paint"; cover: number; texture: GPUBindGroup | null }
   | { kind: "image"; first: number; count: number; texture: GPUBindGroup }
   | { kind: "stamps"; first: number; count: number; texture: GPUBindGroup }
+  /** Parçacıklar (v2.24): örnekli dörtgenler. */
+  | { kind: "particles"; first: number; count: number }
   /** Boş bir ara görüntü açar; sonraki çizimler ona gider. */
   | { kind: "push" }
   /** Ara görüntüyü kapatır; birleştirilmeyi bekler. */
@@ -125,6 +141,10 @@ type Op =
       masked: boolean;
       blur: readonly [number, number] | null;
       shadow: { readonly blur: readonly [number, number] | null } | null;
+      /** Renk efektleri geçişinin kaydı (v2.24); yoksa `null`. */
+      color?: number | null;
+      /** Işımanın bulanıklığı (v2.24); ışıma yoksa `null`. */
+      glow?: { readonly blur: readonly [number, number] | null } | null;
     };
 
 type TextureEntry = { texture: GPUTexture; group: GPUBindGroup; width: number; height: number };
@@ -231,6 +251,8 @@ export async function createWebGPURenderer(
         visibility: GPUShaderStage.FRAGMENT,
         buffer: { type: "uniform", hasDynamicOffset: true, minBindingSize: 64 },
       },
+      // Işımanın bulanık kopyası (v2.24).
+      { binding: 6, visibility: GPUShaderStage.FRAGMENT, texture: {} },
     ],
   });
   const stencilLayout = device.createPipelineLayout({ bindGroupLayouts: [layout0] });
@@ -372,6 +394,38 @@ export async function createWebGPURenderer(
     vertex: { module: blurModule, entryPoint: "vs" },
     fragment: { module: blurModule, entryPoint: "fs", targets: [{ format }] },
     primitive: { topology: "triangle-list" },
+  });
+  const colorModule = device.createShaderModule({ code: COLOR });
+  const colorPipeline = device.createRenderPipeline({
+    layout: fxPipelineLayout,
+    vertex: { module: colorModule, entryPoint: "vs" },
+    fragment: { module: colorModule, entryPoint: "fs", targets: [{ format }] },
+    primitive: { topology: "triangle-list" },
+  });
+  const particleModule = device.createShaderModule({ code: PARTICLE });
+  const particlePipeline = device.createRenderPipeline({
+    layout: stencilLayout,
+    vertex: {
+      module: particleModule,
+      entryPoint: "vs",
+      buffers: [
+        {
+          arrayStride: PARTICLE_FLOATS * 4,
+          stepMode: "instance",
+          attributes: [
+            { shaderLocation: 0, offset: 0, format: "float32x2" },
+            { shaderLocation: 1, offset: 8, format: "float32x2" },
+            { shaderLocation: 2, offset: 16, format: "float32x2" },
+            { shaderLocation: 3, offset: 24, format: "float32x2" },
+            { shaderLocation: 4, offset: 32, format: "float32x4" },
+          ],
+        },
+      ],
+    },
+    fragment: { module: particleModule, entryPoint: "fs", targets: [{ format, blend }] },
+    primitive: { topology: "triangle-list", cullMode: "none" },
+    depthStencil: keepStencil,
+    multisample,
   });
 
   // --- Dokular ---
@@ -560,6 +614,7 @@ export async function createWebGPURenderer(
   const coverVerts = new FloatList(1 << 12);
   const imageVerts = new FloatList(1 << 12);
   const stampVerts = new FloatList(1 << 14);
+  const particleVerts = new FloatList(1 << 14);
   const paints = new FloatList(1 << 12);
   const stops = new FloatList(256);
   const fxData = new FloatList(FX_FLOATS * 4);
@@ -835,9 +890,10 @@ export async function createWebGPURenderer(
     a: readonly number[],
     b: readonly number[],
     c: readonly number[] = [0, 0, 0, 0],
+    d: readonly number[] = [0, 0, 0, 0],
   ) => {
     const slot = fxData.length / FX_FLOATS;
-    fxData.push(...a, ...b, ...c);
+    fxData.push(...a, ...b, ...c, ...d);
     while (fxData.length < (slot + 1) * FX_FLOATS) fxData.push(0);
     return slot;
   };
@@ -1032,6 +1088,72 @@ export async function createWebGPURenderer(
   };
 
   /**
+   * Parçacık katmanı (v2.24): Canvas2D'deki `drawParticles` ile aynı biçimler (nokta dolu
+   * daire, kare kendi açısıyla, çizgi yuvarlak uçlu), her biri bir örnek dörtgen. `tint`: onion
+   * skin rengi.
+   */
+  const drawParticleLayer = (
+    layer: ResolvedLayer & { kind: "particles" },
+    m: Mat2D,
+    opacity: number,
+    tint: string | null,
+  ) => {
+    const kind = PARTICLE_KIND[layer.shape];
+    const lin = (x: number, y: number): [number, number] => [
+      m[0] * x + m[2] * y,
+      m[1] * x + m[3] * y,
+    ];
+    const scaleOf = matrixScale(m);
+    const RAD = Math.PI / 180;
+    const first = particleVerts.length / PARTICLE_FLOATS;
+    let count = 0;
+    particleVerts.reserve(layer.particles.length * PARTICLE_FLOATS);
+    const d = particleVerts.data;
+    for (const p of layer.particles) {
+      const alpha = opacity * p.alpha;
+      if (alpha <= 0 || p.size <= 0) continue;
+      const color = parseColor(tint ?? p.color);
+      let cx = p.x;
+      let cy = p.y;
+      let u: [number, number];
+      let v: [number, number];
+      if (kind === 0) {
+        const r = p.size / 2;
+        u = lin(r, 0);
+        v = lin(0, r);
+      } else if (kind === 1) {
+        const h = p.size / 2;
+        const c = Math.cos(p.angle * RAD);
+        const s = Math.sin(p.angle * RAD);
+        u = lin(h * c, h * s);
+        v = lin(-h * s, h * c);
+      } else {
+        // Çizgi parçacığın arkasına uzanır: (x, y) − yön · uzunluk → (x, y).
+        const hx = (Math.cos(p.angle * RAD) * p.length) / 2;
+        const hy = (Math.sin(p.angle * RAD) * p.length) / 2;
+        cx -= hx;
+        cy -= hy;
+        u = lin(hx, hy);
+        v = [(p.size / 2) * scaleOf, 0];
+      }
+      d[particleVerts.length++] = m[0] * cx + m[2] * cy + m[4];
+      d[particleVerts.length++] = m[1] * cx + m[3] * cy + m[5];
+      d[particleVerts.length++] = u[0];
+      d[particleVerts.length++] = u[1];
+      d[particleVerts.length++] = v[0];
+      d[particleVerts.length++] = v[1];
+      d[particleVerts.length++] = kind;
+      d[particleVerts.length++] = 0;
+      d[particleVerts.length++] = color[0];
+      d[particleVerts.length++] = color[1];
+      d[particleVerts.length++] = color[2];
+      d[particleVerts.length++] = color[3] * alpha;
+      count++;
+    }
+    if (count > 0) ops.push({ kind: "particles", first, count });
+  };
+
+  /**
    * Sahneyi çizim listesine çevirir: Canvas2D'deki `drawScene`'in birebir karşılığı (aynı sıra,
    * aynı yalıtım kuralları). `tint`: onion skin hayaleti (tek renk, soluk; efektsiz).
    */
@@ -1065,6 +1187,10 @@ export async function createWebGPURenderer(
       const alpha = (layer.opacity / alphaBase) * tintFactor;
       if (layer.kind === "image") {
         drawImageLayer(layer, m, alpha);
+        return;
+      }
+      if (layer.kind === "particles") {
+        if (!fillsOnly) drawParticleLayer(layer, m, alpha, tintColor);
         return;
       }
       if (layer.kind !== "vector") return;
@@ -1138,6 +1264,7 @@ export async function createWebGPURenderer(
 
     const needsIsolation = (layer: ResolvedLayer) =>
       layer.blend !== "normal" ||
+      hasColorEffects(layer.effects) ||
       !!layer.effects?.shadow ||
       (layer.effects?.blur ?? 0) > 0 ||
       (isContainer(layer) && layer.opacity / alphaBase < 0.999);
@@ -1153,8 +1280,25 @@ export async function createWebGPURenderer(
       tintFactor = parentTint;
       ops.push({ kind: "pop" });
       const opacity = (layer.opacity / parentBase) * parentTint * fade;
-      const shadow = layer.effects?.shadow;
+      const effects = layer.effects;
+      const shadow = effects?.shadow;
       const shadowColor = shadow ? parseColor(shadow.color) : null;
+      // Renk efektleri (v2.24): renklendirme, ton, doygunluk, parlaklık bir geçişte.
+      const tintAmount = Math.min(1, effects?.tint?.amount ?? 0);
+      const hue = effects?.hue ?? 0;
+      const saturation = Math.max(0, effects?.saturation ?? 1);
+      const brightness = Math.max(0, effects?.brightness ?? 1);
+      const tintColor = effects?.tint && tintAmount > 0 ? parseColor(effects.tint.color) : null;
+      const colorSlot =
+        tintColor || hue % 360 !== 0 || saturation !== 1 || brightness !== 1
+          ? fxSlot(
+              [hue, saturation, brightness, tintColor ? tintAmount : 0],
+              [0, 0, size.width, size.height],
+              tintColor ? [tintColor[0], tintColor[1], tintColor[2], 1] : [0, 0, 0, 0],
+            )
+          : null;
+      const glowEffect = effects?.glow && effects.glow.opacity > 0 ? effects.glow : null;
+      const glowColor = glowEffect ? parseColor(glowEffect.color) : null;
       ops.push({
         kind: "composite",
         slot: fxSlot(
@@ -1163,7 +1307,13 @@ export async function createWebGPURenderer(
           shadowColor
             ? [shadowColor[0], shadowColor[1], shadowColor[2], shadow?.opacity ?? 1]
             : [0, 0, 0, 0],
+          glowColor && glowEffect
+            ? [glowColor[0], glowColor[1], glowColor[2], Math.min(1, glowEffect.opacity)]
+            : [0, 0, 0, 0],
         ),
+        color: colorSlot,
+        // Canvas2D gölgesi gibi: shadowBlur = b · ölçek, Gauss sapması bunun yarısı.
+        glow: glowEffect ? { blur: blurSlots((glowEffect.blur * scale) / 2) } : null,
         mode: BLEND[layer.blend],
         masked: false,
         blur: blurSlots((layer.effects?.blur ?? 0) * scale),
@@ -1326,13 +1476,10 @@ export async function createWebGPURenderer(
   let destroyed = false;
 
   const renderer: WebGPURenderer = {
-    unsupported(scene, ghosts = []) {
+    unsupported(_scene, ghosts = []) {
       // Ana hat modundaki onion skin (v2.23) Canvas2D ile çizilir.
       if (ghosts.some((g) => g.outline)) return "onion skin outlines";
-      // Renk efektleri (v2.23) şimdilik yalnızca Canvas2D'de.
-      if (scene.layers.some((l) => l.visible && hasColorEffects(l.effects))) return "color effects";
-      // Parçacıklar (v2.24) şimdilik yalnızca Canvas2D'de.
-      if (scene.layers.some((l) => l.visible && l.kind === "particles")) return "particles";
+      // Renk efektleri ve parçacıklar 2.24'ten beri WebGPU'da da çizilir.
       return null;
     },
 
@@ -1356,6 +1503,7 @@ export async function createWebGPURenderer(
       coverVerts.reset();
       imageVerts.reset();
       stampVerts.reset();
+      particleVerts.reset();
       paints.reset();
       stops.reset();
       fxData.reset();
@@ -1397,6 +1545,7 @@ export async function createWebGPURenderer(
       const coverBuffer = writeList("cover", GPUBufferUsage.VERTEX, coverVerts);
       const imageBuffer = writeList("image", GPUBufferUsage.VERTEX, imageVerts);
       const stampBuffer = writeList("stamp", GPUBufferUsage.VERTEX, stampVerts);
+      const particleBuffer = writeList("particle", GPUBufferUsage.VERTEX, particleVerts);
       const fxBuffer = writeList("fx", GPUBufferUsage.UNIFORM, fxData);
       const group0 = device.createBindGroup({
         layout: layout0,
@@ -1411,6 +1560,7 @@ export async function createWebGPURenderer(
         mask: GPUTexture | null,
         shadow: GPUTexture | null,
         backdrop: GPUTexture | null,
+        glow: GPUTexture | null = null,
       ) =>
         device.createBindGroup({
           layout: fxLayout,
@@ -1421,6 +1571,7 @@ export async function createWebGPURenderer(
             { binding: 3, resource: (shadow ?? white).createView() },
             { binding: 4, resource: (backdrop ?? white).createView() },
             { binding: 5, resource: { buffer: fxBuffer, size: 64 } },
+            { binding: 6, resource: (glow ?? white).createView() },
           ],
         });
 
@@ -1519,6 +1670,26 @@ export async function createWebGPURenderer(
         return out;
       };
 
+      /** Renk efektleri geçişi (v2.24): sonuç yeni bir düz doku. */
+      const colored = (source: GPUTexture, slot: number) => {
+        const out = plainTexture();
+        const p = encoder.beginRenderPass({
+          colorAttachments: [
+            {
+              view: out.createView(),
+              clearValue: { r: 0, g: 0, b: 0, a: 0 },
+              loadOp: "clear",
+              storeOp: "store",
+            },
+          ],
+        });
+        p.setPipeline(colorPipeline);
+        p.setBindGroup(0, fxGroup(source, null, null, null), [slot * FX_FLOATS * 4]);
+        p.draw(3);
+        p.end();
+        return out;
+      };
+
       for (const op of ops) {
         if (op.kind === "push") {
           end();
@@ -1539,6 +1710,10 @@ export async function createWebGPURenderer(
           if (!content) continue;
           const temporary: GPUTexture[] = [];
           let source = content.resolve;
+          if (op.color != null) {
+            source = colored(source, op.color);
+            temporary.push(source);
+          }
           if (op.blur) {
             source = blurred(source, op.blur);
             temporary.push(source);
@@ -1547,6 +1722,12 @@ export async function createWebGPURenderer(
           if (op.shadow) {
             shadow = op.shadow.blur ? blurred(source, op.shadow.blur) : source;
             if (shadow !== source) temporary.push(shadow);
+          }
+          // Işıma, süzgeçten geçmiş görüntünün bulanık kopyasından (Canvas2D'de gölgesi).
+          let glow: GPUTexture | null = null;
+          if (op.glow) {
+            glow = op.glow.blur ? blurred(source, op.glow.blur) : source;
+            if (glow !== source) temporary.push(glow);
           }
           // Karışım modunda arka plan (üstteki hedefin şu anki hali) bir kopyadan okunur.
           let backdrop: GPUTexture | null = null;
@@ -1568,7 +1749,7 @@ export async function createWebGPURenderer(
           const p = open();
           p.setPipeline(op.mode === 0 ? compositeNormal : compositeBlend);
           current = null;
-          p.setBindGroup(0, fxGroup(source, mask?.resolve ?? null, shadow, backdrop), [
+          p.setBindGroup(0, fxGroup(source, mask?.resolve ?? null, shadow, backdrop, glow), [
             op.slot * FX_FLOATS * 4,
           ]);
           p.draw(3);
@@ -1594,6 +1775,9 @@ export async function createWebGPURenderer(
           use(p, imagePipeline, imageBuffer);
           p.setBindGroup(1, op.texture);
           p.draw(op.count, 1, op.first);
+        } else if (op.kind === "particles") {
+          use(p, particlePipeline, particleBuffer);
+          p.draw(6, op.count, 0, op.first);
         } else {
           use(p, stampPipeline, stampBuffer);
           p.setBindGroup(1, op.texture);

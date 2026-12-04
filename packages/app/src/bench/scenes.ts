@@ -5,6 +5,7 @@ import {
   createDocument,
   createGroupLayer,
   createImageLayer,
+  createParticleLayer,
   createTextLayer,
   createPoint,
   createShape,
@@ -223,6 +224,52 @@ export function effectsDocument(): KareDocument {
     },
   }));
   return { ...doc, layers };
+}
+
+/** Renk efektleri (v2.24, WebGPU): her katmanda başka bir efekt (ton, doygunluk, …, ışıma). */
+export function colorEffectsDocument(): KareDocument {
+  const doc = shapesDocument(200);
+  const looks = [
+    { hue: 120 },
+    { saturation: 0.2 },
+    { brightness: 1.5 },
+    { tint: { color: "#ff3355", amount: 0.6 } },
+    { glow: { color: "#ffcc00", blur: 24, opacity: 0.8 } },
+    { hue: -60, saturation: 1.8, blur: 2 },
+    { brightness: 0.5, glow: { color: "#33aaff", blur: 10, opacity: 0.5 } },
+  ];
+  const layers = doc.layers.map((layer, i) => ({
+    ...layer,
+    ...(i === 7 ? { blend: "multiply" as const } : {}),
+    effects: looks[i % looks.length] ?? {},
+  }));
+  return { ...doc, layers };
+}
+
+/** Parçacıklar (v2.24, WebGPU): altı hazır ayar ve dönen kareler bir arada. */
+export function particlesDocument(): KareDocument {
+  const doc = createDocument({ width: 1920, height: 1080, fps: 24 });
+  const meta = doc.meta;
+  const presets = ["rain", "snow", "dust", "sparks", "fire", "smoke"] as const;
+  const layers: Layer[] = presets.map((preset, i) => ({
+    ...createParticleLayer(preset, preset, meta),
+    id: `p${i}`,
+  }));
+  const confetti = createParticleLayer("Confetti", "dust", meta);
+  layers.push({
+    ...confetti,
+    id: "confetti",
+    particles: {
+      ...confetti.particles,
+      shape: "square",
+      size: 14,
+      sizeEnd: 14,
+      color: "#e8458b",
+      colorEnd: "#3fa7f5",
+      rate: 60,
+    },
+  });
+  return { ...doc, meta: { ...meta, duration: FRAMES }, layers };
 }
 
 /** Desenli bir resim (veri adresi); bükülen resim sahnesi için. */
@@ -453,6 +500,8 @@ export const SCENES: readonly {
   { id: "mask", name: "Group masks and a patch layer", build: maskDocument },
   { id: "text", name: "Text layers", build: textDocument },
   { id: "motion", name: "200 shapes with motion blur", build: motionDocument },
+  { id: "colorFx", name: "Color effects and glow", build: colorEffectsDocument },
+  { id: "particles", name: "Particles: all presets", build: particlesDocument },
   { id: "fbf", name: "Frame by frame: 240 drawings × 30 strokes", build: fbfDocument },
   {
     id: "fbfOnion",

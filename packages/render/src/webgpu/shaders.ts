@@ -163,9 +163,10 @@ export const FX_FLOATS = 64;
 export const FX_COMMON = /* wgsl */ `
 struct Fx {
   a: vec4<f32>,      // composite: opacity, mode, hasMask, hasShadow | blur: dirX, dirY, sigma, taps
+                     // color: ton (derece), doygunluk, parlaklık, renklendirme miktarı
   b: vec4<f32>,      // composite: shadow kayması xy, boyut xy        | blur: adım, -, boyut xy
-  c: vec4<f32>,      // composite: gölge rengi (düz, alfa saydamlıkla)
-  d: vec4<f32>,
+  c: vec4<f32>,      // composite: gölge rengi (düz, alfa saydamlıkla) | color: renklendirme rengi
+  d: vec4<f32>,      // composite: ışıma rengi (düz, alfa saydamlıkla; 0 = ışıma yok)
 };
 @group(0) @binding(0) var samp: sampler;
 @group(0) @binding(1) var content: texture_2d<f32>;
@@ -173,6 +174,7 @@ struct Fx {
 @group(0) @binding(3) var shadowTex: texture_2d<f32>;
 @group(0) @binding(4) var backdrop: texture_2d<f32>;
 @group(0) @binding(5) var<uniform> fx: Fx;
+@group(0) @binding(6) var glowTex: texture_2d<f32>;
 
 @vertex fn vs(@builtin(vertex_index) vi: u32) -> @builtin(position) vec4<f32> {
   var p = array<vec2<f32>, 3>(vec2<f32>(-1.0, -1.0), vec2<f32>(3.0, -1.0), vec2<f32>(-1.0, 3.0));
@@ -223,16 +225,126 @@ fn blendOver(mode: u32, b: vec4<f32>, s: vec4<f32>) -> vec4<f32> {
     let a = select(0.0, textureSampleLevel(shadowTex, samp, suv, 0.0).a, inside(suv));
     sh = vec4<f32>(fx.c.rgb * fx.c.a * a, fx.c.a * a);
   }
+  // Işıma (v2.24): bulanık kopyanın rengi, katmanın arkasında; Canvas2D'deki gibi iki kez.
+  var gl = vec4<f32>(0.0);
+  if (fx.d.a > 0.0) {
+    let a = textureSampleLevel(glowTex, samp, uv, 0.0).a;
+    gl = vec4<f32>(fx.d.rgb * fx.d.a * a, fx.d.a * a);
+  }
   let opacity = fx.a.x;
   src = src * opacity;
   sh = sh * opacity;
+  gl = gl * opacity;
   let mode = u32(fx.a.y);
   if (mode == 0u) {
-    // Sabit karışım src-over: gölgenin üstüne katman.
-    return src + sh * (1.0 - src.a);
+    // Sabit karışım src-over: ışımanın ve gölgenin üstüne katman.
+    let glow2 = gl + gl * (1.0 - gl.a);
+    let top = src + sh * (1.0 - src.a);
+    return top + glow2 * (1.0 - top.a);
   }
   let b = textureSampleLevel(backdrop, samp, uv, 0.0);
-  return blendOver(mode, blendOver(mode, b, sh), src);
+  let lit = blendOver(mode, blendOver(mode, b, gl), gl);
+  return blendOver(mode, blendOver(mode, lit, sh), src);
+}
+`;
+
+/**
+ * Renk efektleri (v2.24): CSS süzgeçlerinin karşılığı, Canvas2D ile aynı sırada. Önce
+ * renklendirme (source-atop dolgu: renk `amount` oranında, saydamlık korunur), sonra
+ * hue-rotate, saturate ve brightness (Filter Effects belgesindeki matrisler, sRGB değerlerinde,
+ * her adımdan sonra 0–1'e kırpılır). Girdi ve çıktı önceden çarpılmış alfadır.
+ */
+export const COLOR = /* wgsl */ `
+${FX_COMMON}
+@fragment fn fs(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
+  let uv = pos.xy / fx.b.zw;
+  let c = textureSampleLevel(content, samp, uv, 0.0);
+  if (c.a <= 0.0) { return vec4<f32>(0.0); }
+  var rgb = mix(c.rgb / c.a, fx.c.rgb, fx.a.w);
+  let h = radians(fx.a.x);
+  let co = cos(h);
+  let si = sin(h);
+  rgb = clamp(vec3<f32>(
+    dot(rgb, vec3<f32>(0.213 + co * 0.787 - si * 0.213, 0.715 - co * 0.715 - si * 0.715, 0.072 - co * 0.072 + si * 0.928)),
+    dot(rgb, vec3<f32>(0.213 - co * 0.213 + si * 0.143, 0.715 + co * 0.285 + si * 0.140, 0.072 - co * 0.072 - si * 0.283)),
+    dot(rgb, vec3<f32>(0.213 - co * 0.213 - si * 0.787, 0.715 - co * 0.715 + si * 0.715, 0.072 + co * 0.928 + si * 0.072)),
+  ), vec3<f32>(0.0), vec3<f32>(1.0));
+  let s = fx.a.y;
+  rgb = clamp(vec3<f32>(
+    dot(rgb, vec3<f32>(0.213 + 0.787 * s, 0.715 - 0.715 * s, 0.072 - 0.072 * s)),
+    dot(rgb, vec3<f32>(0.213 - 0.213 * s, 0.715 + 0.285 * s, 0.072 - 0.072 * s)),
+    dot(rgb, vec3<f32>(0.213 - 0.213 * s, 0.715 - 0.715 * s, 0.072 + 0.928 * s)),
+  ), vec3<f32>(0.0), vec3<f32>(1.0));
+  rgb = clamp(rgb * fx.a.z, vec3<f32>(0.0), vec3<f32>(1.0));
+  return vec4<f32>(rgb * c.a, c.a);
+}
+`;
+
+/**
+ * Parçacıklar (v2.24): her parçacık bir örnek (instance) dörtgen; biçim gölgelendiricide
+ * uzaklıkla çizilir, kenar bir piksel yumuşatılır (Canvas2D'nin kenar yumuşatması gibi).
+ * `u`, `v`: cihaz pikselinde eksenler. Tür 0: elips (nokta; u, v yarıçaplar), 1: paralelkenar
+ * (kare; u, v yarı kenarlar), 2: kapsül (çizgi; merkez ± u, yarıçap |v|).
+ */
+export const PARTICLE = /* wgsl */ `
+${COMMON}
+struct Out {
+  @builtin(position) pos: vec4<f32>,
+  @location(0) d: vec2<f32>,
+  @location(1) @interpolate(flat) u: vec2<f32>,
+  @location(2) @interpolate(flat) v: vec2<f32>,
+  @location(3) @interpolate(flat) kind: f32,
+  @location(4) @interpolate(flat) color: vec4<f32>,
+};
+
+@vertex fn vs(
+  @builtin(vertex_index) vi: u32,
+  @location(0) center: vec2<f32>,
+  @location(1) u: vec2<f32>,
+  @location(2) v: vec2<f32>,
+  @location(3) kind: vec2<f32>,
+  @location(4) color: vec4<f32>,
+) -> Out {
+  var corners = array<vec2<f32>, 6>(
+    vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(-1.0, 1.0),
+    vec2<f32>(1.0, -1.0), vec2<f32>(1.0, 1.0), vec2<f32>(-1.0, 1.0),
+  );
+  let ext = abs(u) + select(abs(v), vec2<f32>(length(v)), kind.x > 1.5) + vec2<f32>(1.0);
+  let d = corners[vi] * ext;
+  var o: Out;
+  o.pos = toClip(center + d);
+  o.d = d;
+  o.u = u;
+  o.v = v;
+  o.kind = kind.x;
+  o.color = color;
+  return o;
+}
+
+@fragment fn fs(in: Out) -> @location(0) vec4<f32> {
+  var dist = 0.0;
+  if (in.kind > 1.5) {
+    let ba = 2.0 * in.u;
+    let pa = in.d + in.u;
+    let t = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-9), 0.0, 1.0);
+    dist = length(pa - ba * t) - length(in.v);
+  } else {
+    let det = in.u.x * in.v.y - in.v.x * in.u.y;
+    if (abs(det) < 1e-9) { discard; }
+    // q: parçacığın kendi ekseninde (-1..1); r0, r1: ters matrisin satırları.
+    let r0 = vec2<f32>(in.v.y, -in.v.x) / det;
+    let r1 = vec2<f32>(-in.u.y, in.u.x) / det;
+    let q = vec2<f32>(dot(r0, in.d), dot(r1, in.d));
+    if (in.kind > 0.5) {
+      dist = max((abs(q.x) - 1.0) / length(r0), (abs(q.y) - 1.0) / length(r1));
+    } else {
+      let len = length(q);
+      let g = (r0 * q.x + r1 * q.y) / max(len, 1e-6);
+      dist = (len - 1.0) / max(length(g), 1e-6);
+    }
+  }
+  let cover = clamp(0.5 - dist, 0.0, 1.0) * in.color.a;
+  return vec4<f32>(in.color.rgb * cover, cover);
 }
 `;
 

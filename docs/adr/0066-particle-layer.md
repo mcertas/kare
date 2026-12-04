@@ -24,7 +24,9 @@ specks by hand, or as shapes with their own keys, is impractical. kare's rules r
    four presets. At most 5000 particles are alive at once.
 3. **A new resolved layer kind, `particles`**, with the list of particles in layer coordinates.
    Canvas2D draws them; the WebGPU renderer reports them as unsupported and the hybrid renderer
-   falls back to Canvas2D. They don't become vector shapes: shapes have no per-shape opacity, and
+   falls back to Canvas2D. (**Since 2026-12-04 WebGPU draws them too:** one instanced quad per
+   particle, the shape — disc, turned square or round-capped streak — worked out per pixel from
+   its distance, with a one-pixel soft edge like Canvas2D's anti-aliasing.) They don't become vector shapes: shapes have no per-shape opacity, and
    tools would try to edit them. Exports that render frames (video, GIF, PNG, sprite sheet,
    HTML player) get them for free; Lottie leaves them out with a warning.
 4. **The layer behaves like any other:** transform, opacity, visibility keys, blend modes,
@@ -43,7 +45,7 @@ specks by hand, or as shapes with their own keys, is impractical. kare's rules r
   data, so the cache never goes stale and the order frames are drawn in doesn't matter). A
   constant rate without a channel keeps the old birth times exactly, so existing files look
   the same.
-- Later: drawings as particles, WebGPU drawing. **A shape as emitter** was added on 2026-12-04:
+- Later: drawings as particles. **A shape as emitter** was added on 2026-12-04:
   the chosen shapes are copied into the settings as polygons (`emitterShape`), not linked, so
   `evaluate` stays a function of the particle layer alone and deleting or editing the source
   can't break it; the new layer takes the source layer's transform so the coordinates match.

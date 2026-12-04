@@ -369,7 +369,7 @@ The particles are worked out fresh on every frame, so a frame always looks the s
 can start anywhere. They can't be edited one by one: move, scale or rotate the whole layer with
 **Transform Layer**, fade it with **Opacity**, stop it with a visibility key, and add a glow or
 blur in **Blend & Effects**. Layer time slows the effect down or shifts it. Particles are not in
-Lottie exports. While particles are visible, the canvas uses Canvas2D instead of WebGPU.
+Lottie exports.
 
 ## Blend modes and effects
 
@@ -402,8 +402,7 @@ tint and the glow and the size of the glow are not animated.
 Sizes are in document units, so effects keep their look at every zoom level and in exports.
 On a group, effects apply to the whole group as one picture. A group with opacity below 100%
 is also faded as one picture, so overlapping parts inside it don't show through each other.
-Shadow, blur and motion blur are not animated. Onion skin shows layers without effects. While
-a layer has color effects, the canvas is drawn with Canvas2D instead of WebGPU.
+Shadow, blur and motion blur are not animated. Onion skin shows layers without effects.
 
 ## Known limitations
 

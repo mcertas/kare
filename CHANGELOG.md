@@ -7,6 +7,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **WebGPU draws particles and color effects:** scenes with particle layers or with hue,
+  saturation, brightness, tint or glow on a layer no longer switch the canvas to the slower
+  Canvas2D renderer. They look the same as before (on the benchmark scenes, under 0.3 % of
+  pixels differ from Canvas2D).
+
 - **Particles from a shape** (**Layer → Particles from Selected Shapes**): select shapes and
   get a particle layer whose particles are born inside them or on their outline — sparkles on a
   logo, fire along a log. The shapes are copied, so the emitter stays as it is if you edit or

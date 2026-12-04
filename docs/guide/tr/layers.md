@@ -382,8 +382,7 @@ Parçacıklar her karede yeniden hesaplanır; bu yüzden bir kare hep aynı gör
 yerden başlayabilir. Tek tek düzenlenemezler: bütün katmanı **Transform Layer** ile taşıyın,
 ölçekleyin ya da döndürün, **Opacity** ile soldurun, bir görünürlük anahtarıyla durdurun,
 **Blend & Effects**'te ışıma ya da bulanıklık ekleyin. Katman zamanı efekti yavaşlatır ya da
-kaydırır. Parçacıklar Lottie dışa aktarımında yoktur. Parçacıklar görünürken tuval WebGPU yerine
-Canvas2D ile çizilir.
+kaydırır. Parçacıklar Lottie dışa aktarımında yoktur.
 
 ## Karışım kipleri ve efektler
 
@@ -419,8 +418,7 @@ Boyutlar doküman birimindedir; efektler her yakınlaştırmada ve dışa aktar�
 korur. Bir grupta efektler grubun tamamına tek bir resim gibi uygulanır. Opaklığı %100'ün
 altındaki bir grup da tek bir resim gibi soldurulur; içindeki üst üste binen parçalar
 birbirinin içinden görünmez. Gölge, bulanıklık ve hareket bulanıklığı canlandırılmaz. Soğan
-kabuğu katmanları efektsiz gösterir. Bir katmanda renk efekti varken tuval WebGPU yerine
-Canvas2D ile çizilir.
+kabuğu katmanları efektsiz gösterir.
 
 ## Bilinen sınırlar
 

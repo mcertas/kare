@@ -724,6 +724,8 @@ Sıra önemli: önce ölçüm.
   doğumlar sıklığın toplamını izler, kanal başına önbellek; paneldeki Rate anahtar yazar,
   zaman çizelgesinde Particle rate satırı.
 - Parçacıkları WebGPU çizicide çizmek.
+  **Yapıldı (4 Aralık 2026, `feat/webgpu-effects`):** parçacık başına örnekli dörtgen, biçim
+  piksel başına uzaklıkla; ölçüm sahnesi `particles`, Canvas2D'den fark %0,001.
 - Bir şekli parçacık yayıcısı yapmak.
   **Yapıldı (4 Aralık 2026, `feat/shape-emitter`):** Layer → Particles from Selected Shapes;
   şekiller çokgen olarak kopyalanır (`emitterShape`, format değişmedi), içinde ya da kenarında
@@ -734,6 +736,9 @@ Sıra önemli: önce ölçüm.
   bulanıklık (ateşe ışıma) ekler, başka hazır ayar seçilince değiştirilmemişse kalkar. Format
   değişmedi.
 - Renk efektlerini WebGPU çizicide çizmek (şimdi renk efektli sahnede Canvas2D'ye düşüyor).
+  **Yapıldı (4 Aralık 2026, `feat/webgpu-effects`):** renk geçişi (renklendirme, ton,
+  doygunluk, parlaklık) bulanıklıktan önce, ışıma birleştirmede; ölçüm sahnesi `colorFx`, fark
+  %0,21. Not: `large` sahnesi bu değişiklikten önce de %1,06 (e2e eşiği %1) farklı çıkıyor.
 
 **Arayüz**
 - Üst çubuktaki geri al / yinele düğmeleri sağ uçta fark edilmiyor: menülerin hemen sağına,

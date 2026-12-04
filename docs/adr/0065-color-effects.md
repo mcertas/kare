@@ -26,6 +26,11 @@ character is hit, a scene that turns orange at dusk, a glow that pulses.
    faint).
 5. **WebGPU falls back to Canvas2D** (`unsupported` → "color effects") while a visible layer has
    an active color effect. A shader version can come later without changing the format.
+   **Update (2026-12-04):** WebGPU draws them now. The isolated layer goes through a color pass
+   (tint, then the CSS hue-rotate, saturate and brightness matrices in sRGB values, clamped after
+   each step, as the CSS filters are) before the blur; the glow is the blurred copy of that
+   result, colored and composited twice behind the shadow and the layer. Mean difference to
+   Canvas2D on the `colorFx` benchmark scene: 0.23 (0.2 % of pixels differ).
 6. **Optional fields, no format bump.** Older versions ignore them.
 
 ## Consequences
