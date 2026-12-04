@@ -7,6 +7,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Paint Bucket on raster layers:** click inside an area enclosed by lines to fill its pixels
+  with the fill color. Small gaps in the lines are closed (the bucket's **Close gaps** setting),
+  and the fill goes a little under the lines so their soft edges leave no white seam. Clicking a
+  colored area changes its color; clicking outside the lines fills the background. One undo
+  step per fill.
+
 - **Auto-color for frame-by-frame drawing** (**Animation → Auto-Color from Previous Drawing**
   and **Auto-Color Following Drawings**): color one drawing with the Paint Bucket, and kare
   fills the matching enclosed areas of the next drawings with the same colors (like TVPaint's

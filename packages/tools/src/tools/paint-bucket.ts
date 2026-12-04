@@ -1,5 +1,33 @@
-import { fillArea, setShapeStyle } from "@kare/core";
+import { fillArea, matrixScale, setShapeStyle } from "@kare/core";
+import { invert, transformPoint } from "@kare/geometry";
 import type { Tool, ToolContext, ToolPointerEvent } from "../tool";
+
+/**
+ * Raster katmanda (v2.24) tıklanan pikselin alanını doldurur. Pikseller arayüzün raster
+ * boyayıcısında hesaplanır; sonuç tek bir geri alma adımıdır.
+ */
+function fillRasterArea(e: ToolPointerEvent, ctx: ToolContext): boolean {
+  const node = ctx.activeNode();
+  if (node?.type !== "raster") return false;
+  const m = ctx.resolvedNode(node.id)?.matrix;
+  const inverse = m && invert(m);
+  if (!m || !inverse) return true;
+  const { fill, stroke } = ctx.currentStyle();
+  const color = fill ?? stroke;
+  if (!color) {
+    ctx.notify("Choose a fill color first.");
+    return true;
+  }
+  const p = transformPoint(inverse, e.worldPoint);
+  if (!(p.x >= 0 && p.y >= 0 && p.x < node.width && p.y < node.height)) {
+    ctx.notify("Click inside the raster layer's area.");
+    return true;
+  }
+  // Boşluk payı ekran pikseli; katman pikseline çevrilir.
+  const gap = (ctx.fillGap() * e.worldPixelSize) / (matrixScale(m) || 1);
+  ctx.paintRaster(node.id, { kind: "fill", x: p.x, y: p.y, color, gap });
+  return true;
+}
 
 /** Kapalı alanı dolgu rengiyle doldurur; dolgu kapalıysa çizgi rengiyle. */
 function fillEmptyArea(e: ToolPointerEvent, ctx: ToolContext) {
@@ -32,7 +60,8 @@ function fillEmptyArea(e: ToolPointerEvent, ctx: ToolContext) {
  * Şekilleri geçerli renklerle boyar. Kapalı şeklin içine tıklamak dolguyu, çizgisine
  * tıklamak (veya Shift) çizgi rengini ve kalınlığını uygular. Alt+tıklama renk alır.
  * Boş bir yere tıklamak (v1.14) çizgilerle çevrili alanı yeni bir dolgu şekliyle doldurur;
- * çizgilerdeki küçük boşluklar `fillGap` payıyla kapatılır.
+ * çizgilerdeki küçük boşluklar `fillGap` payıyla kapatılır. Raster katmanda (v2.24) tıklanan
+ * pikselin alanı doldurulur.
  */
 export function createPaintBucketTool(): Tool {
   return {
@@ -40,9 +69,10 @@ export function createPaintBucketTool(): Tool {
     label: "Paint Bucket",
     shortcut: "b",
     cursor: "copy",
-    hint: "Click inside a shape: apply the fill color. Click an empty area enclosed by lines: fill it with a new shape (small gaps in the lines are closed). Click a line or hold Shift: apply the stroke color. Alt+click: pick up the shape's colors.",
+    hint: "Click inside a shape: apply the fill color. Click an empty area enclosed by lines: fill it with a new shape (small gaps in the lines are closed). Click a line or hold Shift: apply the stroke color. Alt+click: pick up the shape's colors. On a raster layer: fill the clicked area's pixels.",
 
     pointerDown(e, ctx) {
+      if (!e.altKey && fillRasterArea(e, ctx)) return;
       const layer = ctx.activeLayer();
       if (!layer) return;
       const hit = ctx.hitTest(e, { includeUnfilled: true });

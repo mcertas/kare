@@ -291,7 +291,12 @@ da geleneksel kare kare animasyon.
 2. **Paint Brush** (5) ile boyayın: çizgi rengini (seçenek çubuğunda **Stroke**) kullanır. Kalemle daha
    sert bastıkça daha kalın boyar (bkz. [Kalemle çizim](#kalemle-çizim)). **Raster Eraser** (6) siler. `[` ve `]` ikisinin de boyutunu
    değiştirir.
-3. Her fırça darbesi tek bir geri alma adımıdır.
+3. Alanları **Paint Bucket** (B) ile boyayın: çizgilerle çevrili bir alanın içine tıklayın,
+   pikselleri dolgu rengini (seçenek çubuğunda **Fill**) alır. Çizgilerdeki küçük boşluklar
+   **Close gaps** ayarına göre kapatılır; dolgu çizgilerin biraz altına girer, böylece yumuşak
+   kenarlarında beyaz dikiş kalmaz. Rengini değiştirmek için boyanmış bir alana, arka planı
+   doldurmak için çizgilerin dışına tıklayın.
+4. Her fırça darbesi ve dolgu tek bir geri alma adımıdır.
 
 **Kare kare:** bir raster katman birçok çizim tutabilir. **Raster** bölümünde **New drawing**
 geçerli karede boş bir çizim başlatır, **Duplicate drawing** ise biraz değiştirmek için

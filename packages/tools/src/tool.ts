@@ -254,10 +254,10 @@ export interface ToolContext {
   /** Kullanıcıya kısa bir ileti gösterir (arayüz bildirim olarak). */
   notify(text: string): void;
   /**
-   * Raster fırça izini (v2.0) katmanın o karede görünen çizimine uygular. Pikselleri arayüzün
+   * Raster fırça izini (v2.0) ya da boya kovası dolgusunu (v2.24) katmanın o karede görünen çizimine uygular. Pikselleri arayüzün
    * verdiği `RasterPainter` hesaplar (eşzamansız); sonuç tek bir komut olur.
    */
-  paintRaster(layerId: Id, stroke: RasterStroke): void;
+  paintRaster(layerId: Id, edit: RasterEdit): void;
   /** Dünya koordinatında bir kaydırmayı ızgara adımlarına yuvarlar (katman taşıma). */
   snapDelta(delta: Vec2, e?: { readonly altKey: boolean }): Vec2;
   /** Şu anki görünümde bir ekran pikselinin dünya birimi karşılığı (1 / zoom). */
@@ -335,13 +335,28 @@ export interface RasterStroke {
   readonly erase: boolean;
 }
 
+/** Raster boya kovası dolgusu (v2.24): tıklanan pikselin alanı. */
+export interface RasterFill {
+  readonly kind: "fill";
+  /** Tıklanan yer, katman pikseli. */
+  readonly x: number;
+  readonly y: number;
+  readonly color: string;
+  /** Kapatılacak en büyük boşluk, katman pikseli. */
+  readonly gap: number;
+}
+
+/** Raster çizime uygulanan işlem: fırça izi ya da dolgu. */
+export type RasterEdit = RasterStroke | RasterFill;
+
 /**
- * Raster çizimin yeni resmini hesaplar: `src` (`""` = boş) üzerine izi basar ve PNG data URL
- * döndürür. Tuval gerektirdiği için arayüz verir; editör DOM'suz kalır.
+ * Raster çizimin yeni resmini hesaplar: `src` (`""` = boş) üzerine izi basar ya da dolguyu
+ * uygular ve PNG data URL döndürür; hiçbir piksel değişmiyorsa `src`'yi olduğu gibi döndürür.
+ * Tuval gerektirdiği için arayüz verir; editör DOM'suz kalır.
  */
 export type RasterPainter = (
   src: string,
   width: number,
   height: number,
-  stroke: RasterStroke,
+  edit: RasterEdit,
 ) => Promise<string>;

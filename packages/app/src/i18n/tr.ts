@@ -162,8 +162,8 @@ export const tr: Catalog = {
     "Sürükleyerek düzgün çokgen çiz; kenar sayısını panelden ayarla. Shift: eşit boyut. Alt: merkezden çiz.",
   "Click on the canvas to add a text there and type it; click a text to edit it. Enter or Esc finishes, Shift+Enter starts a new line. Font, size, color and Reveal (typewriter) are in the text's Text section.":
     "Tuvale tıklayarak oraya metin ekle ve yaz; düzenlemek için metne tıkla. Enter ya da Esc bitirir, Shift+Enter yeni satır açar. Yazı tipi, boyut, renk ve Görünme (daktilo) metnin Metin bölümündedir.",
-  "Click inside a shape: apply the fill color. Click an empty area enclosed by lines: fill it with a new shape (small gaps in the lines are closed). Click a line or hold Shift: apply the stroke color. Alt+click: pick up the shape's colors.":
-    "Şeklin içine tıkla: dolgu rengini uygula. Çizgilerle çevrili boş bir alana tıkla: yeni bir şekille doldur (çizgilerdeki küçük boşluklar kapatılır). Çizgiye tıkla ya da Shift'e bas: çizgi rengini uygula. Alt+tık: şeklin renklerini al.",
+  "Click inside a shape: apply the fill color. Click an empty area enclosed by lines: fill it with a new shape (small gaps in the lines are closed). Click a line or hold Shift: apply the stroke color. Alt+click: pick up the shape's colors. On a raster layer: fill the clicked area's pixels.":
+    "Şeklin içine tıkla: dolgu rengini uygula. Çizgilerle çevrili boş bir alana tıkla: yeni bir şekille doldur (çizgilerdeki küçük boşluklar kapatılır). Çizgiye tıkla ya da Shift'e bas: çizgi rengini uygula. Alt+tık: şeklin renklerini al. Raster katmanda: tıklanan alanın piksellerini doldur.",
   "Drag across a shape to set its gradient from start to end; a shape without one gets a gradient from its fill color to white. Drag the round ends to adjust them. Shift: 15° steps. Pick Linear or Radial and edit the colors in the Fill box.":
     "Şeklin üzerinde sürükleyerek gradyanın başını ve sonunu belirle; gradyanı olmayan şekil, dolgu renginden beyaza giden bir gradyan alır. Ayarlamak için yuvarlak uçları sürükle. Shift: 15° adımlar. Dolgu kutusunda Doğrusal ya da Dairesel seç ve renkleri düzenle.",
   "Drag a point right to thicken the line there, left to thin it. Selected points change together. ] turns on soft selection (nearby points change less) and grows it, [ shrinks or turns it off. A pen's pressure sets the width while drawing with Pencil.":
@@ -199,6 +199,8 @@ export const tr: Catalog = {
 
   // ── Araç iletileri ve uyarılar (tools, core) ────────────────────────────
   "Choose a fill color first.": "Önce bir dolgu rengi seç.",
+  "Click inside the raster layer's area.": "Raster katmanın alanının içine tıkla.",
+  "This area already has that color.": "Bu alan zaten o renkte.",
   "Couldn't paint on this layer.": "Bu katmana boyanamadı.",
   "No closed area here": "Burada kapalı bir alan yok",
   "No closed area here. Close the gap in the lines or choose a larger gap size.":

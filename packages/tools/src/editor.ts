@@ -645,7 +645,7 @@ export function createEditor(
     notify: (text) => {
       for (const listener of noticeListeners) listener(text);
     },
-    paintRaster: (layerId, stroke) => {
+    paintRaster: (layerId, edit) => {
       const notify = (text: string) => {
         for (const listener of noticeListeners) listener(text);
       };
@@ -660,9 +660,14 @@ export function createEditor(
       const frame = keyFrame();
       const drawingId = rasterDrawingAt(doc, layerId, frame);
       const src = layer.drawings.find((d) => d.id === drawingId)?.src ?? "";
-      const label = stroke.erase ? "Erase pixels" : "Paint";
-      rasterPainter(src, layer.width, layer.height, stroke).then(
+      const label = "kind" in edit ? "Fill" : edit.erase ? "Erase pixels" : "Paint";
+      rasterPainter(src, layer.width, layer.height, edit).then(
         (next) => {
+          // Değişmeyen resim (ör. zaten o renkle dolu alan) geri alma adımı olmaz.
+          if (next === src) {
+            if ("kind" in edit) notify("This area already has that color.");
+            return;
+          }
           const current = viewDoc();
           const target = findLayer(current, layerId);
           if (target?.type !== "raster") return;

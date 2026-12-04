@@ -11,6 +11,7 @@ import {
   createDefaultTools,
   createEditor,
   type EditorPointerEvent,
+  type RasterEdit,
   type RasterPainter,
   type RasterStroke,
 } from "../src";
@@ -41,7 +42,7 @@ function setup(painter?: RasterPainter) {
     editor.pointerUp(event(...(rest.at(-1) ?? first), extra));
   };
   const raster = () => findLayer(store.getState().doc, layer.id) as RasterLayer;
-  return { store, editor, layer, drag, raster };
+  return { store, editor, layer, drag, raster, event };
 }
 
 // Paket DOM ve Node tiplerini içermez; testler Node'da çalışır (vitest 4 artık Node tiplerini getirmiyor).
@@ -53,6 +54,7 @@ describe("Paint Brush ve Raster Eraser (v2.0)", () => {
   it("iz katman pikselinde toplanır, boyayıcının sonucu tek undo adımıyla kaydedilir", async () => {
     const strokes: RasterStroke[] = [];
     const painter: RasterPainter = (src, width, height, stroke) => {
+      if ("kind" in stroke) throw new Error("dolgu beklenmiyordu");
       strokes.push(stroke);
       return Promise.resolve(`${src}|${width}x${height}:${stroke.erase ? "erase" : stroke.color}`);
     };
@@ -83,7 +85,7 @@ describe("Paint Brush ve Raster Eraser (v2.0)", () => {
   it("kalem basıncı örneklere yazılır; [ ve ] fırça boyunu değiştirir", async () => {
     const strokes: RasterStroke[] = [];
     const h = setup((src, _w, _h, stroke) => {
-      strokes.push(stroke);
+      if (!("kind" in stroke)) strokes.push(stroke);
       return Promise.resolve(src);
     });
     h.editor.setTool("paint-brush");
@@ -122,5 +124,39 @@ describe("Paint Brush ve Raster Eraser (v2.0)", () => {
     h.editor.setTool("paint-brush");
     h.drag([[10, 10]]);
     expect(notices[0]).toMatch(/not available/);
+  });
+});
+
+describe("Paint Bucket raster katmanda (v2.24)", () => {
+  it("tıklanan pikseli, dolgu rengini ve katman pikseli cinsinden boşluk payını gönderir", async () => {
+    const edits: RasterEdit[] = [];
+    const h = setup((src, _w, _h, edit) => {
+      edits.push(edit);
+      return Promise.resolve(`${src}|fill`);
+    });
+    h.editor.setTool("paint-bucket");
+    const steps = h.store.getState().past.length;
+    h.editor.pointerDown(h.event(30, 40));
+    h.editor.pointerUp(h.event(30, 40));
+    await flush();
+    expect(edits).toEqual([{ kind: "fill", x: 30, y: 40, color: "#ffc83d", gap: 6 }]);
+    expect(h.raster().drawings[0]?.src).toBe("|fill");
+    expect(h.store.getState().past.length).toBe(steps + 1);
+    expect(h.store.getState().past.at(-1)?.label).toBe("Fill");
+  });
+
+  it("değişmeyen resim geri alma adımı olmaz; katmanın dışına tıklamak bildirir", async () => {
+    const h = setup((src) => Promise.resolve(src));
+    const notices: string[] = [];
+    h.editor.subscribeNotice((t) => notices.push(t));
+    h.editor.setTool("paint-bucket");
+    const steps = h.store.getState().past.length;
+    h.editor.pointerDown(h.event(30, 40));
+    await flush();
+    expect(h.store.getState().past.length).toBe(steps);
+    expect(notices).toEqual(["This area already has that color."]);
+    h.editor.pointerDown(h.event(150, 40));
+    await flush();
+    expect(notices[1]).toBe("Click inside the raster layer's area.");
   });
 });

@@ -236,7 +236,7 @@ export function OptionsBar({
       : editorState.frame;
   // Renk ve fırça (v2.5): çizim araçlarında; seçim araçlarında şekil seçiliyken.
   const showStyle =
-    (tool.id === "paint-brush" && layer?.type === "raster") ||
+    ((tool.id === "paint-brush" || tool.id === "paint-bucket") && layer?.type === "raster") ||
     ((layer === undefined || layer.type === "vector") &&
       (STYLE_TOOLS.has(tool.id) ||
         (SELECTION_TOOLS.has(tool.id) && selectedStyleShapes(doc, editorState).length > 0)));
@@ -431,6 +431,7 @@ export function OptionsBar({
           )}
         {layer &&
           layer.type !== "vector" &&
+          !(layer.type === "raster" && tool.id === "paint-bucket") &&
           (tool.showsPoints !== false || VECTOR_TOOLS.has(tool.id)) &&
           !LAYER_TOOLS.has(tool.id) && (
             <div className="hint warn">

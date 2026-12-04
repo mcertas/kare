@@ -1,3 +1,4 @@
+import { fillRasterPixels, type Rgba } from "@kare/core";
 import {
   createScratchCanvas,
   scratchContext,
@@ -6,6 +7,7 @@ import {
 } from "@kare/render";
 import {
   TILT_WIDEN,
+  type RasterFill,
   type RasterPainter,
   type RasterStroke,
   type RasterStrokePoint,
@@ -73,14 +75,46 @@ export function stampStroke(ctx: ScratchContext, stroke: RasterStroke): void {
   ctx.restore();
 }
 
+/** CSS rengini (#rgb, #rrggbbaa, rgba(…)…) tuvale boyayıp RGBA olarak okur. */
+function parseColor(ctx: ScratchContext, color: string): Rgba {
+  ctx.save();
+  ctx.clearRect(0, 0, 1, 1);
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r = 0, g = 0, b = 0, a = 0] = ctx.getImageData(0, 0, 1, 1).data;
+  ctx.restore();
+  return [r, g, b, a];
+}
+
+/**
+ * Boya kovası (v2.24): pikseller çekirdekteki saf `fillRasterPixels` ile hesaplanır. Hiçbir
+ * piksel değişmiyorsa `false`.
+ */
+function fillOnCanvas(ctx: ScratchContext, width: number, height: number, fill: RasterFill) {
+  const image = ctx.getImageData(0, 0, width, height);
+  const probe = createScratchCanvas(1, 1);
+  const probeCtx = probe && scratchContext(probe);
+  if (!probeCtx) throw new Error("No canvas");
+  const color = parseColor(probeCtx, fill.color);
+  const next = fillRasterPixels(image, fill.x, fill.y, color, { gap: fill.gap });
+  if (!next) return false;
+  image.data.set(next);
+  ctx.putImageData(image, 0, 0);
+  return true;
+}
+
 /** Tarayıcı tuvaliyle çalışan raster boyayıcı. */
 export function createRasterPainter(): RasterPainter {
-  return async (src, width, height, stroke) => {
+  return async (src, width, height, edit) => {
     const canvas = createScratchCanvas(width, height);
     const ctx = canvas && scratchContext(canvas);
     if (!canvas || !ctx) throw new Error("No canvas");
     if (src !== "") ctx.drawImage(await loadImage(src), 0, 0, width, height);
-    stampStroke(ctx, stroke);
+    if ("kind" in edit) {
+      if (!fillOnCanvas(ctx, width, height, edit)) return src;
+    } else {
+      stampStroke(ctx, edit);
+    }
     return blobToDataUrl(await scratchToPng(canvas));
   };
 }

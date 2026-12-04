@@ -128,7 +128,7 @@ function edt1d(f: Float64Array, n: number, d: Float64Array, v: Int32Array, z: Fl
 }
 
 /** `source` hücrelerine kare uzaklık (hücre cinsinden). */
-function distanceSquared(source: Uint8Array, w: number, h: number): Float64Array {
+export function distanceSquared(source: Uint8Array, w: number, h: number): Float64Array {
   const out = new Float64Array(w * h);
   for (let i = 0; i < out.length; i++) out[i] = source[i] ? 0 : INF;
   const size = Math.max(w, h);

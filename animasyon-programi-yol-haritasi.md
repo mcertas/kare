@@ -707,6 +707,17 @@ Sıra önemli: önce ölçüm.
    kaba ve ince aramayla bulunur. Kalan: dönme ve ölçek; raster çizimler (önce raster boya kovası
    gerekiyor, kare'de yok).
 
+**Otomatik renklendirmenin devamı (kullanıcı ekledi, 4 Aralık 2026)**
+- Raster boya kovası: raster katmanda çizgilerle kapalı bir alanı tıklayarak boyamak. Raster
+  çizimlerde otomatik renklendirmenin ön koşulu.
+  **Yapıldı (4 Aralık 2026, `feat/raster-fill`):** Paint Bucket raster katmanda da çalışıyor;
+  tıklanan renge benzemeyen pikseller duvar, Close gaps payıyla boşluk kapatma, dolgu çizginin
+  2 piksel altına girer (yumuşak kenarda dikiş kalmaz), renkli alan yeniden boyanır, çizgi
+  dışı arka planı doldurur. Kalan: raster çizimlerde otomatik renklendirme; Alt+tık ile
+  pikselden renk alma.
+- Dönme ve ölçek: iki çizim arasında dönen ya da büyüyüp küçülen kısımlar için daha akıllı
+  eşleme (şimdiki hizalama yalnızca kaydırmayı buluyor).
+
 **Arayüz**
 - Üst çubuktaki geri al / yinele düğmeleri sağ uçta fark edilmiyor: menülerin hemen sağına,
   Help'ten sonraya taşınsın (kullanıcı ekran görüntüsüyle istedi, 26 Kasım 2026).

@@ -277,7 +277,12 @@ traditional frame-by-frame animation.
 2. Paint with **Paint Brush** (5): it uses the line color (**Stroke** in the options bar). With a
    pen, pressing harder paints thicker (see [Drawing with a pen](#drawing-with-a-pen)). **Raster Eraser** (6) erases. `[` and `]` change the
    size of either one.
-3. Every stroke is one undo step.
+3. Color areas with **Paint Bucket** (B): click inside an area enclosed by lines, and its pixels
+   take the fill color (**Fill** in the options bar). Small gaps in the lines are closed, as
+   set in **Close gaps**; the fill goes a little under the lines, so their soft edges leave no
+   white seam. Click a colored area to change its color; click outside the lines to fill the
+   background.
+4. Every stroke and fill is one undo step.
 
 **Frame-by-frame:** a raster layer can hold many drawings. In the **Raster** section,
 **New drawing** starts an empty drawing on the current frame, and **Duplicate drawing** starts

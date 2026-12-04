@@ -37,6 +37,7 @@ export * from "./commands/warp";
 export * from "./stroke";
 export * from "./boolean";
 export * from "./fill-region";
+export * from "./raster-fill";
 export * from "./commands/paint";
 export * from "./commands/raster";
 export * from "./commands/symbols";
