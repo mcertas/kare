@@ -1,7 +1,9 @@
 import {
+  channelValue,
   findLayer,
   particlePreset,
   PARTICLE_PRESETS,
+  setLayerValues,
   setParticleSettings,
   type DocumentStore,
   type KareDocument,
@@ -35,10 +37,31 @@ interface ParticlePanelProps {
   doc: KareDocument;
   store: DocumentStore;
   layer: ParticleLayer;
+  /** Katmanın kendi karesi: sıklık bu kareye yazılır (otomatik anahtar, v2.24). */
+  frame: number;
+  interpolation: string;
 }
 
-export function ParticlePanel({ doc, store, layer }: ParticlePanelProps) {
+export function ParticlePanel({ doc, store, layer, frame, interpolation }: ParticlePanelProps) {
   const settings = layer.particles;
+  // Sıklık canlandırılabilir (v2.24): 0. kare dışında anahtar yazar (yağmuru dindirmek).
+  const rateChannel = doc.animation.layers[layer.id]?.rate;
+  const rate = rateChannel
+    ? Math.max(0, channelValue(rateChannel, frame, `layer:${layer.id}:rate`) ?? 0)
+    : settings.rate;
+  const rateMark = rateChannel ? (rateChannel.keys.some((k) => k.frame === frame) ? "◆" : "◇") : "";
+  const setRate = (value: number, transaction?: string) =>
+    store.execute(
+      setLayerValues(
+        store.getState().doc,
+        layer.id,
+        { rate: value },
+        frame,
+        "Particle settings",
+        interpolation,
+      ),
+      transaction,
+    );
   const set = (patch: Partial<ParticleSettings>, transaction?: string) =>
     store.execute(setParticleSettings(store.getState().doc, layer.id, patch), transaction);
   // Canlı alanlar art arda yazar: yayıcı alanı en güncel dokümandan okunur.
@@ -154,15 +177,23 @@ export function ParticlePanel({ doc, store, layer }: ParticlePanelProps) {
           onCommit={(height, tx) => set({ emitter: { ...current().emitter, height } }, tx)}
         />
       </div>
-      {number(
-        t("Rate"),
-        t("/s"),
-        settings.rate,
-        0,
-        2000,
-        (rate, tx) => set({ rate }, tx),
-        t("How many particles are born each second"),
-      )}
+      <div
+        className="prop-row"
+        title={t(
+          "How many particles are born each second. Change it on a later frame to make a key (let the rain die down).",
+        )}
+      >
+        <span className="prop-label">{t("Rate")}</span>
+        <span className="key-mark">{rateMark}</span>
+        <NumberField
+          className="axis-field"
+          label={t("/s")}
+          value={Math.round(rate * 100) / 100}
+          min={0}
+          max={2000}
+          onCommit={(v, tx) => setRate(v, tx)}
+        />
+      </div>
       {number(
         t("Life"),
         t("s"),

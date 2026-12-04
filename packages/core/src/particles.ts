@@ -1,5 +1,6 @@
-import { mixColor } from "./animation";
+import { channelValue, mixColor } from "./animation";
 import {
+  type Channel,
   centeredTransform,
   createVectorLayer,
   type DocumentMeta,
@@ -49,27 +50,121 @@ function hash(seed: number, k: number, n: number): number {
 const RAD = Math.PI / 180;
 
 /**
- * `time` (saniye; katmanın kendi zamanı) anında yaşayan parçacıklar, doğum sırasıyla (eski
- * önce, yeniler üstte çizilir).
+ * Doğum sayacı. `count(t)`: `t` anına kadar doğan parçacık sayısı (sürekli, artan); `k`
+ * parçacık sayaç `k`'ye ulaştığında, `timeOf(k)` anında doğar. Zaman benzetimin zamanıdır
+ * (ön çalışma açıksa ömür kadar ileride).
  */
-export function simulateParticles(settings: ParticleSettings, time: number): Particle[] {
+export interface ParticleBirths {
+  count(t: number): number;
+  timeOf(k: number): number;
+}
+
+/** Sabit sıklık: `k`. parçacık `k / rate` anında. */
+function constantBirths(rate: number): ParticleBirths {
+  return { count: (t) => Math.max(0, t) * rate, timeOf: (k) => k / rate };
+}
+
+/** Kanalın kare başına toplam tablosu: `sums[i]` = 0'dan `i`. kareye kadar doğanlar. */
+interface BirthTable {
+  readonly fps: number;
+  readonly seed: string;
+  readonly sums: number[];
+  readonly rates: number[];
+}
+
+const BIRTH_TABLES = new WeakMap<Channel<number>, BirthTable>();
+
+/** Bu karedeki sıklık; eksi değer 0 sayılır. */
+const rateAt = (channel: Channel<number>, frame: number, seed: string) =>
+  Math.max(0, channelValue(channel, frame, seed) ?? 0);
+
+/**
+ * Canlandırılmış sıklık (v2.24): doğumlar sıklığın zaman içindeki toplamını izler, böylece
+ * sıklık düşünce yeni doğanlar seyrekleşir ama yaşayanlar ömürlerini tamamlar (yağmur yavaşça
+ * diner). Sıklık her karede okunur, iki kare arasında ortalaması alınır. 0. kareden önce (ön
+ * çalışma) 0. karenin sıklığı geçerlidir. Tablo kanal başına önbellekte büyür; kanal değişmez
+ * veri olduğundan önbellek hep doğrudur ve kare sırası sonucu değiştirmez.
+ */
+export function channelBirths(
+  channel: Channel<number>,
+  fps: number,
+  seed: string,
+  settings: Pick<ParticleSettings, "preroll" | "life">,
+): ParticleBirths {
+  let table = BIRTH_TABLES.get(channel);
+  if (!table || table.fps !== fps || table.seed !== seed) {
+    table = { fps, seed, sums: [0], rates: [rateAt(channel, 0, seed)] };
+    BIRTH_TABLES.set(channel, table);
+  }
+  const { sums, rates } = table;
+  const grow = (frame: number) => {
+    while (sums.length <= frame) {
+      const i = sums.length;
+      rates.push(rateAt(channel, i, seed));
+      sums.push(
+        (sums[i - 1] as number) + ((rates[i - 1] as number) + (rates[i] as number)) / 2 / fps,
+      );
+    }
+  };
+  // 0. kareden önce yalnızca ön çalışmada doğum olur, 0. karenin sıklığıyla.
+  const start = settings.preroll ? (rates[0] as number) : 0;
+  const offset = settings.preroll ? Math.max(0.01, settings.life) : 0;
+  // Sayaç yarım parçacıkla başlar: sıklık 0'dan başlarsa 0. karede tek başına parçacık doğmaz.
+  const total = (time: number) => {
+    if (time <= 0) return time * start;
+    const f = time * fps;
+    const i = Math.floor(f);
+    grow(i + 1);
+    const a = sums[i] as number;
+    return a + ((sums[i + 1] as number) - a) * (f - i);
+  };
+  const inverse = (n: number) => {
+    if (n <= 0) return start > 0 ? n / start : -Infinity;
+    // İlk sums[i + 1] >= n olan aralık (sayaç artandır; tablo count çağrısıyla büyümüştür).
+    let lo = 0;
+    let hi = sums.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((sums[mid + 1] as number) < n) lo = mid + 1;
+      else hi = mid;
+    }
+    const a = sums[lo] as number;
+    const b = sums[lo + 1] as number;
+    return (lo + (b > a ? (n - a) / (b - a) : 0)) / fps;
+  };
+  return {
+    count: (t) => total(t - offset) + 0.5,
+    timeOf: (k) => inverse(k - 0.5) + offset,
+  };
+}
+
+/**
+ * `time` (saniye; katmanın kendi zamanı) anında yaşayan parçacıklar, doğum sırasıyla (eski
+ * önce, yeniler üstte çizilir). `births` verilmezse sıklık sabittir (`settings.rate`).
+ */
+export function simulateParticles(
+  settings: ParticleSettings,
+  time: number,
+  births?: ParticleBirths,
+): Particle[] {
   const rate = Math.max(0, settings.rate);
   const life = Math.max(0.01, settings.life);
-  if (rate === 0) return [];
+  if (!births && rate === 0) return [];
   const t = time + (settings.preroll ? life : 0);
   if (t < 0) return [];
+  const born = births ?? constantBirths(rate);
   const seed = Math.floor(settings.seed) | 0;
   const { emitter } = settings;
-  const first = Math.max(0, Math.ceil((t - life) * rate));
-  const last = Math.floor(t * rate);
+  // Ön çalışmada canlandırılmış sıklığın sayacı 0. kareden önce eksiye iner (eksi k geçerli).
+  const first = Math.ceil(born.count(t - life));
+  const last = Math.floor(born.count(t));
   // Çok parçacıkta en yeniler kalır (eskiler zaten sönmek üzere).
   const from = Math.max(first, last - MAX_PARTICLES + 1);
   const out: Particle[] = [];
   for (let k = from; k <= last; k++) {
     const random = (n: number) => hash(seed, k, n);
-    const born = k / rate;
     const lifetime = life * (1 - LIFE_VARIANCE * random(0));
-    const age = t - born;
+    const age = t - born.timeOf(k);
     if (age < 0 || age > lifetime) continue;
     const u = age / lifetime;
     const heading = (settings.direction + (random(1) - 0.5) * settings.spread) * RAD;

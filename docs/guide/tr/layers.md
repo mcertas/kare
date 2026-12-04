@@ -356,7 +356,10 @@ ayarları yan paneldedir.
   ikisi de 0 ise tek bir nokta (kıvılcım).
 - **Rate** (saniyedeki parçacık) ve **Life** (ömür, saniye). **Already running on frame 0**
   (0. karede başlamış olsun) efekti bir süredir sürüyormuş gibi başlatır; yağmur sayfayı baştan
-  kaplar.
+  kaplar. **Rate** canlandırılabilir: sonraki bir karede değiştirince renk efektlerindeki gibi
+  anahtar (◆) yazar. Sıklık düşünce daha az yeni parçacık doğar, ama uçmakta olanlar ömürlerini
+  tamamlar; böylece yağmur birden kaybolmaz, yavaşça diner. Anahtarları zaman çizelgesindeki
+  **Particle rate** (parçacık sıklığı) satırında görünür.
 - **Motion** (Hareket): **Speed** (hız) ve **Variation** (değişkenlik), **Direction** (yön: 0°
   sağ, 90° aşağı, −90° yukarı) ve **Spread** (yayılma), **Gravity** (uçarken aşağı çeker;
   kıvılcımlar geri düşer) ve **Sway** (kar taneleri gibi sağa sola salınım).

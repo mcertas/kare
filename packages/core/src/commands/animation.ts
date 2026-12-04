@@ -87,6 +87,7 @@ export function setLayerValues(
   let baseProgress = layer.followPath?.progress;
   let baseReveal = layer.type === "vector" ? layer.text?.reveal : undefined;
   let baseEffects = layer.effects;
+  let baseRate = layer.type === "particles" ? layer.particles.rate : undefined;
   for (const [property, value] of Object.entries(values) as [AnimatableLayerProperty, number][]) {
     const ref: ChannelRef = { kind: "layer", layerId, property };
     const current = animation.layers[layerId]?.[property];
@@ -96,6 +97,8 @@ export function setLayerValues(
     // Yol ilerlemesinin kayıtlı değeri yol izleme ayarındadır (dönüşümde değil).
     else if (property === "path") baseProgress = value;
     else if (property === "reveal") baseReveal = value;
+    // Parçacık sıklığının kayıtlı değeri parçacık ayarlarında (v2.24).
+    else if (property === "rate") baseRate = value;
     // Renk efektlerinin kayıtlı değerleri efekt ayarlarında (v2.23).
     else if (isColorEffectProperty(property)) {
       baseEffects = withEffectBase(baseEffects, property, value);
@@ -106,7 +109,9 @@ export function setLayerValues(
     layer.followPath !== undefined && baseProgress !== layer.followPath.progress;
   const revealChanged =
     layer.type === "vector" && layer.text !== undefined && baseReveal !== layer.text.reveal;
+  const rateChanged = layer.type === "particles" && baseRate !== layer.particles.rate;
   const baseChanged =
+    rateChanged ||
     baseTransform !== layer.transform ||
     baseOpacity !== layer.opacity ||
     progressChanged ||
@@ -123,6 +128,9 @@ export function setLayerValues(
             ...(baseEffects !== layer.effects ? { effects: baseEffects } : {}),
             ...(l.followPath && progressChanged
               ? { followPath: { ...l.followPath, progress: baseProgress ?? 0 } }
+              : {}),
+            ...(l.type === "particles" && rateChanged
+              ? { particles: { ...l.particles, rate: Math.max(0, baseRate ?? 0) } }
               : {}),
             ...(l.type === "vector" && l.text && revealChanged
               ? { text: { ...l.text, reveal: baseReveal ?? 1 } }

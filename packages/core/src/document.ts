@@ -908,7 +908,9 @@ export type AnimatableLayerProperty =
   | "saturation"
   | "brightness"
   | "tint"
-  | "glow";
+  | "glow"
+  /** Parçacık sıklığı (v2.24), saniyede doğan parçacık; yalnızca parçacık katmanında. */
+  | "rate";
 
 export const ANIMATABLE_LAYER_PROPERTIES: readonly AnimatableLayerProperty[] = [
   "x",
@@ -924,6 +926,7 @@ export const ANIMATABLE_LAYER_PROPERTIES: readonly AnimatableLayerProperty[] = [
   "brightness",
   "tint",
   "glow",
+  "rate",
 ];
 
 /** Renk efektlerinin kanal özellikleri (v2.23). */

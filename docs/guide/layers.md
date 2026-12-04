@@ -345,6 +345,10 @@ while the layer is selected.
   (sparks).
 - **Rate** (particles per second) and **Life** (seconds). **Already running on frame 0** starts
   the effect as if it had been going for a while, so the rain already covers the page.
+  **Rate** can be animated: change it on a later frame and it makes a key (◆), like the color
+  effects. When the rate drops, fewer new particles are born, but the ones already flying live
+  out their life, so rain dies down slowly instead of vanishing. The **Particle rate** row on
+  the timeline shows its keys.
 - **Motion**: **Speed** and its **Variation**, **Direction** (0° right, 90° down, −90° up) and
   **Spread**, **Gravity** (pulls them down while they fly; sparks fall back) and **Sway**
   (side to side, like snowflakes).

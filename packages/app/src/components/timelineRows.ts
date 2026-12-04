@@ -31,6 +31,7 @@ const PROPERTY_LABELS: Record<AnimatableLayerProperty, string> = {
   brightness: msg("Brightness"),
   tint: msg("Tint"),
   glow: msg("Glow"),
+  rate: msg("Particle rate"),
 };
 
 const STYLE_ROWS: readonly (readonly [AnimatableStyleProperty, string])[] = [

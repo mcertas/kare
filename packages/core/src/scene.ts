@@ -67,7 +67,7 @@ import {
   symbolFrame,
 } from "./symbol-view";
 import { evaluateLayerEffects } from "./effects";
-import { simulateParticles, type Particle } from "./particles";
+import { channelBirths, simulateParticles, type Particle } from "./particles";
 import { hiddenBones, keyedVisible, shapeHiddenByBones } from "./visibility";
 
 export interface ResolvedShape {
@@ -1490,12 +1490,17 @@ function resolveLayers(
       }
       case "particles": {
         // Benzetim katmanın kendi zamanında (katman zamanı ve hızı da uygulanır).
-        const time = frame / Math.max(1, parent.doc.meta.fps);
+        const fps = Math.max(1, parent.doc.meta.fps);
+        // Canlandırılmış sıklık (v2.24): doğumlar sıklığın zaman içindeki toplamını izler.
+        const rate = animation.layers[layer.id]?.rate;
+        const births = rate
+          ? channelBirths(rate, fps, `layer:${layer.id}:rate`, layer.particles)
+          : undefined;
         out.push({
           ...base,
           kind: "particles",
           shape: layer.particles.shape,
-          particles: simulateParticles(layer.particles, time),
+          particles: simulateParticles(layer.particles, frame / fps, births),
         });
         break;
       }

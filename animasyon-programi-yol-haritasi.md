@@ -718,6 +718,16 @@ Sıra önemli: önce ölçüm.
 - Dönme ve ölçek: iki çizim arasında dönen ya da büyüyüp küçülen kısımlar için daha akıllı
   eşleme (şimdiki hizalama yalnızca kaydırmayı buluyor).
 
+**Parçacıklar ve efektlerin devamı (kullanıcı ekledi, 4 Aralık 2026)**
+- Parçacık sıklığını canlandırmak (ör. yağmuru yavaşça dindirmek).
+  **Yapıldı (4 Aralık 2026, `feat/particle-rate`):** `rate` katman kanalı (format değişmedi);
+  doğumlar sıklığın toplamını izler, kanal başına önbellek; paneldeki Rate anahtar yazar,
+  zaman çizelgesinde Particle rate satırı.
+- Parçacıkları WebGPU çizicide çizmek.
+- Bir şekli parçacık yayıcısı yapmak.
+- Ateş ve duman hazır ayarları.
+- Renk efektlerini WebGPU çizicide çizmek (şimdi renk efektli sahnede Canvas2D'ye düşüyor).
+
 **Arayüz**
 - Üst çubuktaki geri al / yinele düğmeleri sağ uçta fark edilmiyor: menülerin hemen sağına,
   Help'ten sonraya taşınsın (kullanıcı ekran görüntüsüyle istedi, 26 Kasım 2026).

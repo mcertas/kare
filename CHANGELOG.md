@@ -7,6 +7,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Animated particle rate:** change a particle layer's **Rate** on a later frame and it
+  becomes a key, shown on the timeline's **Particle rate** row. When the rate drops, fewer new
+  particles are born while those already flying finish their life, so rain dies down slowly
+  instead of vanishing. Files stay format 10; older versions use the stored rate.
+
 - **Paint Bucket on raster layers:** click inside an area enclosed by lines to fill its pixels
   with the fill color. Small gaps in the lines are closed (the bucket's **Close gaps** setting),
   and the fill goes a little under the lines so their soft edges leave no white seam. Clicking a

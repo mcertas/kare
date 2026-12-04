@@ -304,6 +304,7 @@ export function baseLayerValue(layer: Layer, property: AnimatableLayerProperty):
   if (property === "brightness") return layer.effects?.brightness ?? 1;
   if (property === "tint") return layer.effects?.tint?.amount ?? 0;
   if (property === "glow") return layer.effects?.glow?.opacity ?? 0;
+  if (property === "rate") return layer.type === "particles" ? layer.particles.rate : 0;
   return layer.transform[property];
 }
 

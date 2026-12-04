@@ -9,6 +9,7 @@ import {
   particlePreset,
   pasteLayer,
   setLayerTiming,
+  setLayerValues,
   setParticleSettings,
   simulateParticles,
   type KareDocument,
@@ -134,5 +135,91 @@ describe("parçacık katmanı", () => {
     expect(rain.emitter.width).toBeGreaterThan(meta.width);
     expect(rain.shape).toBe("streak");
     expect(particlePreset("sparks", meta).gravity).toBeGreaterThan(0);
+  });
+});
+
+describe("canlandırılmış sıklık (v2.24)", () => {
+  /** Sıklık kanalı: anahtarlar [kare, değer]; doğrusal geçiş. */
+  const withRate = (d: KareDocument, keys: [number, number][]): KareDocument => ({
+    ...d,
+    animation: {
+      ...d.animation,
+      layers: {
+        p: {
+          rate: { keys: keys.map(([frame, value]) => ({ frame, value, interpolation: "linear" })) },
+        },
+      },
+    },
+  });
+  const count = (d: KareDocument, frame: number) => resolved(d, frame).particles.length;
+
+  it("sabit kanal sabit sıklıkla aynı sayıda parçacık verir", () => {
+    const base = doc();
+    const keyed = withRate(base.doc, [[0, 10]]);
+    for (const frame of [5, 15, 30]) {
+      expect(Math.abs(count(keyed, frame) - count(base.doc, frame))).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("sıklık 0'a inince yeni doğum biter, yaşayanlar ömrünü tamamlar", () => {
+    // 10 fps: 0–20. karede 10/s, 20–30 arasında 0'a iner; ömür en çok 2 s (20 kare).
+    const d = withRate(doc().doc, [
+      [20, 10],
+      [30, 0],
+    ]);
+    const before = count(d, 20);
+    expect(before).toBeGreaterThan(10);
+    // Sıklık düşerken parçacıklar hâlâ yaşıyor ve en yenisi tepeye yakın değil.
+    const fading = resolved(d, 35).particles;
+    expect(fading.length).toBeGreaterThan(0);
+    expect(Math.min(...fading.map((p) => p.y))).toBeGreaterThan(30);
+    // Ömür bitince hiç kalmaz.
+    expect(count(d, 60)).toBe(0);
+  });
+
+  it("sıklık 0'dan başlarsa 0. karede parçacık yok; artınca doğar", () => {
+    const d = withRate(doc().doc, [
+      [0, 0],
+      [10, 20],
+    ]);
+    expect(count(d, 0)).toBe(0);
+    expect(count(d, 2)).toBeLessThanOrEqual(1);
+    expect(count(d, 15)).toBeGreaterThan(10);
+  });
+
+  it("kare sırası sonucu değiştirmez (önbellek)", () => {
+    const keys: [number, number][] = [
+      [0, 5],
+      [10, 30],
+      [25, 2],
+    ];
+    const forward = withRate(doc().doc, keys);
+    const backward = withRate(doc().doc, keys);
+    const a = [40, 5, 22].map((f) => resolved(forward, f).particles);
+    const b = [5, 22, 40].map((f) => resolved(backward, f).particles);
+    expect(a).toEqual([b[2], b[0], b[1]]);
+  });
+
+  it("ön çalışma 0. karenin sıklığıyla doludur", () => {
+    const d = withRate(doc({ ...stream, preroll: true }).doc, [
+      [0, 10],
+      [20, 0],
+    ]);
+    expect(count(d, 0)).toBeGreaterThan(10);
+  });
+
+  it("0. karede ayar değeri, sonra anahtar yazılır; geri alınır", () => {
+    const { doc: d } = doc();
+    const at0 = setLayerValues(d, "p", { rate: 40 }, 0).apply(d);
+    const layer0 = at0.layers[0];
+    expect(layer0?.type === "particles" && layer0.particles.rate).toBe(40);
+    expect(at0.animation.layers["p"]).toBeUndefined();
+    const keyed = setLayerValues(at0, "p", { rate: 0 }, 20);
+    const after = keyed.apply(at0);
+    expect(after.animation.layers["p"]?.rate?.keys.map((k) => [k.frame, k.value])).toEqual([
+      [0, 40],
+      [20, 0],
+    ]);
+    expect(keyed.revert(after)).toEqual(at0);
   });
 });

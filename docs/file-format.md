@@ -67,6 +67,11 @@ format 9:
 - The simulation is stateless: the particles alive at a time are computed from their birth times
   (`k / rate`) and random numbers derived from `seed` and `k`, at the layer's own time (layer
   time applies). The layer's transform, opacity, visibility keys and effects apply as usual.
+- The rate can be animated (kare 2.24, still format 10) with the layer channel `rate` in
+  `animation.layers`; with a channel, `particles.rate` is only the value used without one.
+  Particle `k` is then born when the running total of births (the rate read on every frame,
+  averaged between two frames, starting from ½) reaches `k`; before frame 0, with `preroll`,
+  the rate of frame 0 applies. Older versions ignore the channel and use the stored rate.
 
 ## formatVersion 9
 

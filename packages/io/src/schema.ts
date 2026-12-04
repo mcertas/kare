@@ -477,6 +477,8 @@ const animation = z.looseObject({
       brightness: numberChannel.optional(),
       tint: numberChannel.optional(),
       glow: numberChannel.optional(),
+      // Parçacık sıklığı (v2.24); eski sürümler bilinmeyen kanalı yok sayar.
+      rate: numberChannel.optional(),
     }),
   ),
   points: z.record(z.string(), channel(vec2)),

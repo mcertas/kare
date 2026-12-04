@@ -38,4 +38,9 @@ specks by hand, or as shapes with their own keys, is impractical. kare's rules r
 - Settings are not animatable yet; stopping rain is done with a visibility key or opacity.
   Animating the rate needs the birth times to follow the integral of the rate; that can be added
   without a format change (as a layer channel).
+  **Update (2026-12-04):** done that way: the `rate` layer channel. Births follow the running
+  total of the rate, sampled once per frame and cached per channel (channels are immutable
+  data, so the cache never goes stale and the order frames are drawn in doesn't matter). A
+  constant rate without a channel keeps the old birth times exactly, so existing files look
+  the same.
 - Later: a shape as emitter, drawings as particles, WebGPU drawing, fire and smoke presets.

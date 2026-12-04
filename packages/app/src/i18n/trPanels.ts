@@ -1235,7 +1235,9 @@ export const trPanels: Catalog = {
   H: "Yük",
   Rate: "Sıklık",
   "/s": "/sn",
-  "How many particles are born each second": "Saniyede kaç parçacık doğduğu",
+  "How many particles are born each second. Change it on a later frame to make a key (let the rain die down).":
+    "Saniyede kaç parçacık doğduğu. Anahtar yazmak için sonraki bir karede değiştir (yağmuru yavaşça dindir).",
+  "Particle rate": "Parçacık sıklığı",
   Life: "Ömür",
   s: "sn",
   "How long each particle lives, in seconds": "Her parçacığın kaç saniye yaşadığı",

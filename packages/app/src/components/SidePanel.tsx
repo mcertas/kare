@@ -93,7 +93,15 @@ export function SidePanel({
       {layer?.type === "raster" && (
         <RasterPanel doc={doc} store={store} layer={layer} frame={keyFrame} />
       )}
-      {layer?.type === "particles" && <ParticlePanel doc={doc} store={store} layer={layer} />}
+      {layer?.type === "particles" && (
+        <ParticlePanel
+          doc={doc}
+          store={store}
+          layer={layer}
+          frame={keyFrame}
+          interpolation={editorState.interpolation}
+        />
+      )}
       {tool.id === "camera" && (
         <CameraPanel
           doc={mainDoc}
