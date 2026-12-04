@@ -81,6 +81,7 @@ import type {
   CurrentStyle,
   EditorPointerEvent,
   RasterPainter,
+  RasterSampler,
   Tool,
   ToolContext,
   ToolKeyEvent,
@@ -324,6 +325,8 @@ export interface EditorOptions {
   readonly shortcuts?: boolean;
   /** Raster fırça izlerinin piksellerini hesaplayan işlev (v2.0); yoksa raster boyanamaz. */
   readonly rasterPainter?: RasterPainter;
+  /** Raster pikselinin rengini okuyan işlev (v2.25, Alt+tık); yoksa renk alınamaz. */
+  readonly rasterSampler?: RasterSampler;
 }
 
 /**
@@ -335,7 +338,7 @@ export const NEW_KEY_INTERPOLATION = "ease";
 export function createEditor(
   store: DocumentStore,
   tools: ToolRegistry,
-  { shortcuts = true, rasterPainter }: EditorOptions = {},
+  { shortcuts = true, rasterPainter, rasterSampler }: EditorOptions = {},
 ): Editor {
   const firstTool = tools.list()[0];
   if (!firstTool) throw new Error("At least one tool must be registered");
@@ -676,6 +679,26 @@ export function createEditor(
           run(paintRaster(current, layerId, drawingId, next, { frame, label }));
         },
         () => notify("Couldn't paint on this layer."),
+      );
+    },
+    pickRasterColor: (layerId, x, y) => {
+      const notify = (text: string) => {
+        for (const listener of noticeListeners) listener(text);
+      };
+      const doc = viewDoc();
+      const layer = findLayer(doc, layerId);
+      if (layer?.type !== "raster" || !rasterSampler) return;
+      const drawingId = rasterDrawingAt(doc, layerId, keyFrame());
+      const src = layer.drawings.find((d) => d.id === drawingId)?.src ?? "";
+      rasterSampler(src, layer.width, layer.height, x, y).then(
+        (color) => {
+          if (color === null) {
+            notify("No color here: this pixel is empty.");
+            return;
+          }
+          setState({ ...state, style: { ...state.style, fill: color } });
+        },
+        () => notify("Couldn't read the drawing."),
       );
     },
     snapDelta: (delta, e) => {

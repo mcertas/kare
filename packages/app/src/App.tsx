@@ -86,7 +86,7 @@ import { guardWindowClose, openPreviewWindow } from "./desktop";
 import { onLaunchFiles, openProjectFile, saveProjectFile, type ProjectFile } from "./files";
 import { isTypingTarget } from "./keyboard";
 import { largeFileMessage } from "./fileLimits";
-import { autoColorRasterLayer, createRasterPainter } from "./raster";
+import { autoColorRasterLayer, createRasterPainter, createRasterSampler } from "./raster";
 import { readPreference, usePreference, writePreference } from "./preferences";
 import { DEFAULT_ONION, ghostOpacity, normalizeOnion } from "./onionSettings";
 import { actionBanner, setupPoseBanner, symbolBanner } from "./setupPose";
@@ -153,6 +153,7 @@ export function App({
     createEditor(store, createDefaultTools(), {
       shortcuts: false,
       rasterPainter: createRasterPainter(),
+      rasterSampler: createRasterSampler(),
     }),
   );
   // Paneller ve zaman çizelgesi düzenlenen dokümanla (aksiyon düzenlenirken aksiyonla) çalışır.

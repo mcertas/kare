@@ -13,6 +13,8 @@ follows [Semantic Versioning](https://semver.org/).
   it in the drawing before, after lining the drawings up if the whole drawing moved. Lines are
   recognized by their color, so the paper can be transparent or white (scanned drawings).
   Painted areas are kept; one undo step.
+- **Pick a color from a raster drawing:** Alt+click with the Paint Bucket on a raster layer makes
+  the clicked pixel's color the fill color, as it already did on shapes.
 
 ## [2.24.0] — 2026-12-04 · Particles, auto-color and the raster paint bucket
 

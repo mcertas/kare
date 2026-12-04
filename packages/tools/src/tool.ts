@@ -258,6 +258,11 @@ export interface ToolContext {
    * verdiği `RasterPainter` hesaplar (eşzamansız); sonuç tek bir komut olur.
    */
   paintRaster(layerId: Id, edit: RasterEdit): void;
+  /**
+   * Raster çizimin (katmanın o karede görünen çizimi) bir pikselinin rengini dolgu rengi yapar
+   * (v2.25, boya kovasında Alt+tık). Pikseli arayüzün `RasterSampler`'ı okur (eşzamansız).
+   */
+  pickRasterColor(layerId: Id, x: number, y: number): void;
   /** Dünya koordinatında bir kaydırmayı ızgara adımlarına yuvarlar (katman taşıma). */
   snapDelta(delta: Vec2, e?: { readonly altKey: boolean }): Vec2;
   /** Şu anki görünümde bir ekran pikselinin dünya birimi karşılığı (1 / zoom). */
@@ -354,6 +359,18 @@ export type RasterEdit = RasterStroke | RasterFill;
  * uygular ve PNG data URL döndürür; hiçbir piksel değişmiyorsa `src`'yi olduğu gibi döndürür.
  * Tuval gerektirdiği için arayüz verir; editör DOM'suz kalır.
  */
+/**
+ * Raster çizimin (`src`, `""` = boş) (`x`, `y`) pikselinin rengi, `#rrggbb`; piksel
+ * saydamsa `null` (v2.25). Tuval gerektirdiği için arayüz verir.
+ */
+export type RasterSampler = (
+  src: string,
+  width: number,
+  height: number,
+  x: number,
+  y: number,
+) => Promise<string | null>;
+
 export type RasterPainter = (
   src: string,
   width: number,

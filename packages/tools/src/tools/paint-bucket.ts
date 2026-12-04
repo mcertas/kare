@@ -12,6 +12,14 @@ function fillRasterArea(e: ToolPointerEvent, ctx: ToolContext): boolean {
   const m = ctx.resolvedNode(node.id)?.matrix;
   const inverse = m && invert(m);
   if (!m || !inverse) return true;
+  if (e.altKey) {
+    // Alt+tık (v2.25): pikselin rengi dolgu rengi olur (vektördeki renk alma gibi).
+    const p = transformPoint(inverse, e.worldPoint);
+    if (p.x >= 0 && p.y >= 0 && p.x < node.width && p.y < node.height) {
+      ctx.pickRasterColor(node.id, p.x, p.y);
+    }
+    return true;
+  }
   const { fill, stroke } = ctx.currentStyle();
   const color = fill ?? stroke;
   if (!color) {
@@ -69,10 +77,10 @@ export function createPaintBucketTool(): Tool {
     label: "Paint Bucket",
     shortcut: "b",
     cursor: "copy",
-    hint: "Click inside a shape: apply the fill color. Click an empty area enclosed by lines: fill it with a new shape (small gaps in the lines are closed). Click a line or hold Shift: apply the stroke color. Alt+click: pick up the shape's colors. On a raster layer: fill the clicked area's pixels.",
+    hint: "Click inside a shape: apply the fill color. Click an empty area enclosed by lines: fill it with a new shape (small gaps in the lines are closed). Click a line or hold Shift: apply the stroke color. Alt+click: pick up the shape's colors. On a raster layer: fill the clicked area's pixels (Alt+click picks up the pixel's color).",
 
     pointerDown(e, ctx) {
-      if (!e.altKey && fillRasterArea(e, ctx)) return;
+      if (fillRasterArea(e, ctx)) return;
       const layer = ctx.activeLayer();
       if (!layer) return;
       const hit = ctx.hitTest(e, { includeUnfilled: true });

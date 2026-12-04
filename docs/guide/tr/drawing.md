@@ -295,7 +295,8 @@ da geleneksel kare kare animasyon.
    pikselleri dolgu rengini (seçenek çubuğunda **Fill**) alır. Çizgilerdeki küçük boşluklar
    **Close gaps** ayarına göre kapatılır; dolgu çizgilerin biraz altına girer, böylece yumuşak
    kenarlarında beyaz dikiş kalmaz. Rengini değiştirmek için boyanmış bir alana, arka planı
-   doldurmak için çizgilerin dışına tıklayın.
+   doldurmak için çizgilerin dışına tıklayın. **Alt+tık** tıklanan pikselin rengini dolgu rengi
+   yapar.
 4. Her fırça darbesi ve dolgu tek bir geri alma adımıdır.
 
 **Kare kare:** bir raster katman birçok çizim tutabilir. **Raster** bölümünde **New drawing**

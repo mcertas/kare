@@ -15,6 +15,7 @@ import {
   TILT_WIDEN,
   type RasterFill,
   type RasterPainter,
+  type RasterSampler,
   type RasterStroke,
   type RasterStrokePoint,
 } from "@kare/tools";
@@ -181,4 +182,17 @@ export async function autoColorRasterLayer(
     if (image) sources.set(id, await encodePixels(image.data, width, height));
   }
   return { sources, filled, drawings: changed.size };
+}
+
+/** Raster pikselinin rengini okuyan işlev (v2.25, Alt+tık): saydam pikselde `null`. */
+export function createRasterSampler(): RasterSampler {
+  return async (src, width, height, x, y) => {
+    if (src === "") return null;
+    const image = await decodePixels(src, width, height);
+    const i = (Math.floor(y) * width + Math.floor(x)) * 4;
+    const [r = 0, g = 0, b = 0, a = 0] = image.data.slice(i, i + 4);
+    if (a < 128) return null;
+    const hex = (v: number) => v.toString(16).padStart(2, "0");
+    return `#${hex(r)}${hex(g)}${hex(b)}`;
+  };
 }

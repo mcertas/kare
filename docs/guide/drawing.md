@@ -281,7 +281,7 @@ traditional frame-by-frame animation.
    take the fill color (**Fill** in the options bar). Small gaps in the lines are closed, as
    set in **Close gaps**; the fill goes a little under the lines, so their soft edges leave no
    white seam. Click a colored area to change its color; click outside the lines to fill the
-   background.
+   background. **Alt+click** picks up the clicked pixel's color as the fill color.
 4. Every stroke and fill is one undo step.
 
 **Frame-by-frame:** a raster layer can hold many drawings. In the **Raster** section,

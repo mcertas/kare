@@ -13,18 +13,18 @@ import {
   type EditorPointerEvent,
   type RasterEdit,
   type RasterPainter,
+  type RasterSampler,
   type RasterStroke,
 } from "../src";
 
-function setup(painter?: RasterPainter) {
+function setup(painter?: RasterPainter, sampler?: RasterSampler) {
   const base = createDocument({ width: 100, height: 100 });
   const layer = createRasterLayer("Paint", base.meta);
   const store = createDocumentStore(addLayer(base, layer, null, 1).apply(base));
-  const editor = createEditor(
-    store,
-    createDefaultTools(),
-    painter ? { rasterPainter: painter } : {},
-  );
+  const editor = createEditor(store, createDefaultTools(), {
+    ...(painter ? { rasterPainter: painter } : {}),
+    ...(sampler ? { rasterSampler: sampler } : {}),
+  });
   editor.setActiveLayer(layer.id);
   const event = (x: number, y: number, extra: Partial<EditorPointerEvent> = {}) => ({
     point: { x, y },
@@ -158,5 +158,32 @@ describe("Paint Bucket raster katmanda (v2.24)", () => {
     h.editor.pointerDown(h.event(150, 40));
     await flush();
     expect(notices[1]).toBe("Click inside the raster layer's area.");
+  });
+});
+
+describe("Paint Bucket Alt+tık raster katmanda (v2.25)", () => {
+  it("pikselin rengi dolgu rengi olur; boş pikselde bildirir, dolgu değişmez", async () => {
+    const calls: [number, number][] = [];
+    const h = setup(
+      () => Promise.resolve("x"),
+      (_src, _w, _h, x, y) => {
+        calls.push([x, y]);
+        return Promise.resolve(x < 50 ? "#123456" : null);
+      },
+    );
+    const notices: string[] = [];
+    h.editor.subscribeNotice((t) => notices.push(t));
+    h.editor.setTool("paint-bucket");
+    const steps = h.store.getState().past.length;
+    h.editor.pointerDown(h.event(20, 30, { altKey: true }));
+    await flush();
+    expect(calls).toEqual([[20, 30]]);
+    expect(h.editor.getState().style.fill).toBe("#123456");
+    h.editor.pointerDown(h.event(70, 30, { altKey: true }));
+    await flush();
+    expect(h.editor.getState().style.fill).toBe("#123456");
+    expect(notices).toEqual(["No color here: this pixel is empty."]);
+    // Renk almak belgeyi değiştirmez (geri alma adımı yok).
+    expect(h.store.getState().past.length).toBe(steps);
   });
 });
