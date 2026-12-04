@@ -6,7 +6,7 @@ import {
   type HistoryState,
 } from "@kare/core";
 import { useState } from "react";
-import type { SaveStatus } from "../App";
+import type { SaveStatus } from "../appState";
 import { MenuBar, type Menu } from "./MenuBar";
 import { getLanguage, t, translate } from "../i18n";
 

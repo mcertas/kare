@@ -1,31 +1,15 @@
 import {
-  addAudioTrack,
   addDrawingAtFrame,
-  addLayer,
-  importRasterSequence,
-  locateLayer,
   layerKeyFrame,
-  addMarker,
-  createAudioTrack,
   createDocument,
-  createMarker,
   sortedMarkers,
-  updateMeta,
   createDocumentStore,
-  findLayer,
   hasDrawings,
-  autoColorFollowing,
-  autoColorFromPrevious,
-  canAutoColor,
   neighborDrawingFrame,
-  rasterAutoColorPlan,
-  setRasterDrawingSources,
   onionRootId,
   onionSkin,
-  parentSwitch,
   type Id,
   type KareDocument,
-  type Layer,
   stepLayer,
 } from "@kare/core";
 import {
@@ -34,21 +18,19 @@ import {
   createEditor,
   DEFAULT_GRID,
   DEFAULT_PEN,
-  FILL_GAP_PX,
   type FillGap,
   type GridSettings,
   type PenSettings,
 } from "@kare/tools";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { shortcutMap, type ShortcutOverrides } from "./actions/actions";
-import { buildMenus, createAppActions } from "./actions/appActions";
+import { buildMenus } from "./actions/appActions";
 import { Icon } from "./components/Icon";
 import { TabletStrip } from "./components/TabletStrip";
 import {
   COLLAPSED_TIMELINE_HEIGHT,
   EXPANDED_TIMELINE_MIN,
   isTabletLayout,
-  toggledTabletPreference,
   useCoarsePointer,
   type TabletPreference,
 } from "./tablet";
@@ -78,45 +60,44 @@ import { TopBar } from "./components/TopBar";
 import { Tour } from "./components/Tour";
 import { askChoice, askConfirm } from "./components/ConfirmDialog";
 import { ExposureSheetDialog } from "./components/ExposureSheetDialog";
-import { importSvg, type OpenResult } from "@kare/io";
-import { pickFile, pickFiles } from "./import/files";
-import { loadSequence, sequenceName, sequenceOrder } from "./import/sequence";
-import { openVideo, readVideoFrames, videoFramePlan, videoName, videoSize } from "./import/video";
-import { fitToPage } from "./import/place";
-import { guardWindowClose, openPreviewWindow } from "./desktop";
-import {
-  isDesktopApp,
-  onLaunchFiles,
-  openProjectFile,
-  saveProjectFile,
-  type ProjectFile,
-} from "./files";
+import { type OpenResult } from "@kare/io";
+
+import { guardWindowClose } from "./desktop";
+import { isDesktopApp, onLaunchFiles, saveProjectFile, type ProjectFile } from "./files";
 import { isTypingTarget } from "./keyboard";
-import { largeFileMessage } from "./fileLimits";
-import { autoColorRasterLayer, createRasterPainter, createRasterSampler } from "./raster";
+
+import { createRasterPainter, createRasterSampler } from "./raster";
 import { readPreference, usePreference, writePreference } from "./preferences";
 import { DEFAULT_ONION, ghostOpacity, normalizeOnion } from "./onionSettings";
 import { actionBanner, setupPoseBanner, symbolBanner } from "./setupPose";
 import { useTheme } from "./theme";
 import { t, translate, useLanguage } from "./i18n";
 import { audioEngine } from "./audio/engine";
-import { pickAudioFile, readAsDataUrl } from "./audio/importAudio";
+
 import { MarkerDialog } from "./components/TimelineTracks";
 import { usePlayback } from "./usePlayback";
-import { EXAMPLES } from "./examples";
+
 import {
   autoCheckDue,
-  autoCheckEnabled,
   findUpdateOffer,
   markChecked,
   openReleasePage,
   RELEASES_URL,
-  setAutoCheck,
   type InstallableUpdate,
   type Release,
   type UpdateOffer,
 } from "./updates";
-import type { Reimport } from "./import/reimport";
+
+import { useImports } from "./useImports";
+import { useAppActions } from "./useAppActions";
+import {
+  type SaveStatus,
+  type Notice,
+  type Layout,
+  activeSwitchId,
+  DEFAULT_LAYOUT,
+  type Dialog,
+} from "./appState";
 
 /** Yeni sürüm bildirimi: düğme sürüm sayfasını sistemin tarayıcısında açar. */
 function updateNotice(release: Release): Notice {
@@ -126,45 +107,6 @@ function updateNotice(release: Release): Notice {
     action: { label: t("Download"), run: () => void openReleasePage(release.url) },
   };
 }
-
-export type SaveStatus =
-  { kind: "restored" } | { kind: "saved"; at: Date } | { kind: "error" } | null;
-
-interface Notice {
-  readonly kind: "info" | "error";
-  readonly text: string;
-  /** Bildirimdeki düğme (v2.25, ör. güncelleme bildiriminde "Download"); varsa kendiliğinden kaybolmaz. */
-  readonly action?: { readonly label: string; run(): void };
-  /** Kendiliğinden kaybolmasın (ör. güncelleme indirilirken). */
-  readonly persistent?: boolean;
-}
-
-export interface Layout {
-  readonly panelWidth: number;
-  readonly timelineHeight: number;
-  readonly showPanel: boolean;
-  readonly showTimeline: boolean;
-  readonly showHistory: boolean;
-  /** İçerik kütüphanesi paneli (v1.6). */
-  readonly showLibrary?: boolean;
-}
-
-/** Etkin katman switch'se kendisi, switch'in alt katmanıysa üstündeki switch. */
-function activeSwitchId(doc: KareDocument, layerId: Id | null): Id | null {
-  if (layerId === null) return null;
-  if (findLayer(doc, layerId)?.type === "switch") return layerId;
-  return parentSwitch(doc, layerId)?.id ?? null;
-}
-
-export const DEFAULT_LAYOUT: Layout = {
-  panelWidth: 300,
-  timelineHeight: 190,
-  showPanel: true,
-  showTimeline: true,
-  showHistory: false,
-};
-
-type Dialog = "export" | "document" | "palette" | "shortcuts" | "xsheet" | null;
 
 export function App({
   initialDoc,
@@ -568,389 +510,8 @@ export function App({
     [store, editor, stopPlayback],
   );
 
-  /** Ses dosyası seçtirip 0. kareden başlayan ses izi olarak ekler. */
-  const importAudio = useCallback(
-    () =>
-      runFileTask(async () => {
-        const file = await pickAudioFile();
-        if (!file) return;
-        const large = largeFileMessage(file);
-        if (large) {
-          setNotice({ kind: "error", text: large });
-          return;
-        }
-        const src = await readAsDataUrl(file);
-        const buffer = await audioEngine.decode(src);
-        if (!buffer) {
-          setNotice({
-            kind: "error",
-            text: t("Couldn't play {file}. Try MP3, WAV or OGG.", { file: file.name }),
-          });
-          return;
-        }
-        const current = store.getState().doc;
-        store.execute(addAudioTrack(current, createAudioTrack(file.name, src)));
-        const frames = Math.ceil(buffer.duration * current.meta.fps);
-        if (
-          frames > current.meta.duration &&
-          (await askConfirm(
-            t(
-              "The audio is longer than the animation ({frames} frames). Make the animation that long?",
-              {
-                frames,
-              },
-            ),
-            { confirm: t("Make it longer"), cancel: t("Keep length") },
-          ))
-        ) {
-          store.execute(updateMeta(store.getState().doc, { duration: frames }));
-        }
-        setNotice({ kind: "info", text: t("Imported {file}.", { file: file.name }) });
-      }),
-    [store, runFileTask],
-  );
-
-  /**
-   * SVG ya da PSD dosyasını içe aktarır: dosya adıyla bir grup (SVG'de kök grupları vektör
-   * katmanları, PSD'de katmanları resim katmanları), sayfaya sığdırılıp ortalanır ve etkin
-   * katmanın üstüne eklenir (tek undo adımı).
-   */
-  /** Yeniden içe aktarmanın hedefi: etkin katmanın en üstteki kapsayıcısı (içe aktarılan kök). */
-  const reimportTarget = useCallback((): Layer | null => {
-    const activeId = editor.getState().activeLayerId;
-    if (activeId === null) return null;
-    const location = locateLayer(store.getState().doc.layers, activeId);
-    if (!location) return null;
-    const root = location.ancestors[0] ?? location.layer;
-    return "children" in root ? root : null;
-  }, [store, editor]);
-
-  /**
-   * PSD'yi yeniden içe aktarır (v2.3): seçili içe aktarmayı güncel dosyadan günceller; kemikler,
-   * bağlar ve animasyon korunur. Pencere değişiklikleri önceden gösterir.
-   */
-  const reimportPsd = useCallback(
-    () =>
-      runFileTask(async () => {
-        const target = reimportTarget();
-        if (!target) {
-          setNotice({
-            kind: "error",
-            text: t("Select the imported PSD group (or a layer inside it) first."),
-          });
-          return;
-        }
-        const file = await pickFile(".psd,image/vnd.adobe.photoshop");
-        if (!file) return;
-        const large = largeFileMessage(file);
-        if (large) {
-          setNotice({ kind: "error", text: large });
-          return;
-        }
-        const name = file.name.replace(/.psd$/i, "");
-        const psd = await import("./import/psd");
-        const { reimportPsd: merge, reportText } = await import("./import/reimport");
-        const read = psd.readPsdFile(await file.arrayBuffer());
-        if (!read.ok) {
-          setNotice({
-            kind: "error",
-            text: `${t("Couldn't read {file}.", { file: file.name })} ${translate(read.error)}`,
-          });
-          return;
-        }
-        type Plan = { result: Reimport } | { error: string };
-        const plan = (options: { skipHidden?: boolean }): Plan => {
-          const built = psd.buildPsdImport(read.file, name, options);
-          if (!built.ok) return { error: built.error };
-          const result = merge(store.getState().doc, target.id, built.result, file.name);
-          return result ? { result } : { error: t("Nothing to update.") };
-        };
-        const { askPsdImport } = await import("./components/PsdImportDialog");
-        const options = await askPsdImport(file.name, name, read.file, {
-          targetName: target.name,
-          describe: (o) => {
-            const p = plan(o);
-            return "result" in p ? { lines: reportText(p.result.report) } : p;
-          },
-        });
-        if (!options) return;
-        const p = plan(options);
-        if (!("result" in p)) {
-          setNotice({
-            kind: "error",
-            text: `${t("Couldn't update from {file}.", { file: file.name })} ${translate(p.error)}`,
-          });
-          return;
-        }
-        store.execute(p.result.command);
-        setNotice({
-          kind: "info",
-          text: t("Updated {layer} from {file}: {changes}.", {
-            layer: target.name,
-            file: file.name,
-            changes: reportText(p.result.report).join("; "),
-          }),
-        });
-      }),
-    [store, runFileTask, reimportTarget],
-  );
-
-  const importArt = useCallback(
-    (kind: "svg" | "psd") =>
-      runFileTask(async () => {
-        const file = await pickFile(
-          kind === "svg" ? ".svg,image/svg+xml" : ".psd,image/vnd.adobe.photoshop",
-        );
-        if (!file) return;
-        const large = largeFileMessage(file);
-        if (large) {
-          setNotice({ kind: "error", text: large });
-          return;
-        }
-        const name = file.name.replace(/.(svg|psd)$/i, "");
-        let result;
-        if (kind === "svg") {
-          result = importSvg(await file.text(), name);
-        } else {
-          // PSD (v2.3): önce okunur, pencere neyin kurulacağını gösterir, sonra kurulur.
-          const psd = await import("./import/psd");
-          const read = psd.readPsdFile(await file.arrayBuffer());
-          if (!read.ok) {
-            setNotice({
-              kind: "error",
-              text: `${t("Couldn't import {file}.", { file: file.name })} ${translate(read.error)}`,
-            });
-            return;
-          }
-          const { askPsdImport } = await import("./components/PsdImportDialog");
-          const options = await askPsdImport(file.name, name, read.file);
-          if (!options) return;
-          result = psd.buildPsdImport(read.file, name, options);
-        }
-        if (!result.ok) {
-          setNotice({
-            kind: "error",
-            text: `${t("Couldn't import {file}.", { file: file.name })} ${translate(result.error)}`,
-          });
-          return;
-        }
-        const current = store.getState().doc;
-        const { layer, width, height, warnings } = result.result;
-        const placed = { ...layer, transform: fitToPage(current.meta, width, height) };
-        const activeId = editor.getState().activeLayerId;
-        const location = activeId === null ? null : locateLayer(current.layers, activeId);
-        const parentId = location?.parent?.id ?? null;
-        const index = location ? location.index + 1 : current.layers.length;
-        store.execute(
-          addLayer(current, placed, parentId, index, kind === "svg" ? "Import SVG" : "Import PSD"),
-        );
-        editor.setActiveLayer(placed.id);
-        // Etiketlerden iskelet kurulduysa (v2.3): kemiklerin yeri 0. karede düzeltilebilir.
-        const rig =
-          placed.type === "bone"
-            ? t(
-                placed.bones.length === 1
-                  ? "It has {n} bone: fix their places on frame 0, pose them on later frames."
-                  : "It has {n} bones: fix their places on frame 0, pose them on later frames.",
-                { n: placed.bones.length },
-              )
-            : null;
-        setNotice({
-          kind: "info",
-          text: [
-            t("Imported {file}.", { file: file.name }),
-            ...(rig ? [rig] : []),
-            ...warnings.map(translate),
-          ].join(" "),
-        });
-      }),
-    [store, editor, runFileTask],
-  );
-
-  /**
-   * Video (v2.25): bir video seçtirir, seçenekleri sorar, kareleri belgenin kare hızında okur
-   * ve resim dizisi gibi tek bir raster katmanı ekler.
-   */
-  const importVideo = useCallback(
-    () =>
-      runFileTask(async () => {
-        const [file] = await pickFiles("video/mp4,video/webm,video/quicktime,video/*");
-        if (!file) return;
-        let opened;
-        try {
-          opened = await openVideo(file);
-        } catch (error) {
-          setNotice({
-            kind: "error",
-            text: t(error instanceof Error ? error.message : String(error)),
-          });
-          return;
-        }
-        try {
-          const name = videoName(file.name);
-          const { fps, duration } = store.getState().doc.meta;
-          const { askVideoImport } = await import("./components/VideoImportDialog");
-          const options = await askVideoImport(
-            name,
-            opened.info,
-            fps,
-            editor.getState().frame,
-            duration,
-          );
-          if (!options) return;
-          const plan = videoFramePlan(
-            opened.info.duration,
-            fps,
-            options.step,
-            options.from,
-            options.to,
-          );
-          const size = videoSize(opened.info.width, opened.info.height, options.half);
-          let sources: string[];
-          try {
-            sources = await readVideoFrames(opened.video, plan.times, size, (done, total) => {
-              if (done % 10 === 0 && done < total) {
-                setNotice({
-                  kind: "info",
-                  text: t("Reading video frames… {done} of {total}", { done, total }),
-                });
-              }
-            });
-          } catch (error) {
-            setNotice({
-              kind: "error",
-              text: t(error instanceof Error ? error.message : String(error)),
-            });
-            return;
-          }
-          if (sources.length === 0) return;
-          const current = store.getState().doc;
-          const activeId = editor.getState().activeLayerId;
-          const location = activeId === null ? null : locateLayer(current.layers, activeId);
-          const { command, layerId, endFrame } = importRasterSequence(current, {
-            name,
-            width: size.width,
-            height: size.height,
-            sources,
-            startFrame: options.startFrame,
-            hold: options.step,
-            guide: options.guide,
-            parentId: location?.parent?.id ?? null,
-            index: location ? location.index + 1 : current.layers.length,
-            transform: fitToPage(current.meta, size.width, size.height),
-          });
-          store.execute(command);
-          editor.setActiveLayer(layerId);
-          setNotice({
-            kind: "info",
-            text: [
-              t("Imported {n} video frames as {name}.", { n: sources.length, name }),
-              ...(plan.truncated
-                ? [t("Only the first {max} frames were imported.", { max: sources.length })]
-                : []),
-              ...(endFrame > current.meta.duration
-                ? [t("The document is now {n} frames long.", { n: endFrame })]
-                : []),
-              options.guide
-                ? t("It's a guide layer: draw the clean lines on a new layer above it.")
-                : "",
-            ]
-              .filter(Boolean)
-              .join(" "),
-          });
-        } finally {
-          opened.close();
-        }
-      }),
-    [store, editor, runFileTask],
-  );
-
-  /**
-   * Resim dizisi (v2.23): kaba animasyonun karelerini seçtirir, sıralar, seçenekleri sorar,
-   * resimleri aynı boyutta çizimlere çevirir ve tek bir raster katmanı ekler.
-   */
-  const importSequence = useCallback(
-    () =>
-      runFileTask(async () => {
-        const chosen = await pickFiles("image/png,image/jpeg");
-        if (chosen.length === 0) return;
-        const files = sequenceOrder(chosen);
-        const name = sequenceName(files.map((f) => f.name));
-        const { askSequenceImport } = await import("./components/SequenceImportDialog");
-        const options = await askSequenceImport(
-          name,
-          files.map((f) => f.name),
-          editor.getState().frame,
-          store.getState().doc.meta.duration,
-        );
-        if (!options) return;
-        let loaded;
-        try {
-          loaded = await loadSequence(files, (done, total) => {
-            if (done % 10 === 0 && done < total) {
-              setNotice({
-                kind: "info",
-                text: t("Importing images… {done} of {total}", { done, total }),
-              });
-            }
-          });
-        } catch (error) {
-          setNotice({
-            kind: "error",
-            text: error instanceof Error ? error.message : String(error),
-          });
-          return;
-        }
-        const current = store.getState().doc;
-        const activeId = editor.getState().activeLayerId;
-        const location = activeId === null ? null : locateLayer(current.layers, activeId);
-        const { command, layerId, endFrame } = importRasterSequence(current, {
-          name,
-          width: loaded.width,
-          height: loaded.height,
-          sources: loaded.sources,
-          startFrame: options.startFrame,
-          hold: options.hold,
-          guide: options.guide,
-          parentId: location?.parent?.id ?? null,
-          index: location ? location.index + 1 : current.layers.length,
-          transform: fitToPage(current.meta, loaded.width, loaded.height),
-        });
-        store.execute(command);
-        editor.setActiveLayer(layerId);
-        const extended = endFrame > current.meta.duration;
-        setNotice({
-          kind: "info",
-          text: [
-            t(
-              files.length === 1
-                ? "Imported {n} image as {name}."
-                : "Imported {n} images as {name}.",
-              {
-                n: files.length,
-                name,
-              },
-            ),
-            ...(loaded.resized > 0
-              ? [
-                  loaded.resized === 1
-                    ? t("1 image had a different size and was fitted to the first one.")
-                    : t("{n} images had a different size and were fitted to the first one.", {
-                        n: loaded.resized,
-                      }),
-                ]
-              : []),
-            ...(extended ? [t("The document is now {n} frames long.", { n: endFrame })] : []),
-            options.guide
-              ? t("It's a guide layer: draw the clean lines on a new layer above it.")
-              : "",
-          ]
-            .filter(Boolean)
-            .join(" "),
-        });
-      }),
-    [store, editor, runFileTask],
-  );
+  const { importAudio, reimportTarget, reimportPsd, importArt, importVideo, importSequence } =
+    useImports({ runFileTask, setNotice, store, editor });
 
   /** Sonraki (1) veya önceki (-1) işaretçinin karesine git. */
   const jumpToMarker = useCallback(
@@ -995,294 +556,60 @@ export function App({
     setOpenPanels((list) => [...list.filter((p) => p !== id), id]);
   }, []);
 
-  const actions = useMemo(
-    () =>
-      createAppActions({
-        store,
-        editor,
-        clipboard,
-        file: {
-          newDocument: () =>
-            void runFileTask(async () => {
-              if (!(await confirmDiscard(t("Start a new document anyway?")))) return;
-              loadDocument(createDocument({ name: t("Untitled project") }), null);
-              setNotice({ kind: "info", text: t("New document.") });
-            }),
-          open: () => void openWith(openProjectFile),
-          save: () => void save(false),
-          saveAs: () => void save(true),
-          documentSettings: () => setDialog("document"),
-          importAudio: () => void importAudio(),
-          importSvg: () => void importArt("svg"),
-          importPsd: () => void importArt("psd"),
-          importSequence: () => void importSequence(),
-          importVideo: () => void importVideo(),
-          reimportPsd: () => void reimportPsd(),
-          canReimportPsd: () => reimportTarget() !== null,
-          export: () => {
-            stopPlayback();
-            setDialog("export");
-          },
-          preview: () =>
-            void runFileTask(async () => {
-              // Oynatıcı aynı tarayıcı kaydını okur; önce en güncel hali yaz.
-              const current = store.getState().doc;
-              await saveDraft(current);
-              await openPreviewWindow(current.meta.name);
-            }),
-        },
-        playback: { toggle: togglePlayback, stop: stopPlayback },
-        markers: {
-          add: () => {
-            const current = store.getState().doc;
-            const marker = createMarker(editor.getState().frame);
-            store.execute(addMarker(current, marker));
-            setEditingMarker(marker.id);
-          },
-          next: () => jumpToMarker(1),
-          previous: () => jumpToMarker(-1),
-          // İşaretçiler ana zaman çizelgesindedir; aksiyon düzenlerken kullanılmaz.
-          canAdd: () => editor.getState().actionId === null,
-          any: () => editor.getState().actionId === null && store.getState().doc.markers.length > 0,
-        },
-        frameByFrame: {
-          canAdd: () =>
-            editor.getState().actionId === null &&
-            activeSwitchId(store.getState().doc, editor.getState().activeLayerId) !== null,
-          add: addDrawing,
-          flip: (direction) => {
-            stopPlayback();
-            flip.press(direction);
-          },
-          canFlip: () => {
-            const id = editor.getState().activeLayerId;
-            return id !== null && hasDrawings(editStore.getState().doc, id);
-          },
-          autoColor: (following) => {
-            const { activeLayerId, frame, actionId, fillGap } = editor.getState();
-            if (activeLayerId === null || actionId !== null) return;
-            stopPlayback();
-            const current = store.getState().doc;
-            const nothing = () =>
-              setNotice({
-                kind: "info",
-                text: t(
-                  "Nothing to color: the previous drawing has no fills (Paint Bucket), or no empty area here matches one.",
-                ),
-              });
-            const done = (areas: number, drawings: number) =>
-              setNotice({
-                kind: "info",
-                text: following
-                  ? t("Colored {areas} areas in {drawings} drawings.", { areas, drawings })
-                  : t("Colored {areas} areas.", { areas }),
-              });
-            // Raster katmanı (v2.25): pikseller tuvalle işlenir, sonuç tek komut.
-            const rasterLayer = findLayer(current, activeLayerId);
-            if (rasterLayer?.type === "raster") {
-              const steps = rasterAutoColorPlan(current, activeLayerId, frame, following);
-              if (steps.length === 0) {
-                nothing();
-                return;
-              }
-              // Boşluk payı katman pikseli (boya kovasındaki ekran pikseli değeri).
-              autoColorRasterLayer(rasterLayer, steps, FILL_GAP_PX[fillGap]).then(
-                (result) => {
-                  if (result.sources.size === 0) {
-                    nothing();
-                    return;
-                  }
-                  // Bu arada katman değişmiş olabilir: en güncel belgeye yazılır.
-                  const now = store.getState().doc;
-                  if (findLayer(now, activeLayerId)?.type !== "raster") return;
-                  store.execute(setRasterDrawingSources(now, activeLayerId, result.sources));
-                  done(result.filled, result.drawings);
-                },
-                () => setNotice({ kind: "error", text: t("Couldn't paint on this layer.") }),
-              );
-              return;
-            }
-            // Boşluk payı boya kovasınınki (ekran pikseli yerine ızgara hücresi).
-            const options = { gapCells: FILL_GAP_PX[fillGap] };
-            const result = following
-              ? autoColorFollowing(current, activeLayerId, frame, options)
-              : autoColorFromPrevious(current, activeLayerId, frame, options);
-            if (!result.command) {
-              nothing();
-              return;
-            }
-            store.execute(result.command);
-            done(result.filled, result.drawings);
-          },
-          canAutoColor: () => {
-            const { activeLayerId, actionId } = editor.getState();
-            return (
-              actionId === null &&
-              activeLayerId !== null &&
-              canAutoColor(store.getState().doc, activeLayerId)
-            );
-          },
-        },
-        view: {
-          fit: () => canvasApi.current?.fit(),
-          zoomBy: (factor: number) => canvasApi.current?.zoomBy(factor),
-          actualSize: () => canvasApi.current?.actualSize(),
-          rotate: (degrees) => canvasApi.current?.rotateBy(degrees),
-          resetRotation: () => canvasApi.current?.resetRotation(),
-          toggleTheme: theme.toggle,
-          useSystemTheme: theme.useSystem,
-          togglePerfStats: () => setPerfStats(!perfStatsRef.current),
-          toggleGpu: () => setGpuDrawing(!gpuDrawingRef.current),
-          toggleTabletLayout: () => setTabletPreference(toggledTabletPreference(tabletRef.current)),
-          toggleLeftHanded: () => setLeftHanded(!leftHandedRef.current),
-          toggleOnion: () => setOnion({ ...onionRef.current, enabled: !onionRef.current.enabled }),
-          toggleGrid: () => {
-            const show = !gridRef.current.show;
-            // Görünmeyen ızgaraya yapışmak şaşırtır: gizlerken snap da kapanır.
-            setGrid({ ...gridRef.current, show, snap: show });
-            setNotice({
-              kind: "info",
-              text: show ? t("Grid on, snapping to it.") : t("Grid hidden."),
-            });
-          },
-          toggleSnap: () => {
-            const snap = !gridRef.current.snap;
-            setGrid({ ...gridRef.current, snap });
-            setNotice({
-              kind: "info",
-              text: snap ? t("Snap to grid on.") : t("Snap to grid off."),
-            });
-          },
-          toggleAllPoints: () => {
-            const show = !allPointsRef.current;
-            setAllPoints(show);
-            setNotice({
-              kind: "info",
-              text: show
-                ? t("All points of the active layer are shown.")
-                : t("Points show only on the selected shape and the one under the pointer."),
-            });
-          },
-          toggleMotionPath: () => {
-            const show = !motionPathRef.current;
-            setMotionPath(show);
-            setNotice({
-              kind: "info",
-              text: show
-                ? t(
-                    "Motion path on: the active layer's pivot (or the selected bone's tip) frame by frame.",
-                  )
-                : t("Motion path hidden."),
-            });
-          },
-          commandPalette: () => setDialog((d) => (d === "palette" ? null : "palette")),
-        },
-        window: {
-          togglePanel: () =>
-            tabletRef.current
-              ? setDrawerOpen((open) => !open)
-              : updateLayout({ showPanel: !layoutRef.current.showPanel }),
-          toggleTimeline: () => updateLayout({ showTimeline: !layoutRef.current.showTimeline }),
-          toggleHistory: () => {
-            const { showHistory, showPanel } = layoutRef.current;
-            // Geçmiş yan panelin içinde; gizliyse panel de açılır. Tablette panel çekmecededir
-            // (v2.10.1): çekmece kapalıysa açılır ve geçmiş gösterilir.
-            const shown = tabletRef.current ? drawerOpenRef.current : showPanel;
-            updateLayout({ showHistory: !showHistory || !shown, showPanel: true });
-            if (tabletRef.current) setDrawerOpen(true);
-          },
-          toggleLibrary: () => {
-            const { showLibrary, showPanel } = layoutRef.current;
-            // Kütüphane yan panelin içinde; gizliyse panel de açılır (tablette çekmece).
-            const shown = tabletRef.current ? drawerOpenRef.current : showPanel;
-            updateLayout({ showLibrary: !showLibrary || !shown, showPanel: true });
-            if (tabletRef.current) setDrawerOpen(true);
-          },
-          resetLayout: () => setLayout(DEFAULT_LAYOUT),
-        },
-        panels: {
-          open: (id) => openPanel(id),
-        },
-        exposureSheet: () => {
-          stopPlayback();
-          setDialog("xsheet");
-        },
-        layers: layerOps,
-        layerOrder: {
-          step: (delta) => {
-            const command = layerStep(delta);
-            if (command) editStore.execute(command);
-          },
-          canStep: (delta) => layerStep(delta) !== null,
-        },
-        help: {
-          shortcuts: () => setDialog("shortcuts"),
-          tour: () => setTouring(true),
-          openExample: (id) => {
-            const example = EXAMPLES.find((e) => e.id === id);
-            if (example) void openExample(example.create(), example.hint);
-          },
-          canCheckUpdates: isDesktopApp,
-          checkUpdates: () => {
-            markChecked();
-            void findUpdateOffer(__APP_VERSION__).then(
-              (offer) => showUpdateOffer(offer, true),
-              () => showUpdateOffer({ kind: "failed" }, true),
-            );
-          },
-          toggleAutoUpdates: () => {
-            const on = !autoCheckEnabled();
-            setAutoCheck(on);
-            setNotice({
-              kind: "info",
-              text: on
-                ? t("kare checks for a new version once a day.")
-                : t("kare no longer checks for new versions by itself."),
-            });
-          },
-        },
-        notify: (text) => setNotice({ kind: "info", text }),
-      }),
-    [
-      store,
-      showUpdateOffer,
-      editStore,
-      layerOps,
-      flip,
-      importSequence,
-      importVideo,
-      layerStep,
-      openPanel,
-      editor,
-      clipboard,
-      openWith,
-      openExample,
-      confirmDiscard,
-      loadDocument,
-      save,
-      runFileTask,
-      togglePlayback,
-      stopPlayback,
-      theme.toggle,
-      theme.useSystem,
-      updateLayout,
-      setLayout,
-      setPerfStats,
-      setGpuDrawing,
-      setTabletPreference,
-      setLeftHanded,
-      setOnion,
-      setGrid,
-      setMotionPath,
-      setAllPoints,
-      addDrawing,
-      importAudio,
-      importArt,
-      reimportPsd,
-      reimportTarget,
-      jumpToMarker,
-    ],
-  );
+  const { actions } = useAppActions({
+    runFileTask,
+    confirmDiscard,
+    loadDocument,
+    setNotice,
+    openWith,
+    save,
+    setDialog,
+    importAudio,
+    importArt,
+    importSequence,
+    importVideo,
+    reimportPsd,
+    reimportTarget,
+    stopPlayback,
+    store,
+    togglePlayback,
+    editor,
+    setEditingMarker,
+    jumpToMarker,
+    addDrawing,
+    flip,
+    editStore,
+    canvasApi,
+    theme,
+    setPerfStats,
+    perfStatsRef,
+    setGpuDrawing,
+    gpuDrawingRef,
+    setTabletPreference,
+    tabletRef,
+    setLeftHanded,
+    leftHandedRef,
+    setOnion,
+    onionRef,
+    gridRef,
+    setGrid,
+    allPointsRef,
+    setAllPoints,
+    motionPathRef,
+    setMotionPath,
+    setDrawerOpen,
+    updateLayout,
+    layoutRef,
+    drawerOpenRef,
+    setLayout,
+    openPanel,
+    layerOps,
+    layerStep,
+    setTouring,
+    openExample,
+    showUpdateOffer,
+    clipboard,
+  });
 
   // Onion skin oynatma sırasında gösterilmez (hem dikkat dağıtır hem yavaşlatır).
   const ghosts = useMemo(() => {
