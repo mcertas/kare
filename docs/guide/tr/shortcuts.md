@@ -109,21 +109,22 @@ Ok tuşları seçili noktaları 1 birim kaydırır (<kbd>Shift</kbd>: 10).
 
 ## Layer (Katman)
 
-| Komut              | Kısayol           |
-| ------------------ | ----------------- |
-| New Layer          | —                 |
-| New Group          | —                 |
-| Duplicate Layer    | —                 |
-| Delete Layer       | —                 |
-| Group Layer        | <kbd>Ctrl+G</kbd> |
-| Convert to Symbol… | —                 |
-| Follow Path…       | —                 |
-| Layer Time…        | —                 |
-| Depth (Parallax)…  | —                 |
-| Blend & Effects…   | —                 |
-| Raise Layer        | <kbd>Ctrl+]</kbd> |
-| Lower Layer        | <kbd>Ctrl+[</kbd> |
-| Layer Comps…       | —                 |
+| Komut                          | Kısayol           |
+| ------------------------------ | ----------------- |
+| New Layer                      | —                 |
+| New Group                      | —                 |
+| Duplicate Layer                | —                 |
+| Delete Layer                   | —                 |
+| Group Layer                    | <kbd>Ctrl+G</kbd> |
+| Convert to Symbol…             | —                 |
+| Particles from Selected Shapes | —                 |
+| Follow Path…                   | —                 |
+| Layer Time…                    | —                 |
+| Depth (Parallax)…              | —                 |
+| Blend & Effects…               | —                 |
+| Raise Layer                    | <kbd>Ctrl+]</kbd> |
+| Lower Layer                    | <kbd>Ctrl+[</kbd> |
+| Layer Comps…                   | —                 |
 
 ## View (Görünüm)
 

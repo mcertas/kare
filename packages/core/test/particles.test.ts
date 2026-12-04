@@ -2,6 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   applyParticlePreset,
   copyLayer,
+  createShapeEmitterLayer,
+  createVectorLayer,
+  DEFAULT_STYLE,
+  emitterShapeBounds,
+  emitterShapeFrom,
   createDocument,
   createParticleLayer,
   evaluate,
@@ -15,7 +20,9 @@ import {
   setParticleSettings,
   simulateParticles,
   type KareDocument,
+  type ParticleEmitterShape,
   type ParticleSettings,
+  type Shape,
   type ResolvedParticleLayer,
 } from "../src";
 
@@ -283,5 +290,114 @@ describe("canlandırılmış sıklık (v2.24)", () => {
       [20, 0],
     ]);
     expect(keyed.revert(after)).toEqual(at0);
+  });
+});
+
+describe("şekil yayıcı (v2.24)", () => {
+  /** 100×100 kare, (200, 300)'de; kapalı ve dolgulu. */
+  const square = (fill: string | null = "#ff0000"): Shape => ({
+    id: "s",
+    style: { ...DEFAULT_STYLE, fill },
+    contours: [
+      {
+        id: "c",
+        closed: true,
+        points: [
+          {
+            id: "a",
+            x: 200,
+            y: 300,
+            mode: "corner",
+            handleIn: { x: 0, y: 0 },
+            handleOut: { x: 0, y: 0 },
+          },
+          {
+            id: "b",
+            x: 300,
+            y: 300,
+            mode: "corner",
+            handleIn: { x: 0, y: 0 },
+            handleOut: { x: 0, y: 0 },
+          },
+          {
+            id: "d",
+            x: 300,
+            y: 400,
+            mode: "corner",
+            handleIn: { x: 0, y: 0 },
+            handleOut: { x: 0, y: 0 },
+          },
+          {
+            id: "e",
+            x: 200,
+            y: 400,
+            mode: "corner",
+            handleIn: { x: 0, y: 0 },
+            handleOut: { x: 0, y: 0 },
+          },
+        ],
+      },
+    ],
+  });
+  /** Hareketsiz, yeni doğmuş parçacıklar: doğum yerleri. */
+  const still: ParticleSettings = { ...stream, speed: 0, rate: 400, life: 0.5, preroll: true };
+
+  it("dolgulu şekilde içinde, dolgusuzda kenarında doğar", () => {
+    const area = emitterShapeFrom([square()]);
+    expect(area?.mode).toBe("area");
+    const inside = simulateParticles({ ...still, emitterShape: area ?? undefined }, 1);
+    expect(inside.length).toBeGreaterThan(100);
+    for (const p of inside) {
+      expect(p.x).toBeGreaterThanOrEqual(200 - 1e-6);
+      expect(p.x).toBeLessThanOrEqual(300 + 1e-6);
+      expect(p.y).toBeGreaterThanOrEqual(300 - 1);
+      expect(p.y).toBeLessThanOrEqual(400 + 1);
+    }
+    // İç kısma da düşer (yalnızca kenara değil).
+    expect(inside.some((p) => Math.abs(p.x - 250) < 25 && Math.abs(p.y - 350) < 25)).toBe(true);
+
+    const outline = emitterShapeFrom([square(null)]);
+    expect(outline?.mode).toBe("outline");
+    const edge = simulateParticles({ ...still, emitterShape: outline ?? undefined }, 1);
+    for (const p of edge) {
+      const onSide =
+        Math.min(
+          Math.abs(p.x - 200),
+          Math.abs(p.x - 300),
+          Math.abs(p.y - 300),
+          Math.abs(p.y - 400),
+        ) < 1e-6;
+      expect(onSide).toBe(true);
+    }
+  });
+
+  it("yeni katman kaynağın dönüşümünü alır; sınır şeklin kutusu; hazır ayar şekli korur", () => {
+    const source = {
+      ...createVectorLayer("Logo"),
+      transform: { x: 10, y: 20, rotation: 30, scaleX: 2, scaleY: 2, pivotX: 0, pivotY: 0 },
+      shapes: [square()],
+    };
+    const layer = createShapeEmitterLayer("P", source, source.shapes, meta);
+    if (!layer) throw new Error("katman yok");
+    expect(layer.transform).toEqual(source.transform);
+    expect(layer.particles.emitter).toEqual({ x: 200, y: 300, width: 100, height: 100 });
+    expect(layerLocalBounds(layer)).toEqual({ x: 200, y: 300, width: 100, height: 100 });
+    expect(emitterShapeBounds(layer.particles.emitterShape as ParticleEmitterShape)).toEqual(
+      layer.particles.emitter,
+    );
+
+    const d: KareDocument = { ...createDocument(meta), layers: [{ ...layer, id: "p" }] };
+    const fired = applyParticlePreset(d, "p", "fire").apply(d).layers[0];
+    if (fired?.type !== "particles") throw new Error("katman yok");
+    expect(fired.particles.emitterShape).toBe(layer.particles.emitterShape);
+    expect(fired.particles.gravity).toBe(particlePreset("fire", meta).gravity);
+
+    // Dikdörtgene dönmek alanı kaldırır.
+    const plain = setParticleSettings(d, "p", { emitterShape: undefined }).apply(d).layers[0];
+    expect(plain?.type === "particles" && "emitterShape" in plain.particles).toBe(false);
+  });
+
+  it("şekil yoksa yayıcı yok", () => {
+    expect(emitterShapeFrom([])).toBeNull();
   });
 });

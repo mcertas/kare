@@ -1,13 +1,18 @@
+import type { Vec2 } from "@kare/geometry";
 import { channelValue, mixColor } from "./animation";
+import { densePolyline } from "./boolean";
 import {
   type Channel,
   centeredTransform,
   createVectorLayer,
   type DocumentMeta,
   type LayerEffects,
+  type ParticleEmitterShape,
   type ParticleLayer,
   type ParticleSettings,
   type ParticleShape,
+  type Shape,
+  type VectorLayer,
 } from "./document";
 
 // Parçacıklar (v2.24): yağmur, kar, toz, kıvılcım. Benzetim durumsuzdur: `t` anında yaşayan
@@ -49,6 +54,201 @@ function hash(seed: number, k: number, n: number): number {
 }
 
 const RAD = Math.PI / 180;
+
+/** Yayıcı şeklinde iki rastgele sayıdan (0–1) bir doğum noktası. */
+type ShapeSampler = (u: number, v: number) => Vec2;
+
+/** Alan örneklemede şeklin bölündüğü yatay şerit sayısı. */
+const AREA_ROWS = 128;
+
+const SAMPLERS = new WeakMap<ParticleEmitterShape, ShapeSampler | null>();
+
+/** Sıralı toplam dizisinde `target`'ı içeren aralık (ilk sums[i] > target). */
+function pick(sums: readonly number[], target: number): number {
+  let lo = 0;
+  let hi = sums.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((sums[mid] as number) > target) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+
+/** Konturların üstünde, uzunluğa göre düzgün dağılmış nokta. */
+function outlineSampler(shape: ParticleEmitterShape): ShapeSampler | null {
+  const segments: [Vec2, Vec2][] = [];
+  for (const path of shape.paths) {
+    const { points } = path;
+    const n = points.length;
+    if (n === 1) segments.push([points[0] as Vec2, points[0] as Vec2]);
+    for (let i = 0; i + 1 < n; i++) segments.push([points[i] as Vec2, points[i + 1] as Vec2]);
+    if (path.closed && n > 2) segments.push([points[n - 1] as Vec2, points[0] as Vec2]);
+  }
+  if (segments.length === 0) return null;
+  const sums: number[] = [];
+  let total = 0;
+  for (const [a, b] of segments) {
+    total += Math.hypot(b.x - a.x, b.y - a.y);
+    sums.push(total);
+  }
+  if (total === 0) {
+    const [a] = segments[0] as [Vec2, Vec2];
+    return () => a;
+  }
+  return (u) => {
+    const at = u * total;
+    const i = pick(sums, at);
+    const [a, b] = segments[i] as [Vec2, Vec2];
+    const start = i > 0 ? (sums[i - 1] as number) : 0;
+    const length = (sums[i] as number) - start;
+    const t = length > 0 ? (at - start) / length : 0;
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+  };
+}
+
+/**
+ * Kapalı konturların içinde (çift-tek), alana göre düzgün dağılmış nokta. Şekil yatay
+ * şeritlere bölünür; her şeridin ortasındaki iç aralıklar uzunluklarıyla tartılır.
+ */
+function areaSampler(shape: ParticleEmitterShape): ShapeSampler | null {
+  const rings = shape.paths.filter((p) => p.closed && p.points.length >= 3).map((p) => p.points);
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (const ring of rings) {
+    for (const p of ring) {
+      minY = Math.min(minY, p.y);
+      maxY = Math.max(maxY, p.y);
+    }
+  }
+  if (!(maxY > minY)) return null;
+  const row = (maxY - minY) / AREA_ROWS;
+  const spans: { y: number; x0: number; x1: number }[] = [];
+  for (let r = 0; r < AREA_ROWS; r++) {
+    const y = minY + (r + 0.5) * row;
+    const xs: number[] = [];
+    for (const ring of rings) {
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i] as Vec2;
+        const b = ring[(i + 1) % ring.length] as Vec2;
+        if (a.y <= y !== b.y <= y) xs.push(a.x + ((y - a.y) / (b.y - a.y)) * (b.x - a.x));
+      }
+    }
+    xs.sort((m, n) => m - n);
+    for (let i = 0; i + 1 < xs.length; i += 2) {
+      const x0 = xs[i] as number;
+      const x1 = xs[i + 1] as number;
+      if (x1 > x0) spans.push({ y, x0, x1 });
+    }
+  }
+  if (spans.length === 0) return null;
+  const sums: number[] = [];
+  let total = 0;
+  for (const s of spans) {
+    total += s.x1 - s.x0;
+    sums.push(total);
+  }
+  return (u, v) => {
+    const at = u * total;
+    const i = pick(sums, at);
+    const s = spans[i] as { y: number; x0: number; x1: number };
+    const start = i > 0 ? (sums[i - 1] as number) : 0;
+    return { x: s.x0 + Math.min(s.x1 - s.x0, at - start), y: s.y + (v - 0.5) * row };
+  };
+}
+
+/** Yayıcı şeklin örnekleyicisi (şekil başına önbellekte); örneklenecek bir şey yoksa `null`. */
+function shapeSampler(shape: ParticleEmitterShape): ShapeSampler | null {
+  if (SAMPLERS.has(shape)) return SAMPLERS.get(shape) ?? null;
+  const sampler = (shape.mode === "area" ? areaSampler(shape) : null) ?? outlineSampler(shape);
+  SAMPLERS.set(shape, sampler);
+  return sampler;
+}
+
+/**
+ * Seçilen şekillerden yayıcı şekil (v2.24): konturlar katmanın koordinatında çokgene açılır.
+ * Dolgulu kapalı şekil varsa alan, yoksa kenar kipiyle başlar. Şekil yoksa `null`.
+ */
+export function emitterShapeFrom(shapes: readonly Shape[]): ParticleEmitterShape | null {
+  const contours = shapes.flatMap((s) => s.contours).filter((c) => c.points.length > 0);
+  if (contours.length === 0) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const c of contours) {
+    for (const p of c.points) {
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x);
+      maxY = Math.max(maxY, p.y);
+    }
+  }
+  // Adım şeklin boyuna göre: büyük şekilde dosya şişmesin, küçükte eğri kırık görünmesin.
+  const step = Math.max(0.5, Math.hypot(maxX - minX, maxY - minY) / 300);
+  const paths = contours.map((c) => ({
+    points: densePolyline(c, step).map((p) => ({
+      x: Math.round(p.x * 100) / 100,
+      y: Math.round(p.y * 100) / 100,
+    })),
+    closed: c.closed,
+  }));
+  const filled = shapes.some(
+    (s) => s.style.fill !== null && s.contours.some((c) => c.closed && c.points.length >= 3),
+  );
+  return { paths, mode: filled ? "area" : "outline" };
+}
+
+/** Yayıcı şeklin kutusu: dikdörtgen yayıcının yerine (katmanın sınırı ve geri dönüşü). */
+export function emitterShapeBounds(shape: ParticleEmitterShape): ParticleSettings["emitter"] {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const path of shape.paths) {
+    for (const p of path.points) {
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x);
+      maxY = Math.max(maxY, p.y);
+    }
+  }
+  if (!(maxX >= minX)) return { x: 0, y: 0, width: 0, height: 0 };
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
+/**
+ * Seçili şekillerden doğan parçacıklar (v2.24): yeni parçacık katmanı, kaynak katmanın
+ * dönüşümüyle (koordinatlar aynı kalır). Parlayan toz gibi başlar; hazır ayar seçilince şekil
+ * korunur. Şekil yoksa `null`.
+ */
+export function createShapeEmitterLayer(
+  name: string,
+  source: VectorLayer,
+  shapes: readonly Shape[],
+  meta: Pick<DocumentMeta, "width" | "height">,
+): ParticleLayer | null {
+  const emitterShape = emitterShapeFrom(shapes);
+  if (!emitterShape) return null;
+  const layer = createParticleLayer(name, "dust", meta);
+  return {
+    ...layer,
+    transform: source.transform,
+    particles: {
+      ...layer.particles,
+      emitter: emitterShapeBounds(emitterShape),
+      emitterShape,
+      rate: 60,
+      life: 2,
+      speed: 15,
+      size: 6,
+      sizeEnd: 2,
+      color: "#ffffff",
+      colorEnd: "#ffd45a",
+      opacity: 0.9,
+    },
+  };
+}
 
 /**
  * Doğum sayacı. `count(t)`: `t` anına kadar doğan parçacık sayısı (sürekli, artan); `k`
@@ -156,6 +356,7 @@ export function simulateParticles(
   const born = births ?? constantBirths(rate);
   const seed = Math.floor(settings.seed) | 0;
   const { emitter } = settings;
+  const sampler = settings.emitterShape ? shapeSampler(settings.emitterShape) : null;
   // Ön çalışmada canlandırılmış sıklığın sayacı 0. kareden önce eksiye iner (eksi k geçerli).
   const first = Math.ceil(born.count(t - life));
   const last = Math.floor(born.count(t));
@@ -174,9 +375,11 @@ export function simulateParticles(
     const vy = Math.sin(heading) * speed;
     // Salınım: yana, parçacığa özgü evreyle, saniyede yaklaşık yarım tur.
     const sway = settings.wobble * Math.sin(age * Math.PI + random(3) * 2 * Math.PI);
-    const x = emitter.x + random(4) * emitter.width + vx * age + sway;
-    const y =
-      emitter.y + random(5) * emitter.height + vy * age + 0.5 * settings.gravity * age * age;
+    const start = sampler
+      ? sampler(random(4), random(5))
+      : { x: emitter.x + random(4) * emitter.width, y: emitter.y + random(5) * emitter.height };
+    const x = start.x + vx * age + sway;
+    const y = start.y + vy * age + 0.5 * settings.gravity * age * age;
     const shrink = 1 - settings.sizeVariance * random(6);
     const size = Math.max(0, (settings.size + (settings.sizeEnd - settings.size) * u) * shrink);
     // Anlık hız doğrultusu (yerçekimiyle eğilir); kare biçiminde kendi dönüşü.

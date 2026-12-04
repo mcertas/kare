@@ -138,49 +138,92 @@ export function ParticlePanel({ doc, store, layer, frame, interpolation }: Parti
       </div>
 
       <p className="effects-subhead">{t("Emitter")}</p>
-      <div
-        className="prop-row"
-        title={t(
-          "Where particles are born, in the layer's coordinates (width or height 0: a line)",
-        )}
-      >
-        <span className="prop-label">{t("Position")}</span>
-        <NumberField
-          className="axis-field"
-          label="X"
-          value={Math.round(settings.emitter.x)}
-          min={-100000}
-          max={100000}
-          onCommit={(x, tx) => set({ emitter: { ...current().emitter, x } }, tx)}
-        />
-        <NumberField
-          className="axis-field"
-          label="Y"
-          value={Math.round(settings.emitter.y)}
-          min={-100000}
-          max={100000}
-          onCommit={(y, tx) => set({ emitter: { ...current().emitter, y } }, tx)}
-        />
-      </div>
-      <div className="prop-row">
-        <span className="prop-label">{t("Size")}</span>
-        <NumberField
-          className="axis-field"
-          label={t("W")}
-          value={Math.round(settings.emitter.width)}
-          min={0}
-          max={100000}
-          onCommit={(width, tx) => set({ emitter: { ...current().emitter, width } }, tx)}
-        />
-        <NumberField
-          className="axis-field"
-          label={t("H")}
-          value={Math.round(settings.emitter.height)}
-          min={0}
-          max={100000}
-          onCommit={(height, tx) => set({ emitter: { ...current().emitter, height } }, tx)}
-        />
-      </div>
+      {settings.emitterShape ? (
+        <>
+          <div
+            className="prop-row"
+            title={t(
+              "The particles are born on the shape you chose (Layer → Particles from Selected Shapes)",
+            )}
+          >
+            <span className="prop-label">{t("Shape")}</span>
+            <select
+              className="prop-wide"
+              aria-label={t("Where on the shape")}
+              value={settings.emitterShape.mode}
+              onChange={(e) => {
+                const shape = settings.emitterShape;
+                if (!shape) return;
+                set({ emitterShape: { ...shape, mode: e.target.value as "area" | "outline" } });
+              }}
+            >
+              <option value="area">{t("Inside")}</option>
+              <option value="outline">{t("On the outline")}</option>
+            </select>
+          </div>
+          <div className="prop-row">
+            <button
+              type="button"
+              className="prop-wide"
+              title={t("Forget the shape and use a rectangle around it")}
+              onClick={() => set({ emitterShape: undefined })}
+            >
+              {t("Use a rectangle")}
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div
+            className="prop-row"
+            title={t(
+              "Where particles are born, in the layer's coordinates (width or height 0: a line)",
+            )}
+          >
+            <span className="prop-label">{t("Position")}</span>
+            <NumberField
+              className="axis-field"
+              label="X"
+              value={Math.round(settings.emitter.x)}
+              min={-100000}
+              max={100000}
+              onCommit={(x, tx) => set({ emitter: { ...current().emitter, x } }, tx)}
+            />
+            <NumberField
+              className="axis-field"
+              label="Y"
+              value={Math.round(settings.emitter.y)}
+              min={-100000}
+              max={100000}
+              onCommit={(y, tx) => set({ emitter: { ...current().emitter, y } }, tx)}
+            />
+          </div>
+          <div className="prop-row">
+            <span className="prop-label">{t("Size")}</span>
+            <NumberField
+              className="axis-field"
+              label={t("W")}
+              value={Math.round(settings.emitter.width)}
+              min={0}
+              max={100000}
+              onCommit={(width, tx) => set({ emitter: { ...current().emitter, width } }, tx)}
+            />
+            <NumberField
+              className="axis-field"
+              label={t("H")}
+              value={Math.round(settings.emitter.height)}
+              min={0}
+              max={100000}
+              onCommit={(height, tx) => set({ emitter: { ...current().emitter, height } }, tx)}
+            />
+          </div>
+          <p className="hint">
+            {t(
+              "To use a shape instead, select shapes on a vector layer and choose Layer → Particles from Selected Shapes.",
+            )}
+          </p>
+        </>
+      )}
       <div
         className="prop-row"
         title={t(

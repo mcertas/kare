@@ -43,5 +43,9 @@ specks by hand, or as shapes with their own keys, is impractical. kare's rules r
   data, so the cache never goes stale and the order frames are drawn in doesn't matter). A
   constant rate without a channel keeps the old birth times exactly, so existing files look
   the same.
-- Later: a shape as emitter, drawings as particles, WebGPU drawing. Fire and smoke presets were
+- Later: drawings as particles, WebGPU drawing. **A shape as emitter** was added on 2026-12-04:
+  the chosen shapes are copied into the settings as polygons (`emitterShape`), not linked, so
+  `evaluate` stays a function of the particle layer alone and deleting or editing the source
+  can't break it; the new layer takes the source layer's transform so the coordinates match.
+  Fire and smoke presets were
   added on 2026-12-04 (soft dots: the presets add a blur, and a glow for fire).

@@ -116,6 +116,7 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Delete Layer | — |
 | Group Layer | <kbd>Ctrl+G</kbd> |
 | Convert to Symbol… | — |
+| Particles from Selected Shapes | — |
 | Follow Path… | — |
 | Layer Time… | — |
 | Depth (Parallax)… | — |

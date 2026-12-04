@@ -12,7 +12,10 @@ import { patchDocument } from "./animation";
 
 // Parçacık katmanı komutları (v2.24).
 
-/** Parçacık ayarlarını değiştirir (verilen alanlar; yayıcı alanı bütün olarak). */
+/**
+ * Parçacık ayarlarını değiştirir (verilen alanlar; yayıcı alanı bütün olarak). `undefined`
+ * verilen isteğe bağlı alan kalkar (ör. şekil yayıcıdan dikdörtgene dönmek).
+ */
 export function setParticleSettings(
   doc: KareDocument,
   layerId: Id,
@@ -23,7 +26,14 @@ export function setParticleSettings(
   if (layer?.type !== "particles") throw new Error(`Particle layer not found: ${layerId}`);
   return patchDocument(doc, label, {
     layers: mapLayer(doc.layers, layerId, (l) =>
-      l.type === "particles" ? { ...l, particles: { ...l.particles, ...patch } } : l,
+      l.type === "particles"
+        ? {
+            ...l,
+            particles: Object.fromEntries(
+              Object.entries({ ...l.particles, ...patch }).filter(([, v]) => v !== undefined),
+            ) as unknown as ParticleSettings,
+          }
+        : l,
     ),
   });
 }
@@ -52,7 +62,13 @@ export function applyParticlePreset(
 ): Command {
   const layer = findLayer(doc, layerId);
   if (layer?.type !== "particles") throw new Error(`Particle layer not found: ${layerId}`);
-  const particles = { ...particlePreset(preset, doc.meta), seed: layer.particles.seed };
+  const { seed, emitter, emitterShape } = layer.particles;
+  // Şekil yayıcı hazır ayarla değişmez (yalnızca nasıl doğup uçtukları değişir).
+  const particles = {
+    ...particlePreset(preset, doc.meta),
+    seed,
+    ...(emitterShape ? { emitter, emitterShape } : {}),
+  };
   const kept = Object.fromEntries(
     Object.entries(layer.effects ?? {}).filter(
       ([key, value]) =>

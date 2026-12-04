@@ -44,6 +44,7 @@ export const tr: Catalog = {
   "Duplicate Layer": "Katmanı Çoğalt",
   "Delete Layer": "Katmanı Sil",
   "Convert to Symbol…": "Sembole Dönüştür…",
+  "Particles from Selected Shapes": "Seçili Şekillerden Parçacıklar",
   "Raise Layer": "Katmanı Yukarı Al",
   "Lower Layer": "Katmanı Aşağı Al",
   "Blend & Effects…": "Karışım ve Efektler…",

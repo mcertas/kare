@@ -6,6 +6,8 @@ import {
   convertToSymbolIssues,
   copyLayer,
   createGroupLayer,
+  createShapeEmitterLayer,
+  findLayer,
   createVectorLayer,
   deleteLayer,
   groupLayer,
@@ -15,7 +17,7 @@ import {
   type DocumentStore,
   type Layer,
 } from "@kare/core";
-import type { Editor } from "@kare/tools";
+import { selectedShapes, type Editor } from "@kare/tools";
 import { askConfirm, showAlert } from "./components/ConfirmDialog";
 import { t, translate } from "./i18n";
 
@@ -37,6 +39,9 @@ export interface LayerOps {
   /** Etkin katmanı sembole çevirir; engel varsa söyler, uyarı varsa sorar. */
   convertToSymbol(): Promise<void>;
   hasLayer(): boolean;
+  /** Seçili şekillerden doğan parçacıklar (v2.24): yeni parçacık katmanı, kaynağın üstünde. */
+  emitFromShapes(): void;
+  canEmitFromShapes(): boolean;
 }
 
 export function createLayerOps(store: DocumentStore, editor: Editor): LayerOps {
@@ -57,9 +62,26 @@ export function createLayerOps(store: DocumentStore, editor: Editor): LayerOps {
     editor.setActiveLayer(layer.id);
   };
 
+  /** Etkin vektör katmanı ve seçili şekilleri; yoksa `null`. */
+  const shapeSource = () => {
+    const id = active();
+    const layer = id === null ? undefined : findLayer(doc(), id);
+    if (layer?.type !== "vector") return null;
+    const shapes = selectedShapes(layer, editor.getState().selection);
+    return shapes.length > 0 ? { layer, shapes } : null;
+  };
+
   return {
     insert,
     hasLayer: () => active() !== null,
+    canEmitFromShapes: () => shapeSource() !== null,
+    emitFromShapes: () => {
+      const source = shapeSource();
+      if (!source) return;
+      const name = nextLayerName(doc().layers, "Particles");
+      const layer = createShapeEmitterLayer(name, source.layer, source.shapes, doc().meta);
+      if (layer) insert(layer);
+    },
     newVectorLayer: () => insert(centered(createVectorLayer(nextLayerName(doc().layers, "Layer")))),
     newGroup: () => insert(centered(createGroupLayer(nextLayerName(doc().layers, "Group")))),
     duplicate: () => {

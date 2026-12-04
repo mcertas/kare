@@ -7,6 +7,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Particles from a shape** (**Layer → Particles from Selected Shapes**): select shapes and
+  get a particle layer whose particles are born inside them or on their outline — sparkles on a
+  logo, fire along a log. The shapes are copied, so the emitter stays as it is if you edit or
+  delete them; presets keep the shape, and **Use a rectangle** goes back to a rectangle.
+
 - **Fire and smoke particle presets:** two new presets for particle layers. Fire is a small
   flame at the bottom of the page, yellow at its base and red at the tips; smoke is slow gray
   puffs that grow as they rise. Both add a blur (and fire a glow) to the layer's effects;

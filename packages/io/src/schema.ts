@@ -427,6 +427,13 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
         shape: z.enum(["dot", "streak", "square"]),
         seed: z.number().int(),
         preroll: z.boolean(),
+        // Şekil yayıcı (v2.24, isteğe bağlı): çokgene açılmış konturlar.
+        emitterShape: z
+          .looseObject({
+            paths: z.array(z.looseObject({ points: z.array(vec2), closed: z.boolean() })),
+            mode: z.enum(["area", "outline"]),
+          })
+          .optional(),
       }),
     }),
   ]),

@@ -489,6 +489,14 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: () => void ctx.layers.convertToSymbol(),
     },
     {
+      id: "layer.emitParticles",
+      label: "Particles from Selected Shapes",
+      category: "Layer",
+      shortcuts: [],
+      enabled: () => ctx.layers.canEmitFromShapes(),
+      run: () => ctx.layers.emitFromShapes(),
+    },
+    {
       id: "layer.path",
       label: "Follow Path…",
       category: "Layer",
@@ -779,6 +787,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "layer.group",
     "layer.convertToSymbol",
+    "layer.emitParticles",
     "-",
     "layer.raise",
     "layer.lower",

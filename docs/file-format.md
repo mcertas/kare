@@ -72,6 +72,11 @@ format 9:
   Particle `k` is then born when the running total of births (the rate read on every frame,
   averaged between two frames, starting from ½) reaches `k`; before frame 0, with `preroll`,
   the rate of frame 0 applies. Older versions ignore the channel and use the stored rate.
+- Optional `emitterShape` (kare 2.24, still format 10): `{ "paths": [{ "points": [{ "x", "y" }…],
+"closed" }…], "mode": "area" | "outline" }`, shapes flattened to polygons in the layer's
+  coordinates. With it, particles are born inside the closed paths (even-odd, `area`) or on the
+  paths (`outline`; also when no path is closed) instead of in `emitter`, which then holds the
+  paths' bounding box. Older versions ignore it and use that box.
 
 ## formatVersion 9
 

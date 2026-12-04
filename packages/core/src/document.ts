@@ -851,6 +851,21 @@ export interface ParticleSettings {
   readonly seed: number;
   /** `true`: 0. karede parçacıklar zaten yağıyor (ömür kadar önceden başlamış). */
   readonly preroll: boolean;
+  /**
+   * Şekil yayıcı (v2.24, isteğe bağlı): parçacıklar dikdörtgen yerine bu şeklin içinde ya da
+   * kenarında doğar. `emitter` o zaman şeklin kutusudur (katmanın sınırı).
+   */
+  readonly emitterShape?: ParticleEmitterShape;
+}
+
+/**
+ * Yayıcı şekil (v2.24): seçilen şekillerin konturları, katman koordinatında çokgene açılmış
+ * olarak kopyalanır (kaynak şekle bağlı değildir). `area`: kapalı konturların içinde
+ * (çift-tek kuralı), `outline`: konturların üstünde. Kapalı kontur yoksa hep kenarda.
+ */
+export interface ParticleEmitterShape {
+  readonly paths: readonly { readonly points: readonly Vec2[]; readonly closed: boolean }[];
+  readonly mode: "area" | "outline";
 }
 
 /** Parçacık katmanı (v2.24): yağmur, kar, toz, kıvılcım. Çizilen parçacıklar düzenlenmez. */

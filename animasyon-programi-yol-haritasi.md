@@ -725,6 +725,10 @@ Sıra önemli: önce ölçüm.
   zaman çizelgesinde Particle rate satırı.
 - Parçacıkları WebGPU çizicide çizmek.
 - Bir şekli parçacık yayıcısı yapmak.
+  **Yapıldı (4 Aralık 2026, `feat/shape-emitter`):** Layer → Particles from Selected Shapes;
+  şekiller çokgen olarak kopyalanır (`emitterShape`, format değişmedi), içinde ya da kenarında
+  doğar; yeni katman kaynağın dönüşümünü alır. Canlı bağ (şekil değişince yayıcı da değişsin)
+  ileride.
 - Ateş ve duman hazır ayarları.
   **Yapıldı (4 Aralık 2026, `feat/fire-smoke`):** iki hazır ayar; yumuşaklık için katmana
   bulanıklık (ateşe ışıma) ekler, başka hazır ayar seçilince değiştirilmemişse kalkar. Format
