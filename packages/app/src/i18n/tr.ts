@@ -45,6 +45,8 @@ export const tr: Catalog = {
   "Delete Layer": "Katmanı Sil",
   "Convert to Symbol…": "Sembole Dönüştür…",
   "Import Video…": "Video İçe Aktar…",
+  "Check for Updates…": "Güncellemeleri Denetle…",
+  "Toggle Automatic Update Check": "Kendiliğinden Güncelleme Denetimini Aç/Kapat",
   "Particles from Selected Shapes": "Seçili Şekillerden Parçacıklar",
   "Raise Layer": "Katmanı Yukarı Al",
   "Lower Layer": "Katmanı Aşağı Al",
@@ -203,6 +205,14 @@ export const tr: Catalog = {
   "Choose a fill color first.": "Önce bir dolgu rengi seç.",
   "Click inside the raster layer's area.": "Raster katmanın alanının içine tıkla.",
   "This area already has that color.": "Bu alan zaten o renkte.",
+  "Couldn't check for updates.": "Güncellemeler denetlenemedi.",
+  "kare {version} is the latest version.": "kare {version} en son sürüm.",
+  "kare {version} is available.": "kare {version} çıktı.",
+  Download: "İndir",
+  "kare checks for a new version once a day.":
+    "kare günde bir kez yeni sürüm olup olmadığına bakar.",
+  "kare no longer checks for new versions by itself.":
+    "kare artık yeni sürümlere kendiliğinden bakmıyor.",
   "No color here: this pixel is empty.": "Burada renk yok: bu piksel boş.",
   "Couldn't read the drawing.": "Çizim okunamadı.",
   "Couldn't paint on this layer.": "Bu katmana boyanamadı.",

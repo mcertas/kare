@@ -4,12 +4,16 @@
 // Dosya ilişkilendirmesi (v2.21.2): kurulum `.kare` dosyalarını kare'ye bağlar. Çift tıklanan
 // dosyanın yolu Windows ve Linux'ta komut satırından, macOS'ta "Opened" olayından gelir. Arayüz
 // yalnızca bu dosyayı, yalnızca bir kez okuyabilir (`read_launch_file`); başka bir yolu okuyamaz.
+//
+// Tek pencere (v2.25): uygulama açıkken başka bir dosyaya çift tıklanınca (Windows, Linux) ikinci
+// kopya başlamaz; dosya yolu açık olana iletilir, o da arayüze "launch-file" olayını gönderir ve
+// penceresini öne getirir (macOS bunu zaten "Opened" olayıyla yapar).
 
 use std::{
     path::{Path, PathBuf},
     sync::Mutex,
 };
-use tauri::{ipc::Response, State};
+use tauri::{ipc::Response, AppHandle, Emitter, Manager, State};
 
 /// Açılışta verilen ve henüz okunmamış proje dosyası.
 #[derive(Default)]
@@ -43,6 +47,24 @@ fn read_launch_file(state: State<'_, LaunchFile>) -> Result<Response, String> {
     std::fs::read(&path).map(Response::new).map_err(|e| e.to_string())
 }
 
+/// Yeni bir açılış dosyasını kaydeder ve arayüze haber verir (arayüz onu `read_launch_file`
+/// ile okur).
+fn offer_launch_file(handle: &AppHandle, path: PathBuf) {
+    if let Ok(mut slot) = handle.state::<LaunchFile>().0.lock() {
+        *slot = Some(path);
+    }
+    let _ = handle.emit("launch-file", ());
+}
+
+/// Ana pencereyi öne getirir (simge durumundaysa açar).
+fn focus_main(handle: &AppHandle) {
+    if let Some(window) = handle.get_webview_window("main") {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let from_args = std::env::args_os()
@@ -50,9 +72,25 @@ pub fn run() {
         .map(PathBuf::from)
         .find(|p| is_project(p));
     let app = tauri::Builder::default()
+        // Tek pencere (v2.25): ilk eklenti olmalı. İkinci açılışın komut satırındaki proje dosyası
+        // (göreli yolsa o açılışın klasörüne göre) açık olan pencereye iletilir.
+        .plugin(tauri_plugin_single_instance::init(|handle, argv, cwd| {
+            let path = argv
+                .iter()
+                .skip(1)
+                .map(PathBuf::from)
+                .map(|p| if p.is_relative() { Path::new(&cwd).join(p) } else { p })
+                .find(|p| is_project(p));
+            if let Some(path) = path {
+                offer_launch_file(handle, path);
+            }
+            focus_main(handle);
+        }))
         // Yerel dosya pencereleri ve seçilen dosyalara okuma/yazma (v2.24).
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        // Güncelleme bildirimindeki sürüm sayfası sistemin tarayıcısında (v2.25).
+        .plugin(tauri_plugin_opener::init())
         .manage(LaunchFile(Mutex::new(from_args)))
         .invoke_handler(tauri::generate_handler![launch_file_name, read_launch_file])
         .build(tauri::generate_context!())
@@ -61,16 +99,12 @@ pub fn run() {
         // macOS dosyayı komut satırıyla değil bu olayla verir (uygulama açıkken de).
         #[cfg(any(target_os = "macos", target_os = "ios"))]
         if let tauri::RunEvent::Opened { urls } = &_event {
-            use tauri::{Emitter, Manager};
             let path = urls
                 .iter()
                 .filter_map(|u| u.to_file_path().ok())
                 .find(|p| is_project(p));
             if let Some(path) = path {
-                if let Ok(mut slot) = _handle.state::<LaunchFile>().0.lock() {
-                    *slot = Some(path);
-                }
-                let _ = _handle.emit("launch-file", ());
+                offer_launch_file(_handle, path);
             }
         }
     });

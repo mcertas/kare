@@ -97,7 +97,15 @@ export interface ActionContext {
     toggleLibrary(): void;
     resetLayout(): void;
   };
-  readonly help: { shortcuts(): void; tour(): void; openExample(id: string): void };
+  readonly help: {
+    shortcuts(): void;
+    tour(): void;
+    openExample(id: string): void;
+    /** Güncelleme bildirimi (v2.25, yalnızca masaüstü): şimdi denetle ve kendiliğinden denetim. */
+    checkUpdates(): void;
+    toggleAutoUpdates(): void;
+    canCheckUpdates(): boolean;
+  };
   /** Yüzen paneller (v2.2): açar ya da öne getirir. */
   readonly panels: { open(id: FloatingPanelId): void };
   /** Pozlama tablosunu (X-sheet, v2.23) açar. */
@@ -746,6 +754,22 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: ctx.help.shortcuts,
     },
     { id: "help.tour", label: "Show Tour", category: "Help", shortcuts: [], run: ctx.help.tour },
+    {
+      id: "help.checkUpdates",
+      label: "Check for Updates…",
+      category: "Help",
+      shortcuts: [],
+      run: ctx.help.checkUpdates,
+      enabled: ctx.help.canCheckUpdates,
+    },
+    {
+      id: "help.autoUpdates",
+      label: "Toggle Automatic Update Check",
+      category: "Help",
+      shortcuts: [],
+      run: ctx.help.toggleAutoUpdates,
+      enabled: ctx.help.canCheckUpdates,
+    },
     ...EXAMPLES.map((example): AppAction => ({
       id: `help.example.${example.id}`,
       label: `Open Example: ${example.title}`,
@@ -872,6 +896,9 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
   Help: [
     "help.shortcuts",
     "help.tour",
+    "-",
+    "help.checkUpdates",
+    "help.autoUpdates",
     "-",
     ...EXAMPLES.map((example) => `help.example.${example.id}`),
   ],

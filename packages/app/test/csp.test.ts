@@ -13,7 +13,10 @@ describe("CSP", () => {
   it("kod üretmeye ve başka sitelere bağlanmaya izin vermez; yalnızca oynatıcı indirebilir", () => {
     expect(CONTENT_SECURITY_POLICY).not.toMatch(/unsafe-eval|\*/);
     expect(CONTENT_SECURITY_POLICY).toMatch(/script-src 'self';/);
-    expect(CONTENT_SECURITY_POLICY).not.toMatch(/https:/);
+    // Tek dış adres (v2.25): güncelleme bildiriminin sürüm sorgusu; başka https adresi yok.
+    const https = CONTENT_SECURITY_POLICY.match(/https:\/\/[^\s;]+/g) ?? [];
+    expect(https).toEqual(["https://api.github.com"]);
+    expect(CONTENT_SECURITY_POLICY).not.toMatch(/https: /);
     expect(PLAYER_POLICY).toMatch(/connect-src [^;]*https:/);
     expect(PLAYER_POLICY).not.toMatch(/img-src [^;]*https:/);
   });

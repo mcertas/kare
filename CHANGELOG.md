@@ -7,6 +7,14 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Desktop app runs as one window:** double-clicking a `.kare` file while kare is open (Windows,
+  Linux) opens it in the open window instead of starting a second copy, and brings the window to
+  the front. macOS already worked this way.
+- **Update notice in the desktop app:** once a day it checks whether a new version is out and
+  shows a **Download** button that opens the Releases page. **Help → Check for Updates…** checks
+  now; **Help → Toggle Automatic Update Check** turns it off. It asks GitHub for the latest
+  version only (see PRIVACY). See [ADR 0068](docs/adr/0068-desktop-single-window-and-update-notice.md).
+
 - **Import a video** (**File → Import Video…**): the frames of an MP4 or WebM video (screen
   recordings too) become one raster layer with one drawing per frame, for rotoscoping or as a
   reference. Choose the part of the video, every frame or every 2nd–4th (held on twos…), the

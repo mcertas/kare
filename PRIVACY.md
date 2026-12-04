@@ -20,7 +20,16 @@ kare runs entirely in your browser. It has no account, no server of its own and 
 - It does not send your projects, files or settings anywhere.
 - It does not collect usage statistics, crash reports or any other telemetry.
 - It does not use cookies or third-party services, and it loads no code or fonts from other
-  sites.
+  sites. The only exception is the desktop app's update check, below.
+
+## Update check (desktop app only)
+
+Once a day at most, the desktop app asks GitHub which kare version is the latest
+(`https://api.github.com/repos/mcertas/kare/releases/latest`), so it can tell you when a new one
+is out. The request contains nothing from your projects or settings; like any web request, it
+reveals your IP address and the usual browser headers to GitHub. **Help → Check for Updates…**
+asks once; **Help → Toggle Automatic Update Check** turns the daily check off. The browser version
+of kare never asks.
 
 ## Error reports
 

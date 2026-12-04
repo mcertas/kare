@@ -797,7 +797,14 @@ _Masaüstü uygulaması_
   Gerçek uygulamada bir sonraki sürüm derlemesinde denenecek.
 - Tek pencere: uygulama açıkken başka bir dosyaya çift tıklayınca ikinci pencere açılıyor
   (single-instance).
+  **Yapıldı (4 Aralık 2026, `feat/desktop-single-window`):** tauri-plugin-single-instance;
+  ikinci açılışın dosyası launch-file olayıyla açık pencereye, pencere öne gelir. Rust yerelde
+  derlenmedi; bir sonraki sürüm derlemesinde denenecek.
 - Otomatik güncelleme: yeni sürüm çıkınca haber versin/indirsin.
+  **Haber verme yapıldı (4 Aralık 2026, `feat/desktop-single-window`, ADR 0068):** günde bir
+  GitHub API'sine sürüm sorgusu, bildirimde İndir düğmesi (opener, yalnızca sürüm sayfaları),
+  Help menüsünden şimdi denetle / kapat; CSP'de tek dış adres api.github.com. Kendiliğinden
+  indirip kurma (Tauri updater) güncelleme imza anahtarı gerektirir; kullanıcı kararı.
 - Kurulum dosyalarını imzalama (ücretli sertifika ve Apple hesabı; kullanıcı kararı).
 - Mobil (Android, iOS) — ertelendi.
 

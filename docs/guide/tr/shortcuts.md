@@ -164,15 +164,17 @@ Ok tuşları seçili noktaları 1 birim kaydırır (<kbd>Shift</kbd>: 10).
 
 ## Help (Yardım)
 
-| Komut                       | Kısayol           |
-| --------------------------- | ----------------- |
-| Keyboard Shortcuts…         | <kbd>Ctrl+/</kbd> |
-| Show Tour                   | —                 |
-| Open Example: Bouncing Ball | —                 |
-| Open Example: Candle Flame  | —                 |
-| Open Example: Waving Arm    | —                 |
-| Open Example: Head Turn     | —                 |
-| Open Example: Talking Head  | —                 |
-| Open Example: Dress Up      | —                 |
-| Open Example: Cat Tail      | —                 |
-| Open Example: Camera Pan    | —                 |
+| Komut                         | Kısayol           |
+| ----------------------------- | ----------------- |
+| Keyboard Shortcuts…           | <kbd>Ctrl+/</kbd> |
+| Show Tour                     | —                 |
+| Check for Updates…            | —                 |
+| Toggle Automatic Update Check | —                 |
+| Open Example: Bouncing Ball   | —                 |
+| Open Example: Candle Flame    | —                 |
+| Open Example: Waving Arm      | —                 |
+| Open Example: Head Turn       | —                 |
+| Open Example: Talking Head    | —                 |
+| Open Example: Dress Up        | —                 |
+| Open Example: Cat Tail        | —                 |
+| Open Example: Camera Pan      | —                 |

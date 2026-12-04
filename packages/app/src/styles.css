@@ -620,6 +620,18 @@ textarea:focus-visible,
   line-height: 1;
 }
 
+/* Bildirimdeki eylem düğmesi (v2.25, ör. güncelleme bildiriminde İndir). */
+.notice button.primary {
+  align-self: center;
+  padding: 3px 10px;
+  border: 1px solid var(--accent-fill);
+  border-radius: 4px;
+  background: var(--accent-fill);
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
 .modal-backdrop {
   position: fixed;
   inset: 0;

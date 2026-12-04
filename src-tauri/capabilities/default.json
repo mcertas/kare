@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "The main window: it may close itself after asking about unsaved changes, open preview windows, show native open and save dialogs, and read and write only the files the user picked in them. Preview windows get no permissions.",
+  "description": "The main window: it may close itself after asking about unsaved changes, open preview windows, show native open and save dialogs, and read and write only the files the user picked in them, and open kare's release pages on GitHub in the system browser (update notice). Preview windows get no permissions.",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -11,6 +11,10 @@
     "dialog:allow-save",
     "fs:allow-read-file",
     "fs:allow-write-file",
-    "fs:allow-stat"
+    "fs:allow-stat",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [{ "url": "https://github.com/mcertas/kare/releases/*" }]
+    }
   ]
 }

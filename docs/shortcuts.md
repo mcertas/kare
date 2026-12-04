@@ -167,6 +167,8 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | ------- | -------- |
 | Keyboard Shortcuts… | <kbd>Ctrl+/</kbd> |
 | Show Tour | — |
+| Check for Updates… | — |
+| Toggle Automatic Update Check | — |
 | Open Example: Bouncing Ball | — |
 | Open Example: Candle Flame | — |
 | Open Example: Waving Arm | — |

@@ -84,7 +84,13 @@ import { loadSequence, sequenceName, sequenceOrder } from "./import/sequence";
 import { openVideo, readVideoFrames, videoFramePlan, videoName, videoSize } from "./import/video";
 import { fitToPage } from "./import/place";
 import { guardWindowClose, openPreviewWindow } from "./desktop";
-import { onLaunchFiles, openProjectFile, saveProjectFile, type ProjectFile } from "./files";
+import {
+  isDesktopApp,
+  onLaunchFiles,
+  openProjectFile,
+  saveProjectFile,
+  type ProjectFile,
+} from "./files";
 import { isTypingTarget } from "./keyboard";
 import { largeFileMessage } from "./fileLimits";
 import { autoColorRasterLayer, createRasterPainter, createRasterSampler } from "./raster";
@@ -98,7 +104,25 @@ import { pickAudioFile, readAsDataUrl } from "./audio/importAudio";
 import { MarkerDialog } from "./components/TimelineTracks";
 import { usePlayback } from "./usePlayback";
 import { EXAMPLES } from "./examples";
+import {
+  autoCheckEnabled,
+  findUpdate,
+  isNewer,
+  latestRelease,
+  openReleasePage,
+  setAutoCheck,
+  type Release,
+} from "./updates";
 import type { Reimport } from "./import/reimport";
+
+/** Yeni sürüm bildirimi: düğme sürüm sayfasını sistemin tarayıcısında açar. */
+function updateNotice(release: Release): Notice {
+  return {
+    kind: "info",
+    text: t("kare {version} is available.", { version: release.version }),
+    action: { label: t("Download"), run: () => void openReleasePage(release.url) },
+  };
+}
 
 export type SaveStatus =
   { kind: "restored" } | { kind: "saved"; at: Date } | { kind: "error" } | null;
@@ -106,6 +130,8 @@ export type SaveStatus =
 interface Notice {
   readonly kind: "info" | "error";
   readonly text: string;
+  /** Bildirimdeki düğme (v2.25, ör. güncelleme bildiriminde "Download"); varsa kendiliğinden kaybolmaz. */
+  readonly action?: { readonly label: string; run(): void };
 }
 
 export interface Layout {
@@ -284,9 +310,19 @@ export function App({
     [store],
   );
 
+  // Güncelleme bildirimi (v2.25): masaüstünde günde en çok bir kez, sessizce (ağ yoksa bir şey
+  // söylenmez).
+  useEffect(() => {
+    if (!isDesktopApp()) return;
+    void findUpdate(__APP_VERSION__, false).then(
+      (release) => release && setNotice(updateNotice(release)),
+      () => undefined,
+    );
+  }, []);
+
   // Bilgi bildirimleri kendiliğinden kaybolur; hatalar kullanıcı kapatana kadar kalır.
   useEffect(() => {
-    if (notice?.kind !== "info") return;
+    if (notice?.kind !== "info" || notice.action) return;
     const timer = window.setTimeout(() => setNotice(null), 4000);
     return () => window.clearTimeout(timer);
   }, [notice]);
@@ -1128,6 +1164,34 @@ export function App({
             const example = EXAMPLES.find((e) => e.id === id);
             if (example) void openExample(example.create(), example.hint);
           },
+          canCheckUpdates: isDesktopApp,
+          checkUpdates: () => {
+            void latestRelease().then(
+              (release) => {
+                if (!release) {
+                  setNotice({ kind: "error", text: t("Couldn't check for updates.") });
+                } else if (isNewer(release.version, __APP_VERSION__)) {
+                  setNotice(updateNotice(release));
+                } else {
+                  setNotice({
+                    kind: "info",
+                    text: t("kare {version} is the latest version.", { version: __APP_VERSION__ }),
+                  });
+                }
+              },
+              () => setNotice({ kind: "error", text: t("Couldn't check for updates.") }),
+            );
+          },
+          toggleAutoUpdates: () => {
+            const on = !autoCheckEnabled();
+            setAutoCheck(on);
+            setNotice({
+              kind: "info",
+              text: on
+                ? t("kare checks for a new version once a day.")
+                : t("kare no longer checks for new versions by itself."),
+            });
+          },
         },
         notify: (text) => setNotice({ kind: "info", text }),
       }),
@@ -1458,6 +1522,18 @@ export function App({
           role={notice.kind === "error" ? "alert" : "status"}
         >
           <span>{notice.text}</span>
+          {notice.action && (
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                notice.action?.run();
+                setNotice(null);
+              }}
+            >
+              {notice.action.label}
+            </button>
+          )}
           <button type="button" aria-label={t("Close")} onClick={() => setNotice(null)}>
             ×
           </button>
