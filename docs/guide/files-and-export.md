@@ -156,6 +156,23 @@ exported. Add a layer above it and draw the clean lines there; onion skin, **Shi
 **Shift+.** flip through the rough drawings too. To change the timing, move the keys on the
 layer's row in the timeline. Images of another size than the first are fitted into its size.
 
+## Import a video
+
+To draw over live action (rotoscoping) or study a reference clip, bring a video's frames in the
+same way.
+
+1. Choose **File → Import Video…** and pick a video the browser can play: MP4 (H.264) or WebM,
+   including screen recordings.
+2. In the window, choose the part to use (**From** and **To**, in seconds), whether to **Take**
+   every frame or every 2nd, 3rd or 4th (each then held that many frames: on twos, threes…),
+   **Start at frame**, **Half size** (a smaller file and a faster import) and **Reference only**.
+   The frames are taken at the document's frame rate.
+3. **Import** adds one raster layer, named after the file, with one drawing per frame.
+
+It then works like an imported image sequence. The frames are stored as JPEG to keep the file
+small; at most 1000 frames are imported at once (import a long clip in parts). If the video
+can't be read, convert it to MP4 (H.264) or export it as an image sequence.
+
 ## Export
 
 <img src="images/export.png" alt="The Export window" width="440">

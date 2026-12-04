@@ -44,6 +44,7 @@ export const tr: Catalog = {
   "Duplicate Layer": "Katmanı Çoğalt",
   "Delete Layer": "Katmanı Sil",
   "Convert to Symbol…": "Sembole Dönüştür…",
+  "Import Video…": "Video İçe Aktar…",
   "Particles from Selected Shapes": "Seçili Şekillerden Parçacıklar",
   "Raise Layer": "Katmanı Yukarı Al",
   "Lower Layer": "Katmanı Aşağı Al",
@@ -289,6 +290,7 @@ export const tr: Catalog = {
   "Import audio": "Ses içe aktar",
   "Import brush": "Fırça içe aktar",
   "Import image sequence": "Resim dizisi içe aktar",
+  "Import video": "Video içe aktar",
   "Import texture": "Doku içe aktar",
   "Import SVG": "SVG içe aktar",
   "Import PSD": "PSD içe aktar",
@@ -429,6 +431,11 @@ export const tr: Catalog = {
   "It has {n} bones: fix their places on frame 0, pose them on later frames.":
     "{n} kemiği var: yerlerini 0. karede düzelt, sonraki karelerde poz ver.",
   "Importing images… {done} of {total}": "Resimler içe aktarılıyor… {done} / {total}",
+  "Reading video frames… {done} of {total}": "Video kareleri okunuyor… {done} / {total}",
+  "Imported {n} video frames as {name}.": "{n} video karesi {name} olarak içe aktarıldı.",
+  "Only the first {max} frames were imported.": "Yalnızca ilk {max} kare içe aktarıldı.",
+  "This video can't be read here. Convert it to MP4 (H.264) or WebM, or export it as an image sequence.":
+    "Bu video burada okunamıyor. MP4 (H.264) ya da WebM'e çevir veya resim dizisi olarak dışa aktar.",
   "Imported {n} image as {name}.": "{n} resim {name} olarak içe aktarıldı.",
   "Imported {n} images as {name}.": "{n} resim {name} olarak içe aktarıldı.",
   "1 image had a different size and was fitted to the first one.":

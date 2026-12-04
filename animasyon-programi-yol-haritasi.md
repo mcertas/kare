@@ -815,6 +815,10 @@ _Ölçülmemiş ya da yarım kalanlar_
 
 _Eksik özellikler_
 - Video içe aktarma (MP4 → kareler); şimdilik önce resim dizisine çevirmek gerekiyor.
+  **Yapıldı (4 Aralık 2026, `feat/video-import`):** File → Import Video…; tarayıcının <video>
+  öğesiyle belgenin kare hızında sarılarak kareler JPEG olarak okunur, importRasterSequence ile
+  tek raster katmanı; aralık, birerli–dörderli, yarı boyut, kılavuz; en çok 1000 kare; süresi
+  yazılmamış WebM (ekran kaydı) için süre ileri sarılarak bulunur.
 - Yayın kanalları: deneme (beta) ve kararlı sürüm ayrımı (bölüm 3.5'te planlanmıştı).
 
 _Kod sağlığı_

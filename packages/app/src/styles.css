@@ -1706,6 +1706,11 @@ button.primary {
   grid-column: 2 / -1;
 }
 
+/* İçe aktarma pencerelerinde (resim dizisi, video) etiketler uzun: "Başlangıç karesi". */
+.sequence-import .prop-row {
+  grid-template-columns: 128px minmax(0, 1fr);
+}
+
 .prop-label {
   color: var(--text-muted);
   white-space: nowrap;

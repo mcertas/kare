@@ -161,6 +161,24 @@ karelerini tek bir katman olarak getirip üzerinden çizin.
 kaba çizimler arasında da çalışır. Zamanlamayı değiştirmek için zaman çizelgesinde katmanın
 satırındaki anahtarları taşıyın. İlk resimden farklı boyuttaki resimler onun boyutuna sığdırılır.
 
+## Video içe aktarma
+
+Canlı çekimin üzerinden çizmek (rotoskop) ya da bir referans klibi incelemek için bir videonun
+karelerini aynı biçimde getirin.
+
+1. **File → Import Video…** (Video İçe Aktar) komutunu seçin ve tarayıcının oynatabildiği bir
+   video seçin: MP4 (H.264) ya da WebM, ekran kayıtları dahil.
+2. Pencerede kullanılacak bölümü (**From** ve **To**, saniye), her kareyi mi yoksa iki, üç ya da
+   dört karede birini mi alacağınızı (**Take**; her biri o kadar kare kalır: ikişerli, üçerli…),
+   **Start at frame**, **Half size** (daha küçük dosya, daha hızlı içe aktarma) ve **Reference
+   only** seçeneklerini ayarlayın. Kareler belgenin kare hızında alınır.
+3. **Import**, dosyanın adını taşıyan, her kare için bir çizimi olan tek bir raster katmanı
+   ekler.
+
+Bundan sonra içe aktarılmış bir resim dizisi gibi çalışır. Dosya küçük kalsın diye kareler JPEG
+olarak saklanır; bir seferde en çok 1000 kare alınır (uzun bir klibi parça parça alın). Video
+okunamazsa MP4'e (H.264) çevirin ya da resim dizisi olarak dışa aktarın.
+
 ## Dışa aktarma
 
 <img src="../images/export.png" alt="Export penceresi" width="440">

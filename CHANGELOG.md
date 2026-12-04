@@ -7,6 +7,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Import a video** (**File → Import Video…**): the frames of an MP4 or WebM video (screen
+  recordings too) become one raster layer with one drawing per frame, for rotoscoping or as a
+  reference. Choose the part of the video, every frame or every 2nd–4th (held on twos…), the
+  start frame, half size, and whether it is a guide layer. Frames are stored as JPEG; at most
+  1000 at once.
+
 - **Auto-color follows parts that turn or grow:** an area that barely overlaps its old place
   (a swinging arm, a ball coming closer) is now matched by its shape, size and position to the
   most similar painted area of the previous drawing, when one clearly stands out. Works for

@@ -26,6 +26,8 @@ export interface ActionContext {
     importPsd(): void;
     /** Resim dizisini (kaba animasyonun kareleri) raster katmanı olarak içe aktarır (v2.23). */
     importSequence(): void;
+    /** Video içe aktarma (v2.25). */
+    importVideo(): void;
     /** Daha önce içe aktarılmış PSD katmanını güncel dosyadan günceller (v2.3). */
     reimportPsd(): void;
     /** Yeniden içe aktarılacak bir katman var mı (etkin katman bir kapsayıcının içinde)? */
@@ -180,6 +182,13 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "File",
       shortcuts: [],
       run: ctx.file.importSequence,
+    },
+    {
+      id: "file.importVideo",
+      label: "Import Video…",
+      category: "File",
+      shortcuts: [],
+      run: ctx.file.importVideo,
     },
     {
       id: "file.reimportPsd",
@@ -762,6 +771,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "file.importPsd",
     "file.reimportPsd",
     "file.importSequence",
+    "file.importVideo",
     "file.importAudio",
     "file.export",
     "file.preview",

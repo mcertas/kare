@@ -1041,6 +1041,23 @@ export const trPanels: Catalog = {
   "Start at frame": "Başlangıç karesi",
   "Each image": "Her resim",
   "1 frame (on ones)": "1 kare (birerli)",
+  "{name}: {seconds} s, {width} × {height}. Its frames become one raster layer with one drawing per frame, taken at the document's {fps} fps.":
+    "{name}: {seconds} sn, {width} × {height}. Kareleri, belgenin {fps} fps hızında alınarak her kare bir çizim olmak üzere tek bir raster katmanı olur.",
+  "From (s)": "Başı (sn)",
+  "To (s)": "Sonu (sn)",
+  Take: "Al",
+  "Every frame (on ones)": "Her kare (birerli)",
+  "Every 2nd frame (on twos)": "İki karede bir (ikişerli)",
+  "Every 3rd frame (on threes)": "Üç karede bir (üçerli)",
+  "Every 4th frame (on fours)": "Dört karede bir (dörderli)",
+  "Smaller file and faster import": "Daha küçük dosya ve daha hızlı içe aktarma",
+  "Half size ({width} × {height})": "Yarı boyut ({width} × {height})",
+  "Nothing to import: choose a longer range.":
+    "İçe aktarılacak bir şey yok: daha uzun bir aralık seç.",
+  "{n} drawings of {width} × {height} on frames {first}–{last}.":
+    "{first}–{last}. karelerde {width} × {height} boyutunda {n} çizim.",
+  "Only the first {max} frames are imported; choose a shorter range for the rest.":
+    "Yalnızca ilk {max} kare içe aktarılır; geri kalanı için daha kısa bir aralık seç.",
   "Reference only (guide layer, not exported)":
     "Yalnızca referans (kılavuz katman, dışa aktarılmaz)",
   "A guide shows only while you work and is never exported: draw the clean lines on a layer above it":

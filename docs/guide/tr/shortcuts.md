@@ -60,6 +60,7 @@ Ok tuşları seçili noktaları 1 birim kaydırır (<kbd>Shift</kbd>: 10).
 | Import SVG…            | —                       |
 | Import PSD…            | —                       |
 | Import Image Sequence… | —                       |
+| Import Video…          | —                       |
 | Reimport PSD…          | —                       |
 | Import Audio…          | —                       |
 | Export…                | <kbd>Ctrl+E</kbd>       |

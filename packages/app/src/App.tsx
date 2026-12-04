@@ -81,6 +81,7 @@ import { ExposureSheetDialog } from "./components/ExposureSheetDialog";
 import { importSvg, type OpenResult } from "@kare/io";
 import { pickFile, pickFiles } from "./import/files";
 import { loadSequence, sequenceName, sequenceOrder } from "./import/sequence";
+import { openVideo, readVideoFrames, videoFramePlan, videoName, videoSize } from "./import/video";
 import { fitToPage } from "./import/place";
 import { guardWindowClose, openPreviewWindow } from "./desktop";
 import { onLaunchFiles, openProjectFile, saveProjectFile, type ProjectFile } from "./files";
@@ -673,6 +674,104 @@ export function App({
   );
 
   /**
+   * Video (v2.25): bir video seçtirir, seçenekleri sorar, kareleri belgenin kare hızında okur
+   * ve resim dizisi gibi tek bir raster katmanı ekler.
+   */
+  const importVideo = useCallback(
+    () =>
+      runFileTask(async () => {
+        const [file] = await pickFiles("video/mp4,video/webm,video/quicktime,video/*");
+        if (!file) return;
+        let opened;
+        try {
+          opened = await openVideo(file);
+        } catch (error) {
+          setNotice({
+            kind: "error",
+            text: t(error instanceof Error ? error.message : String(error)),
+          });
+          return;
+        }
+        try {
+          const name = videoName(file.name);
+          const { fps, duration } = store.getState().doc.meta;
+          const { askVideoImport } = await import("./components/VideoImportDialog");
+          const options = await askVideoImport(
+            name,
+            opened.info,
+            fps,
+            editor.getState().frame,
+            duration,
+          );
+          if (!options) return;
+          const plan = videoFramePlan(
+            opened.info.duration,
+            fps,
+            options.step,
+            options.from,
+            options.to,
+          );
+          const size = videoSize(opened.info.width, opened.info.height, options.half);
+          let sources: string[];
+          try {
+            sources = await readVideoFrames(opened.video, plan.times, size, (done, total) => {
+              if (done % 10 === 0 && done < total) {
+                setNotice({
+                  kind: "info",
+                  text: t("Reading video frames… {done} of {total}", { done, total }),
+                });
+              }
+            });
+          } catch (error) {
+            setNotice({
+              kind: "error",
+              text: t(error instanceof Error ? error.message : String(error)),
+            });
+            return;
+          }
+          if (sources.length === 0) return;
+          const current = store.getState().doc;
+          const activeId = editor.getState().activeLayerId;
+          const location = activeId === null ? null : locateLayer(current.layers, activeId);
+          const { command, layerId, endFrame } = importRasterSequence(current, {
+            name,
+            width: size.width,
+            height: size.height,
+            sources,
+            startFrame: options.startFrame,
+            hold: options.step,
+            guide: options.guide,
+            parentId: location?.parent?.id ?? null,
+            index: location ? location.index + 1 : current.layers.length,
+            transform: fitToPage(current.meta, size.width, size.height),
+          });
+          store.execute(command);
+          editor.setActiveLayer(layerId);
+          setNotice({
+            kind: "info",
+            text: [
+              t("Imported {n} video frames as {name}.", { n: sources.length, name }),
+              ...(plan.truncated
+                ? [t("Only the first {max} frames were imported.", { max: sources.length })]
+                : []),
+              ...(endFrame > current.meta.duration
+                ? [t("The document is now {n} frames long.", { n: endFrame })]
+                : []),
+              options.guide
+                ? t("It's a guide layer: draw the clean lines on a new layer above it.")
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" "),
+          });
+        } finally {
+          opened.close();
+        }
+      }),
+    [store, editor, runFileTask],
+  );
+
+  /**
    * Resim dizisi (v2.23): kaba animasyonun karelerini seçtirir, sıralar, seçenekleri sorar,
    * resimleri aynı boyutta çizimlere çevirir ve tek bir raster katmanı ekler.
    */
@@ -823,6 +922,7 @@ export function App({
           importSvg: () => void importArt("svg"),
           importPsd: () => void importArt("psd"),
           importSequence: () => void importSequence(),
+          importVideo: () => void importVideo(),
           reimportPsd: () => void reimportPsd(),
           canReimportPsd: () => reimportTarget() !== null,
           export: () => {
@@ -1037,6 +1137,7 @@ export function App({
       layerOps,
       flip,
       importSequence,
+      importVideo,
       layerStep,
       openPanel,
       editor,
