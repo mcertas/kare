@@ -354,7 +354,12 @@ ayarları yan paneldedir.
   aleve, buluta dönüşür. Başka bir hazır ayar seçince bunlar, değiştirmediyseniz kalkar; kendi
   efektleriniz kalır. Kamp ateşi için ateş katmanının üstüne bir duman katmanı koyun.
 - **Shape** (Biçim): **Dots** (noktalar), **Streaks** (hareket yönünde çizgiler: yağmur,
-  kıvılcım) ya da **Squares** (dönen kareler: konfeti, yaprak).
+  kıvılcım), **Squares** (dönen kareler: konfeti, yaprak) ya da **Drawing** (Çizim): her
+  parçacık sizin bir vektör katmanınızı (yaprak, kuş, kar tanesi) parçacığın **Size** boyutunda
+  çizer. Onu kendi katmanında çizin, o katmanı gizleyin ve **Drawing** altında seçin. **Turn**
+  (Dönüş), parçacıkların **yuvarlanarak** mı (yaprak, konfeti) yoksa **gittiği yöne bakarak** mı
+  (kuş) gideceğini seçer. Çizim bağlı kalır: katmanı düzenleyince parçacıklar da değişir, üstündeki
+  nokta anahtarları her parçacıkta oynar (kanat çırpma).
 - **Emitter** (Yayıcı): parçacıkların doğduğu yer, katmanın koordinatında bir dikdörtgen.
   Genişlik ya da yükseklik 0 ise bir çizgi olur (yağmur sayfanın üstündeki bir çizgiden yağar),
   ikisi de 0 ise tek bir nokta (kıvılcım).

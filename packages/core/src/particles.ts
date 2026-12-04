@@ -1,4 +1,4 @@
-import type { Vec2 } from "@kare/geometry";
+import type { Mat2D, Vec2 } from "@kare/geometry";
 import { channelValue, mixColor } from "./animation";
 import { densePolyline } from "./boolean";
 import {
@@ -386,8 +386,9 @@ export function simulateParticles(
     const fallX = vx;
     const fallY = vy + settings.gravity * age;
     const along = (Math.atan2(fallY, fallX) * 180) / Math.PI;
-    const angle =
-      settings.shape === "square" ? random(7) * 360 + age * (random(8) - 0.5) * 360 : along;
+    // Kare ve dönen çizim parçacık kendi çevresinde döner; ötekiler gittiği yöne bakar.
+    const spins = settings.sprite ? settings.sprite.align === "spin" : settings.shape === "square";
+    const angle = spins ? random(7) * 360 + age * (random(8) - 0.5) * 360 : along;
     const length =
       settings.shape === "streak" ? size + Math.hypot(fallX, fallY) * STREAK_SECONDS : 0;
     const fade = settings.fade ? Math.min(1, u / 0.1, (1 - u) / 0.3) : 1;
@@ -592,4 +593,24 @@ export function createParticleLayer(
     particles: particlePreset(preset, meta),
     ...(particlePresetEffects(preset) ? { effects: particlePresetEffects(preset) ?? {} } : {}),
   };
+}
+
+/**
+ * Çizim parçacığın dönüşümü (v2.25): kaynak şekillerin koordinatından parçacık katmanının
+ * koordinatına. Şekillerin kutusunun merkezi parçacığın yerine gelir, açısıyla döner ve büyük
+ * kenarı parçacığın boyutu olur.
+ */
+export function particleMatrix(particle: Particle, center: Vec2, size: number): Mat2D {
+  const k = particle.size / Math.max(size, 1e-9);
+  const a = (particle.angle * Math.PI) / 180;
+  const c = Math.cos(a) * k;
+  const s = Math.sin(a) * k;
+  return [
+    c,
+    s,
+    -s,
+    c,
+    particle.x - (c * center.x - s * center.y),
+    particle.y - (s * center.x + c * center.y),
+  ];
 }

@@ -427,6 +427,8 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
         shape: z.enum(["dot", "streak", "square"]),
         seed: z.number().int(),
         preroll: z.boolean(),
+        // Çizim parçacık (v2.25, isteğe bağlı): bir vektör katmanına bağ.
+        sprite: z.looseObject({ layerId: id, align: z.enum(["spin", "heading"]) }).optional(),
         // Şekil yayıcı (v2.24, isteğe bağlı): çokgene açılmış konturlar.
         emitterShape: z
           .looseObject({

@@ -269,6 +269,37 @@ export function particlesDocument(): KareDocument {
       rate: 60,
     },
   });
+  // Çizim parçacık (v2.25): gizli bir yaprak katmanı, dönen yapraklar olarak.
+  const leaf = {
+    ...createVectorLayer("Leaf"),
+    id: "leaf",
+    visible: false,
+    shapes: [
+      createShape(
+        [
+          { ...createPoint(0, 20), mode: "smooth" as const },
+          { ...createPoint(30, 0), mode: "smooth" as const },
+          { ...createPoint(60, 20), mode: "smooth" as const },
+          { ...createPoint(30, 40), mode: "smooth" as const },
+        ],
+        { fill: "#7cb342", stroke: "#33691e", strokeWidth: 3 },
+        true,
+      ),
+    ],
+  };
+  const leaves = createParticleLayer("Leaves", "snow", meta);
+  layers.push(leaf, {
+    ...leaves,
+    id: "leaves",
+    particles: {
+      ...leaves.particles,
+      size: 36,
+      sizeEnd: 36,
+      rate: 12,
+      shape: "square",
+      sprite: { layerId: "leaf", align: "spin" },
+    },
+  });
   return { ...doc, meta: { ...meta, duration: FRAMES }, layers };
 }
 

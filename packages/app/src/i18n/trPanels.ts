@@ -1244,6 +1244,14 @@ export const trPanels: Catalog = {
   "Replaces the settings with a ready-made effect for this page size. Fire and Smoke also add a blur (and Fire a glow) to the layer's effects; another preset removes them unless you changed them.":
     "Ayarları bu sayfa boyutuna göre hazır bir efektle değiştirir. Ateş ve Duman katmanın efektlerine bulanıklık da ekler (Ateş ayrıca ışıma); başka bir hazır ayar, değiştirmediysen bunları kaldırır.",
   Fire: "Ateş",
+  "Particle drawing": "Parçacık çizimi",
+  "(missing layer)": "(katman yok)",
+  Turn: "Dönüş",
+  "How particles turn": "Parçacıkların nasıl döndüğü",
+  "Tumble (leaves, confetti)": "Yuvarlanarak (yaprak, konfeti)",
+  "Face where they go (birds)": "Gittiği yöne bakarak (kuş)",
+  "Each particle draws this layer's shapes, as they look on this frame. Hide the layer so it shows only as particles.":
+    "Her parçacık bu katmanın şekillerini bu karedeki halleriyle çizer. Yalnızca parçacık olarak görünsün diye katmanı gizle.",
   "The particles are born on the shape you chose (Layer → Particles from Selected Shapes)":
     "Parçacıklar seçtiğin şekilde doğar (Katman → Seçili Şekillerden Parçacıklar)",
   "Where on the shape": "Şeklin neresinde",

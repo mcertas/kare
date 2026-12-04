@@ -37,6 +37,7 @@ import type {
   Layer,
   LayerTransform,
   ParticleShape,
+  ParticleSprite,
   Shape,
   ShapeStyle,
   WarpMesh,
@@ -47,7 +48,7 @@ import type {
   LayerEffects,
 } from "./document";
 import type { Id } from "./ids";
-import { layerLocalBounds, layerMatrix, layerPointIds } from "./layers";
+import { findLayer, layerLocalBounds, layerMatrix, layerPointIds } from "./layers";
 import { resolveAutoHandles } from "./path";
 import { pathPose, pathSampler, trimContour, type PathSampler } from "./follow";
 import { hashSeed, seededRandom } from "./brush";
@@ -233,6 +234,18 @@ export interface ResolvedParticleLayer extends ResolvedLayerBase {
   readonly kind: "particles";
   readonly shape: ParticleShape;
   readonly particles: readonly Particle[];
+  /**
+   * Çizim parçacık (v2.25): her parçacıkta çizilecek şekiller (kaynak katmanın koordinatında, bu
+   * karedeki halleriyle), kutularının merkezi ve büyük kenarı. Parçacığın boyutu bu kenara
+   * eşlenir: parçacık (x, y)'de, açısıyla döndürülmüş, boyut / kenar ölçekli çizilir.
+   */
+  readonly sprite?: ResolvedParticleSprite;
+}
+
+export interface ResolvedParticleSprite {
+  readonly shapes: readonly ResolvedShape[];
+  readonly center: Vec2;
+  readonly size: number;
 }
 
 export type ResolvedLayer =
@@ -507,6 +520,40 @@ function resolveShapes(
     }
     return { ...shape, contours, style, ...(strokeContours ? { strokeContours } : {}) };
   });
+}
+
+/**
+ * Çizim parçacığın şekilleri (v2.25): kaynak vektör katmanının şekilleri bu karedeki halleriyle
+ * (nokta ve stil anahtarları: kanat çırpan kuş). Katman yoksa, vektör değilse ya da boşsa
+ * `null` (parçacıklar biçimleriyle çizilir).
+ */
+function particleSprite(
+  doc: KareDocument,
+  sprite: ParticleSprite | undefined,
+  animation: Animation,
+  frame: number,
+): ResolvedParticleSprite | null {
+  if (!sprite) return null;
+  const source = findLayer(doc, sprite.layerId);
+  if (source?.type !== "vector" || source.shapes.length === 0) return null;
+  const shapes = resolveShapes(source.shapes, animation, frame, new Map(), new Map());
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const shape of shapes) {
+    for (const contour of shape.contours) {
+      for (const point of contour.points) {
+        minX = Math.min(minX, point.x);
+        minY = Math.min(minY, point.y);
+        maxX = Math.max(maxX, point.x);
+        maxY = Math.max(maxY, point.y);
+      }
+    }
+  }
+  const size = Math.max(maxX - minX, maxY - minY);
+  if (!(size > 0)) return null;
+  return { shapes, center: { x: (minX + maxX) / 2, y: (minY + maxY) / 2 }, size };
 }
 
 /**
@@ -1496,11 +1543,13 @@ function resolveLayers(
         const births = rate
           ? channelBirths(rate, fps, `layer:${layer.id}:rate`, layer.particles)
           : undefined;
+        const sprite = particleSprite(parent.doc, layer.particles.sprite, animation, frame);
         out.push({
           ...base,
           kind: "particles",
           shape: layer.particles.shape,
           particles: simulateParticles(layer.particles, frame / fps, births),
+          ...(sprite ? { sprite } : {}),
         });
         break;
       }

@@ -1,4 +1,5 @@
 import {
+  particleMatrix,
   EMPTY_OVERLAY,
   hasColorEffects,
   hasVariableWidth,
@@ -26,6 +27,7 @@ import {
   type Particle,
   type ParticleShape,
   type ResolvedLayer,
+  type ResolvedShape,
   type ResolvedScene,
   type ShapeStyle,
 } from "@kare/core";
@@ -189,48 +191,12 @@ function drawScene(
     layer.kind === "switch" ||
     layer.kind === "warp";
 
-  /** Vektör ya da resim katmanını çizer; `fillsOnly`: çizgiler atlanır (patch için). */
-  const drawLeaf = (layer: ResolvedLayer, fillsOnly: boolean) => {
-    if (isContainer(layer)) return;
-    ctx.setTransform(view);
-    ctx.transform(...layer.matrix);
-    // Saydamlık üst grupların saydamlığıyla çarpılmıştır; yalıtılmış (kendi tuvalinde çizilen)
-    // bir üst grubun saydamlığı ise birleştirirken bir kez uygulanır.
-    ctx.globalAlpha = (layer.opacity / alphaBase) * tintFactor;
-
-    if (layer.kind === "image") {
-      const image = images(layer.src);
-      if (image && layer.mesh) drawImageMesh(ctx, image, layer.width, layer.height, layer.mesh);
-      else if (image) ctx.drawImage(image, 0, 0, layer.width, layer.height);
-      return;
-    }
-
-    // Parçacıklar (v2.24): patch'in dolgu tekrarında çizilmez; hayalette tek renk.
-    if (layer.kind === "particles") {
-      if (!fillsOnly) drawParticles(ctx, layer.shape, layer.particles, tint?.color);
-      return;
-    }
-
-    // Metin şekillerin altında çizilir (metin katmanında genelde şekil yoktur).
-    if (layer.text && !fillsOnly) drawText(ctx, layer.text, tint?.color);
-    // Not yalnızca editörde görünür (clip = output modu); hayalette ve izde çizilmez.
-    if (layer.note && !clip && !fillsOnly && !tint && !inTrail) drawNote(ctx, layer.note);
-
-    if (tint?.outline) {
-      // Ana hatlar: bütün konturlar (dolgunun kenarı dahil) ekranda sabit ince çizgi.
-      const m = ctx.getTransform();
-      const scale = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) || 1;
-      ctx.beginPath();
-      for (const shape of layer.shapes) {
-        for (const contour of shape.contours) traceContour(ctx, contour);
-      }
-      ctx.strokeStyle = tint.color;
-      ctx.lineWidth = OUTLINE_WIDTH_PX / scale;
-      ctx.stroke();
-      return;
-    }
-
-    for (const shape of layer.shapes) {
+  /**
+   * Şekilleri geçerli dönüşümle çizer (vektör katmanı ve çizim parçacık, v2.25); `fillsOnly`:
+   * çizgiler atlanır (patch için).
+   */
+  const drawShapes = (shapes: readonly ResolvedShape[], fillsOnly: boolean) => {
+    for (const shape of shapes) {
       const { fill, stroke, strokeWidth, fillRule } = shape.style;
 
       // Yalnızca kapalı konturlar doldurulur; hepsi tek yolda, böylece delikler oluşur.
@@ -283,6 +249,66 @@ function drawScene(
         }
       }
     }
+  };
+
+  /** Vektör ya da resim katmanını çizer; `fillsOnly`: çizgiler atlanır (patch için). */
+  const drawLeaf = (layer: ResolvedLayer, fillsOnly: boolean) => {
+    if (isContainer(layer)) return;
+    ctx.setTransform(view);
+    ctx.transform(...layer.matrix);
+    // Saydamlık üst grupların saydamlığıyla çarpılmıştır; yalıtılmış (kendi tuvalinde çizilen)
+    // bir üst grubun saydamlığı ise birleştirirken bir kez uygulanır.
+    ctx.globalAlpha = (layer.opacity / alphaBase) * tintFactor;
+
+    if (layer.kind === "image") {
+      const image = images(layer.src);
+      if (image && layer.mesh) drawImageMesh(ctx, image, layer.width, layer.height, layer.mesh);
+      else if (image) ctx.drawImage(image, 0, 0, layer.width, layer.height);
+      return;
+    }
+
+    // Parçacıklar (v2.24): patch'in dolgu tekrarında çizilmez; hayalette tek renk.
+    if (layer.kind === "particles") {
+      if (fillsOnly) return;
+      if (layer.sprite) {
+        // Çizim parçacık (v2.25): her parçacıkta kaynak katmanın şekilleri.
+        const { center, size, shapes } = layer.sprite;
+        const base = ctx.globalAlpha;
+        const layerTransform = ctx.getTransform();
+        for (const p of layer.particles) {
+          if (p.alpha <= 0 || p.size <= 0) continue;
+          ctx.setTransform(layerTransform);
+          ctx.transform(...particleMatrix(p, center, size));
+          ctx.globalAlpha = base * p.alpha;
+          drawShapes(shapes, false);
+        }
+        ctx.globalAlpha = base;
+        return;
+      }
+      drawParticles(ctx, layer.shape, layer.particles, tint?.color);
+      return;
+    }
+
+    // Metin şekillerin altında çizilir (metin katmanında genelde şekil yoktur).
+    if (layer.text && !fillsOnly) drawText(ctx, layer.text, tint?.color);
+    // Not yalnızca editörde görünür (clip = output modu); hayalette ve izde çizilmez.
+    if (layer.note && !clip && !fillsOnly && !tint && !inTrail) drawNote(ctx, layer.note);
+
+    if (tint?.outline) {
+      // Ana hatlar: bütün konturlar (dolgunun kenarı dahil) ekranda sabit ince çizgi.
+      const m = ctx.getTransform();
+      const scale = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) || 1;
+      ctx.beginPath();
+      for (const shape of layer.shapes) {
+        for (const contour of shape.contours) traceContour(ctx, contour);
+      }
+      ctx.strokeStyle = tint.color;
+      ctx.lineWidth = OUTLINE_WIDTH_PX / scale;
+      ctx.stroke();
+      return;
+    }
+
+    drawShapes(layer.shapes, fillsOnly);
   };
 
   /** Katmanın (ve kapsa altındakilerin) dolu alanını geçerli yola ekler (maske ve patch). */

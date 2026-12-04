@@ -7,6 +7,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Drawings as particles:** a particle layer's **Shape** can now be **Drawing**: every particle
+  draws one of your vector layers (a leaf, a bird, confetti), tumbling or facing where it goes.
+  The drawing stays linked, so editing it changes the particles, and point keys on it animate
+  every particle. Older versions draw squares instead.
+
 - **Desktop app runs as one window:** double-clicking a `.kare` file while kare is open (Windows,
   Linux) opens it in the open window instead of starting a second copy, and brings the window to
   the front. macOS already worked this way.

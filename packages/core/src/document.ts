@@ -856,6 +856,18 @@ export interface ParticleSettings {
    * kenarında doğar. `emitter` o zaman şeklin kutusudur (katmanın sınırı).
    */
   readonly emitterShape?: ParticleEmitterShape;
+  /**
+   * Çizim parçacık (v2.25, isteğe bağlı): her parçacık bu vektör katmanının şekillerini çizer
+   * (yaprak, kuş, konfeti). Katmana canlı bağlıdır; katman yoksa `shape` ile çizilir.
+   */
+  readonly sprite?: ParticleSprite;
+}
+
+/** Çizim parçacığın kaynağı ve dönüşü (v2.25). */
+export interface ParticleSprite {
+  readonly layerId: Id;
+  /** `spin`: kendi çevresinde döner (yaprak); `heading`: gittiği yöne bakar (kuş). */
+  readonly align: "spin" | "heading";
 }
 
 /**

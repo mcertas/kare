@@ -14,6 +14,7 @@ import {
   MAX_PARTICLES,
   particlePreset,
   particlePresetEffects,
+  particleMatrix,
   pasteLayer,
   setLayerTiming,
   setLayerValues,
@@ -399,5 +400,80 @@ describe("şekil yayıcı (v2.24)", () => {
 
   it("şekil yoksa yayıcı yok", () => {
     expect(emitterShapeFrom([])).toBeNull();
+  });
+});
+
+describe("çizim parçacık (v2.25)", () => {
+  /** 20×10'luk yaprak (40, 60)'ta; gizli vektör katmanı. */
+  function withLeaf(align: "spin" | "heading") {
+    const leaf = {
+      ...createVectorLayer("Leaf"),
+      id: "leaf",
+      visible: false,
+      shapes: [
+        {
+          id: "s",
+          style: { ...DEFAULT_STYLE, fill: "#33aa33" },
+          contours: [
+            {
+              id: "c",
+              closed: true,
+              points: [
+                [30, 55],
+                [50, 55],
+                [50, 65],
+                [30, 65],
+              ].map(([x, y], i) => ({
+                id: `p${i}`,
+                x: x as number,
+                y: y as number,
+                mode: "corner" as const,
+                handleIn: { x: 0, y: 0 },
+                handleOut: { x: 0, y: 0 },
+              })),
+            },
+          ],
+        },
+      ],
+    };
+    const { doc: base } = doc({ ...stream, sprite: { layerId: "leaf", align } });
+    return { ...base, layers: [leaf, ...base.layers] };
+  }
+
+  it("kaynak katmanın şekilleri, kutusunun merkezi ve büyük kenarıyla çözülür (gizliyken de)", () => {
+    const layer = resolved(withLeaf("spin"), 10);
+    expect(layer.sprite?.shapes).toHaveLength(1);
+    expect(layer.sprite?.center).toEqual({ x: 40, y: 60 });
+    expect(layer.sprite?.size).toBe(20);
+  });
+
+  it("katman yoksa çizim yok (biçimiyle çizilir)", () => {
+    const { doc: d } = doc({ ...stream, sprite: { layerId: "gone", align: "spin" } });
+    expect(resolved(d, 10).sprite).toBeUndefined();
+  });
+
+  it("gittiği yöne bakan çizim hız doğrultusunda; dönen her parçacıkta başka açı", () => {
+    // Akış aşağı (90°) iner: yöne bakan parçacığın açısı 90.
+    const heading = resolved(withLeaf("heading"), 10).particles;
+    for (const p of heading) expect(p.angle).toBeCloseTo(90);
+    const spin = resolved(withLeaf("spin"), 10).particles;
+    expect(new Set(spin.map((p) => Math.round(p.angle))).size).toBeGreaterThan(1);
+  });
+
+  it("dönüşüm: kaynağın merkezi parçacığın yerine, büyük kenar boyuta", () => {
+    const m = particleMatrix(
+      { x: 100, y: 200, size: 10, angle: 90, length: 0, color: "#000000", alpha: 1 },
+      { x: 40, y: 60 },
+      20,
+    );
+    const apply = (x: number, y: number) => ({
+      x: m[0] * x + m[2] * y + m[4],
+      y: m[1] * x + m[3] * y + m[5],
+    });
+    expect(apply(40, 60).x).toBeCloseTo(100);
+    expect(apply(40, 60).y).toBeCloseTo(200);
+    // Merkezden 20 birim sağdaki nokta: yarı ölçek ve 90° dönüşle 10 birim aşağıda.
+    expect(apply(60, 60).x).toBeCloseTo(100);
+    expect(apply(60, 60).y).toBeCloseTo(210);
   });
 });

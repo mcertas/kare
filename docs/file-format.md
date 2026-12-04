@@ -72,6 +72,11 @@ format 9:
   Particle `k` is then born when the running total of births (the rate read on every frame,
   averaged between two frames, starting from ½) reaches `k`; before frame 0, with `preroll`,
   the rate of frame 0 applies. Older versions ignore the channel and use the stored rate.
+- Optional `sprite` (kare 2.25, still format 10): `{ "layerId", "align": "spin" | "heading" }`.
+  Each particle then draws that vector layer's shapes (as they are on the frame), their bounding
+  box centered on the particle, its longer side scaled to the particle's size and turned by its
+  angle; `spin` gives the random turning of squares, `heading` the direction of motion. If the
+  layer is missing or empty, `shape` is used. Older versions ignore it and draw `shape`.
 - Optional `emitterShape` (kare 2.24, still format 10): `{ "paths": [{ "points": [{ "x", "y" }…],
 "closed" }…], "mode": "area" | "outline" }`, shapes flattened to polygons in the layer's
   coordinates. With it, particles are born inside the closed paths (even-odd, `area`) or on the

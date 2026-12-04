@@ -741,6 +741,9 @@ Sıra önemli: önce ölçüm.
   **Yapıldı (4 Aralık 2026, `feat/webgpu-effects`):** parçacık başına örnekli dörtgen, biçim
   piksel başına uzaklıkla; ölçüm sahnesi `particles`, Canvas2D'den fark %0,001.
 - Bir şekli parçacık yayıcısı yapmak.
+  **Çizimi parçacık olarak kullanmak da yapıldı (4 Aralık 2026, `feat/particle-sprites`):**
+  Shape → Drawing; `sprite` alanı (layerId, spin/heading), canlı bağ, kaynak katmanın bu karedeki
+  şekilleri; iki çizicide de (WebGPU farkı 0,18). Eski sürümler kare çizer.
   **Yapıldı (4 Aralık 2026, `feat/shape-emitter`):** Layer → Particles from Selected Shapes;
   şekiller çokgen olarak kopyalanır (`emitterShape`, format değişmedi), içinde ya da kenarında
   doğar; yeni katman kaynağın dönüşümünü alır. Canlı bağ (şekil değişince yayıcı da değişsin)

@@ -1,5 +1,6 @@
 /// <reference types="@webgpu/types" />
 import {
+  particleMatrix,
   hasVariableWidth,
   hasColorEffects,
   hitTestScene,
@@ -1190,7 +1191,19 @@ export async function createWebGPURenderer(
         return;
       }
       if (layer.kind === "particles") {
-        if (!fillsOnly) drawParticleLayer(layer, m, alpha, tintColor);
+        if (fillsOnly) return;
+        if (layer.sprite) {
+          // Çizim parçacık (v2.25): her parçacıkta kaynak katmanın şekilleri.
+          const { center, size, shapes } = layer.sprite;
+          for (const p of layer.particles) {
+            if (p.alpha <= 0 || p.size <= 0) continue;
+            const pm = multiply(m, particleMatrix(p, center, size));
+            for (const shape of shapes)
+              drawShape(shape, pm, alpha * p.alpha, scene, false, tintColor);
+          }
+          return;
+        }
+        drawParticleLayer(layer, m, alpha, tintColor);
         return;
       }
       if (layer.kind !== "vector") return;

@@ -2,6 +2,7 @@ import {
   applyParticlePreset,
   channelValue,
   findLayer,
+  flattenLayers,
   PARTICLE_PRESETS,
   setLayerValues,
   setParticleSettings,
@@ -11,6 +12,7 @@ import {
   type ParticlePreset,
   type ParticleSettings,
   type ParticleShape,
+  type VectorLayer,
 } from "@kare/core";
 import { ColorSwatch } from "./ColorPicker";
 import { NumberField } from "./NumberField";
@@ -44,8 +46,18 @@ interface ParticlePanelProps {
   interpolation: string;
 }
 
+/** Biçim listesinde çizim parçacığın değeri (v2.25). */
+const DRAWING = "drawing";
+
 export function ParticlePanel({ doc, store, layer, frame, interpolation }: ParticlePanelProps) {
   const settings = layer.particles;
+  // Çizim parçacık olabilecek katmanlar: şekli olan vektör katmanları (metin ve not değil).
+  const drawings = flattenLayers(doc.layers)
+    .map((entry) => entry.layer)
+    .filter(
+      (l): l is VectorLayer =>
+        l.type === "vector" && l.id !== layer.id && !l.text && !l.note && l.shapes.length > 0,
+    );
   // Sıklık canlandırılabilir (v2.24): 0. kare dışında anahtar yazar (yağmuru dindirmek).
   const rateChannel = doc.animation.layers[layer.id]?.rate;
   const rate = rateChannel
@@ -126,16 +138,74 @@ export function ParticlePanel({ doc, store, layer, frame, interpolation }: Parti
         <select
           className="prop-wide"
           aria-label={t("Particle shape")}
-          value={settings.shape}
-          onChange={(e) => set({ shape: e.target.value as ParticleShape })}
+          value={settings.sprite ? DRAWING : settings.shape}
+          onChange={(e) => {
+            const value = e.target.value;
+            if (value === DRAWING) {
+              // Çizim parçacık (v2.25): ilk uygun katman; eski sürümler kare çizer.
+              const first = drawings[0];
+              if (first) set({ shape: "square", sprite: { layerId: first.id, align: "spin" } });
+              return;
+            }
+            set({ shape: value as ParticleShape, sprite: undefined });
+          }}
         >
           {(Object.keys(SHAPE_LABELS) as ParticleShape[]).map((shape) => (
             <option key={shape} value={shape}>
               {t(SHAPE_LABELS[shape])}
             </option>
           ))}
+          <option value={DRAWING} disabled={drawings.length === 0}>
+            {t("Drawing")}
+          </option>
         </select>
       </div>
+      {settings.sprite ? (
+        <>
+          <div
+            className="prop-row"
+            title={t(
+              "Each particle draws this layer's shapes, as they look on this frame. Hide the layer so it shows only as particles.",
+            )}
+          >
+            <span className="prop-label">{t("Drawing")}</span>
+            <select
+              className="prop-wide"
+              aria-label={t("Particle drawing")}
+              value={settings.sprite.layerId}
+              onChange={(e) => {
+                const sprite = current().sprite;
+                if (sprite) set({ sprite: { ...sprite, layerId: e.target.value } });
+              }}
+            >
+              {drawings.some((l) => l.id === settings.sprite?.layerId) ? null : (
+                <option value={settings.sprite.layerId}>{t("(missing layer)")}</option>
+              )}
+              {drawings.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="prop-row">
+            <span className="prop-label">{t("Turn")}</span>
+            <select
+              className="prop-wide"
+              aria-label={t("How particles turn")}
+              value={settings.sprite.align}
+              onChange={(e) => {
+                const sprite = current().sprite;
+                const align = e.target.value === "heading" ? "heading" : "spin";
+                if (sprite) set({ sprite: { ...sprite, align } });
+              }}
+            >
+              <option value="spin">{t("Tumble (leaves, confetti)")}</option>
+              <option value="heading">{t("Face where they go (birds)")}</option>
+            </select>
+          </div>
+        </>
+      ) : null}
 
       <p className="effects-subhead">{t("Emitter")}</p>
       {settings.emitterShape ? (

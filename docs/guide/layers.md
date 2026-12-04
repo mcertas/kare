@@ -341,8 +341,12 @@ while the layer is selected.
   these two presets also add a **Blur** (and Fire a **Glow**) in **Blend & Effects**, which turn
   the dots into flames and clouds. Picking another preset removes those again, unless you
   changed them; your own effects stay. Put a smoke layer above a fire layer for a campfire.
-- **Shape**: **Dots**, **Streaks** (drawn along the motion: rain, sparks) or **Squares**
-  (they turn: confetti, leaves).
+- **Shape**: **Dots**, **Streaks** (drawn along the motion: rain, sparks), **Squares**
+  (they turn: confetti, leaves) or **Drawing**: each particle draws a vector layer of yours (a
+  leaf, a bird, a snowflake), sized to the particle's **Size**. Draw it on its own layer, hide
+  that layer, and pick it under **Drawing**. **Turn** chooses whether the particles **tumble**
+  (leaves, confetti) or **face where they go** (birds). The drawing stays linked: edit the layer
+  and the particles change, and point keys on it play on every particle (flapping wings).
 - **Emitter**: where particles are born, a rectangle in the layer's coordinates. A width or
   height of 0 makes it a line (rain falls from a line above the page), both 0 a single point
   (sparks).
