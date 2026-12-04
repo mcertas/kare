@@ -808,9 +808,14 @@ _Masaüstü uygulaması_
 - Otomatik güncelleme: yeni sürüm çıkınca haber versin/indirsin.
   **Haber verme yapıldı (4 Aralık 2026, `feat/desktop-single-window`, ADR 0068):** günde bir
   GitHub API'sine sürüm sorgusu, bildirimde İndir düğmesi (opener, yalnızca sürüm sayfaları),
-  Help menüsünden şimdi denetle / kapat; CSP'de tek dış adres api.github.com. Kendiliğinden
-  indirip kurma (Tauri updater) güncelleme imza anahtarı gerektirir; kullanıcı kararı.
+  Help menüsünden şimdi denetle / kapat; CSP'de tek dış adres api.github.com.
+  **Kendiliğinden indirip kurma yapıldı (4 Aralık 2026, `feat/auto-update`, ADR 0069):**
+  kullanıcı kararı: güncelleme kendisi kurulsun, kurulum dosyaları imzalanmasın. Tauri updater +
+  process; latest.json sürüm sayfasında; güncelleme imza anahtarı GitHub gizli değeri
+  TAURI_SIGNING_PRIVATE_KEY (kullanıcı ekler; anahtar dosyası kullanıcının bilgisayarında).
+  deb/rpm'de sürüm sayfası bildirimi.
 - Kurulum dosyalarını imzalama (ücretli sertifika ve Apple hesabı; kullanıcı kararı).
+  **Karar (4 Aralık 2026): imzalanmayacak.**
 - Mobil (Android, iOS) — ertelendi.
 
 _Ölçülmemiş ya da yarım kalanlar_

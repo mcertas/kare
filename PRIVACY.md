@@ -24,10 +24,12 @@ kare runs entirely in your browser. It has no account, no server of its own and 
 
 ## Update check (desktop app only)
 
-Once a day at most, the desktop app asks GitHub which kare version is the latest
-(`https://api.github.com/repos/mcertas/kare/releases/latest`), so it can tell you when a new one
-is out. The request contains nothing from your projects or settings; like any web request, it
-reveals your IP address and the usual browser headers to GitHub. **Help → Check for Updates…**
+Once a day at most, the desktop app asks GitHub which kare version is the latest: it reads
+`latest.json` from kare's Releases page (and, on Linux `.deb` and `.rpm` installs, asks
+`https://api.github.com/repos/mcertas/kare/releases/latest`). If you choose **Install and
+Restart**, it downloads the update from the same Releases page and checks its signature before
+installing it. These requests contain nothing from your projects or settings; like any web
+request, they reveal your IP address and the usual headers to GitHub. **Help → Check for Updates…**
 asks once; **Help → Toggle Automatic Update Check** turns the daily check off. The browser version
 of kare never asks.
 

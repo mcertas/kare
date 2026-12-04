@@ -105,13 +105,16 @@ import { MarkerDialog } from "./components/TimelineTracks";
 import { usePlayback } from "./usePlayback";
 import { EXAMPLES } from "./examples";
 import {
+  autoCheckDue,
   autoCheckEnabled,
-  findUpdate,
-  isNewer,
-  latestRelease,
+  findUpdateOffer,
+  markChecked,
   openReleasePage,
+  RELEASES_URL,
   setAutoCheck,
+  type InstallableUpdate,
   type Release,
+  type UpdateOffer,
 } from "./updates";
 import type { Reimport } from "./import/reimport";
 
@@ -132,6 +135,8 @@ interface Notice {
   readonly text: string;
   /** Bildirimdeki düğme (v2.25, ör. güncelleme bildiriminde "Download"); varsa kendiliğinden kaybolmaz. */
   readonly action?: { readonly label: string; run(): void };
+  /** Kendiliğinden kaybolmasın (ör. güncelleme indirilirken). */
+  readonly persistent?: boolean;
 }
 
 export interface Layout {
@@ -310,19 +315,72 @@ export function App({
     [store],
   );
 
-  // Güncelleme bildirimi (v2.25): masaüstünde günde en çok bir kez, sessizce (ağ yoksa bir şey
-  // söylenmez).
-  useEffect(() => {
-    if (!isDesktopApp()) return;
-    void findUpdate(__APP_VERSION__, false).then(
-      (release) => release && setNotice(updateNotice(release)),
-      () => undefined,
+  /**
+   * Güncellemeyi indirip kurar ve kare'yi yeniden başlatır (v2.25); ilerleme bildirimde. Kurulamazsa
+   * sürüm sayfasına götüren hata bildirimi.
+   */
+  const installUpdate = useCallback((update: InstallableUpdate) => {
+    const progress = (fraction: number | null) =>
+      setNotice({
+        kind: "info",
+        persistent: true,
+        text:
+          fraction === null
+            ? t("Downloading kare {version}…", { version: update.version })
+            : t("Downloading kare {version}… {percent}%", {
+                version: update.version,
+                percent: Math.round(fraction * 100),
+              }),
+      });
+    progress(null);
+    update.install(progress).catch(() =>
+      setNotice({
+        kind: "error",
+        text: t("Couldn't install the update. Download it from the Releases page."),
+        action: {
+          label: t("Download"),
+          run: () => void openReleasePage(`${RELEASES_URL}latest`),
+        },
+      }),
     );
   }, []);
 
+  /** Denetimin sonucunu gösterir; `manual` ise güncel ya da hata da söylenir. */
+  const showUpdateOffer = useCallback(
+    (offer: UpdateOffer, manual: boolean) => {
+      if (offer.kind === "install") {
+        setNotice({
+          kind: "info",
+          text: t("kare {version} is available.", { version: offer.update.version }),
+          action: { label: t("Install and Restart"), run: () => installUpdate(offer.update) },
+        });
+      } else if (offer.kind === "page") {
+        setNotice(updateNotice(offer.release));
+      } else if (manual && offer.kind === "latest") {
+        setNotice({
+          kind: "info",
+          text: t("kare {version} is the latest version.", { version: __APP_VERSION__ }),
+        });
+      } else if (manual) {
+        setNotice({ kind: "error", text: t("Couldn't check for updates.") });
+      }
+    },
+    [installUpdate],
+  );
+
+  // Güncelleme (v2.25): masaüstünde günde en çok bir kez, sessizce (ağ yoksa bir şey söylenmez).
+  useEffect(() => {
+    if (!isDesktopApp() || !autoCheckDue()) return;
+    markChecked();
+    void findUpdateOffer(__APP_VERSION__).then(
+      (offer) => showUpdateOffer(offer, false),
+      () => undefined,
+    );
+  }, [showUpdateOffer]);
+
   // Bilgi bildirimleri kendiliğinden kaybolur; hatalar kullanıcı kapatana kadar kalır.
   useEffect(() => {
-    if (notice?.kind !== "info" || notice.action) return;
+    if (notice?.kind !== "info" || notice.action || notice.persistent) return;
     const timer = window.setTimeout(() => setNotice(null), 4000);
     return () => window.clearTimeout(timer);
   }, [notice]);
@@ -1166,20 +1224,10 @@ export function App({
           },
           canCheckUpdates: isDesktopApp,
           checkUpdates: () => {
-            void latestRelease().then(
-              (release) => {
-                if (!release) {
-                  setNotice({ kind: "error", text: t("Couldn't check for updates.") });
-                } else if (isNewer(release.version, __APP_VERSION__)) {
-                  setNotice(updateNotice(release));
-                } else {
-                  setNotice({
-                    kind: "info",
-                    text: t("kare {version} is the latest version.", { version: __APP_VERSION__ }),
-                  });
-                }
-              },
-              () => setNotice({ kind: "error", text: t("Couldn't check for updates.") }),
+            markChecked();
+            void findUpdateOffer(__APP_VERSION__).then(
+              (offer) => showUpdateOffer(offer, true),
+              () => showUpdateOffer({ kind: "failed" }, true),
             );
           },
           toggleAutoUpdates: () => {
@@ -1197,6 +1245,7 @@ export function App({
       }),
     [
       store,
+      showUpdateOffer,
       editStore,
       layerOps,
       flip,

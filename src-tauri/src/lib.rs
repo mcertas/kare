@@ -91,6 +91,9 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         // Güncelleme bildirimindeki sürüm sayfası sistemin tarayıcısında (v2.25).
         .plugin(tauri_plugin_opener::init())
+        // Kendiliğinden güncelleme ve kurulumdan sonra yeniden başlatma (v2.25).
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(LaunchFile(Mutex::new(from_args)))
         .invoke_handler(tauri::generate_handler![launch_file_name, read_launch_file])
         .build(tauri::generate_context!())

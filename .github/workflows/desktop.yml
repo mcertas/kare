@@ -1,6 +1,8 @@
 # Masaüstü kurulum dosyaları (v2.21): bir sürüm etiketi (v*) gönderilince GitHub'ın Windows,
 # macOS ve Linux makinelerinde Tauri ile derlenir ve o sürümün GitHub Releases sayfasına
 # eklenir. Kurulum dosyaları yalnızca burada üretilir; depoya girmez. İmzasızdır (bkz. README).
+# Güncelleme dosyaları (v2.25) ise güncelleme anahtarıyla imzalanır ve latest.json ile sürüm
+# sayfasına eklenir; anahtar deponun gizli değerlerindedir (TAURI_SIGNING_PRIVATE_KEY, ADR 0069).
 # Dış eylemler sürüm etiketine değil commit koduna sabitlenir (v2.21.1): etiket sonradan
 # başka koda taşınsa da derlemeye giremez. Güncellemek için yeni kodu yorumdaki etiketten alın.
 name: Desktop installers
@@ -63,6 +65,9 @@ jobs:
       - uses: tauri-apps/tauri-action@84b9d35b5fc46c1e45415bdb6144030364f7ebc5 # v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Kendiliğinden güncelleme (v2.25): güncelleme dosyalarının imzası.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tauriScript: pnpm tauri
           args: ${{ matrix.args }}
@@ -75,7 +80,8 @@ jobs:
             - **macOS:** the `.dmg` file (works on Intel and Apple Silicon Macs).
             - **Linux:** the `.AppImage` file, or `.deb` (Debian, Ubuntu) / `.rpm` (Fedora).
 
-            The installers are not signed yet. Windows may show "Windows protected your PC":
+            Installed kare updates itself: when a new version is out, it offers to install it and
+            restart. The installers are not signed. Windows may show "Windows protected your PC":
             click **More info → Run anyway**. On macOS, open the app once, then go to
             **System Settings → Privacy & Security** and click **Open Anyway**. See the README
             for details and the CHANGELOG for what changed in this version.

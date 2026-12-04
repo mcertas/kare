@@ -4,28 +4,31 @@ kare itself is released under the [MIT License](LICENSE).
 
 Dependencies shipped with the application (runtime):
 
-| Package                   | License           | Used in | Purpose                                                    |
-| ------------------------- | ----------------- | ------- | ---------------------------------------------------------- |
-| react                     | MIT               | app     | User interface                                             |
-| react-dom                 | MIT               | app     | User interface                                             |
-| nanoid                    | MIT               | core    | ID generation                                              |
-| zod                       | MIT               | io      | File schema validation                                     |
-| fflate                    | MIT               | io, app | `.kare` package (zip), PNG compression                     |
-| polygon-clipping          | MIT               | core    | Blob and Erase (shape union and cutting)                   |
-| gifenc                    | MIT               | app     | GIF export                                                 |
-| mp4-muxer                 | MIT               | app     | MP4 export (container)                                     |
-| webm-muxer                | MIT               | app     | WebM export (container)                                    |
-| ag-psd                    | MIT               | app     | PSD import (loaded only when used)                         |
-| base64-js                 | MIT               | app     | Used by ag-psd                                             |
-| pako                      | MIT and Zlib      | app     | Used by ag-psd (PSD decompression)                         |
-| @tauri-apps/api           | Apache-2.0 or MIT | app     | Desktop app only: opening a double-clicked file            |
-| @tauri-apps/plugin-dialog | Apache-2.0 or MIT | app     | Desktop app only: system open and save windows             |
-| @tauri-apps/plugin-fs     | Apache-2.0 or MIT | app     | Desktop app only: reading and writing the picked files     |
-| @tauri-apps/plugin-opener | Apache-2.0 or MIT | app     | Desktop app only: opening the release page (update notice) |
+| Package                    | License           | Used in | Purpose                                                    |
+| -------------------------- | ----------------- | ------- | ---------------------------------------------------------- |
+| react                      | MIT               | app     | User interface                                             |
+| react-dom                  | MIT               | app     | User interface                                             |
+| nanoid                     | MIT               | core    | ID generation                                              |
+| zod                        | MIT               | io      | File schema validation                                     |
+| fflate                     | MIT               | io, app | `.kare` package (zip), PNG compression                     |
+| polygon-clipping           | MIT               | core    | Blob and Erase (shape union and cutting)                   |
+| gifenc                     | MIT               | app     | GIF export                                                 |
+| mp4-muxer                  | MIT               | app     | MP4 export (container)                                     |
+| webm-muxer                 | MIT               | app     | WebM export (container)                                    |
+| ag-psd                     | MIT               | app     | PSD import (loaded only when used)                         |
+| base64-js                  | MIT               | app     | Used by ag-psd                                             |
+| pako                       | MIT and Zlib      | app     | Used by ag-psd (PSD decompression)                         |
+| @tauri-apps/api            | Apache-2.0 or MIT | app     | Desktop app only: opening a double-clicked file            |
+| @tauri-apps/plugin-dialog  | Apache-2.0 or MIT | app     | Desktop app only: system open and save windows             |
+| @tauri-apps/plugin-fs      | Apache-2.0 or MIT | app     | Desktop app only: reading and writing the picked files     |
+| @tauri-apps/plugin-opener  | Apache-2.0 or MIT | app     | Desktop app only: opening the release page (update notice) |
+| @tauri-apps/plugin-updater | Apache-2.0 or MIT | app     | Desktop app only: downloading and installing updates       |
+| @tauri-apps/plugin-process | Apache-2.0 or MIT | app     | Desktop app only: restarting after an update               |
 
 The desktop app (installers built on GitHub) also ships the [Tauri](https://tauri.app) runtime,
-its dialog, file system, single-instance and opener plugins (`tauri-plugin-dialog`,
-`tauri-plugin-fs`, `tauri-plugin-single-instance`, `tauri-plugin-opener`) and their Rust
+its dialog, file system, single-instance, opener, updater and process plugins
+(`tauri-plugin-dialog`, `tauri-plugin-fs`, `tauri-plugin-single-instance`,
+`tauri-plugin-opener`, `tauri-plugin-updater`, `tauri-plugin-process`) and their Rust
 dependencies (MIT or Apache-2.0). It draws with the system's own web view
 (WebView2 on Windows, WebKit on macOS and Linux), which is part of the operating system and not
 shipped. The Tauri command line (`@tauri-apps/cli`, Apache-2.0 or MIT) is a development tool.

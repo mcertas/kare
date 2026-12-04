@@ -37,8 +37,9 @@ Installers for Windows, macOS and Linux are on the
 - **macOS:** the `.dmg` file (Intel and Apple Silicon).
 - **Linux:** the `.AppImage` file, or `.deb` (Debian, Ubuntu) / `.rpm` (Fedora).
 
-They need nothing else installed. The installers are not signed yet, so the system warns the
-first time:
+They need nothing else installed. Once installed, kare updates itself: when a new version is out
+it offers **Install and Restart** (Linux `.deb` and `.rpm` installs show a link to this page
+instead). The installers are not signed, so the system warns the first time:
 
 - **Windows** shows "Windows protected your PC": click **More info → Run anyway**.
 - **macOS** says the app can't be opened: open it once, then go to **System Settings → Privacy &
@@ -50,9 +51,8 @@ it in kare. A file opened this way asks where to save the first time you press S
 The desktop app is the same kare as in the browser, in its own window. It keeps its own
 autosave, separate from the browser's. Open, Save and Export use the system's own file windows
 on every system. It runs as one window: double-clicking another `.kare` file while it is open
-opens that file there (asking about unsaved changes first). Once a day it checks whether a new
-version is out and shows a **Download** button that opens the Releases page; turn that off with
-**Help → Toggle Automatic Update Check** (see [PRIVACY](PRIVACY.md)).
+opens that file there (asking about unsaved changes first). It checks for a new version once a
+day; turn that off with **Help → Toggle Automatic Update Check** (see [PRIVACY](PRIVACY.md)).
 
 The installers are built only on GitHub (`.github/workflows/desktop.yml`) when a version tag is
 pushed; nothing is built on your computer.

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { CHECK_INTERVAL_MS, checkDue, isNewer, latestRelease, parseVersion } from "../src/updates";
+import {
+  CHECK_INTERVAL_MS,
+  checkDue,
+  findUpdateOffer,
+  isNewer,
+  latestRelease,
+  parseVersion,
+} from "../src/updates";
 
 // Güncelleme bildirimi (v2.25).
 
@@ -40,5 +47,49 @@ describe("en son sürüm", () => {
     ).toBeNull();
     expect(await latestRelease(answer({ message: "Not Found" }))).toBeNull();
     expect(await latestRelease(answer(null))).toBeNull();
+  });
+});
+
+describe("güncelleme kararı (v2.25)", () => {
+  const release = {
+    version: "2.26.0",
+    url: "https://github.com/mcertas/kare/releases/tag/v2.26.0",
+  };
+  const update = { version: "2.26.0", install: () => Promise.resolve() };
+
+  it("güncelleyici varsa kur; güncelse güncel", async () => {
+    const offer = await findUpdateOffer("2.25.0", {
+      installable: () => Promise.resolve(update),
+      release: () => Promise.reject(new Error("sorulmamalı")),
+    });
+    expect(offer).toEqual({ kind: "install", update });
+    expect(
+      await findUpdateOffer("2.25.0", {
+        installable: () => Promise.resolve(null),
+        release: () => Promise.resolve(release),
+      }),
+    ).toEqual({ kind: "latest" });
+  });
+
+  it("güncelleyici yoksa (deb, rpm) sürüm sayfası; o da yoksa sorulamadı", async () => {
+    const missing = () => Promise.reject(new Error("updater yok"));
+    expect(
+      await findUpdateOffer("2.25.0", {
+        installable: missing,
+        release: () => Promise.resolve(release),
+      }),
+    ).toEqual({ kind: "page", release });
+    expect(
+      await findUpdateOffer("2.26.0", {
+        installable: missing,
+        release: () => Promise.resolve(release),
+      }),
+    ).toEqual({ kind: "latest" });
+    expect(
+      await findUpdateOffer("2.25.0", {
+        installable: missing,
+        release: () => Promise.reject(new Error("ağ yok")),
+      }),
+    ).toEqual({ kind: "failed" });
   });
 });

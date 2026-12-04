@@ -209,6 +209,11 @@ export const tr: Catalog = {
   "kare {version} is the latest version.": "kare {version} en son sürüm.",
   "kare {version} is available.": "kare {version} çıktı.",
   Download: "İndir",
+  "Install and Restart": "Kur ve Yeniden Başlat",
+  "Downloading kare {version}…": "kare {version} indiriliyor…",
+  "Downloading kare {version}… {percent}%": "kare {version} indiriliyor… %{percent}",
+  "Couldn't install the update. Download it from the Releases page.":
+    "Güncelleme kurulamadı. Sürüm sayfasından indir.",
   "kare checks for a new version once a day.":
     "kare günde bir kez yeni sürüm olup olmadığına bakar.",
   "kare no longer checks for new versions by itself.":

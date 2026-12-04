@@ -1,7 +1,8 @@
-// Güncelleme bildirimi (v2.25): masaüstü uygulaması günde en çok bir kez GitHub'daki en son
-// sürüme bakar; daha yeniyse bildirim gösterilir, düğme sürüm sayfasını sistemin tarayıcısında
-// açar. Giden tek istek sürüm sorgusudur (projeden ya da bilgisayardan hiçbir şey gitmez);
-// Help menüsünden kapatılabilir (PRIVACY.md). Tarayıcıdaki kare hep güncel sürümdür, bakmaz.
+// Güncelleme (v2.25): masaüstü uygulaması günde en çok bir kez yeni sürüme bakar. Tauri'nin
+// güncelleyicisi varsa (Windows, macOS, AppImage) imzalı güncellemeyi indirip kurar ve kare'yi
+// yeniden başlatır; yoksa (deb, rpm) ya da kurulamazsa GitHub'daki sürüm sayfasını gösteren
+// bildirime düşer. Projeden ya da bilgisayardan hiçbir şey gitmez; Help menüsünden kapatılabilir
+// (PRIVACY.md, ADR 0068 ve 0069). Tarayıcıdaki kare hep güncel sürümdür, bakmaz.
 
 /** En son sürümün adresi (GitHub API, girişsiz). */
 const LATEST_URL = "https://api.github.com/repos/mcertas/kare/releases/latest";
@@ -82,19 +83,79 @@ async function defaultFetch(url: string): Promise<unknown> {
   return response.ok ? response.json() : null;
 }
 
-/**
- * Daha yeni sürüm varsa onu döndürür. `manual` değilse yalnızca zamanı geldiyse sorar; her
- * sorgu zamanı kaydedilir.
- */
-export async function findUpdate(current: string, manual: boolean): Promise<Release | null> {
-  if (!manual && !checkDue(autoCheckEnabled(), lastChecked(), Date.now())) return null;
+/** Kendiliğinden denetimin zamanı geldi mi (ayar ve son denetim zamanıyla)? */
+export function autoCheckDue(): boolean {
+  return checkDue(autoCheckEnabled(), lastChecked(), Date.now());
+}
+
+/** Denetim zamanını kaydeder (bir sonraki kendiliğinden denetim bir gün sonra). */
+export function markChecked(): void {
   try {
     localStorage.setItem(LAST_KEY, String(Date.now()));
   } catch {
     // Kayıt olmasa da denetlenir.
   }
-  const release = await latestRelease();
-  return release && isNewer(release.version, current) ? release : null;
+}
+
+/** Kendi kendine kurulabilen güncelleme. */
+export interface InstallableUpdate {
+  readonly version: string;
+  /** İndirir, kurar ve kare'yi yeniden başlatır; ilerleme 0–1 (boyut bilinmiyorsa `null`). */
+  install(onProgress: (fraction: number | null) => void): Promise<void>;
+}
+
+/**
+ * Tauri'nin güncelleyicisine sorar: kurulabilir güncelleme ya da `null` (güncel). Güncelleyici
+ * bu kurulumda yoksa ya da ulaşılamazsa hata fırlatır.
+ */
+export async function checkInstallable(): Promise<InstallableUpdate | null> {
+  const { check } = await import("@tauri-apps/plugin-updater");
+  const update = await check();
+  if (!update) return null;
+  return {
+    version: update.version,
+    async install(onProgress) {
+      let total = 0;
+      let done = 0;
+      await update.downloadAndInstall((event) => {
+        if (event.event === "Started") total = event.data.contentLength ?? 0;
+        else if (event.event === "Progress") {
+          done += event.data.chunkLength;
+          onProgress(total > 0 ? Math.min(1, done / total) : null);
+        }
+      });
+      const { relaunch } = await import("@tauri-apps/plugin-process");
+      await relaunch();
+    },
+  };
+}
+
+/** Denetimin sonucu: kur, sürüm sayfasını göster, güncel, ya da sorulamadı. */
+export type UpdateOffer =
+  | { readonly kind: "install"; readonly update: InstallableUpdate }
+  | { readonly kind: "page"; readonly release: Release }
+  | { readonly kind: "latest" }
+  | { readonly kind: "failed" };
+
+/**
+ * Yeni sürüm var mı: önce güncelleyici (kurulabilir güncelleme); o yoksa ya da hata verirse
+ * GitHub'ın sürüm sorgusu (sürüm sayfası bildirimi).
+ */
+export async function findUpdateOffer(
+  current: string,
+  sources: {
+    installable(): Promise<InstallableUpdate | null>;
+    release(): Promise<Release | null>;
+  } = { installable: checkInstallable, release: () => latestRelease() },
+): Promise<UpdateOffer> {
+  try {
+    const update = await sources.installable();
+    return update ? { kind: "install", update } : { kind: "latest" };
+  } catch {
+    const release = await sources.release().catch(() => null);
+    if (!release) return { kind: "failed" };
+    return isNewer(release.version, current) ? { kind: "page", release } : { kind: "latest" };
+  }
 }
 
 /** Sürüm sayfasını sistemin tarayıcısında açar (masaüstü). */
