@@ -81,7 +81,11 @@ format 9:
 "closed" }…], "mode": "area" | "outline" }`, shapes flattened to polygons in the layer's
   coordinates. With it, particles are born inside the closed paths (even-odd, `area`) or on the
   paths (`outline`; also when no path is closed) instead of in `emitter`, which then holds the
-  paths' bounding box. Older versions ignore it and use that box.
+  paths' bounding box. Older versions ignore it and use that box. Its optional `source` (kare
+  2.25) is `{ "layerId", "shapeIds": [...] }`: when that vector layer and at least one of the
+  shapes exist, the paths are rebuilt on every frame from the shapes as they are on that frame,
+  mapped from the source layer's stored transform to the particle layer's; otherwise `paths`
+  is used.
 
 ## formatVersion 9
 

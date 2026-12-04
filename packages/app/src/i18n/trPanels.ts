@@ -1245,6 +1245,10 @@ export const trPanels: Catalog = {
     "Ayarları bu sayfa boyutuna göre hazır bir efektle değiştirir. Ateş ve Duman katmanın efektlerine bulanıklık da ekler (Ateş ayrıca ışıma); başka bir hazır ayar, değiştirmediysen bunları kaldırır.",
   Fire: "Ateş",
   "Particle drawing": "Parçacık çizimi",
+  "The linked shapes are gone: a copy of them is used.":
+    "Bağlı şekiller silinmiş: onların bir kopyası kullanılıyor.",
+  "Follows the shapes on {layer}: edit them and the particles follow.":
+    "{layer} katmanındaki şekilleri izler: onları düzenleyince parçacıklar da değişir.",
   "(missing layer)": "(katman yok)",
   Turn: "Dönüş",
   "How particles turn": "Parçacıkların nasıl döndüğü",

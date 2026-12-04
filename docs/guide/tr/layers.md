@@ -366,10 +366,10 @@ ayarları yan paneldedir.
 - **Yayıcı olarak şekil**: bir vektör katmanında şekilleri seçip **Layer → Particles from
   Selected Shapes**'i (Seçili Şekillerden Parçacıklar) seçin. Hemen üstte aynı dönüşümle yeni
   bir parçacık katmanı çıkar; parçacıklar şekillerin **Inside** (içinde) ya da **On the
-  outline** (kenarında) doğar (logoda parıltı, kütük boyunca ateş). Şekiller kopyalanır:
-  sonradan düzenlemek yayıcıyı değiştirmez (komutu yeniden seçin); ikisini birlikte taşımak
-  için bir gruba koyun. Hazır ayarlar şekli korur; **Use a rectangle** (dikdörtgen kullan)
-  çevresindeki dikdörtgene döner.
+  outline** (kenarında) doğar (logoda parıltı, kütük boyunca ateş). Yayıcı şekillere bağlı
+  kalır: onları düzenleyince, noktalarını canlandırınca ya da katmanlarını taşıyınca parçacıklar
+  da izler. Şekiller silinirse yayıcı, oluşturulduğu andaki kopyayı kullanır. Hazır ayarlar
+  şekli korur; **Use a rectangle** (dikdörtgen kullan) çevresindeki dikdörtgene döner.
 - **Rate** (saniyedeki parçacık) ve **Life** (ömür, saniye). **Already running on frame 0**
   (0. karede başlamış olsun) efekti bir süredir sürüyormuş gibi başlatır; yağmur sayfayı baştan
   kaplar. **Rate** canlandırılabilir: sonraki bir karede değiştirince renk efektlerindeki gibi

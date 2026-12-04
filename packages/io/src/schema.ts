@@ -434,6 +434,8 @@ const layer: z.ZodType<unknown> = z.lazy(() =>
           .looseObject({
             paths: z.array(z.looseObject({ points: z.array(vec2), closed: z.boolean() })),
             mode: z.enum(["area", "outline"]),
+            // Canlı bağ (v2.25, isteğe bağlı).
+            source: z.looseObject({ layerId: id, shapeIds: z.array(id) }).optional(),
           })
           .optional(),
       }),

@@ -477,3 +477,89 @@ describe("çizim parçacık (v2.25)", () => {
     expect(apply(60, 60).y).toBeCloseTo(210);
   });
 });
+
+describe("canlı şekil yayıcı (v2.25)", () => {
+  const point = (id: string, x: number, y: number) => ({
+    id,
+    x,
+    y,
+    mode: "corner" as const,
+    handleIn: { x: 0, y: 0 },
+    handleOut: { x: 0, y: 0 },
+  });
+  /** (x0, y0)'da 100×100 dolgulu kare. */
+  const square = (x0: number, y0: number): Shape => ({
+    id: "sq",
+    style: { ...DEFAULT_STYLE, fill: "#ff0000" },
+    contours: [
+      {
+        id: "c",
+        closed: true,
+        points: [
+          point("a", x0, y0),
+          point("b", x0 + 100, y0),
+          point("d", x0 + 100, y0 + 100),
+          point("e", x0, y0 + 100),
+        ],
+      },
+    ],
+  });
+  /** Kaynak katman ve ondan yaratılan, hareketsiz parçacıklı yayıcı. */
+  function setup(): KareDocument {
+    const source = { ...createVectorLayer("Logo"), id: "logo", shapes: [square(100, 100)] };
+    const made = createShapeEmitterLayer("P", source, source.shapes, meta);
+    if (!made) throw new Error("yayıcı yok");
+    const emitter = {
+      ...made,
+      id: "p",
+      particles: { ...made.particles, speed: 0, wobble: 0, rate: 300, life: 0.5, preroll: true },
+    };
+    return { ...createDocument({ ...meta, fps: 10 }), layers: [source, emitter] };
+  }
+  const inside = (d: KareDocument, x0: number, y0: number) =>
+    resolved(d, 5).particles.every(
+      (p) => p.x >= x0 - 1e-6 && p.x <= x0 + 100 + 1e-6 && p.y >= y0 - 1 && p.y <= y0 + 101,
+    );
+
+  it("yaratılan yayıcı kaynağa bağlı; parçacıklar karenin içinde", () => {
+    const d = setup();
+    const layer = d.layers[1];
+    expect(layer?.type === "particles" && layer.particles.emitterShape?.source).toEqual({
+      layerId: "logo",
+      shapeIds: ["sq"],
+    });
+    expect(resolved(d, 5).particles.length).toBeGreaterThan(50);
+    expect(inside(d, 100, 100)).toBe(true);
+  });
+
+  it("şekil taşınınca yayıcı da taşınır", () => {
+    const d = setup();
+    const moved: KareDocument = {
+      ...d,
+      layers: d.layers.map((l) => (l.id === "logo" ? { ...l, shapes: [square(400, 300)] } : l)),
+    };
+    expect(inside(moved, 400, 300)).toBe(true);
+  });
+
+  it("kaynak katman kaydırılınca yayıcı onu izler", () => {
+    const d = setup();
+    const shifted: KareDocument = {
+      ...d,
+      layers: d.layers.map((l) =>
+        l.id === "logo" ? { ...l, transform: { ...l.transform, x: l.transform.x + 50 } } : l,
+      ),
+    };
+    // Parçacık katmanının koordinatında kare 50 birim sağa kaydı.
+    expect(inside(shifted, 150, 100)).toBe(true);
+  });
+
+  it("şekil silinince oluşturulduğu andaki kopya kullanılır", () => {
+    const d = setup();
+    const emptied: KareDocument = {
+      ...d,
+      layers: d.layers.map((l) => (l.id === "logo" ? { ...l, shapes: [] } : l)),
+    };
+    expect(resolved(emptied, 5).particles.length).toBeGreaterThan(50);
+    expect(inside(emptied, 100, 100)).toBe(true);
+  });
+});

@@ -353,9 +353,10 @@ while the layer is selected.
 - **A shape as emitter**: select shapes on a vector layer and choose **Layer → Particles from
   Selected Shapes**. A new particle layer appears just above, with the same transform, and the
   particles are born **Inside** the shapes or **On the outline** (sparkles on a logo, fire
-  along a log). The shapes are copied: editing them later doesn't change the emitter (choose
-  the command again), and to move both together put them in a group. Presets keep the shape;
-  **Use a rectangle** goes back to the rectangle around it.
+  along a log). The emitter stays linked to the shapes: edit them, animate their points or move
+  their layer, and the particles follow. If the shapes are deleted, the emitter keeps the copy
+  made when it was created. Presets keep the shape; **Use a rectangle** goes back to the
+  rectangle around it.
 - **Rate** (particles per second) and **Life** (seconds). **Already running on frame 0** starts
   the effect as if it had been going for a while, so the rain already covers the page.
   **Rate** can be animated: change it on a later frame and it makes a key (◆), like the color

@@ -51,6 +51,14 @@ const DRAWING = "drawing";
 
 export function ParticlePanel({ doc, store, layer, frame, interpolation }: ParticlePanelProps) {
   const settings = layer.particles;
+  // Canlı şekil yayıcı (v2.25): bağlı katmanın adı; şekiller silindiyse null, bağ yoksa undefined.
+  const link = settings.emitterShape?.source;
+  const linkedLayer = link ? findLayer(doc, link.layerId) : undefined;
+  const linkedName = !link
+    ? undefined
+    : linkedLayer?.type === "vector" && linkedLayer.shapes.some((s) => link.shapeIds.includes(s.id))
+      ? linkedLayer.name
+      : null;
   // Çizim parçacık olabilecek katmanlar: şekli olan vektör katmanları (metin ve not değil).
   const drawings = flattenLayers(doc.layers)
     .map((entry) => entry.layer)
@@ -241,6 +249,15 @@ export function ParticlePanel({ doc, store, layer, frame, interpolation }: Parti
               {t("Use a rectangle")}
             </button>
           </div>
+          {linkedName !== undefined && (
+            <p className="hint">
+              {linkedName === null
+                ? t("The linked shapes are gone: a copy of them is used.")
+                : t("Follows the shapes on {layer}: edit them and the particles follow.", {
+                    layer: linkedName,
+                  })}
+            </p>
+          )}
         </>
       ) : (
         <>

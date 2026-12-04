@@ -1,4 +1,4 @@
-import type { Mat2D, Vec2 } from "@kare/geometry";
+import { transformPoint, type Mat2D, type Vec2 } from "@kare/geometry";
 import { channelValue, mixColor } from "./animation";
 import { densePolyline } from "./boolean";
 import {
@@ -169,7 +169,10 @@ function shapeSampler(shape: ParticleEmitterShape): ShapeSampler | null {
  * Seçilen şekillerden yayıcı şekil (v2.24): konturlar katmanın koordinatında çokgene açılır.
  * Dolgulu kapalı şekil varsa alan, yoksa kenar kipiyle başlar. Şekil yoksa `null`.
  */
-export function emitterShapeFrom(shapes: readonly Shape[]): ParticleEmitterShape | null {
+export function emitterShapeFrom(
+  shapes: readonly Shape[],
+  matrix?: Mat2D,
+): ParticleEmitterShape | null {
   const contours = shapes.flatMap((s) => s.contours).filter((c) => c.points.length > 0);
   if (contours.length === 0) return null;
   let minX = Infinity;
@@ -187,10 +190,10 @@ export function emitterShapeFrom(shapes: readonly Shape[]): ParticleEmitterShape
   // Adım şeklin boyuna göre: büyük şekilde dosya şişmesin, küçükte eğri kırık görünmesin.
   const step = Math.max(0.5, Math.hypot(maxX - minX, maxY - minY) / 300);
   const paths = contours.map((c) => ({
-    points: densePolyline(c, step).map((p) => ({
-      x: Math.round(p.x * 100) / 100,
-      y: Math.round(p.y * 100) / 100,
-    })),
+    points: densePolyline(c, step).map((p) => {
+      const q = matrix ? transformPoint(matrix, p) : p;
+      return { x: Math.round(q.x * 100) / 100, y: Math.round(q.y * 100) / 100 };
+    }),
     closed: c.closed,
   }));
   const filled = shapes.some(
@@ -228,8 +231,13 @@ export function createShapeEmitterLayer(
   shapes: readonly Shape[],
   meta: Pick<DocumentMeta, "width" | "height">,
 ): ParticleLayer | null {
-  const emitterShape = emitterShapeFrom(shapes);
-  if (!emitterShape) return null;
+  const copy = emitterShapeFrom(shapes);
+  if (!copy) return null;
+  // Canlı bağ (v2.25): şekiller değişince yayıcı da değişir; kopya yedektir.
+  const emitterShape: ParticleEmitterShape = {
+    ...copy,
+    source: { layerId: source.id, shapeIds: shapes.map((s) => s.id) },
+  };
   const layer = createParticleLayer(name, "dust", meta);
   return {
     ...layer,

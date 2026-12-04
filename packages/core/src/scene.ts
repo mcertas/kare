@@ -37,6 +37,7 @@ import type {
   Layer,
   LayerTransform,
   ParticleShape,
+  ParticleEmitterShape,
   ParticleSprite,
   Shape,
   ShapeStyle,
@@ -68,7 +69,7 @@ import {
   symbolFrame,
 } from "./symbol-view";
 import { evaluateLayerEffects } from "./effects";
-import { channelBirths, simulateParticles, type Particle } from "./particles";
+import { channelBirths, emitterShapeFrom, simulateParticles, type Particle } from "./particles";
 import { hiddenBones, keyedVisible, shapeHiddenByBones } from "./visibility";
 
 export interface ResolvedShape {
@@ -520,6 +521,50 @@ function resolveShapes(
     }
     return { ...shape, contours, style, ...(strokeContours ? { strokeContours } : {}) };
   });
+}
+
+const liveEmitters = new WeakMap<
+  ParticleEmitterShape,
+  { shapes: readonly ResolvedShape[]; matrix: Mat2D; shape: ParticleEmitterShape }
+>();
+
+/**
+ * Canlı şekil yayıcı (v2.25): bağlı şekiller bu karedeki halleriyle, kaynak katmanın koordinatından
+ * parçacık katmanınınkine (ikisinin kayıtlı dönüşümleriyle) çevrilerek. Bağ yoksa, kaynak
+ * bulunamazsa kayıtlı kopya. Şekiller ve dönüşüm değişmedikçe aynı nesne döner (örnekleyici
+ * önbellekte kalır).
+ */
+function liveEmitterShape(
+  doc: KareDocument,
+  layer: Layer & { type: "particles" },
+  animation: Animation,
+  frame: number,
+): ParticleEmitterShape | undefined {
+  const stored = layer.particles.emitterShape;
+  const link = stored?.source;
+  if (!stored || !link) return stored;
+  const source = findLayer(doc, link.layerId);
+  if (source?.type !== "vector") return stored;
+  const ids = new Set(link.shapeIds);
+  const shapes = source.shapes.filter((s) => ids.has(s.id));
+  if (shapes.length === 0) return stored;
+  const resolved = resolveShapes(shapes, animation, frame, new Map(), new Map());
+  const inverse = invert(layerMatrix(layer.transform)) ?? IDENTITY;
+  const matrix = multiply(inverse, layerMatrix(source.transform));
+  const hit = liveEmitters.get(stored);
+  if (
+    hit &&
+    sameMatrix(hit.matrix, matrix) &&
+    hit.shapes.length === resolved.length &&
+    hit.shapes.every((s, i) => s === resolved[i])
+  ) {
+    return hit.shape;
+  }
+  const made = emitterShapeFrom(resolved, matrix);
+  if (!made) return stored;
+  const shape: ParticleEmitterShape = { ...made, mode: stored.mode, source: link };
+  liveEmitters.set(stored, { shapes: resolved, matrix, shape });
+  return shape;
 }
 
 /**
@@ -1544,11 +1589,17 @@ function resolveLayers(
           ? channelBirths(rate, fps, `layer:${layer.id}:rate`, layer.particles)
           : undefined;
         const sprite = particleSprite(parent.doc, layer.particles.sprite, animation, frame);
+        // Canlı şekil yayıcı (v2.25): kaynak şekillerin bu karedeki hali.
+        const emitterShape = liveEmitterShape(parent.doc, layer, animation, frame);
+        const settings =
+          emitterShape === layer.particles.emitterShape
+            ? layer.particles
+            : { ...layer.particles, emitterShape };
         out.push({
           ...base,
           kind: "particles",
           shape: layer.particles.shape,
-          particles: simulateParticles(layer.particles, frame / fps, births),
+          particles: simulateParticles(settings, frame / fps, births),
           ...(sprite ? { sprite } : {}),
         });
         break;

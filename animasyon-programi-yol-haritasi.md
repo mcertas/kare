@@ -746,8 +746,10 @@ Sıra önemli: önce ölçüm.
   şekilleri; iki çizicide de (WebGPU farkı 0,18). Eski sürümler kare çizer.
   **Yapıldı (4 Aralık 2026, `feat/shape-emitter`):** Layer → Particles from Selected Shapes;
   şekiller çokgen olarak kopyalanır (`emitterShape`, format değişmedi), içinde ya da kenarında
-  doğar; yeni katman kaynağın dönüşümünü alır. Canlı bağ (şekil değişince yayıcı da değişsin)
-  ileride.
+  doğar; yeni katman kaynağın dönüşümünü alır.
+  **Canlı bağ yapıldı (4 Aralık 2026, `feat/live-emitter`):** `emitterShape.source` (katman ve
+  şekil kimlikleri); her karede bağlı şekiller bu karedeki halleriyle, iki katmanın kayıtlı
+  dönüşümleri arasında çevrilerek yeniden kurulur (değişmedikçe önbellekte); kaynak yoksa kopya.
 - Ateş ve duman hazır ayarları.
   **Yapıldı (4 Aralık 2026, `feat/fire-smoke`):** iki hazır ayar; yumuşaklık için katmana
   bulanıklık (ateşe ışıma) ekler, başka hazır ayar seçilince değiştirilmemişse kalkar. Format

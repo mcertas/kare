@@ -878,6 +878,12 @@ export interface ParticleSprite {
 export interface ParticleEmitterShape {
   readonly paths: readonly { readonly points: readonly Vec2[]; readonly closed: boolean }[];
   readonly mode: "area" | "outline";
+  /**
+   * Canlı bağ (v2.25, isteğe bağlı): yayıcı her karede bu şekillerden yeniden kurulur (şekil
+   * düzenlenince, noktaları canlanınca, kaynak katman taşınınca izler). Şekiller ya da katman
+   * yoksa `paths` (oluşturulduğu andaki kopya) kullanılır.
+   */
+  readonly source?: { readonly layerId: Id; readonly shapeIds: readonly Id[] };
 }
 
 /** Parçacık katmanı (v2.24): yağmur, kar, toz, kıvılcım. Çizilen parçacıklar düzenlenmez. */
