@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.25.0] — 2026-12-04 · Self-updating desktop app, raster auto-color, video import
 
 ### Added
 

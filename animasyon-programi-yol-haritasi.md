@@ -605,6 +605,12 @@ Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Ara
   renklendirme ve hizalama, raster boya kovası, dosya boyut sınırları ve vitest 4, masaüstünde
   sistemin dosya pencereleri, ölçümler ve yarım kalanlar, WebGPU karşılaştırma testinin düzeltmesi.
 
+#### v2.25 — Kendini güncelleyen masaüstü, raster renklendirme, video içe aktarma (yayımlandı 4 Aralık 2026)
+- 4 Aralık'ta yapılanlar bu sürümde toplandı: raster otomatik renklendirme ve Alt+tık renk alma,
+  dönen/büyüyen parçaların eşlenmesi, video içe aktarma, masaüstünde tek pencere ve kendiliğinden
+  güncelleme (kurulum dosyaları imzasız), çizim parçacıklar ve canlı şekil yayıcı, kod sağlığı
+  (büyük dosyalar bölündü, arayüz testleri, CI'da Firefox).
+
 ### Bekleyen istekler (sürümü henüz belirlenmedi)
 
 Kullanıcının biriktirdiği istekler (26 Kasım 2026). Kullanıcı "başlayalım" deyince birlikte
