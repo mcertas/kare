@@ -180,6 +180,9 @@ Yarım kalmış özellikleri (örn. smart bones) `main`'e koyup bayrakla gizle. 
 
 ## 4. Sürüm Yol Haritası
 
+> Kutular 4 Aralık 2026'da toplu işaretlendi: v0.1–v1.0 sürümleri yayımlandı ve işleri yapıldı;
+> ölçütler o gün tek tek yeniden denetlenmedi.
+
 Zorluk: ★ (kolay) … ★★★★★ (çok zor). Her sürümde **Kabul Kriterleri** geçilmeden bir sonrakine geçme.
 
 ---
@@ -196,10 +199,10 @@ Zorluk: ★ (kolay) … ★★★★★ (çok zor). Her sürümde **Kabul Kriter
 - `CLAUDE.md` ve `docs/adr/0001-architecture.md`
 
 **Kabul kriterleri**
-- [ ] `pnpm test` ve `pnpm build` CI'da yeşil
-- [ ] Pan/zoom akıcı, zoom imleç etrafında
-- [ ] Örnek bir komut (ör. "doküman adını değiştir") undo/redo ile çalışıyor (birim testli)
-- [ ] `core` paketi DOM'a bağımlı değil (Node'da testler çalışıyor)
+- [x] `pnpm test` ve `pnpm build` CI'da yeşil
+- [x] Pan/zoom akıcı, zoom imleç etrafında
+- [x] Örnek bir komut (ör. "doküman adını değiştir") undo/redo ile çalışıyor (birim testli)
+- [x] `core` paketi DOM'a bağımlı değil (Node'da testler çalışıyor)
 
 ---
 
@@ -215,9 +218,9 @@ Zorluk: ★ (kolay) … ★★★★★ (çok zor). Her sürümde **Kabul Kriter
 - Hit-test (nokta ve çizgi üzerine gelme vurgusu)
 
 **Kabul kriterleri**
-- [ ] 100 noktalı bir şekil çizilip düzenlenebiliyor
-- [ ] Her işlem tek bir undo adımıyla geri alınıyor (sürükleme tek adım)
-- [ ] Hit-test birim testleri var
+- [x] 100 noktalı bir şekil çizilip düzenlenebiliyor
+- [x] Her işlem tek bir undo adımıyla geri alınıyor (sürükleme tek adım)
+- [x] Hit-test birim testleri var
 
 ---
 
@@ -233,9 +236,9 @@ Zorluk: ★ (kolay) … ★★★★★ (çok zor). Her sürümde **Kabul Kriter
 - Dolgu kuralı (even-odd / nonzero) ve **delikli şekiller**
 
 **Kabul kriterleri**
-- [ ] Eğri düzenleme akıcı; render ile hit-test uyumlu
-- [ ] Geometri paketi için bezier testleri (nokta üzerinde mesafe, bölme, uzunluk)
-- [ ] İçinde delik olan şekil doğru boyanıyor
+- [x] Eğri düzenleme akıcı; render ile hit-test uyumlu
+- [x] Geometri paketi için bezier testleri (nokta üzerinde mesafe, bölme, uzunluk)
+- [x] İçinde delik olan şekil doğru boyanıyor
 
 ---
 
@@ -251,9 +254,9 @@ Zorluk: ★ (kolay) … ★★★★★ (çok zor). Her sürümde **Kabul Kriter
 - Katman Dönüştür (transform) aracı
 
 **Kabul kriterleri**
-- [ ] 3 seviyeli iç içe grup doğru dönüşüyor (birim testli matris hesabı)
-- [ ] Kilitli/gizli katman düzenlenemiyor
-- [ ] Tüm katman işlemleri undo/redo'lu
+- [x] 3 seviyeli iç içe grup doğru dönüşüyor (birim testli matris hesabı)
+- [x] Kilitli/gizli katman düzenlenemiyor
+- [x] Tüm katman işlemleri undo/redo'lu
 
 ---
 
@@ -270,10 +273,10 @@ Zorluk: ★ (kolay) … ★★★★★ (çok zor). Her sürümde **Kabul Kriter
 - Interpolasyon: lineer, ease-in/out, step
 
 **Kabul kriterleri**
-- [ ] 24 FPS'te 10 saniyelik animasyon oynatılıyor, kare atlamıyor
-- [ ] `evaluate` için birim testler (keyframe öncesi/sonrası/arasında değerler)
-- [ ] Timeline'da keyframe sürüklemek undo/redo ile uyumlu
-- [ ] Nokta animasyonu ile katman animasyonu birlikte çalışıyor
+- [x] 24 FPS'te 10 saniyelik animasyon oynatılıyor, kare atlamıyor
+- [x] `evaluate` için birim testler (keyframe öncesi/sonrası/arasında değerler)
+- [x] Timeline'da keyframe sürüklemek undo/redo ile uyumlu
+- [x] Nokta animasyonu ile katman animasyonu birlikte çalışıyor
 
 ---
 
@@ -290,9 +293,9 @@ Zorluk: ★ (kolay) … ★★★★★ (çok zor). Her sürümde **Kabul Kriter
 - Salt-okunur **oynatıcı** (`core` + `render` ile, editörsüz) — gömülebilir
 
 **Kabul kriterleri**
-- [ ] Kaydet → sayfayı yenile → aç: birebir aynı
-- [ ] Bozuk/eksik dosya açıldığında anlaşılır hata, çökme yok
-- [ ] Dışa aktarılan video ile editör önizlemesi aynı kare sayısında
+- [x] Kaydet → sayfayı yenile → aç: birebir aynı
+- [x] Bozuk/eksik dosya açıldığında anlaşılır hata, çökme yok
+- [x] Dışa aktarılan video ile editör önizlemesi aynı kare sayısında
 
 > **Milestone — Alpha 1:** Bu noktada işe yarar bir basit animasyon editörün var. Gerçek kullanıcı (örneğin kendin ve birkaç arkadaşın) ile test etmeye başla.
 
@@ -311,8 +314,8 @@ Zorluk: ★ (kolay) … ★★★★★ (çok zor). Her sürümde **Kabul Kriter
 - Performans profili: 500 şekil, 60 FPS hedefi
 
 **Kabul kriterleri**
-- [ ] Yeni kullanıcı 5 dakikada bir top zıplatma animasyonu yapabiliyor
-- [ ] Performans bütçesi dokümante, ölçümü otomatik
+- [x] Yeni kullanıcı 5 dakikada bir top zıplatma animasyonu yapabiliyor
+- [x] Performans bütçesi dokümante, ölçümü otomatik
 
 ---
 
@@ -328,9 +331,9 @@ Zorluk: ★ (kolay) … ★★★★★ (çok zor). Her sürümde **Kabul Kriter
 - Kemik adlandırma, renk, görünürlük, "gizli kemik"
 
 **Kabul kriterleri**
-- [ ] 10 kemikli zincir doğru dönüyor (matris zinciri birim testli)
-- [ ] Bağlı şekil kemikle birlikte hareket ediyor
-- [ ] Hiyerarşi değiştirme (parent değiştir) undo edilebiliyor
+- [x] 10 kemikli zincir doğru dönüyor (matris zinciri birim testli)
+- [x] Bağlı şekil kemikle birlikte hareket ediyor
+- [x] Hiyerarşi değiştirme (parent değiştir) undo edilebiliyor
 
 ---
 
@@ -345,8 +348,8 @@ Zorluk: ★ (kolay) … ★★★★★ (çok zor). Her sürümde **Kabul Kriter
 - Timeline işaretçileri (marker) ve notlar
 
 **Kabul kriterleri**
-- [ ] Ses ile görüntü senkron (gecikme ölçümü ve toleransı dokümante)
-- [ ] Onion skin performansı kabul edilebilir
+- [x] Ses ile görüntü senkron (gecikme ölçümü ve toleransı dokümante)
+- [x] Onion skin performansı kabul edilebilir
 
 ---
 
@@ -360,8 +363,8 @@ Zorluk: ★ (kolay) … ★★★★★ (çok zor). Her sürümde **Kabul Kriter
 - Keyframe zaman ölçekleme, ripple düzenleme
 
 **Kabul kriterleri**
-- [ ] Eğri editörü ile ayarlanan eğri, oynatmada birebir yansıyor
-- [ ] Yeni interpolatör, registry'e çekirdeğe dokunmadan eklenebiliyor (mimari testi)
+- [x] Eğri editörü ile ayarlanan eğri, oynatmada birebir yansıyor
+- [x] Yeni interpolatör, registry'e çekirdeğe dokunmadan eklenebiliyor (mimari testi)
 
 ---
 
@@ -376,8 +379,8 @@ Zorluk: ★ (kolay) … ★★★★★ (çok zor). Her sürümde **Kabul Kriter
 - Kemik katmanları arası referans
 
 **Kabul kriterleri**
-- [ ] Dirsek bükülmesinde şekil bozulmadan makul görünüyor (görsel snapshot testleri)
-- [ ] IK çözümü kararlı (aşırı uzatma, titreme yok)
+- [x] Dirsek bükülmesinde şekil bozulmadan makul görünüyor (görsel snapshot testleri)
+- [x] IK çözümü kararlı (aşırı uzatma, titreme yok)
 
 ---
 
@@ -397,8 +400,8 @@ Zorluk: ★ (kolay) … ★★★★★ (çok zor). Her sürümde **Kabul Kriter
 - Aksiyonlar için ayrı timeline
 
 **Kabul kriterleri**
-- [ ] Bir aksiyon farklı değerlerde doğru karışıyor (birim + görsel test)
-- [ ] Aksiyon karışımı kanal sistemiyle çakışmadan çalışıyor
+- [x] Bir aksiyon farklı değerlerde doğru karışıyor (birim + görsel test)
+- [x] Aksiyon karışımı kanal sistemiyle çakışmadan çalışıyor
 
 ---
 
@@ -438,11 +441,11 @@ görüntülerimizden fırça yapabilmek, ama daha esnek ve animasyonda kararlı.
 - Dosya formatı artışı, geçiş, test ve `docs/file-format.md`.
 
 **Kabul kriterleri**
-- [ ] Aynı şekil ve kare her zaman aynı fırça çizgisini verir (birim test); "rastgeleliği
+- [x] Aynı şekil ve kare her zaman aynı fırça çizgisini verir (birim test); "rastgeleliği
   azalt" kapalıyken kareler arasında değişir
-- [ ] Kendi PNG'mizden fırça yapılıp kaydedilip başka oturumda açılabiliyor; renklendirme
+- [x] Kendi PNG'mizden fırça yapılıp kaydedilip başka oturumda açılabiliyor; renklendirme
   açık/kapalı doğru görünüyor
-- [ ] Fırçalı çizgiler oynatmada performans bütçesini aşmıyor (yüzlerce damgalı sahne)
+- [x] Fırçalı çizgiler oynatmada performans bütçesini aşmıyor (yüzlerce damgalı sahne)
 
 ---
 
@@ -455,7 +458,7 @@ görüntülerimizden fırça yapabilmek, ama daha esnek ve animasyonda kararlı.
 - Mesh'in alt katmanları etkilemesi
 
 **Kabul kriterleri**
-- [ ] 3 pozlu (sol/orta/sağ) kafa dönüşü tek dial ile akıcı çalışıyor
+- [x] 3 pozlu (sol/orta/sağ) kafa dönüşü tek dial ile akıcı çalışıyor
 
 ---
 
@@ -471,8 +474,8 @@ görüntülerimizden fırça yapabilmek, ama daha esnek ve animasyonda kararlı.
 - Lisans ve gizlilik metinleri
 
 **Kabul kriterleri**
-- [ ] v0.6'dan itibaren tüm örnek dosyalar v1.0'da açılıyor
-- [ ] Tüm tarayıcılarda temel iş akışı uçtan uca testten geçiyor
+- [x] v0.6'dan itibaren tüm örnek dosyalar v1.0'da açılıyor
+- [x] Tüm tarayıcılarda temel iş akışı uçtan uca testten geçiyor
 
 ---
 
@@ -841,9 +844,15 @@ _Eksik özellikler_
 _Kod sağlığı_
 - 1000 satırı geçen dosyaları bölmek (webgpu/renderer.ts, scene.ts, editor.ts,
   BonePanel.tsx, App.tsx).
+  **Yapıldı (4 Aralık 2026, `chore/code-health`):** davranış değişmeden bölündü; scene 609, webgpu/renderer 637,
+  editor 996, App 962, BonePanel 867, Timeline 980, canvas2d 869 satır. document.ts (tipler) ve trPanels.ts
+  (sözlük) bilerek bölünmedi.
 - Arayüz bileşenlerine test eklemek.
+  **Yapıldı (4 Aralık 2026):** happy-dom + Testing Library; NumberField, video içe aktarma penceresi, parçacık paneli.
 - Uçtan uca testleri Firefox'ta da çalıştırmak (`pnpm test:e2e:all`).
+  **Yapıldı (4 Aralık 2026, `chore/code-health`):** yerelde açılmadığı için CI'da (Linux, e2e-firefox işi).
 - Yol haritasının ilk sürümlerindeki işaretsiz kontrol kutularını temizlemek (işler yapıldı).
+  **Yapıldı (4 Aralık 2026, `chore/code-health`):** 45 kutu işaretlendi, bölüm başlarına not.
 
 ---
 
@@ -911,9 +920,11 @@ _Kod sağlığı_
 
 ## 7. Hızlı Başlangıç Kontrol Listesi
 
-- [ ] Proje adı ve repo
-- [ ] `CLAUDE.md` ve `docs/adr/0001-architecture.md`
-- [ ] Monorepo + CI (v0.1)
-- [ ] `core`: doküman tipleri + Command/undo
-- [ ] Canvas2D renderer + pan/zoom
-- [ ] İlk etiket: `v0.1.0`
+> Proje kuruldu ve v0.1.0 etiketlendi (Kasım 2026); kutular sonradan işaretlendi.
+
+- [x] Proje adı ve repo
+- [x] `CLAUDE.md` ve `docs/adr/0001-architecture.md`
+- [x] Monorepo + CI (v0.1)
+- [x] `core`: doküman tipleri + Command/undo
+- [x] Canvas2D renderer + pan/zoom
+- [x] İlk etiket: `v0.1.0`
