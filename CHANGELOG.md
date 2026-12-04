@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.24.0] — 2026-12-04 · Particles, auto-color and the raster paint bucket
 
 ### Added
 
@@ -53,7 +53,6 @@ follows [Semantic Versioning](https://semver.org/).
   renderers smooth edges differently. It now allows that at edges and instead checks pixels
   away from edges, where a wrong color or a missing shape shows up (the benchmark page shows
   this as "% off edges").
-
 - **Liquify bends edges with few points smoothly:** where the brush touches a long edge (the
   side of a rectangle), it first adds points along it without changing the shape.
 - **Pencil trims end hooks:** the tiny curls a pen makes when it touches down or lifts off are

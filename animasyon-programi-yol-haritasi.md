@@ -596,6 +596,12 @@ Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Ara
   resim dizisi, masaüstü hataları, anahtarlanabilir görünürlük, renk efektleri, hız grafiği,
   pozlama tablosu, kemik fiziğinde konum ve ölçek. v2.22 numarası kullanılmadı.
 
+#### v2.24 — Parçacıklar, otomatik renklendirme ve raster boya kovası (yayımlandı 4 Aralık 2026)
+- 3–4 Aralık'ta yapılanlar bu sürümde toplandı: parçacık katmanı (format 10) ve devamı (sıklık
+  canlandırma, ateş/duman, şekil yayıcı, WebGPU çizimi), renk efektleri WebGPU'da, otomatik
+  renklendirme ve hizalama, raster boya kovası, dosya boyut sınırları ve vitest 4, masaüstünde
+  sistemin dosya pencereleri, ölçümler ve yarım kalanlar, WebGPU karşılaştırma testinin düzeltmesi.
+
 ### Bekleyen istekler (sürümü henüz belirlenmedi)
 
 Kullanıcının biriktirdiği istekler (26 Kasım 2026). Kullanıcı "başlayalım" deyince birlikte

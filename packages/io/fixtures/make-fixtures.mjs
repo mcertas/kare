@@ -18,6 +18,7 @@ const TAGS = [
   "v0.13.0",
   "v0.14.0",
   "v2.0.0",
+  "v2.24.0",
 ];
 
 const here = dirname(fileURLToPath(import.meta.url));

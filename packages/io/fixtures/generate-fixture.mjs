@@ -214,6 +214,17 @@ it("örnek dosya", () => {
     run(command);
     run(core.insertSymbolInstance(doc, symbolId, null, doc.layers.length).command);
   }
+  // v2.24 (format 10): parçacık katmanı, canlandırılmış sıklık, şekil yayıcı; renk efekti anahtarı.
+  if (has("createParticleLayer")) {
+    const rain = add(core.createParticleLayer("Rain", "rain", doc.meta));
+    run(core.setLayerValues(doc, rain, { rate: 0 }, 24, "Particle settings", "linear"));
+    if (has("createShapeEmitterLayer")) {
+      const source = core.findLayer(doc, drawing);
+      const sparkles = core.createShapeEmitterLayer("Sparkles", source, source.shapes, doc.meta);
+      if (sparkles) add(sparkles);
+    }
+    run(core.setLayerValues(doc, drawing, { hue: 90 }, 24, "Layer effects", "linear"));
+  }
   if (has("addScene")) {
     const firstScene = core.activeSceneId(doc);
     run(core.addScene(doc, "Second").command);
