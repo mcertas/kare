@@ -3,6 +3,17 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Auto-color for raster drawings:** **Animation → Auto-Color from Previous Drawing** and
+  **Auto-Color Following Drawings** now also work on raster layers. Color the first drawing with
+  the Paint Bucket; each enclosed area of the next drawings takes the color that covers most of
+  it in the drawing before, after lining the drawings up if the whole drawing moved. Lines are
+  recognized by their color, so the paper can be transparent or white (scanned drawings).
+  Painted areas are kept; one undo step.
+
 ## [2.24.0] — 2026-12-04 · Particles, auto-color and the raster paint bucket
 
 ### Added

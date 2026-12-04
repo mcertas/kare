@@ -93,6 +93,12 @@ for the rest. A new area with no counterpart (a hand that appears) stays empty. 
 **Close gaps** setting decides how wide a gap in the lines still closes an area. Fills are the bucket's
 own shapes (filled, no line); gradient and texture fills are copied too.
 
+**Raster drawings** (a raster layer with several drawings) work the same way: color the first
+drawing with the bucket, then use the same two commands. Lines are told apart from fills by
+their color: the colors that run along the empty paper are taken as ink, the other solid colors
+of the previous drawing as paint. The paper may be transparent or a solid color (scanned
+drawings on white). A full-HD drawing takes about a quarter of a second.
+
 ## Audio
 
 1. Choose **File → Import Audio…** and pick a sound file (MP3, WAV, OGG and other formats your

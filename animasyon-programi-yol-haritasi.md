@@ -721,6 +721,10 @@ Sıra önemli: önce ölçüm.
   2 piksel altına girer (yumuşak kenarda dikiş kalmaz), renkli alan yeniden boyanır, çizgi
   dışı arka planı doldurur. Kalan: raster çizimlerde otomatik renklendirme; Alt+tık ile
   pikselden renk alma.
+  **Raster otomatik renklendirme yapıldı (4 Aralık 2026, `feat/raster-auto-color`):** aynı iki
+  menü komutu raster katmanda; kağıt en yaygın renk, mürekkep kağıda bitişik ince piksellerin
+  baskın renkleri, alanlar boşluk payıyla, oylar hizalanarak; tam HD çizim ~0,25 sn. Kalan:
+  Alt+tık ile pikselden renk alma.
 - Dönme ve ölçek: iki çizim arasında dönen ya da büyüyüp küçülen kısımlar için daha akıllı
   eşleme (şimdiki hizalama yalnızca kaydırmayı buluyor).
 

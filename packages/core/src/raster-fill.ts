@@ -102,7 +102,7 @@ function underlapMask(
 }
 
 /** Hedefin altına boyar (destination-over); düz (premultiplied olmayan) RGBA. */
-function paintBehind(out: Uint8ClampedArray, i: number, color: Rgba): void {
+export function paintBehind(out: Uint8ClampedArray, i: number, color: Rgba): void {
   const da = (out[i + 3] as number) / 255;
   const sa = (color[3] / 255) * (1 - da);
   const a = da + sa;

@@ -18,6 +18,8 @@ import {
   autoColorFromPrevious,
   canAutoColor,
   neighborDrawingFrame,
+  rasterAutoColorPlan,
+  setRasterDrawingSources,
   onionRootId,
   onionSkin,
   parentSwitch,
@@ -84,7 +86,7 @@ import { guardWindowClose, openPreviewWindow } from "./desktop";
 import { onLaunchFiles, openProjectFile, saveProjectFile, type ProjectFile } from "./files";
 import { isTypingTarget } from "./keyboard";
 import { largeFileMessage } from "./fileLimits";
-import { createRasterPainter } from "./raster";
+import { autoColorRasterLayer, createRasterPainter } from "./raster";
 import { readPreference, usePreference, writePreference } from "./preferences";
 import { DEFAULT_ONION, ghostOpacity, normalizeOnion } from "./onionSettings";
 import { actionBanner, setupPoseBanner, symbolBanner } from "./setupPose";
@@ -866,30 +868,56 @@ export function App({
             if (activeLayerId === null || actionId !== null) return;
             stopPlayback();
             const current = store.getState().doc;
-            // Boşluk payı boya kovasınınki (ekran pikseli yerine ızgara hücresi).
-            const options = { gapCells: FILL_GAP_PX[fillGap] };
-            const result = following
-              ? autoColorFollowing(current, activeLayerId, frame, options)
-              : autoColorFromPrevious(current, activeLayerId, frame, options);
-            if (!result.command) {
+            const nothing = () =>
               setNotice({
                 kind: "info",
                 text: t(
                   "Nothing to color: the previous drawing has no fills (Paint Bucket), or no empty area here matches one.",
                 ),
               });
+            const done = (areas: number, drawings: number) =>
+              setNotice({
+                kind: "info",
+                text: following
+                  ? t("Colored {areas} areas in {drawings} drawings.", { areas, drawings })
+                  : t("Colored {areas} areas.", { areas }),
+              });
+            // Raster katmanı (v2.25): pikseller tuvalle işlenir, sonuç tek komut.
+            const rasterLayer = findLayer(current, activeLayerId);
+            if (rasterLayer?.type === "raster") {
+              const steps = rasterAutoColorPlan(current, activeLayerId, frame, following);
+              if (steps.length === 0) {
+                nothing();
+                return;
+              }
+              // Boşluk payı katman pikseli (boya kovasındaki ekran pikseli değeri).
+              autoColorRasterLayer(rasterLayer, steps, FILL_GAP_PX[fillGap]).then(
+                (result) => {
+                  if (result.sources.size === 0) {
+                    nothing();
+                    return;
+                  }
+                  // Bu arada katman değişmiş olabilir: en güncel belgeye yazılır.
+                  const now = store.getState().doc;
+                  if (findLayer(now, activeLayerId)?.type !== "raster") return;
+                  store.execute(setRasterDrawingSources(now, activeLayerId, result.sources));
+                  done(result.filled, result.drawings);
+                },
+                () => setNotice({ kind: "error", text: t("Couldn't paint on this layer.") }),
+              );
+              return;
+            }
+            // Boşluk payı boya kovasınınki (ekran pikseli yerine ızgara hücresi).
+            const options = { gapCells: FILL_GAP_PX[fillGap] };
+            const result = following
+              ? autoColorFollowing(current, activeLayerId, frame, options)
+              : autoColorFromPrevious(current, activeLayerId, frame, options);
+            if (!result.command) {
+              nothing();
               return;
             }
             store.execute(result.command);
-            setNotice({
-              kind: "info",
-              text: following
-                ? t("Colored {areas} areas in {drawings} drawings.", {
-                    areas: result.filled,
-                    drawings: result.drawings,
-                  })
-                : t("Colored {areas} areas.", { areas: result.filled }),
-            });
+            done(result.filled, result.drawings);
           },
           canAutoColor: () => {
             const { activeLayerId, actionId } = editor.getState();

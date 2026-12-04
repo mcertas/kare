@@ -211,3 +211,29 @@ export function importRasterSequence(
     endFrame,
   };
 }
+
+/**
+ * Birden çok çizimin resmini birlikte değiştirir (otomatik renklendirme, v2.25): tek geri alma
+ * adımı. Katmanda olmayan çizimler yok sayılır.
+ */
+export function setRasterDrawingSources(
+  doc: KareDocument,
+  layerId: Id,
+  sources: ReadonlyMap<Id, string>,
+  label = "Auto-color",
+): Command {
+  rasterLayer(doc, layerId);
+  return patchDocument(doc, label, {
+    layers: mapLayer(doc.layers, layerId, (l) =>
+      l.type === "raster"
+        ? {
+            ...l,
+            drawings: l.drawings.map((d) => {
+              const src = sources.get(d.id);
+              return src === undefined ? d : { ...d, src };
+            }),
+          }
+        : l,
+    ),
+  });
+}

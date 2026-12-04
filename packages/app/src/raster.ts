@@ -1,4 +1,10 @@
-import { fillRasterPixels, type Rgba } from "@kare/core";
+import {
+  autoColorRasterPixels,
+  fillRasterPixels,
+  type RasterAutoColorStep,
+  type RasterLayer,
+  type Rgba,
+} from "@kare/core";
 import {
   createScratchCanvas,
   scratchContext,
@@ -117,4 +123,62 @@ export function createRasterPainter(): RasterPainter {
     }
     return blobToDataUrl(await scratchToPng(canvas));
   };
+}
+
+/** Çizimin pikselleri (boş çizim saydam). */
+async function decodePixels(src: string, width: number, height: number): Promise<ImageData> {
+  const canvas = createScratchCanvas(width, height);
+  const ctx = canvas && scratchContext(canvas);
+  if (!canvas || !ctx) throw new Error("No canvas");
+  if (src !== "") ctx.drawImage(await loadImage(src), 0, 0, width, height);
+  return ctx.getImageData(0, 0, width, height);
+}
+
+async function encodePixels(pixels: Uint8ClampedArray, width: number, height: number) {
+  const canvas = createScratchCanvas(width, height);
+  const ctx = canvas && scratchContext(canvas);
+  if (!canvas || !ctx) throw new Error("No canvas");
+  const image = ctx.createImageData(width, height);
+  image.data.set(pixels);
+  ctx.putImageData(image, 0, 0);
+  return blobToDataUrl(await scratchToPng(canvas));
+}
+
+/**
+ * Raster otomatik renklendirme (v2.25): plandaki her adımda kaynak çizimin renkleri hedefe
+ * taşınır; zincirde bir önceki adımın boyadığı çizim sonrakinin kaynağıdır. Değişen çizimlerin
+ * yeni resimleri döner (tek komutla kaydedilir).
+ */
+export async function autoColorRasterLayer(
+  layer: RasterLayer,
+  steps: readonly RasterAutoColorStep[],
+  gap: number,
+): Promise<{ sources: Map<string, string>; filled: number; drawings: number }> {
+  const { width, height } = layer;
+  const pixels = new Map<string, ImageData>();
+  const pixelsOf = async (id: string) => {
+    const hit = pixels.get(id);
+    if (hit) return hit;
+    const src = layer.drawings.find((d) => d.id === id)?.src ?? "";
+    const decoded = await decodePixels(src, width, height);
+    pixels.set(id, decoded);
+    return decoded;
+  };
+  const changed = new Set<string>();
+  let filled = 0;
+  for (const step of steps) {
+    const source = await pixelsOf(step.sourceId);
+    const target = await pixelsOf(step.targetId);
+    const result = autoColorRasterPixels(source, target, { gap });
+    if (!result) continue;
+    target.data.set(result.pixels);
+    changed.add(step.targetId);
+    filled += result.filled;
+  }
+  const sources = new Map<string, string>();
+  for (const id of changed) {
+    const image = pixels.get(id);
+    if (image) sources.set(id, await encodePixels(image.data, width, height));
+  }
+  return { sources, filled, drawings: changed.size };
 }

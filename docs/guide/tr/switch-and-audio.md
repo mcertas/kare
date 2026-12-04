@@ -98,6 +98,12 @@ boyalı alanlara dokunulmaz; yanlış bir rengi kovayla düzeltip geri kalanı i
 sayılacağını belirler. Dolgular kovanın kendi şekilleridir (dolgulu, çizgisiz); gradyan ve doku
 dolguları da kopyalanır.
 
+**Raster çizimler** (birden çok çizimli raster katman) de aynı biçimde çalışır: ilk çizimi
+kovayla boyayın, sonra aynı iki komutu kullanın. Çizgiler dolgulardan renkleriyle ayrılır: boş
+kağıt boyunca uzanan renkler mürekkep, önceki çizimin öteki düz renkleri boya sayılır. Kağıt
+saydam ya da düz bir renk olabilir (beyaz üstüne taranmış çizimler). Tam HD bir çizim yaklaşık
+çeyrek saniye sürer.
+
 ## Ses
 
 1. **File → Import Audio…**'yu seçin ve bir ses dosyası seçin (MP3, WAV, OGG ve tarayıcınızın

@@ -348,7 +348,12 @@ export function autoColorFollowing(
   };
 }
 
-/** Otomatik renklendirme yapılabilir mi: etkin katman bir switch'in vektör çizimi ya da switch. */
+/**
+ * Otomatik renklendirme yapılabilir mi: etkin katman bir switch'in vektör çizimi, switch ya da
+ * (v2.25) birden çok çizimli raster katmanı.
+ */
 export function canAutoColor(doc: KareDocument, layerId: Id): boolean {
+  const layer = findLayer(doc, layerId);
+  if (layer?.type === "raster") return layer.drawings.length > 1;
   return owningSwitch(doc, layerId) !== null;
 }
