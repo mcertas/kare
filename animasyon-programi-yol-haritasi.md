@@ -726,6 +726,9 @@ Sıra önemli: önce ölçüm.
 - Parçacıkları WebGPU çizicide çizmek.
 - Bir şekli parçacık yayıcısı yapmak.
 - Ateş ve duman hazır ayarları.
+  **Yapıldı (4 Aralık 2026, `feat/fire-smoke`):** iki hazır ayar; yumuşaklık için katmana
+  bulanıklık (ateşe ışıma) ekler, başka hazır ayar seçilince değiştirilmemişse kalkar. Format
+  değişmedi.
 - Renk efektlerini WebGPU çizicide çizmek (şimdi renk efektli sahnede Canvas2D'ye düşüyor).
 
 **Arayüz**

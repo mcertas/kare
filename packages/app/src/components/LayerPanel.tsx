@@ -463,7 +463,9 @@ export function LayerPanel({
             {
               label: t("Particles"),
               icon: "layer-particles",
-              hint: t("Rain, snow, dust or sparks; choose and adjust them in the layer settings"),
+              hint: t(
+                "Rain, snow, dust, sparks, fire or smoke; choose and adjust them in the layer settings",
+              ),
               onSelect: () =>
                 insert(createParticleLayer(nextName(doc, "Particles"), "snow", doc.meta)),
             },

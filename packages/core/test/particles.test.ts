@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyParticlePreset,
   copyLayer,
   createDocument,
   createParticleLayer,
@@ -7,6 +8,7 @@ import {
   layerLocalBounds,
   MAX_PARTICLES,
   particlePreset,
+  particlePresetEffects,
   pasteLayer,
   setLayerTiming,
   setLayerValues,
@@ -135,6 +137,66 @@ describe("parçacık katmanı", () => {
     expect(rain.emitter.width).toBeGreaterThan(meta.width);
     expect(rain.shape).toBe("streak");
     expect(particlePreset("sparks", meta).gravity).toBeGreaterThan(0);
+  });
+
+  it("ateş ve duman yükselir; ateş küçülüp kızarır, duman büyür", () => {
+    const fire = particlePreset("fire", meta);
+    const smoke = particlePreset("smoke", meta);
+    for (const preset of [fire, smoke]) {
+      expect(preset.direction).toBe(-90);
+      expect(preset.gravity).toBeLessThan(0);
+      const at = simulateParticles(preset, 2);
+      expect(at.length).toBeGreaterThan(0);
+      // Hepsi yayıcının üstünde (yükseliyor).
+      for (const p of at) expect(p.y).toBeLessThanOrEqual(preset.emitter.y + 1e-9);
+    }
+    expect(fire.sizeEnd).toBeLessThan(fire.size);
+    expect(smoke.sizeEnd).toBeGreaterThan(smoke.size);
+    expect(particlePresetEffects("fire")?.glow).toBeDefined();
+    expect(particlePresetEffects("smoke")?.blur).toBeGreaterThan(0);
+    expect(particlePresetEffects("rain")).toBeNull();
+  });
+
+  it("hazır ayar komutu deseni ve öteki efektleri korur, efekt ekler; geri alınır", () => {
+    const base = doc({ ...stream, seed: 9 }).doc;
+    const layer = base.layers[0];
+    if (!layer) throw new Error("no layer");
+    const d: KareDocument = { ...base, layers: [{ ...layer, effects: { hue: 30 } }] };
+    const command = applyParticlePreset(d, "p", "fire");
+    const next = command.apply(d);
+    const fire = next.layers[0];
+    if (fire?.type !== "particles") throw new Error("no layer");
+    expect(fire.particles.seed).toBe(9);
+    expect(fire.particles.colorEnd).toBe(particlePreset("fire", d.meta).colorEnd);
+    expect(fire.effects).toMatchObject({ hue: 30, blur: 8 });
+    // Önceki hazır ayarın eklediği efektler kalkar, kullanıcınınkiler kalır.
+    const rain = applyParticlePreset(next, "p", "rain").apply(next).layers[0];
+    expect(rain?.effects).toEqual({ hue: 30 });
+    const smoke = applyParticlePreset(next, "p", "smoke").apply(next).layers[0];
+    expect(smoke?.effects).toEqual({ hue: 30, blur: 14 });
+    // Değiştirilmiş ışıma kullanıcınındır, korunur.
+    const tuned: KareDocument = {
+      ...next,
+      layers: [
+        {
+          ...fire,
+          effects: { ...fire.effects, glow: { color: "#ffffff", blur: 40, opacity: 0.55 } },
+        },
+      ],
+    };
+    const kept = applyParticlePreset(tuned, "p", "rain").apply(tuned).layers[0];
+    expect(kept?.effects).toEqual({ hue: 30, glow: { color: "#ffffff", blur: 40, opacity: 0.55 } });
+    // Hiç efekt kalmazsa alan da kalkar.
+    const plain = applyParticlePreset(d, "p", "fire").apply(d);
+    const bare: KareDocument = {
+      ...plain,
+      layers: plain.layers.map((l) => ({ ...l, effects: particlePresetEffects("fire") ?? {} })),
+    };
+    expect(applyParticlePreset(bare, "p", "snow").apply(bare).layers[0]?.effects).toBeUndefined();
+    expect(command.revert(next)).toEqual(d);
+    // Yeni katman hazır ayarın efektleriyle başlar.
+    expect(createParticleLayer("S", "smoke", meta).effects).toEqual({ blur: 14 });
+    expect(createParticleLayer("R", "rain", meta).effects).toBeUndefined();
   });
 });
 

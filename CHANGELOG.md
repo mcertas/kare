@@ -7,6 +7,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Fire and smoke particle presets:** two new presets for particle layers. Fire is a small
+  flame at the bottom of the page, yellow at its base and red at the tips; smoke is slow gray
+  puffs that grow as they rise. Both add a blur (and fire a glow) to the layer's effects;
+  picking another preset removes them again unless you changed them.
+
 - **Animated particle rate:** change a particle layer's **Rate** on a later frame and it
   becomes a key, shown on the timeline's **Particle rate** row. When the rate drops, fewer new
   particles are born while those already flying finish their life, so rain dies down slowly

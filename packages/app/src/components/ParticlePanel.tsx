@@ -1,7 +1,7 @@
 import {
+  applyParticlePreset,
   channelValue,
   findLayer,
-  particlePreset,
   PARTICLE_PRESETS,
   setLayerValues,
   setParticleSettings,
@@ -25,6 +25,8 @@ const PRESET_LABELS: Record<ParticlePreset, string> = {
   snow: msg("Snow"),
   dust: msg("Dust"),
   sparks: msg("Sparks"),
+  fire: msg("Fire"),
+  smoke: msg("Smoke"),
 };
 
 const SHAPE_LABELS: Record<ParticleShape, string> = {
@@ -101,12 +103,14 @@ export function ParticlePanel({ doc, store, layer, frame, interpolation }: Parti
         <select
           className="prop-wide"
           aria-label={t("Particle preset")}
-          title={t("Replaces the settings with a ready-made effect for this page size")}
+          title={t(
+            "Replaces the settings with a ready-made effect for this page size. Fire and Smoke also add a blur (and Fire a glow) to the layer's effects; another preset removes them unless you changed them.",
+          )}
           value=""
           onChange={(e) => {
             const preset = e.target.value as ParticlePreset;
             if (!preset) return;
-            set({ ...particlePreset(preset, doc.meta), seed: settings.seed });
+            store.execute(applyParticlePreset(store.getState().doc, layer.id, preset));
           }}
         >
           <option value="">{t("Choose…")}</option>

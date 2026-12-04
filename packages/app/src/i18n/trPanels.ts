@@ -1213,8 +1213,8 @@ export const trPanels: Catalog = {
   // Parçacıklar (v2.24)
   "Particle layer": "Parçacık katmanı",
   Particles: "Parçacıklar",
-  "Rain, snow, dust or sparks; choose and adjust them in the layer settings":
-    "Yağmur, kar, toz ya da kıvılcım; katman ayarlarında seç ve ayarla",
+  "Rain, snow, dust, sparks, fire or smoke; choose and adjust them in the layer settings":
+    "Yağmur, kar, toz, kıvılcım, ateş ya da duman; katman ayarlarında seç ve ayarla",
   Rain: "Yağmur",
   Snow: "Kar",
   Dust: "Toz",
@@ -1224,8 +1224,10 @@ export const trPanels: Catalog = {
   Squares: "Kareler",
   Preset: "Hazır ayar",
   "Particle preset": "Parçacık hazır ayarı",
-  "Replaces the settings with a ready-made effect for this page size":
-    "Ayarları bu sayfa boyutuna göre hazır bir efektle değiştirir",
+  "Replaces the settings with a ready-made effect for this page size. Fire and Smoke also add a blur (and Fire a glow) to the layer's effects; another preset removes them unless you changed them.":
+    "Ayarları bu sayfa boyutuna göre hazır bir efektle değiştirir. Ateş ve Duman katmanın efektlerine bulanıklık da ekler (Ateş ayrıca ışıma); başka bir hazır ayar, değiştirmediysen bunları kaldırır.",
+  Fire: "Ateş",
+  Smoke: "Duman",
   "Choose…": "Seç…",
   "Particle shape": "Parçacık biçimi",
   Emitter: "Yayıcı",

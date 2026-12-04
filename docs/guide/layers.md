@@ -15,7 +15,7 @@ the side panel; the top of the list is drawn in front.
 | **Bone**      | A skeleton. Layers inside it can follow its bones. See [Bones](bones.md).                              |
 | **Switch**    | Shows one of its layers at a time. See [Switch layers](switch-and-audio.md).                           |
 | **Warp**      | A bendable mesh around other layers. See [Smart Warp](warp.md).                                        |
-| **Particles** | Rain, snow, dust or sparks. See [Particles](#particles).                                               |
+| **Particles** | Rain, snow, dust, sparks, fire or smoke. See [Particles](#particles).                                  |
 
 ## Adding and deleting layers
 
@@ -336,8 +336,11 @@ whole frame when the speed is not 100%). Offset and speed of nested groups add u
 streaks or squares that are born, fly and fade on their own. Its settings are in the side panel
 while the layer is selected.
 
-- **Preset**: **Rain**, **Snow**, **Dust** or **Sparks**, sized for the page. Choosing one
-  replaces the settings; then adjust them.
+- **Preset**: **Rain**, **Snow**, **Dust**, **Sparks**, **Fire** or **Smoke**, sized for the
+  page. Choosing one replaces the settings; then adjust them. Fire and smoke are soft dots:
+  these two presets also add a **Blur** (and Fire a **Glow**) in **Blend & Effects**, which turn
+  the dots into flames and clouds. Picking another preset removes those again, unless you
+  changed them; your own effects stay. Put a smoke layer above a fire layer for a campfire.
 - **Shape**: **Dots**, **Streaks** (drawn along the motion: rain, sparks) or **Squares**
   (they turn: confetti, leaves).
 - **Emitter**: where particles are born, a rectangle in the layer's coordinates. A width or

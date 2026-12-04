@@ -4,6 +4,7 @@ import {
   centeredTransform,
   createVectorLayer,
   type DocumentMeta,
+  type LayerEffects,
   type ParticleLayer,
   type ParticleSettings,
   type ParticleShape,
@@ -200,9 +201,32 @@ export function simulateParticles(
   return out;
 }
 
-export type ParticlePreset = "rain" | "snow" | "dust" | "sparks";
+export type ParticlePreset = "rain" | "snow" | "dust" | "sparks" | "fire" | "smoke";
 
-export const PARTICLE_PRESETS: readonly ParticlePreset[] = ["rain", "snow", "dust", "sparks"];
+export const PARTICLE_PRESETS: readonly ParticlePreset[] = [
+  "rain",
+  "snow",
+  "dust",
+  "sparks",
+  "fire",
+  "smoke",
+];
+
+/**
+ * Hazır ayarın katmana eklediği efektler (v2.24): ateş ve duman sert noktalardan oluşur;
+ * bulanıklık onları alev ve buluta çevirir, ateşin ışıması çevresini aydınlatır. Öteki hazır
+ * ayarların efekti yoktur.
+ */
+export function particlePresetEffects(preset: ParticlePreset): LayerEffects | null {
+  switch (preset) {
+    case "fire":
+      return { blur: 8, glow: { color: "#ff7a1a", blur: 40, opacity: 0.55 } };
+    case "smoke":
+      return { blur: 14 };
+    default:
+      return null;
+  }
+}
 
 /**
  * Hazır ayarlar, sayfa boyutuna göre. Yayıcı alanı katman koordinatında, sayfa ile aynı
@@ -303,10 +327,53 @@ export function particlePreset(
         shape: "streak" as ParticleShape,
         preroll: false,
       };
+    case "fire":
+      // Sayfanın altında, ortada küçük bir ocak: büyük sarı noktalar yükselirken küçülür,
+      // kızarır ve söner; eksi yerçekimi yükselişi hızlandırır.
+      return {
+        ...base,
+        emitter: { x: width / 2 - 60, y: height * 0.85, width: 120, height: 0 },
+        rate: 160,
+        life: 1.2,
+        speed: 150,
+        speedVariance: 0.4,
+        direction: -90,
+        spread: 24,
+        gravity: -220,
+        wobble: 10,
+        size: 56,
+        sizeEnd: 6,
+        sizeVariance: 0.4,
+        color: "#ffd45a",
+        colorEnd: "#e8361b",
+        opacity: 0.85,
+        shape: "dot" as ParticleShape,
+      };
+    case "smoke":
+      // Ateşin biraz üstünden: seyrek, yavaş, salınarak yükselen ve büyüyen gri bulutlar.
+      return {
+        ...base,
+        emitter: { x: width / 2 - 30, y: height * 0.75, width: 60, height: 0 },
+        rate: 16,
+        life: 5,
+        speed: 70,
+        speedVariance: 0.3,
+        direction: -90,
+        spread: 30,
+        gravity: -12,
+        wobble: 40,
+        size: 40,
+        sizeEnd: 220,
+        sizeVariance: 0.3,
+        color: "#6b6b6b",
+        colorEnd: "#bdbdbd",
+        opacity: 0.35,
+        shape: "dot" as ParticleShape,
+      };
   }
 }
 
-/** Yeni parçacık katmanı: hazır ayarla, sayfanın ortasında pivotlu. */
+/** Yeni parçacık katmanı: hazır ayarla (ve efektleriyle), sayfanın ortasında pivotlu. */
 export function createParticleLayer(
   name: string,
   preset: ParticlePreset,
@@ -320,5 +387,6 @@ export function createParticleLayer(
     type: "particles",
     transform: centeredTransform(meta),
     particles: particlePreset(preset, meta),
+    ...(particlePresetEffects(preset) ? { effects: particlePresetEffects(preset) ?? {} } : {}),
   };
 }

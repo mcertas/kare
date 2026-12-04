@@ -15,7 +15,7 @@ bölümünde listelenir; listenin en üstündeki katman en önde çizilir.
 | **Bone**      | Bir iskelet. İçindeki katmanlar kemiklerini izleyebilir. Bkz. [Kemikler](bones.md).                           |
 | **Switch**    | Katmanlarından birini gösterir. Bkz. [Switch katmanları](switch-and-audio.md).                                |
 | **Warp**      | Başka katmanların çevresinde bükülebilir bir ızgara. Bkz. [Smart Warp](warp.md).                              |
-| **Particles** | Yağmur, kar, toz ya da kıvılcım. Bkz. [Parçacıklar](#parçacıklar).                                            |
+| **Particles** | Yağmur, kar, toz, kıvılcım, ateş ya da duman. Bkz. [Parçacıklar](#parçacıklar).                               |
 
 ## Katman ekleme ve silme
 
@@ -347,8 +347,12 @@ Katman listesinin **+▾** menüsündeki **Particles** (Parçacıklar) bir parç
 kendi kendine doğan, uçan ve sönen çok sayıda küçük nokta, çizgi ya da kare. Katman seçiliyken
 ayarları yan paneldedir.
 
-- **Preset** (Hazır ayar): sayfa boyutuna göre **Rain** (yağmur), **Snow** (kar), **Dust** (toz)
-  ya da **Sparks** (kıvılcım). Birini seçmek ayarları değiştirir; sonra ince ayar yapın.
+- **Preset** (Hazır ayar): sayfa boyutuna göre **Rain** (yağmur), **Snow** (kar), **Dust** (toz),
+  **Sparks** (kıvılcım), **Fire** (ateş) ya da **Smoke** (duman). Birini seçmek ayarları
+  değiştirir; sonra ince ayar yapın. Ateş ve duman yumuşak noktalardır: bu iki hazır ayar
+  **Blend & Effects**'e **Blur** (bulanıklık; Ateş ayrıca **Glow**, ışıma) da ekler ve noktalar
+  aleve, buluta dönüşür. Başka bir hazır ayar seçince bunlar, değiştirmediyseniz kalkar; kendi
+  efektleriniz kalır. Kamp ateşi için ateş katmanının üstüne bir duman katmanı koyun.
 - **Shape** (Biçim): **Dots** (noktalar), **Streaks** (hareket yönünde çizgiler: yağmur,
   kıvılcım) ya da **Squares** (dönen kareler: konfeti, yaprak).
 - **Emitter** (Yayıcı): parçacıkların doğduğu yer, katmanın koordinatında bir dikdörtgen.
