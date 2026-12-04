@@ -12,7 +12,7 @@ import { fixtureNames, readFixture } from "./fixtures";
  * örneklenemez; geliştirme sırasında bu bir eksik kalır, yayımda make-fixtures.mjs ile örnek
  * eklenir ve bu sayı artar.
  */
-const NEWEST_FIXTURE_FORMAT = 9;
+const NEWEST_FIXTURE_FORMAT = 10;
 
 /** Dosya adındaki format sürümü: `format5-v0.11.0.kare` → 5. */
 const formatOf = (name: string) => Number(/^format(\d+)-/.exec(name)?.[1]);
@@ -81,6 +81,19 @@ describe("eski sürümlerin dosyaları", () => {
           expect(doc.scenes?.map((s) => s.name)).toEqual(["Scene 1", "Second"]);
           const raster = layers.find((l) => l.type === "raster");
           expect(raster?.type === "raster" && raster.drawings[0]?.src).toMatch(/^data:image\/png/);
+        }
+        if (format >= 10) {
+          // Parçacıklar (v2.24): yağmur (sıklığı canlandırılmış) ve şekil yayıcı; renk efekti.
+          const particles = layers.filter((l) => l.type === "particles");
+          expect(particles.map((l) => l.name)).toEqual(["Rain", "Sparkles"]);
+          const rain = particles[0];
+          expect(rain && doc.animation.layers[rain.id]?.rate?.keys).toHaveLength(2);
+          const sparkles = particles[1];
+          expect(sparkles?.type === "particles" && sparkles.particles.emitterShape?.mode).toBe(
+            "area",
+          );
+          const channels = Object.values(doc.animation.layers);
+          expect(channels.some((c) => c.hue !== undefined)).toBe(true);
         }
         // Gömülü resim, ses ve fırça görüntüleri data URL olarak açılır.
         const image = layers.find((l) => l.type === "image");
