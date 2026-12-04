@@ -1,0 +1,159 @@
+// @vitest-environment happy-dom
+import {
+  createDocument,
+  createDocumentStore,
+  createParticleLayer,
+  createShape,
+  createPoint,
+  createVectorLayer,
+  findLayer,
+  type DocumentStore,
+  type KareDocument,
+  type ParticleLayer,
+} from "@kare/core";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { useSyncExternalStore } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { NumberField } from "../src/components/NumberField";
+import { ParticlePanel } from "../src/components/ParticlePanel";
+import { askVideoImport } from "../src/components/VideoImportDialog";
+
+// Arayüz bileşenleri (v2.25): React bileşenleri tarayıcı benzetiminde (happy-dom) kullanıcı gibi
+// sürülür.
+
+afterEach(() => {
+  cleanup();
+  document.body.innerHTML = "";
+});
+
+describe("NumberField", () => {
+  it("yazdıkça uygular; bir düzenleme tek işlem kimliği taşır, yenisi yeni kimlik", () => {
+    const onCommit = vi.fn();
+    render(<NumberField label="Size" value={5} min={0} max={100} onCommit={onCommit} />);
+    const input = screen.getByRole("spinbutton");
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "12" } });
+    fireEvent.change(input, { target: { value: "13" } });
+    expect(onCommit.mock.calls.map((c) => c[0])).toEqual([12, 13]);
+    const [first, second] = onCommit.mock.calls.map((c) => c[1]);
+    expect(first).toBe(second);
+    fireEvent.blur(input);
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "20" } });
+    expect(onCommit.mock.calls[2]?.[1]).not.toBe(first);
+  });
+
+  it("aralık dışı değer yazarken uygulanmaz, Enter'da sınıra kırpılır; yarım değer yok sayılır", () => {
+    const onCommit = vi.fn();
+    render(<NumberField label="Size" value={5} min={0} max={100} onCommit={onCommit} />);
+    const input = screen.getByRole("spinbutton");
+    fireEvent.change(input, { target: { value: "-" } });
+    fireEvent.change(input, { target: { value: "999" } });
+    expect(onCommit).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onCommit).toHaveBeenCalledWith(100, expect.any(String));
+  });
+
+  it("live={false}: yalnızca Enter'da uygular; Esc vazgeçer", () => {
+    const onCommit = vi.fn();
+    render(
+      <NumberField label="Frames" value={24} min={1} max={9999} onCommit={onCommit} live={false} />,
+    );
+    const input = screen.getByRole("spinbutton");
+    fireEvent.change(input, { target: { value: "48" } });
+    expect(onCommit).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: "Escape" });
+    fireEvent.blur(input);
+    expect(onCommit).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: "30" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onCommit).toHaveBeenCalledWith(30, expect.any(String));
+  });
+});
+
+describe("Video içe aktarma penceresi", () => {
+  it("özet seçeneklere göre değişir; boş aralıkta Import kapalı; seçenekler döner", async () => {
+    let result: Promise<unknown> = Promise.resolve();
+    act(() => {
+      result = askVideoImport("walk", { duration: 2, width: 640, height: 360 }, 24, 0, 240);
+    });
+    expect(screen.getByText(/48 drawings of 640 × 360 on frames 0–47/)).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "2" } });
+    expect(screen.getByText(/24 drawings of 640 × 360 on frames 0–47/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Half size/ }));
+    expect(screen.getByText(/24 drawings of 320 × 180/)).toBeTruthy();
+    const [from, to] = screen.getAllByRole("spinbutton");
+    if (!from || !to) throw new Error("alan yok");
+    fireEvent.change(to, { target: { value: "0" } });
+    const importButton = screen.getByRole("button", { name: "Import" });
+    expect((importButton as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText(/Nothing to import/)).toBeTruthy();
+    fireEvent.change(to, { target: { value: "1" } });
+    act(() => {
+      fireEvent.click(screen.getByRole("button", { name: "Import" }));
+    });
+    await expect(result).resolves.toEqual({
+      from: 0,
+      to: 1,
+      step: 2,
+      startFrame: 0,
+      half: true,
+      guide: true,
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("Parçacık paneli", () => {
+  /** Paneli belgedeki parçacık katmanıyla, belge değiştikçe yeniden çizer. */
+  function Harness({ store }: { store: DocumentStore }) {
+    const doc = useSyncExternalStore(store.subscribe, () => store.getState().doc);
+    const layer = findLayer(doc, "p") as ParticleLayer;
+    return <ParticlePanel doc={doc} store={store} layer={layer} frame={0} interpolation="linear" />;
+  }
+
+  function setup(withLeaf: boolean) {
+    const base = createDocument({ width: 800, height: 600 });
+    const particles: ParticleLayer = { ...createParticleLayer("P", "snow", base.meta), id: "p" };
+    const leaf = {
+      ...createVectorLayer("Leaf"),
+      id: "leaf",
+      shapes: [
+        createShape(
+          [createPoint(0, 0), createPoint(20, 0), createPoint(20, 10)],
+          { fill: "#00aa00" },
+          true,
+        ),
+      ],
+    };
+    const doc: KareDocument = { ...base, layers: withLeaf ? [leaf, particles] : [particles] };
+    const store = createDocumentStore(doc);
+    render(<Harness store={store} />);
+    return store;
+  }
+
+  const shapeSelect = () => screen.getByRole("combobox", { name: "Particle shape" });
+  const drawingOption = () => screen.getByRole("option", { name: "Drawing" }) as HTMLOptionElement;
+
+  it("çizilecek katman yokken Drawing seçilemez", () => {
+    setup(false);
+    expect(drawingOption().disabled).toBe(true);
+  });
+
+  it("Drawing seçilince parçacıklar katmana bağlanır; Dots geri alır", () => {
+    const store = setup(true);
+    expect(drawingOption().disabled).toBe(false);
+    fireEvent.change(shapeSelect(), { target: { value: "drawing" } });
+    const sprite = () => (findLayer(store.getState().doc, "p") as ParticleLayer).particles.sprite;
+    expect(sprite()).toEqual({ layerId: "leaf", align: "spin" });
+    // Katman seçimi ve dönüş seçenekleri görünür; dönüş değişince kaydedilir.
+    expect(screen.getByRole("combobox", { name: "Particle drawing" })).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox", { name: "How particles turn" }), {
+      target: { value: "heading" },
+    });
+    expect(sprite()?.align).toBe("heading");
+    fireEvent.change(shapeSelect(), { target: { value: "dot" } });
+    expect(sprite()).toBeUndefined();
+    expect(store.getState().past.length).toBe(3);
+  });
+});

@@ -48,6 +48,13 @@ follows [Semantic Versioning](https://semver.org/).
 - **Pick a color from a raster drawing:** Alt+click with the Paint Bucket on a raster layer makes
   the clicked pixel's color the fill color, as it already did on shapes.
 
+### Changed
+
+- **Code health (for contributors):** the largest source files were split into focused modules
+  without changing behavior (scene evaluation, the WebGPU and Canvas2D renderers, the editor, the
+  app shell, the bone panel and the timeline; none is over 1000 lines now), and interface
+  components got their first tests, run in happy-dom with Testing Library.
+
 ## [2.24.0] — 2026-12-04 · Particles, auto-color and the raster paint bucket
 
 ### Added

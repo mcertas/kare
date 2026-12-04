@@ -36,7 +36,9 @@ shipped. The Tauri command line (`@tauri-apps/cli`, Apache-2.0 or MIT) is a deve
 Development tools are not shipped with the application: TypeScript, Vite, Vitest, ESLint,
 Prettier, esbuild, marked (all MIT, except TypeScript: Apache-2.0; esbuild packs the player that
 web page exports embed; marked turns the user guide into the PDF manual), @webgpu/types
-(BSD-3-Clause; type definitions for the WebGPU drawing code, nothing is shipped) and Playwright (Apache-2.0), which runs the
+(BSD-3-Clause; type definitions for the WebGPU drawing code, nothing is shipped), happy-dom and
+Testing Library (`@testing-library/react`, both MIT; the interface component tests in
+`packages/app/test/components.test.tsx` run in them) and Playwright (Apache-2.0), which runs the
 browser tests in `e2e/`. The browsers Playwright downloads for testing (Chromium, Firefox,
 WebKit) stay on the developer's machine.
 

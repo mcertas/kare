@@ -129,7 +129,7 @@ Dependencies point one way: `geometry` ← `core` ← `tools`, `core` ← `rende
 and `app` uses them all.
 
 ```bash
-pnpm test        # unit tests of all packages (Vitest)
+pnpm test        # unit tests of all packages (Vitest); interface components in happy-dom
 pnpm test:e2e    # browser tests (Playwright)
 pnpm typecheck   # type checking
 pnpm lint        # ESLint
