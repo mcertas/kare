@@ -29,8 +29,9 @@ export default defineConfig({
       },
     },
     // Playwright'ın Firefox derlemesi geliştirme makinesindeki Windows 10'da açılmıyor (mozglue
-    // "yan yana yapılandırma" hatası). Bu yüzden `pnpm test:e2e` Chromium ve WebKit'i çalıştırır;
-    // Firefox'u açabilen makinelerde (Windows 11, macOS, Linux) `pnpm test:e2e:all`.
+    // "yan yana yapılandırma" hatası, "spawn UNKNOWN"). Bu yüzden `pnpm test:e2e` Chromium ve
+    // WebKit'i çalıştırır; Firefox CI'da Linux'ta çalışır (ci.yml, e2e-firefox), açabilen
+    // makinelerde (Windows 11, macOS, Linux) `pnpm test:e2e:all`.
     {
       name: "firefox",
       use: { ...devices["Desktop Firefox"], viewport: { width: 1400, height: 900 } },
