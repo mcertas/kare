@@ -1,6 +1,4 @@
 import {
-  channelKey,
-  channelOwners,
   copyKeys,
   deleteClips,
   updateClip,
@@ -11,7 +9,6 @@ import {
   getInterpolation,
   keyLayer,
   layerKeyFrame,
-  layerTimeMap,
   layerChannelRefs,
   listInterpolations,
   locateLayer,
@@ -27,7 +24,6 @@ import {
   type Id,
   type KareDocument,
   type KeyRef,
-  type LayerTimeMap,
 } from "@kare/core";
 import type { Vec2 } from "@kare/geometry";
 import type { Editor, EditorState } from "@kare/tools";
@@ -44,59 +40,19 @@ import { Icon } from "./Icon";
 import { isTypingTarget } from "../keyboard";
 import { TreeGuides } from "./TreeGuides";
 import { usePreference } from "../preferences";
-import { cameraRows, rowsFor, timelineTree, type Row } from "./timelineRows";
+import { cameraRows, rowsFor, timelineTree } from "./timelineRows";
 import { CurveEditor, refId } from "./CurveEditor";
 import { curvesFor } from "./curves";
 import { useElementHeight } from "../useElementHeight";
 
 import { t, translate } from "../i18n";
+import { timeLookup, rowFrames, rowKeysAt } from "./timelineKeys";
+import { FlipButtons } from "./FlipButtons";
+
 const FRAME_WIDTH = 12;
 const RULER_HEIGHT = 22;
 /** Ses izi satırının yüksekliği (dalga formu). */
 const AUDIO_HEIGHT = 40;
-
-/** Kanalın katman zamanı (katman zamanı kaydırılmışsa anahtarlar ana zamanda başka yerde). */
-type TimeOf = (ref: KeyRef["channel"]) => LayerTimeMap;
-
-function timeLookup(doc: KareDocument): TimeOf {
-  const owners = channelOwners(doc);
-  const maps = new Map<string | null, LayerTimeMap>();
-  return (ref) => {
-    const owner = owners.get(channelKey(ref)) ?? null;
-    let map = maps.get(owner);
-    if (!map) {
-      map = layerTimeMap(doc, owner);
-      maps.set(owner, map);
-    }
-    return map;
-  };
-}
-
-/** Kesirli ana zaman yerlerini karşılaştırmak için. */
-const place = (frame: number) => Math.round(frame * 1000) / 1000;
-
-/** Satırdaki anahtarların ana zamandaki yerleri (sıralı, tekil). */
-function rowFrames(doc: KareDocument, row: Row, timeOf: TimeOf): number[] {
-  const frames = new Set<number>();
-  for (const ref of row.channels) {
-    const time = timeOf(ref);
-    for (const key of getChannel(doc.animation, ref)?.keys ?? []) {
-      frames.add(place(time.toGlobal(key.frame)));
-    }
-  }
-  return [...frames].sort((a, b) => a - b);
-}
-
-/** Satırda ana zamanın `frame` yerindeki anahtarlar (kendi karelerinde). */
-function rowKeysAt(doc: KareDocument, row: Row, frame: number, timeOf: TimeOf): KeyRef[] {
-  return row.channels.flatMap((channel) => {
-    const time = timeOf(channel);
-    const key = getChannel(doc.animation, channel)?.keys.find(
-      (k) => place(time.toGlobal(k.frame)) === frame,
-    );
-    return key ? [{ channel, frame: key.frame }] : [];
-  });
-}
 
 /** Eğri görünümünde iz alanının en az yüksekliği (piksel, v2.16). */
 const CURVES_MIN_HEIGHT = 180;
@@ -1020,55 +976,5 @@ export function Timeline({
         />
       )}
     </section>
-  );
-}
-
-/**
- * Işık masası düğmeleri (v2.23): tıklayınca önceki/sonraki çizime gider; basılı tutunca o
- * çizim görünür, bırakınca geri dönülür. Klavyeyle (Enter, Space) basmak gitmek gibidir.
- */
-function FlipButtons({
-  flip,
-}: {
-  flip: { press(direction: -1 | 1): void; release(): void; available: boolean };
-}) {
-  const button = (direction: -1 | 1) => {
-    const back = direction === -1;
-    const name = back ? t("Previous drawing") : t("Next drawing");
-    const key = back ? "Shift+," : "Shift+.";
-    return (
-      <button
-        type="button"
-        className="transport"
-        disabled={!flip.available}
-        aria-label={name}
-        title={
-          flip.available
-            ? t("{name} ({key}). Hold to look at it, release to come back.", { name, key })
-            : t("{name}: select a frame-by-frame drawing (switch or raster layer) first.", { name })
-        }
-        onPointerDown={(e) => {
-          if (e.button !== 0) return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          flip.press(direction);
-        }}
-        onPointerUp={() => flip.release()}
-        onLostPointerCapture={() => flip.release()}
-        onClick={(e) => {
-          // Fare zaten basıp bıraktı; klavyeyle basışta (detail 0) git.
-          if (e.detail !== 0) return;
-          flip.press(direction);
-          flip.release();
-        }}
-      >
-        <Icon name={back ? "drawing-back" : "drawing-forward"} size={16} />
-      </button>
-    );
-  };
-  return (
-    <div className="flip-buttons" role="group" aria-label={t("Light table")}>
-      {button(-1)}
-      {button(1)}
-    </div>
   );
 }

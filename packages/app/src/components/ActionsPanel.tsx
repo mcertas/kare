@@ -33,7 +33,7 @@ interface ActionsPanelProps {
 /** Yeni aksiyonun sürücü açı aralığı: kemiğin şimdiki açısından bu kadar ileri. */
 const DEFAULT_DRIVER_RANGE = 90;
 
-const round = (n: number) => Math.round(n * 100) / 100;
+export const round = (n: number) => Math.round(n * 100) / 100;
 
 /**
  * Aksiyonlar (smart bone pozları): listele, oluştur, düzenlemeye gir/çık, adını, uzunluğunu ve
