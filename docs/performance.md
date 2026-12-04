@@ -80,8 +80,8 @@ draw yet, see ADR 0051).
 `packages/app/bench.html` (development server only: `pnpm dev`, then open `/bench.html?run=1`)
 draws the animated scenes (`colorFx` and `particles` since 2.24) for 240 frames each and splits every frame into `evaluate` and
 `render`. Query options: `backend=canvas2d,webgpu` (one or both), `scenes=shapes500,brush,…`,
-`compare=1` (draws frame 30 with both renderers and reports the pixel difference; used by
-`e2e/webgpu.spec.ts`), `timing=0` (comparison only) and `keep=1` (canvases stay on the page).
+`compare=1` (draws frame 30 with both renderers and reports the pixel difference, also the
+share off edges, which anti-aliasing can't explain; used by `e2e/webgpu.spec.ts`), `timing=0` (comparison only) and `keep=1` (canvases stay on the page).
 The "render + GPU" column waits for the graphics card to finish; for Canvas2D it reads back one
 pixel, which alone costs about 15 ms, so compare that column between runs, not across renderers.
 

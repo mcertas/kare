@@ -32,6 +32,7 @@ test.describe("WebGPU drawing", () => {
             id: string;
             meanDiff: number;
             differentPercent: number;
+            flatPercent: number;
             unsupported: string | null;
           }[];
         };
@@ -46,8 +47,13 @@ test.describe("WebGPU drawing", () => {
     for (const c of result.compare) {
       expect.soft(c.unsupported, `${c.id}: drawn by WebGPU`).toBeNull();
       expect.soft(c.meanDiff, `${c.id}: mean difference`).toBeLessThan(1);
-      // Metin doku olarak basıldığı için kenarlarında biraz daha fark olur.
-      expect.soft(c.differentPercent, `${c.id}: different pixels (%)`).toBeLessThan(1);
+      // Kenarlar farklı yumuşatılır: WebGPU 4 örnekli MSAA (kaplama 5 basamak), Canvas2D kesin
+      // kaplama. Farklı piksellerin %99'u kenarda; oranı kenar sayısıyla büyür (1000 şekilli
+      // `large` sahnesi %1,06, 2026-12-04). Bu sınır yalnızca kaba bir korumadır.
+      expect.soft(c.differentPercent, `${c.id}: different pixels (%)`).toBeLessThan(1.5);
+      // Asıl denetim kenar dışı fark: sahnelerde en çok %0,0043. Tek bir şeklin rengi yanlışken
+      // %0,18, bir katmanın 50 şekli eksikken %0,01 (ortalama fark ilkini kaçırır).
+      expect.soft(c.flatPercent, `${c.id}: different pixels off edges (%)`).toBeLessThan(0.01);
     }
   });
 

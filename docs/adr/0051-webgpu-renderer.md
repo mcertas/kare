@@ -81,6 +81,13 @@ weaker processors, which makes GPU drawing more important there.
   geometry of shapes that don't move is a possible later improvement.
 - Output differs from Canvas2D only at anti-aliased edges: on the eleven benchmark scenes under
   0.2 % of pixels differ by more than 32 levels, text 0.6 % (`e2e/webgpu.spec.ts` checks this).
+  **Update (2026-12-04):** the share of differing pixels grows with the number of edges (4×
+  MSAA gives 5 coverage levels, Canvas2D exact coverage): 0.9 % for 500 shapes, 1.06 % for the
+  1000-shape `large` scene, so the 1 % limit failed without anything being wrong (99 % of
+  those pixels lie on an edge). The test now allows 1.5 % there and checks differences **off
+  edges** instead (pixels whose four neighbours match them in both images): at most 0.0043 % on
+  the scenes, limit 0.01 %. A wrongly colored shape gives 0.18 %, a layer of 50 missing shapes
+  0.01 %; the mean difference alone missed the first.
 - Blur and shadows work in Safari too once it has WebGPU, although its Canvas2D has no filters.
 - Each isolated layer needs canvas-sized offscreen textures (reused within and across frames).
 - Two canvases are stacked in the editor; pointer events go to the top one as before. The WebGPU

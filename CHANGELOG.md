@@ -48,6 +48,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **WebGPU comparison test checks what matters:** the test that compares WebGPU with Canvas2D
+  failed on the 1000-shape benchmark scene (1.06 % of pixels differ) only because the two
+  renderers smooth edges differently. It now allows that at edges and instead checks pixels
+  away from edges, where a wrong color or a missing shape shows up (the benchmark page shows
+  this as "% off edges").
+
 - **Liquify bends edges with few points smoothly:** where the brush touches a long edge (the
   side of a rectangle), it first adds points along it without changing the shape.
 - **Pencil trims end hooks:** the tiny curls a pen makes when it touches down or lifts off are

@@ -48,6 +48,12 @@ export interface CompareResult {
   meanDiff: number;
   /** Herhangi bir kanalı 32'den çok farklı piksellerin oranı (%). */
   differentPercent: number;
+  /**
+   * Bunlardan kenarda olmayanların oranı (%): iki görüntüde de dört komşusuyla 32'den az farklı
+   * pikseller. Kenar yumuşatmasındaki fark (WebGPU 4 örnekli MSAA, Canvas2D kesin kaplama)
+   * yalnızca kenarlarda olur; düz alandaki fark eksik ya da yanlış renkli bir şekil demektir.
+   */
+  flatPercent: number;
   /** WebGPU'nun bu sahneyi çizememe nedeni. */
   unsupported: string | null;
 }
@@ -275,6 +281,16 @@ async function compareScene(
   const pb = pixels(b);
   let sum = 0;
   let different = 0;
+  let flat = 0;
+  const w = a.width;
+  const h = a.height;
+  /** İki pikselin (aynı ya da farklı görüntüde) en büyük kanal farkı. */
+  const gap = (p: Uint8ClampedArray, q: Uint8ClampedArray, i: number, j: number) =>
+    Math.max(
+      Math.abs((p[i] ?? 0) - (q[j] ?? 0)),
+      Math.abs((p[i + 1] ?? 0) - (q[j + 1] ?? 0)),
+      Math.abs((p[i + 2] ?? 0) - (q[j + 2] ?? 0)),
+    );
   for (let i = 0; i < pa.length; i += 4) {
     let worst = 0;
     for (let k = 0; k < 3; k++) {
@@ -282,7 +298,22 @@ async function compareScene(
       sum += d;
       if (d > worst) worst = d;
     }
-    if (worst > 32) different++;
+    if (worst <= 32) continue;
+    different++;
+    const x = (i / 4) % w;
+    const y = Math.floor(i / 4 / w);
+    let edge = 0;
+    for (const [dx, dy] of [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ] as const) {
+      if (x + dx < 0 || y + dy < 0 || x + dx >= w || y + dy >= h) continue;
+      const j = i + (dy * w + dx) * 4;
+      edge = Math.max(edge, gap(pa, pa, i, j), gap(pb, pb, i, j));
+    }
+    if (edge <= 32) flat++;
   }
   const unsupported = gpu.gpu?.unsupported(resolved, ghosts) ?? null;
   // ?keep=1: tuvaller ekranda kalsın (gözle karşılaştırma).
@@ -292,6 +323,7 @@ async function compareScene(
     name: scene.name,
     meanDiff: sum / ((pa.length / 4) * 3),
     differentPercent: (different / (pa.length / 4)) * 100,
+    flatPercent: (flat / (pa.length / 4)) * 100,
     unsupported,
   };
 }
@@ -308,12 +340,12 @@ function table(report: BenchReport): string {
   const diffs = report.compare
     .map(
       (c) =>
-        `<tr><td>${c.name}</td><td>${c.meanDiff.toFixed(2)}</td><td>${c.differentPercent.toFixed(3)}</td><td>${c.unsupported ?? ""}</td></tr>`,
+        `<tr><td>${c.name}</td><td>${c.meanDiff.toFixed(2)}</td><td>${c.differentPercent.toFixed(3)}</td><td>${c.flatPercent.toFixed(4)}</td><td>${c.unsupported ?? ""}</td></tr>`,
     )
     .join("");
   return `<p>${report.userAgent}<br>DPR ${report.devicePixelRatio}, canvas ${report.canvas.width}×${report.canvas.height}, display interval ${report.displayInterval.toFixed(1)} ms</p>
 <table><thead><tr><th>Scene</th><th>Backend</th><th>evaluate ms (median / p95)</th><th>render ms</th><th>render + GPU ms</th><th>frame interval ms</th><th>FPS</th></tr></thead><tbody>${rows}</tbody></table>
-${diffs ? `<table><thead><tr><th>Scene</th><th>mean diff</th><th>% pixels differ</th><th>WebGPU can't draw</th></tr></thead><tbody>${diffs}</tbody></table>` : ""}`;
+${diffs ? `<table><thead><tr><th>Scene</th><th>mean diff</th><th>% pixels differ</th><th>% off edges</th><th>WebGPU can't draw</th></tr></thead><tbody>${diffs}</tbody></table>` : ""}`;
 }
 
 async function run() {
