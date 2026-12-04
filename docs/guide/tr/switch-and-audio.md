@@ -90,8 +90,11 @@ Bu komutlar, etkin katman bir switch katmanıysa ya da onun içindeki bir katman
 
 Yeni çizimin her kapalı alanı, önceki çizimde onun çoğunu kaplayan dolgunun rengini alır.
 Çizimin tamamı kaymışsa (sayfada yürüyen bir karakter), kare önce ne kadar kaydığını bulur ve
-iki çizimi üst üste getirir. İki çizim arasındaki dönmeler ve büyük biçim değişiklikleri renkleri
-yine karıştırabilir; onları kovayla düzeltin. Zaten
+iki çizimi üst üste getirir. Kendi başına dönen ya da büyüyen bir parça (sallanan bir kol,
+yaklaşan bir top) eski yeriyle az örtüşür; böyle bir alan biçimine, boyutuna ve konumuna göre
+önceki çizimin en çok benzeyen boyalı alanıyla eşlenir (biri açıkça öne çıkıyorsa). Büyük biçim
+değişiklikleri renkleri yine karıştırabilir, boyalı birine benzeyen yeni bir alan da onun rengini
+alabilir; onları kovayla düzeltin. Zaten
 boyalı alanlara dokunulmaz; yanlış bir rengi kovayla düzeltip geri kalanı için yeniden
 çalıştırabilirsiniz. Karşılığı olmayan yeni bir alan (beliren bir el) boş kalır. Kovanın
 **Close gaps** (boşlukları kapat) ayarı, çizgilerdeki ne kadar genişlikteki bir açıklığın yine de kapalı

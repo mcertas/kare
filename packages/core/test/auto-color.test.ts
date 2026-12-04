@@ -195,3 +195,94 @@ describe("otomatik renklendirme", () => {
     expect(drawingOffset(a, box("x", 0))).toEqual({ x: 0, y: 0 });
   });
 });
+
+describe("dönen ve büyüyen parçalar (v2.25)", () => {
+  const rect = (id: string, x0: number, y0: number, x1: number, y1: number) =>
+    shape(
+      id,
+      [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1],
+      ],
+      true,
+      LINE,
+    );
+
+  /** Gövde (200×200) ve kol (40×160) ya da top; `b` çiziminde kol dönmüş, top büyümüş. */
+  function rig(): KareDocument {
+    const a: VectorLayer = {
+      ...createVectorLayer("A"),
+      id: "a",
+      shapes: [
+        rect("a-body", 0, 0, 200, 200),
+        rect("a-arm", 220, 0, 260, 160),
+        rect("a-ball", 40, 260, 80, 300),
+      ],
+    };
+    // Kol yataya dönmüş (eski yeriyle hiç örtüşmüyor), top 1,6 kat büyümüş ve kaymış.
+    const b: VectorLayer = {
+      ...createVectorLayer("B"),
+      id: "b",
+      shapes: [
+        rect("b-body", 0, 0, 200, 200),
+        rect("b-arm", 220, 200, 380, 240),
+        rect("b-ball", 90, 250, 154, 314),
+      ],
+    };
+    const sw = { ...createSwitchLayer("Rig", [a, b]), id: "rig" };
+    let doc: KareDocument = {
+      ...createDocument({ width: 600, height: 400, duration: 8 }),
+      layers: [sw],
+      animation: {
+        ...createDocument().animation,
+        switches: {
+          rig: {
+            keys: [
+              { frame: 0, value: "a", interpolation: "step" },
+              { frame: 4, value: "b", interpolation: "step" },
+            ],
+          },
+        },
+      },
+    };
+    for (const [x, y, color] of [
+      [100, 100, "#0000ff"],
+      [240, 80, "#ff0000"],
+      [60, 280, "#00aa00"],
+    ] as const) {
+      const command = fillArea(doc, "a", { x, y }, color, { cellSize: 1, gap: 2 });
+      if (!command) throw new Error("A boyanamadı");
+      doc = command.apply(doc);
+    }
+    return doc;
+  }
+
+  /** Dolgunun merkezi. */
+  const centerOf = (s: Shape) => {
+    const ps = s.contours.flatMap((c) => c.points);
+    const xs = ps.map((p) => p.x);
+    const ys = ps.map((p) => p.y);
+    return {
+      x: (Math.min(...xs) + Math.max(...xs)) / 2,
+      y: (Math.min(...ys) + Math.max(...ys)) / 2,
+    };
+  };
+
+  it("dönmüş kol ve büyümüş top biçimlerine göre doğru rengi alır", () => {
+    const doc = rig();
+    const result = autoColorFromPrevious(doc, "b", 5, OPTIONS);
+    if (!result.command) throw new Error("komut yok");
+    const fills = paints(result.command.apply(doc), "b");
+    const colorAt = (x: number, y: number) =>
+      fills.find((s) => {
+        const c = centerOf(s);
+        return Math.abs(c.x - x) < 15 && Math.abs(c.y - y) < 15;
+      })?.style.fill;
+    expect(colorAt(100, 100)).toBe("#0000ff");
+    expect(colorAt(300, 220)).toBe("#ff0000");
+    expect(colorAt(122, 282)).toBe("#00aa00");
+    expect(result.filled).toBe(3);
+  });
+});

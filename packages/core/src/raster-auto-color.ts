@@ -5,6 +5,7 @@ import { findLayer } from "./layers";
 import { neighborDrawingFrame } from "./onion";
 import { activeRasterDrawing } from "./scene";
 import { paintBehind, type RasterPixels, type Rgba } from "./raster-fill";
+import { matchByShape, MomentSum, STRONG_COVERAGE, type RegionShape } from "./region-shape";
 
 // Raster çizimlerde otomatik renklendirme (v2.25). Vektör sürümünün (auto-color.ts) piksel
 // karşılığı: önceki çizimin boya kovasıyla boyanmış alanlarının renkleri, yeni çizimin boş
@@ -40,6 +41,8 @@ const MIN_COVERAGE = 0.25;
 /** Bundan küçük alanlar (birkaç piksellik boşluklar) boyanmaz. */
 const MIN_REGION = 6;
 const UNDERLAP = 2;
+/** Biçimle eşlenecek alanın en küçük boyu, resmin köşegenine oranla (küçük boşluklar değil). */
+const MIN_SHAPE_SIZE = 0.03;
 /** Saydam piksellerin renk kutusu. */
 const CLEAR = 4096;
 
@@ -175,6 +178,61 @@ function regionsOf(wall: Uint8Array, w: number, h: number, gap: number) {
 }
 
 /**
+ * Önceki çizimin boyalı alanları: mürekkeple bölünen alanlardan yarısından çoğu tek bir boya
+ * rengiyle (mürekkep ve kağıt dışı opak renk) kaplı olanlar; biçimleri ve renkleri.
+ */
+function paintedRegions(
+  image: RasterPixels,
+  isInk: (i: number) => boolean,
+  isPaper: (data: ArrayLike<number>, k: number) => boolean,
+  ink: ReadonlySet<number>,
+  w: number,
+  h: number,
+  gap: number,
+): { shape: RegionShape; key: number; color: readonly number[] }[] {
+  const wall = new Uint8Array(w * h);
+  for (let i = 0; i < wall.length; i++) wall[i] = isInk(i) ? 1 : 0;
+  const { label, count } = regionsOf(wall, w, h, gap);
+  const forms = Array.from({ length: count }, () => new MomentSum());
+  const bins = Array.from({ length: count }, () => new Map<number, number>());
+  const firstColor = new Map<number, readonly number[]>();
+  const { data } = image;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      const l = label[i] as number;
+      if (l < 0) continue;
+      forms[l]?.add(x, y);
+      const k = i * 4;
+      if ((data[k + 3] as number) < VOTE_ALPHA || isPaper(data, k)) continue;
+      const bin = binOf(data, k);
+      if (ink.has(bin)) continue;
+      if (!firstColor.has(bin)) {
+        firstColor.set(bin, [data[k] as number, data[k + 1] as number, data[k + 2] as number, 255]);
+      }
+      const byBin = bins[l];
+      byBin?.set(bin, (byBin.get(bin) ?? 0) + 1);
+    }
+  }
+  const out: { shape: RegionShape; key: number; color: readonly number[] }[] = [];
+  for (let l = 0; l < count; l++) {
+    const shape = forms[l]?.shape(1);
+    if (!shape || shape.area < MIN_REGION) continue;
+    let best = -1;
+    let most = 0;
+    for (const [bin, n] of bins[l] ?? []) {
+      if (n > most) {
+        best = bin;
+        most = n;
+      }
+    }
+    const color = firstColor.get(best);
+    if (color && most > shape.area / 2) out.push({ shape, key: best, color });
+  }
+  return out;
+}
+
+/**
  * Çizimin kayması (vektördeki `drawingOffset` gibi): iki çizimin mürekkep pikselleri kaba bir
  * ızgarada en çok örtüşecek biçimde aranır (önce kaba, sonra ince). Kayma örtüşmeyi belirgin
  * artırmıyorsa sıfır. Dönüş: hedef piksel = kaynak piksel + kayma.
@@ -264,6 +322,9 @@ export function autoColorRasterPixels(
   const { label, count: regions } = regionsOf(wall, w, h, options.gap);
   if (regions === 0) return null;
   const sizes = new Uint32Array(regions);
+  const forms = Array.from({ length: regions }, () => new MomentSum());
+  /** Resmin kenarına değen alanlar (arka plan): biçimle eşlenmez. */
+  const edge = new Uint8Array(regions);
   // Oylar: alan → (renk kutusu → oy); her kutunun rengi ilk oy verenin rengidir.
   const votes = new Map<number, Map<number, number>>();
   const colors = new Map<number, readonly number[]>();
@@ -273,6 +334,8 @@ export function autoColorRasterPixels(
       const l = label[i] as number;
       if (l < 0) continue;
       sizes[l] = (sizes[l] as number) + 1;
+      forms[l]?.add(x, y);
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) edge[l] = 1;
       const sx = x - shift.x;
       const sy = y - shift.y;
       if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue;
@@ -290,21 +353,42 @@ export function autoColorRasterPixels(
     }
   }
 
+  // Dönen ya da büyüyen parçalar için (v2.25): önceki çizimin boyalı alanları ve biçimleri.
+  // Yalnızca bir alan biçim eşlemesine düşerse hesaplanır (çoğu çizimde gerekmez).
+  let sources: ReturnType<typeof paintedRegions> | null = null;
+  const sourceRegions = () => {
+    if (!sources) {
+      sources = paintedRegions(source, isInk(source.data), isPaper, ink, w, h, options.gap);
+      for (const s of sources) if (!colors.has(s.key)) colors.set(s.key, s.color);
+    }
+    return sources;
+  };
+  const diagonal = Math.hypot(w, h);
+  const minShapeArea = (diagonal * MIN_SHAPE_SIZE) ** 2;
+
   const fill = new Array<readonly number[] | null>(regions).fill(null);
   let filled = 0;
-  for (const [l, byBin] of votes) {
+  for (let l = 0; l < regions; l++) {
     const size = sizes[l] as number;
     if (size < MIN_REGION) continue;
     let best = -1;
     let most = 0;
-    for (const [bin, n] of byBin) {
+    for (const [bin, n] of votes.get(l) ?? []) {
       if (n > most) {
         best = bin;
         most = n;
       }
     }
-    if (most / size < MIN_COVERAGE) continue;
-    fill[l] = colors.get(best) ?? null;
+    const coverage = most / size;
+    let chosen = coverage >= STRONG_COVERAGE ? best : -1;
+    if (chosen < 0 && size >= minShapeArea && !edge[l]) {
+      // Örtüşme zayıf: önceki çizimde biçimce en benzer boyalı alan.
+      const form = forms[l]?.shape(1);
+      chosen = (form && matchByShape(form, sourceRegions(), diagonal, shift)) ?? -1;
+    }
+    if (chosen < 0 && coverage >= MIN_COVERAGE) chosen = best;
+    if (chosen < 0) continue;
+    fill[l] = colors.get(chosen) ?? null;
     if (fill[l]) filled++;
   }
   if (filled === 0) return null;

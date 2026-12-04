@@ -165,3 +165,44 @@ describe("raster otomatik renklendirme planı ve komutu (belge)", () => {
     expect(command.revert(next)).toEqual(doc);
   });
 });
+
+describe("raster: dönen ve büyüyen parçalar (v2.25)", () => {
+  /** 2 piksel kalın dikdörtgen çerçeve, [x0, x1) × [y0, y1). */
+  function box(img: Image, x0: number, y0: number, x1: number, y1: number) {
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        if (x < x0 + 2 || y < y0 + 2 || x >= x1 - 2 || y >= y1 - 2) {
+          img.data.set(INK, (y * W + x) * 4);
+        }
+      }
+    }
+  }
+  const GREEN: Rgba = [30, 170, 60, 255];
+
+  it("dönmüş kol ve büyümüş top biçimlerine göre doğru rengi alır", () => {
+    // Önceki: gövde, dikey kol, küçük top; hepsi boyalı.
+    let source = blank();
+    box(source, 5, 5, 40, 40);
+    box(source, 50, 5, 60, 40);
+    box(source, 10, 55, 20, 65);
+    for (const [x, y, color] of [
+      [22, 22, BLUE],
+      [55, 22, RED],
+      [15, 60, GREEN],
+    ] as const) {
+      const next = fillRasterPixels(source, x, y, color, { gap: 0 });
+      if (next) source = { ...source, data: next };
+    }
+    // Yeni: gövde yerinde; kol yataya dönmüş (eski yeriyle örtüşmüyor), top büyüyüp kaymış.
+    const target = blank();
+    box(target, 5, 5, 40, 40);
+    box(target, 65, 50, 100, 60);
+    box(target, 30, 52, 46, 68);
+    const result = autoColorRasterPixels(source, target, { gap: 0 });
+    if (!result) throw new Error("renk yok");
+    expect(pixel(result.pixels, 22, 22)).toEqual([...BLUE]);
+    expect(pixel(result.pixels, 82, 55)).toEqual([...RED]);
+    expect(pixel(result.pixels, 38, 60)).toEqual([...GREEN]);
+    expect(result.filled).toBe(3);
+  });
+});

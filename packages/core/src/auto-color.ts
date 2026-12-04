@@ -11,6 +11,7 @@ import type { Command } from "./command";
 import { patchDocument } from "./commands/animation";
 import type { KareDocument, Layer, Shape, VectorLayer } from "./document";
 import { mapFillAreas } from "./fill-region";
+import { matchByShape, MomentSum, STRONG_COVERAGE, type RegionShape } from "./region-shape";
 import { createId, type Id } from "./ids";
 import { findLayer, layerMatrix, locateLayer, mapLayer } from "./layers";
 import { neighborDrawingFrame } from "./onion";
@@ -43,6 +44,8 @@ export function isPaintShape(shape: Shape): boolean {
 const MIN_COVERAGE = 0.25;
 /** Ya da kaynak dolgunun örneklerinin en az bu kadarı o alana düşüyorsa. */
 const MIN_SHARE = 0.5;
+/** Biçimle eşlenecek alanın en küçük boyu, çizimin köşegenine oranla (küçük boşluklar değil). */
+const MIN_SHAPE_SIZE = 0.03;
 /** Kaynak dolgu başına en çok örnek sayısı (yaklaşık). */
 const SAMPLES_PER_FILL = 400;
 
@@ -204,37 +207,57 @@ function colorShapes(
   const votes = new Map<number, Map<number, number>>();
   const totals: number[] = [];
   const sampleArea: number[] = [];
+  // Dönen ya da büyüyen parçalar için (v2.25): her dolgunun biçimi, hedefin koordinatında.
+  // Aynı stildeki dolgular tek renk sayılır (anahtarları ilk dolgunun sırası).
+  const styleKeys = new Map<string, number>();
+  const sources: { shape: RegionShape; key: number }[] = [];
   paints.forEach((shape, index) => {
     const { points, area } = samplesOf(shape);
     totals[index] = points.length;
     sampleArea[index] = area;
+    const style = JSON.stringify(shape.style);
+    if (!styleKeys.has(style)) styleKeys.set(style, index);
+    const moments = new MomentSum();
     for (const p of points) {
       const q = transformPoint(toTarget, p);
+      moments.add(q.x, q.y);
       const region = map.regionAt({ x: q.x + shift.x, y: q.y + shift.y });
       if (region === null) continue;
       let byFill = votes.get(region);
       if (!byFill) votes.set(region, (byFill = new Map()));
       byFill.set(index, (byFill.get(index) ?? 0) + 1);
     }
+    const form = moments.shape(area);
+    if (form) sources.push({ shape: form, key: styleKeys.get(style) ?? index });
   });
 
   let shapes = [...target.shapes];
   let filled = 0;
-  for (const [region, byFill] of [...votes].sort((a, c) => a[0] - c[0])) {
+  const minShapeArea = (diagonal * MIN_SHAPE_SIZE) ** 2;
+  for (let region = 0; region < map.count; region++) {
     let best = -1;
     let bestVotes = 0;
-    for (const [index, count] of byFill) {
+    for (const [index, count] of votes.get(region) ?? []) {
       if (count > bestVotes) {
         best = index;
         bestVotes = count;
       }
     }
-    const paint = paints[best];
-    if (!paint) continue;
     const regionArea = map.cellsOf(region) * map.cell * map.cell;
-    const coverage = (bestVotes * (sampleArea[best] ?? 1)) / Math.max(regionArea, 1e-9);
-    const share = bestVotes / Math.max(1, totals[best] ?? 1);
-    if (coverage < MIN_COVERAGE && share < MIN_SHARE) continue;
+    const coverage =
+      best < 0 ? 0 : (bestVotes * (sampleArea[best] ?? 1)) / Math.max(regionArea, 1e-9);
+    const share = best < 0 ? 0 : bestVotes / Math.max(1, totals[best] ?? 1);
+    let chosen = coverage >= STRONG_COVERAGE ? best : -1;
+    if (chosen < 0 && regionArea >= minShapeArea) {
+      // Örtüşme zayıf: önceki çizimde biçimce en benzer dolgu (dönmüş, büyümüş parça).
+      const form = map.shapeOf(region);
+      chosen = (form && matchByShape(form, sources, diagonal, shift)) ?? -1;
+    }
+    if (chosen < 0 && best >= 0 && (coverage >= MIN_COVERAGE || share >= MIN_SHARE)) {
+      chosen = best;
+    }
+    const paint = paints[chosen];
+    if (!paint) continue;
     const area = map.areaOf(region);
     if (!area) continue;
     const shape: Shape = {

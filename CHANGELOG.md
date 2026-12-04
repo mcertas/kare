@@ -7,6 +7,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Auto-color follows parts that turn or grow:** an area that barely overlaps its old place
+  (a swinging arm, a ball coming closer) is now matched by its shape, size and position to the
+  most similar painted area of the previous drawing, when one clearly stands out. Works for
+  vector and raster drawings.
+
 - **Auto-color for raster drawings:** **Animation → Auto-Color from Previous Drawing** and
   **Auto-Color Following Drawings** now also work on raster layers. Color the first drawing with
   the Paint Bucket; each enclosed area of the next drawings takes the color that covers most of

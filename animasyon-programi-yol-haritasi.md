@@ -727,6 +727,10 @@ Sıra önemli: önce ölçüm.
   **Alt+tık ile pikselden renk alma yapıldı (4 Aralık 2026, `feat/raster-pick`).**
 - Dönme ve ölçek: iki çizim arasında dönen ya da büyüyüp küçülen kısımlar için daha akıllı
   eşleme (şimdiki hizalama yalnızca kaydırmayı buluyor).
+  **Yapıldı (4 Aralık 2026, `feat/auto-color-shapes`):** örtüşme zayıfsa (alanın yarısından
+  azı) alan, ikinci dereceden momentlerle (alan, merkez, yayılma, uzunluk; dönme ve ölçekten
+  bağımsız) önceki çizimin en benzer boyalı alanıyla eşlenir; belirsizse eski kural. Vektör ve
+  raster. Resmin kenarına değen arka plan biçimle eşlenmez.
 
 **Parçacıklar ve efektlerin devamı (kullanıcı ekledi, 4 Aralık 2026)**
 - Parçacık sıklığını canlandırmak (ör. yağmuru yavaşça dindirmek).

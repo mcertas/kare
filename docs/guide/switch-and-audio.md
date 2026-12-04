@@ -86,8 +86,11 @@ next drawings, as TVPaint's and CACANi's coloring tools do:
 
 Each enclosed area of the new drawing takes the color of the fill that covers most of it in the
 previous drawing. If the whole drawing has moved (a character walking across the page), kare first finds how far
-it moved and lines the two drawings up. Turns and big changes of shape between two drawings
-can still mix up colors; fix those with the bucket. Areas that are
+it moved and lines the two drawings up. A part that turns or grows on its own (a swinging arm,
+a ball coming closer) barely overlaps its old place; such an area is matched by its shape,
+size and position instead, to the painted area of the previous drawing it most resembles, as
+long as one clearly does. Big changes of shape can still mix up colors, and a new area that
+looks like a painted one can take its color; fix those with the bucket. Areas that are
 already painted are left alone, so you can fix a wrong color with the bucket and run it again
 for the rest. A new area with no counterpart (a hand that appears) stays empty. The bucket's
 **Close gaps** setting decides how wide a gap in the lines still closes an area. Fills are the bucket's

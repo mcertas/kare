@@ -3,6 +3,7 @@ import { densePolyline, regionContours, ringsRegion } from "./boolean";
 import type { Contour, ShapeStyle } from "./document";
 import type { Id } from "./ids";
 import { resolveAutoHandles } from "./path";
+import { MomentSum, type RegionShape } from "./region-shape";
 import { strokeOutline } from "./stroke";
 
 // Boşluk kapatan boya kovası (v1.14). Çizgilerle çevrili boş bir alanı bulur:
@@ -449,6 +450,8 @@ export interface FillAreaMap {
    * çizgilerin bir hücre altına girmiş); ızgara yeniden kurulmaz. Konturlar yoksa `null`.
    */
   areaOf(region: number): FillArea | null;
+  /** Alanın biçim ölçüleri (v2.25; dönen ya da büyüyen parçaları eşlemek için). */
+  shapeOf(region: number): RegionShape | null;
   /** Hücre boyu (katman birimi). */
   readonly cell: number;
 }
@@ -524,6 +527,19 @@ export function mapFillAreas(
     },
     cellsOf: (id) => cells[id] ?? 0,
     seedOf: (id) => centerOf(seeds[id] ?? 0),
+    shapeOf(id) {
+      const box = boxes[id];
+      if (!box) return null;
+      const sum = new MomentSum();
+      for (let y = box[1]; y <= box[3]; y++) {
+        for (let x = box[0]; x <= box[2]; x++) {
+          if (region[y * w + x] === id) {
+            sum.add(grid.x0 + (x + 0.5) * cell, grid.y0 + (y + 0.5) * cell);
+          }
+        }
+      }
+      return sum.shape(cell * cell);
+    },
     areaOf(id) {
       const box = boxes[id];
       if (!box) return null;
