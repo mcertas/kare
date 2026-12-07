@@ -1,5 +1,7 @@
 import {
   actionView,
+  addPaletteSet,
+  addSwatch,
   addAction,
   addAudioTrack,
   addBrush,
@@ -193,6 +195,22 @@ describe("JSON proje", () => {
     const doc = addShape(base, layerId, shape).apply(base);
     expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
     const broken = serializeJson(doc).replace('"depth": 0.5', '"depth": 3');
+    expect(broken).not.toBe(serializeJson(doc));
+    expect(readJson(broken).ok).toBe(false);
+  });
+
+  it("renk paleti ve şekil bağlantıları (v2.26) gidip gelir; bozuk renk reddedilir", () => {
+    const base = createDocument();
+    const layerId = base.layers[0]?.id ?? "";
+    const shape = createShape([createPoint(0, 0, "c1"), createPoint(50, 0, "c2")], {
+      stroke: "#112233",
+      strokeSwatch: "sw-ink",
+    });
+    let doc = addShape(base, layerId, shape).apply(base);
+    doc = addSwatch(doc, "Ink", "#112233", "sw-ink").apply(doc);
+    doc = addPaletteSet(doc, "Night", "pal-night").apply(doc);
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    const broken = serializeJson(doc).replace('"sw-ink": "#112233"', '"sw-ink": "blue"');
     expect(broken).not.toBe(serializeJson(doc));
     expect(readJson(broken).ok).toBe(false);
   });

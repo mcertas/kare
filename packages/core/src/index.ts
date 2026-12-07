@@ -17,6 +17,7 @@ export * from "./hit-test";
 export * from "./overlay";
 export * from "./commands/document";
 export * from "./commands/vector";
+export * from "./commands/palette";
 export * from "./commands/layers";
 export * from "./commands/poses";
 export * from "./commands/bone-time";

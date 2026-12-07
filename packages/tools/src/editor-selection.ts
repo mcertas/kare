@@ -154,23 +154,34 @@ export function createSelectionOps(env: SelectionEnv) {
         return;
       case "style": {
         const { fill, stroke, strokeWidth } = action.patch;
+        const previous = getState().style;
         // Fırça `undefined` ile kaldırılır; yamada hiç yoksa değişmez.
-        const brush = "brush" in action.patch ? action.patch.brush : getState().style.brush;
+        const brush = "brush" in action.patch ? action.patch.brush : previous.brush;
+        // Palet bağlantısı (v2.26): örnekle gelen renk bağlanır, örneksiz renk bağlantıyı kaldırır.
+        const link = (key: "fillSwatch" | "strokeSwatch", color: string | null | undefined) =>
+          key in action.patch ? action.patch[key] : color === undefined ? previous[key] : undefined;
+        const fillSwatch = link("fillSwatch", fill);
+        const strokeSwatch = link("strokeSwatch", stroke);
         const style: CurrentStyle = {
-          fill: fill === undefined ? getState().style.fill : fill,
-          stroke: stroke === undefined ? getState().style.stroke : stroke,
-          strokeWidth: strokeWidth ?? getState().style.strokeWidth,
+          fill: fill === undefined ? previous.fill : fill,
+          stroke: stroke === undefined ? previous.stroke : stroke,
+          strokeWidth: strokeWidth ?? previous.strokeWidth,
           ...(brush ? { brush } : {}),
+          ...(fillSwatch ? { fillSwatch } : {}),
+          ...(strokeSwatch ? { strokeSwatch } : {}),
         };
         replaceState({ ...getState(), style });
         if (layer && shapeIds.size > 0) {
+          // Paletten gelen renk animasyon değil "bu şekil bu rengi kullanır" demektir: anahtar
+          // yazılmaz, kayda yazılır.
+          const fromPalette = "fillSwatch" in action.patch || "strokeSwatch" in action.patch;
           run(
             setShapeStyle(
               doc,
               layer.id,
               shapeIds,
               action.patch,
-              styleFrame(),
+              fromPalette ? 0 : styleFrame(),
               getState().interpolation,
             ),
             action.transaction,

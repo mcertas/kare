@@ -1,6 +1,6 @@
 import { addShape, createPoint, createShape, DEFAULT_STYLE, type PathPoint } from "@kare/core";
 import type { Rect, Vec2 } from "@kare/geometry";
-import type { Tool, ToolContext } from "../tool";
+import { fillLink, strokeLink, type Tool, type ToolContext } from "../tool";
 
 /** Bundan küçük sürükleme şekil oluşturmaz, ekran pikseli. */
 const MIN_SIZE_PX = 3;
@@ -179,7 +179,8 @@ export function createShapeTool(kind: ShapeKind): Tool {
     const min = MIN_SIZE_PX * pixelSize;
     if (rect.width < min || rect.height < min) return;
     const points = shapePoints(kind, rect, ctx.polygonSides());
-    const { fill, stroke, strokeWidth, brush } = ctx.currentStyle();
+    const current = ctx.currentStyle();
+    const { fill, stroke, strokeWidth, brush } = current;
     // Dolgusu da çizgisi de yoksa görünmez olurdu; varsayılan çizgiyi kullan.
     const shape = createShape(
       points,
@@ -188,6 +189,8 @@ export function createShapeTool(kind: ShapeKind): Tool {
         stroke: fill === null && stroke === null ? DEFAULT_STYLE.stroke : stroke,
         strokeWidth,
         ...(brush ? { brush } : {}),
+        ...(fill !== null ? fillLink(current) : {}),
+        ...(stroke !== null ? strokeLink(current) : {}),
       },
       true,
     );

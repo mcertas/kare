@@ -43,6 +43,8 @@ export type DocumentPatch = Partial<
     | "comps"
     | "camera"
     | "symbols"
+    | "palette"
+    | "scenes"
   >
 >;
 

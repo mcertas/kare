@@ -712,6 +712,13 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
 
     // Pencere
     {
+      id: "window.palette",
+      label: "Color Palette…",
+      category: "Window",
+      shortcuts: [],
+      run: () => ctx.panels.open("palette"),
+    },
+    {
       id: "window.panel",
       label: "Toggle Side Panel",
       category: "Window",
@@ -896,6 +903,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "view.leftHanded",
   ],
   Window: [
+    "window.palette",
     "window.panel",
     "window.timeline",
     "window.history",

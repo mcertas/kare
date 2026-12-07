@@ -1,6 +1,13 @@
 import { addShape, createPoint, createShape, DEFAULT_STYLE, type PathPoint } from "@kare/core";
 import { distance, polylineLength, simplifyPolyline, type Vec2 } from "@kare/geometry";
-import { createStabilizer, MAX_SMOOTHING_PX, penWidth, type Tool } from "../tool";
+import {
+  createStabilizer,
+  fillLink,
+  MAX_SMOOTHING_PX,
+  penWidth,
+  strokeLink,
+  type Tool,
+} from "../tool";
 
 /** Fare yolundan alınan noktalar arası en az uzaklık, ekran pikseli. */
 const SAMPLE_SPACING_PX = 1.5;
@@ -221,7 +228,8 @@ export function createPencilTool(): Tool {
           ...(width === undefined ? {} : { width }),
         };
       });
-      const { fill, stroke, strokeWidth, brush } = ctx.currentStyle();
+      const current = ctx.currentStyle();
+      const { fill, stroke, strokeWidth, brush } = current;
       const shape = createShape(
         pathPoints,
         {
@@ -230,6 +238,8 @@ export function createPencilTool(): Tool {
           strokeWidth,
           fill: closed ? fill : null,
           ...(brush ? { brush } : {}),
+          ...(closed ? fillLink(current) : {}),
+          ...(stroke ? strokeLink(current) : {}),
         },
         closed,
       );

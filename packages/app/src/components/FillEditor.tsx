@@ -1,3 +1,4 @@
+import type { PaletteChoice } from "../palette";
 import {
   createId,
   mixColor,
@@ -183,11 +184,14 @@ export function FillEditor({
   value,
   onChange,
   fill,
+  palette,
 }: {
   label: string;
   value: string | null;
   onChange: (value: string | null, transaction?: string) => void;
   fill: FillOptions;
+  /** Renk paleti (v2.26): düz renk sekmesinde örnekler. */
+  palette?: PaletteChoice | undefined;
 }) {
   const tab: Tab = fill.texture ? "texture" : (fill.gradient?.type ?? "solid");
 
@@ -231,7 +235,9 @@ export function FillEditor({
           </button>
         ))}
       </div>
-      {tab === "solid" && <ColorPicker label={label} value={value} onChange={onChange} />}
+      {tab === "solid" && (
+        <ColorPicker label={label} value={value} onChange={onChange} palette={palette} />
+      )}
       {(tab === "linear" || tab === "radial") && fill.gradient && (
         <>
           <GradientStops gradient={fill.gradient} onChange={fill.onGradient} />

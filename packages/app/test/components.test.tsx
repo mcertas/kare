@@ -21,6 +21,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useSyncExternalStore } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BrushDialog } from "../src/components/BrushDialog";
+import { PalettePanel } from "../src/components/PalettePanel";
+import { addPaletteSet as addSet } from "@kare/core";
+import type { Editor, EditorState } from "@kare/tools";
 import { BrushSetDialog } from "../src/components/BrushSetDialog";
 import { DEFAULT_BRUSH_SETTINGS } from "@kare/core";
 import { NumberField } from "../src/components/NumberField";
@@ -296,6 +299,40 @@ describe("Fırça seti içe aktarma penceresi (v2.26)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Select none" }));
     expect((screen.getByRole("button", { name: "Import 0" }) as HTMLButtonElement).disabled).toBe(
       true,
+    );
+  });
+});
+
+describe("Renk paleti paneli (v2.26)", () => {
+  it("geçerli dolguyu renk olarak ekler, takım değiştirir, örneği dolgu olarak uygular", () => {
+    const store = createDocumentStore(createDocument());
+    const perform = vi.fn();
+    const editor = { perform } as unknown as Editor;
+    const editorState = {
+      style: { fill: "#ff8800", stroke: "#000000", strokeWidth: 2 },
+    } as unknown as EditorState;
+    const Panel = () => {
+      const doc = useSyncExternalStore(store.subscribe, () => store.getState().doc);
+      return <PalettePanel doc={doc} store={store} editor={editor} editorState={editorState} />;
+    };
+    render(<Panel />);
+    fireEvent.click(screen.getByRole("button", { name: "Add color" }));
+    const palette = store.getState().doc.palette;
+    expect(palette?.swatches.map((s) => s.name)).toEqual(["Color 1"]);
+    const id = palette?.swatches[0]?.id ?? "";
+    expect(palette?.sets[0]?.colors[id]).toBe("#ff8800");
+
+    fireEvent.click(screen.getByRole("button", { name: "Fill" }));
+    expect(perform).toHaveBeenCalledWith({
+      type: "style",
+      patch: { fill: "#ff8800", fillSwatch: id },
+    });
+
+    act(() => {
+      store.execute(addSet(store.getState().doc, "Night", "night"));
+    });
+    expect((screen.getByRole("combobox", { name: "Color set" }) as HTMLSelectElement).value).toBe(
+      "night",
     );
   });
 });

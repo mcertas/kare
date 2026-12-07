@@ -213,6 +213,13 @@ export interface ShapeStyle {
   /** Doku dolgu (v1.3); gradyandan önce gelir. `fill` yine yedek renktir. */
   readonly fillTexture?: TextureFill;
   /**
+   * Renk paleti bağlantıları (v2.26, isteğe bağlı): dolgu ya da çizgi rengi paletteki bu örneğin
+   * rengidir. `fill`/`stroke` her zaman o rengin kopyasıdır (eski sürümler aynı rengi görür);
+   * örneğin rengi ya da etkin palet değişince palet komutları kopyayı günceller.
+   */
+  readonly fillSwatch?: Id;
+  readonly strokeSwatch?: Id;
+  /**
    * Çizgi açılması (v1.5): çizgi uzunluğunun yalnızca `strokeStart`–`strokeEnd` (0–1) arası
    * çizilir. Yoksa 0 ve 1. Dolguyu etkilemez; stil kanallarıyla canlandırılır.
    */
@@ -544,6 +551,29 @@ export interface SymbolLayer extends LayerBase {
  * Bağlı sembol (v2.0): kendi katmanları ve kendi zaman çizelgesi olan parça. Kimlikler (katman,
  * nokta, kemik, şekil) doküman genelinde tekildir; kanalları sembolün kendi `animation`'ındadır.
  */
+/**
+ * Renk paleti (v2.26): adlı renk örnekleri ve onların renk takımları (ör. Gündüz, Gece). Her
+ * takım her örneğe bir renk verir; etkin takımın renkleri bağlı şekillerde kullanılır.
+ */
+export interface DocumentPalette {
+  readonly swatches: readonly PaletteSwatch[];
+  readonly sets: readonly PaletteSet[];
+  /** Etkin takımın kimliği. */
+  readonly active: Id;
+}
+
+export interface PaletteSwatch {
+  readonly id: Id;
+  readonly name: string;
+}
+
+export interface PaletteSet {
+  readonly id: Id;
+  readonly name: string;
+  /** Örnek kimliğinden renge (`#rrggbb`). */
+  readonly colors: Readonly<Record<Id, string>>;
+}
+
 export interface SymbolDefinition {
   readonly id: Id;
   readonly name: string;
@@ -1217,6 +1247,8 @@ export interface KareDocument {
   readonly brushes: readonly DocumentBrush[];
   /** Doku dolgularının resimleri (v1.3, isteğe bağlı). */
   readonly textures?: readonly DocumentTexture[];
+  /** Renk paleti (v2.26, isteğe bağlı). */
+  readonly palette?: DocumentPalette;
   /** Ana zaman çizelgesine yerleştirilmiş aksiyon klipleri (v1.6, isteğe bağlı). */
   readonly clips?: readonly ActionClip[];
   /** Katman düzenleri (v1.9, isteğe bağlı), eklenme sırasıyla. */

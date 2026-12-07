@@ -808,6 +808,11 @@ Photoshop ve Procreate fırçalarını içe aktarabilmek; önce kare'nin fırça
    tıklayınca projeye eklenir. Procreate içe aktarma yeni setlerle düzeltildi.
 2. adımda format artmadı (eski sürümler yok sayıyor); 3–4 için de önce bu yol denenecek.
 
+**Animatör önerileri (7 Aralık 2026)**
+- Renk paleti (renk modelleri, takımlar). **Yapıldı (7 Aralık 2026, `feat/color-palette`, ADR 0076).**
+- Ara poz yardımcısı (breakdown kaydırıcısı), simetri ve perspektif kılavuzları, storyboard /
+  animatik modu, inceleme (drawover, yorum), kare kare otomatik ara çizim: önerildi, başlatılmadı.
+
 **Arayüz**
 - Üst çubuktaki geri al / yinele düğmeleri sağ uçta fark edilmiyor: menülerin hemen sağına,
   Help'ten sonraya taşınsın (kullanıcı ekran görüntüsüyle istedi, 26 Kasım 2026).

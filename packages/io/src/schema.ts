@@ -106,6 +106,9 @@ const style = z.looseObject({
       y: z.number().optional(),
     })
     .optional(),
+  // Renk paleti bağlantıları (v2.26, isteğe bağlı): bilinmeyen örnek bağlantısız sayılır.
+  fillSwatch: id.optional(),
+  strokeSwatch: id.optional(),
   // Vektör titremesi (v1.3, isteğe bağlı).
   wobble: z.looseObject({ amount: z.number().min(0), every: z.number().int().min(1) }).optional(),
   // Çizgi açılması (v1.5, isteğe bağlı).
@@ -617,6 +620,22 @@ const baseDocument = z.looseObject({
         height: z.number().positive(),
       }),
     )
+    .optional(),
+  // Renk paleti (v2.26, isteğe bağlı): örnekler ve renk takımları.
+  palette: z
+    .looseObject({
+      swatches: z.array(z.looseObject({ id, name: z.string() })),
+      sets: z
+        .array(
+          z.looseObject({
+            id,
+            name: z.string(),
+            colors: z.record(z.string(), hexColor),
+          }),
+        )
+        .min(1),
+      active: id,
+    })
     .optional(),
   // Aksiyonlar (v0.12): ana animasyonla aynı kanal yapısında kısa poz animasyonları.
   actions: z.array(

@@ -2,6 +2,7 @@ import { createId } from "@kare/core";
 import { useEffect, useRef, useState } from "react";
 import { hexToHsv, hsvToHex, normalizeHex, type Hsv } from "../color";
 import { readRecentColors, rememberRecentColor } from "../recentColors";
+import type { PaletteChoice } from "../palette";
 import { FillEditor, fillPreview, type FillOptions } from "./FillEditor";
 import { Icon } from "./Icon";
 
@@ -26,6 +27,8 @@ interface ColorSwatchProps {
   onChange: (value: string | null, transaction?: string) => void;
   /** Verilirse (dolgu kutusu) seçicinin üstünde Solid / Linear / Radial / Texture sekmeleri. */
   fill?: FillOptions;
+  /** Renk paleti (v2.26): seçicide örnekler; kutucuk bağlıysa işaretli. */
+  palette?: PaletteChoice | undefined;
 }
 
 export interface ColorPickerProps {
@@ -34,13 +37,16 @@ export interface ColorPickerProps {
   onChange: (value: string | null, transaction?: string) => void;
   /** "None" düğmesi (gradyan durağında yok). */
   allowNone?: boolean;
+  /** Renk paleti (v2.26): son renklerin üstünde örnekler. */
+  palette?: PaletteChoice | undefined;
 }
 
 /**
  * Renk kutucuğu; tıklayınca renk seçici açılır. Seçici: doygunluk/parlaklık alanı, ton
  * çubuğu ve en altta hex kodu ile "Yok" düğmesi. Sürüklerken renk canlı uygulanır.
  */
-export function ColorSwatch({ label, value, onChange, fill }: ColorSwatchProps) {
+export function ColorSwatch({ label, value, onChange, fill, palette }: ColorSwatchProps) {
+  const linked = palette?.entries.find((e) => e.id === palette.linked);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -75,23 +81,33 @@ export function ColorSwatch({ label, value, onChange, fill }: ColorSwatchProps) 
       <span>{label}</span>
       <button
         type="button"
-        className={`color-swatch ${value === null ? "none" : ""}`}
+        className={`color-swatch ${value === null ? "none" : ""} ${linked ? "linked" : ""}`}
         style={value === null ? undefined : { background: fill ? fillPreview(fill, value) : value }}
         aria-label={`${label}: ${value ?? t("none")}`}
         aria-expanded={open}
-        title={value ?? t("No {name}", { name: label.toLocaleLowerCase(getLanguage()) })}
+        title={
+          linked
+            ? t("{color}, palette color {name}", { color: value ?? "", name: linked.name })
+            : (value ?? t("No {name}", { name: label.toLocaleLowerCase(getLanguage()) }))
+        }
         onClick={() => setOpen(!open)}
       />
       {open &&
         (fill ? (
-          <FillEditor label={label} value={value} onChange={onChange} fill={fill} />
+          <FillEditor
+            label={label}
+            value={value}
+            onChange={onChange}
+            fill={fill}
+            palette={palette}
+          />
         ) : (
           <div
             className="color-picker"
             role="dialog"
             aria-label={t("{name} color", { name: label })}
           >
-            <ColorPicker label={label} value={value} onChange={onChange} />
+            <ColorPicker label={label} value={value} onChange={onChange} palette={palette} />
           </div>
         ))}
     </div>
@@ -99,7 +115,13 @@ export function ColorSwatch({ label, value, onChange, fill }: ColorSwatchProps) 
 }
 
 /** Renk seçicinin içi: doygunluk/parlaklık alanı, ton çubuğu, hex kodu ve "None". */
-export function ColorPicker({ label, value, onChange, allowNone = true }: ColorPickerProps) {
+export function ColorPicker({
+  label,
+  value,
+  onChange,
+  allowNone = true,
+  palette,
+}: ColorPickerProps) {
   // Gri tonlarda ton bilgisi kaybolmasın diye HSV ayrıca tutulur.
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(value ?? "#ffffff"));
   const [draft, setDraft] = useState<string | null>(null);
@@ -197,6 +219,37 @@ export function ColorPicker({ label, value, onChange, allowNone = true }: ColorP
         }}
         onChange={(e) => apply({ ...hsv, h: Number(e.target.value) })}
       />
+      {palette && (
+        <div className="palette-colors" role="group" aria-label={t("Palette")}>
+          {palette.entries.map((entry) => (
+            <button
+              key={entry.id}
+              type="button"
+              className="recent-color palette-color"
+              style={{ background: entry.color }}
+              aria-pressed={palette.linked === entry.id}
+              aria-label={t("Use palette color {name}", { name: entry.name })}
+              title={t("{name}: shapes using it change when you edit it in the Palette", {
+                name: entry.name,
+              })}
+              onClick={() => {
+                setHsv(hexToHsv(entry.color));
+                palette.onPick(entry);
+              }}
+            />
+          ))}
+          <button
+            type="button"
+            className="palette-add"
+            aria-label={t("Add this color to the palette")}
+            title={t("Add this color to the palette and link it")}
+            disabled={value === null}
+            onClick={() => palette.onAdd(hex)}
+          >
+            +
+          </button>
+        </div>
+      )}
       {recent.length > 0 && (
         <div className="recent-colors" role="group" aria-label={t("Recent colors")}>
           {recent.map((color) => (

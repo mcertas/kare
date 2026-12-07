@@ -199,6 +199,27 @@ are selected (then the bar says how many shapes), and changing them changes thos
 
 **Width** sets the stroke width.
 
+### Color palette
+
+A palette keeps named colors for your characters (Skin, Shadow, Hair…), so you can change a
+color everywhere at once.
+
+1. Open **Window → Color Palette…**. **Add color** adds the current fill color; rename it in
+   its row.
+2. To use a palette color, click **Fill** or **Stroke** in its row (it applies to the selected
+   shapes and to new ones), or pick it at the top of the **Fill** or **Stroke** color picker.
+   The **+** there adds the current color to the palette. A color swatch that uses a palette
+   color shows a small dot.
+3. Change a palette color with its color box: every shape that uses it changes, in every scene
+   and symbol.
+4. **Color sets** keep other versions of the same colors: **New set** copies the current set
+   (for night, a costume…). Switching the set in **Color set** recolors all shapes that use the
+   palette. Deleting a palette color keeps the shapes' colors.
+
+Picking a color directly (not from the palette) unlinks that shape's fill or stroke. Colors that
+are animated with keys keep their keys. The paint bucket, pencil and shape tools link new shapes
+when the current color comes from the palette.
+
 ### Gradients and textures
 
 With a shape selected, the **Fill** box has four tabs at the top:

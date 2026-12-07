@@ -1971,6 +1971,97 @@ button.primary {
   gap: 4px;
 }
 
+/* Renk paleti (v2.26): seçicide örnekler, bağlı kutucuk ve palet paneli. */
+.palette-colors {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+
+.palette-color[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.palette-add {
+  height: 20px;
+  padding: 0;
+  line-height: 1;
+}
+
+/* Paletteki bir renge bağlı kutucuk: köşede küçük bir işaret. */
+.color-swatch.linked {
+  position: relative;
+}
+
+.color-swatch.linked::after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 1px solid var(--bg);
+}
+
+.palette-panel .palette-sets {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.palette-panel .palette-sets select {
+  flex: 1;
+  min-width: 0;
+}
+
+.palette-panel .palette-sets .axis-field > span {
+  width: 70px;
+}
+
+.palette-panel .palette-set-actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.palette-panel .palette-set-actions input {
+  flex: 1;
+  min-width: 0;
+}
+
+.palette-panel .palette-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.palette-panel .palette-row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.palette-panel .palette-row .prop-name-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.palette-panel .palette-color-input {
+  width: 32px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: none;
+}
+
 .recent-color {
   height: 20px;
   padding: 0;

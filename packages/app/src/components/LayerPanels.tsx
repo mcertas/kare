@@ -16,10 +16,12 @@ import { LayerEffectsFields } from "./LayerEffectsFields";
 import { LayerPathFields } from "./LayerPathFields";
 import { LayerTimeFields } from "./LayerTimeFields";
 import { PosesPanel } from "./PosesPanel";
+import { PalettePanel } from "./PalettePanel";
 import { msg, t } from "../i18n";
 
 /** Menüden açılan paneller (v2.2): Layer menüsünde katman ayarları, Animation'da aksiyonlar. */
-export type FloatingPanelId = "path" | "time" | "depth" | "effects" | "comps" | "actions" | "poses";
+export type FloatingPanelId =
+  "path" | "time" | "depth" | "effects" | "comps" | "actions" | "poses" | "palette";
 
 export const FLOATING_PANEL_TITLES: Readonly<Record<FloatingPanelId, string>> = {
   path: msg("Follow Path"),
@@ -29,6 +31,7 @@ export const FLOATING_PANEL_TITLES: Readonly<Record<FloatingPanelId, string>> = 
   comps: msg("Layer Comps"),
   actions: msg("Actions"),
   poses: msg("Poses"),
+  palette: msg("Color Palette"),
 };
 
 interface LayerPanelsProps {
@@ -118,6 +121,11 @@ function PanelContent({
         <ActionsPanel doc={mainDoc} store={mainStore} editor={editor} editorState={editorState} />
       ) : (
         hint(t("Actions belong to the main document. Click Done to leave the symbol first."))
+      );
+    case "palette":
+      // Palet ana dokümana aittir (aksiyon ya da sembol düzenlenirken de).
+      return (
+        <PalettePanel doc={mainDoc} store={mainStore} editor={editor} editorState={editorState} />
       );
     case "poses": {
       if (layer?.type !== "bone")

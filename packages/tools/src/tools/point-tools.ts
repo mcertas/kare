@@ -1,7 +1,7 @@
 import { setShapeStyle, simplifyShapes, weldPoints, type Id, type PathPoint } from "@kare/core";
 import { distance, transformPoint, type Vec2 } from "@kare/geometry";
 import { allPointIds, beginPointDrag, selectedShapes, type PointDrag } from "../points";
-import type { Tool, ToolContext, ToolPointerEvent } from "../tool";
+import { fillLink, type Tool, type ToolContext, type ToolPointerEvent } from "../tool";
 
 // Nokta araçları (v1.2): Weld, Magnet, Simplify.
 
@@ -108,10 +108,11 @@ export function createWeldTool(): Tool {
       const shape = layer?.shapes.find((sh) =>
         sh.contours.some((c) => c.closed && c.points.some((p) => p.id === done.target?.id)),
       );
-      const { fill } = ctx.currentStyle();
+      const current = ctx.currentStyle();
+      const { fill } = current;
       if (layer && shape && shape.style.fill === null && fill !== null) {
         ctx.execute(
-          setShapeStyle(ctx.doc(), layer.id, new Set([shape.id]), { fill }),
+          setShapeStyle(ctx.doc(), layer.id, new Set([shape.id]), { fill, ...fillLink(current) }),
           done.transaction,
         );
       }

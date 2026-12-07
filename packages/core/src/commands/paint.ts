@@ -11,7 +11,13 @@ import {
   type Region,
 } from "../boolean";
 import type { Command } from "../command";
-import { DEFAULT_STYLE, type KareDocument, type PathPoint, type Shape } from "../document";
+import {
+  DEFAULT_STYLE,
+  type KareDocument,
+  type PathPoint,
+  type Shape,
+  type ShapeStyle,
+} from "../document";
 import { createId, type Id } from "../ids";
 import { findFillArea, type FillAreaOptions, type FillBoundaryShape } from "../fill-region";
 import { findLayer, mapLayer } from "../layers";
@@ -200,6 +206,8 @@ export function fillArea(
   fill: string,
   options: FillAreaOptions,
   boundary?: readonly FillBoundaryShape[],
+  /** Yeni dolgu şeklinin stiline eklenenler (v2.26: palet örneğine bağlantı). */
+  extraStyle: Partial<ShapeStyle> = {},
 ): Command | null {
   const layer = vectorLayer(doc, layerId);
   const area = findFillArea(boundary ?? layer.shapes, point, options);
@@ -207,7 +215,7 @@ export function fillArea(
   const shape: Shape = {
     id: createId("shp"),
     contours: area.contours,
-    style: { ...DEFAULT_STYLE, fill, stroke: null, fillRule: "evenodd" },
+    style: { ...DEFAULT_STYLE, ...extraStyle, fill, stroke: null, fillRule: "evenodd" },
   };
   const below = layer.shapes.findIndex((s) => s.id === area.belowShapeId);
   const at = below === -1 ? 0 : below;

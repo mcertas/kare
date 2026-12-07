@@ -157,6 +157,7 @@ Ok tuşları seçili noktaları 1 birim kaydırır (<kbd>Shift</kbd>: 10).
 
 | Komut             | Kısayol           |
 | ----------------- | ----------------- |
+| Color Palette…    | —                 |
 | Toggle Side Panel | —                 |
 | Toggle Timeline   | —                 |
 | Toggle History    | <kbd>Ctrl+H</kbd> |

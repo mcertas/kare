@@ -465,7 +465,18 @@ export function setShapeStyle(
     const base = Object.fromEntries(
       Object.entries(patch).filter(([key]) => !keyedProperties.has(key)),
     ) as Partial<ShapeStyle>;
-    return Object.keys(base).length > 0 ? { ...s, style: { ...s.style, ...base } } : s;
+    // Renk paleti (v2.26): örnek vermeden renk değiştirmek bağlantıyı kaldırır; `undefined` örnek
+    // de kaldırır (alan kayıtta kalmasın).
+    const unlinks = (["fill", "stroke"] as const).flatMap((property) => {
+      const key = property === "fill" ? "fillSwatch" : "strokeSwatch";
+      const given = key in patch;
+      return (property in patch && !given) || (given && patch[key] === undefined) ? [key] : [];
+    });
+    if (Object.keys(base).length === 0 && unlinks.every((k) => !(k in s.style))) return s;
+    const style = Object.fromEntries(
+      Object.entries({ ...s.style, ...base }).filter(([key]) => !unlinks.includes(key)),
+    ) as unknown as ShapeStyle;
+    return { ...s, style };
   });
   const layers = mapLayer(doc.layers, layerId, (l) => (l.type === "vector" ? { ...l, shapes } : l));
   return patchDocument(doc, "Change style", {

@@ -7,6 +7,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Color palette:** **Window → Color Palette…** keeps named colors (Skin, Shadow…). Shapes
+  that use a palette color change when you edit it, in every scene and symbol, and **color
+  sets** (Day, Night…) recolor them all at once. Palette colors are also at the top of the Fill
+  and Stroke color pickers; a linked swatch shows a dot ([ADR 0076](docs/adr/0076-color-palette.md)).
+
 - **Grain brightness and contrast:** the Grain card has **Brightness%** and **Contrast%**.
   Photoshop texture modes (hard mix, color burn, overlay…) and texture brightness and contrast,
   and Procreate grain brightness and contrast, import into them. Procreate combined brushes

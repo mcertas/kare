@@ -1,5 +1,7 @@
 import {
+  addSwatch,
   addTexture,
+  createId,
   defaultGradient,
   findLayer,
   type DocumentStore,
@@ -11,6 +13,7 @@ import { useRef } from "react";
 import { readTextureFile } from "../brushImport";
 import { BrushFields } from "./BrushFields";
 import { ColorSwatch } from "./ColorPicker";
+import { nextSwatchName, paletteEntries, type PaletteChoice } from "../palette";
 import { showAlert } from "./ConfirmDialog";
 import type { FillOptions } from "./FillEditor";
 import { NumberField } from "./NumberField";
@@ -50,6 +53,27 @@ export function StyleFields({ doc, mainDoc, mainStore, editor, editorState }: St
 
   const setStyle = (patch: Partial<ShapeStyle>, transaction?: string) =>
     editor.perform({ type: "style", patch, transaction });
+
+  // Renk paleti (v2.26): ana dokümanın örnekleri; seçmek rengi uygular ve bağlar, "+" geçerli
+  // rengi yeni örnek olarak ekleyip bağlar.
+  const entries = paletteEntries(mainDoc);
+  const paletteChoice = (part: "fill" | "stroke"): PaletteChoice => {
+    const key = part === "fill" ? "fillSwatch" : "strokeSwatch";
+    return {
+      entries,
+      linked: style[key],
+      onPick: (entry) => setStyle({ [part]: entry.color, [key]: entry.id }),
+      onAdd: (color) => {
+        const id = createId("sw");
+        const transaction = createId("tx");
+        mainStore.execute(
+          addSwatch(mainStore.getState().doc, nextSwatchName(mainStore.getState().doc), color, id),
+          transaction,
+        );
+        setStyle({ [part]: color, [key]: id }, transaction);
+      },
+    };
+  };
 
   // Gradyan ve doku: seçili şekiller için (yeni şekillerin rengi yalnızca düz renk).
   const textureInput = useRef<HTMLInputElement>(null);
@@ -108,6 +132,7 @@ export function StyleFields({ doc, mainDoc, mainStore, editor, editorState }: St
         value={style.fill}
         onChange={(fill, tx) => setStyle({ fill }, tx)}
         fill={fillOptions}
+        palette={paletteChoice("fill")}
       />
       <input
         ref={textureInput}
@@ -124,6 +149,7 @@ export function StyleFields({ doc, mainDoc, mainStore, editor, editorState }: St
         label={t("Stroke")}
         value={style.stroke}
         onChange={(stroke, tx) => setStyle({ stroke }, tx)}
+        palette={paletteChoice("stroke")}
       />
       <NumberField
         label={t("Width")}

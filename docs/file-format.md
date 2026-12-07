@@ -117,6 +117,13 @@ format 9:
   shape's seed plus `~dual`). Its stamps' shape (dark, opaque parts) masks the stroke: `intersect`
   keeps paint only where the second tip stamps, `subtract` removes it there. Older versions
   ignore it and draw with the main tip only.
+- Optional document `palette` (kare 2.26, still format 10): `{ "swatches": [{ "id", "name" }…],
+"sets": [{ "id", "name", "colors": { swatchId: "#rrggbb" } }…] (at least one), "active" }`.
+  A shape style may link its fill and stroke to a swatch with optional `fillSwatch` and
+  `strokeSwatch`. The shape's `fill`/`stroke` always holds the swatch's color in the active set,
+  so older versions (which ignore the palette and the links) show the same colors; kare updates
+  those copies when a swatch color or the active set changes. A link to a missing swatch is
+  ignored.
 - Optional brush `wet` (kare 2.26, still format 10) in brush settings: `{ "mix" 0–1,
 "dilution" 0–1, "charge" ≥ 0 }`. Used only when Paint Brush paints a raster layer (the stroke
   is baked into pixels); vector strokes ignore it. Each stamp averages the pixels under it as

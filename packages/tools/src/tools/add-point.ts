@@ -11,7 +11,7 @@ import {
 } from "@kare/core";
 import type { Vec2 } from "@kare/geometry";
 import { beginPointDrag, drawingEnd, type PointDrag } from "../points";
-import type { Tool } from "../tool";
+import { fillLink, strokeLink, type Tool } from "../tool";
 
 /**
  * Tıklanan yere nokta ekler. Seçili nokta açık bir konturun ucundaysa yeni nokta ona bağlanır;
@@ -39,10 +39,14 @@ export function createAddPointTool(): Tool {
       if (hit?.kind === "point") {
         if (end && hit.pointId === end.other.id && end.contour.points.length >= 3) {
           ctx.execute(setContourClosed(ctx.doc(), layer.id, end.contour.id, true), transaction);
-          const fill = ctx.currentStyle().fill;
+          const current = ctx.currentStyle();
+          const fill = current.fill;
           if (end.shape.style.fill === null && fill !== null) {
             const ids = new Set([end.shape.id]);
-            ctx.execute(setShapeStyle(ctx.doc(), layer.id, ids, { fill }), transaction);
+            ctx.execute(
+              setShapeStyle(ctx.doc(), layer.id, ids, { fill, ...fillLink(current) }),
+              transaction,
+            );
           }
           ctx.setSelection([]);
           return;
@@ -66,12 +70,14 @@ export function createAddPointTool(): Tool {
         const point = createPoint(at.x, at.y, pointId);
         ctx.execute(insertPoint(doc, layer.id, end.contour.id, index, point), transaction);
       } else {
-        const { stroke, strokeWidth, brush } = ctx.currentStyle();
+        const current = ctx.currentStyle();
+        const { stroke, strokeWidth, brush } = current;
         // Çizgisiz yeni şekil görünmez olurdu; açık şekil için varsayılan çizgiyi kullan.
         const style = {
           stroke: stroke ?? DEFAULT_STYLE.stroke,
           strokeWidth,
           ...(brush ? { brush } : {}),
+          ...(stroke ? strokeLink(current) : {}),
         };
         const at = ctx.snap(e.point, e);
         const shape = createShape([createPoint(at.x, at.y, pointId)], style);

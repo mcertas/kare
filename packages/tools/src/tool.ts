@@ -168,8 +168,22 @@ export interface ToolKeyEvent {
   readonly modKey: boolean;
 }
 
-/** Yeni şekillere ve boya kovasına uygulanan geçerli renkler ve fırça. */
-export type CurrentStyle = Pick<ShapeStyle, "fill" | "stroke" | "strokeWidth" | "brush">;
+/**
+ * Yeni şekillere ve boya kovasına uygulanan geçerli renkler ve fırça; renkler paletteki bir
+ * örnekten seçildiyse (v2.26) o örneğe bağlantı da.
+ */
+export type CurrentStyle = Pick<
+  ShapeStyle,
+  "fill" | "stroke" | "strokeWidth" | "brush" | "fillSwatch" | "strokeSwatch"
+>;
+
+/** Geçerli dolgu rengi bir palet örneğindense yeni şekle geçecek bağlantı (v2.26). */
+export const fillLink = (style: CurrentStyle) =>
+  style.fillSwatch ? { fillSwatch: style.fillSwatch } : {};
+
+/** Geçerli çizgi rengi bir palet örneğindense yeni şekle geçecek bağlantı (v2.26). */
+export const strokeLink = (style: CurrentStyle) =>
+  style.strokeSwatch ? { strokeSwatch: style.strokeSwatch } : {};
 
 /** Editörün araçlara sunduğu her şey. Araçlar dokümanı yalnızca `execute` ile değiştirir. */
 export interface ToolContext {

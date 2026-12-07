@@ -778,6 +778,37 @@ export const trPanels: Catalog = {
   "Color dynamics": "renk dinamikleri",
   "Wet edges": "ıslak kenarlar",
   "Smudge brush (use the Smudge tool)": "parmak fırçası (Smudge aracını kullanın)",
+  // Renk paleti (v2.26).
+  "{color}, palette color {name}": "{color}, palet rengi {name}",
+  Palette: "Palet",
+  "Use palette color {name}": "{name} palet rengini kullan",
+  "{name}: shapes using it change when you edit it in the Palette":
+    "{name}: onu kullanan şekiller, Palet'te düzenleyince değişir",
+  "Add this color to the palette": "Bu rengi palete ekle",
+  "Add this color to the palette and link it": "Bu rengi palete ekle ve bağla",
+  "Color Palette": "Renk Paleti",
+  "Color Palette…": "Renk Paleti…",
+  "Named colors for your characters. Shapes using a palette color change when you edit it, and switching the color set (Day, Night…) recolors them all.":
+    "Karakterleriniz için adlı renkler. Bir palet rengini kullanan şekiller, o rengi düzenleyince değişir; renk takımını değiştirmek (Gündüz, Gece…) hepsini birden yeniden boyar.",
+  "Color set": "Renk takımı",
+  "Copy this color set as a new one (for night, a costume…) and switch to it":
+    "Bu renk takımını yeni bir takım olarak kopyala (gece, bir kostüm…) ve ona geç",
+  "New set": "Yeni takım",
+  "Color set name": "Renk takımının adı",
+  "Delete color set": "Renk takımını sil",
+  "Delete this color set; shapes take the colors of the first remaining set":
+    "Bu renk takımını sil; şekiller kalan ilk takımın renklerini alır",
+  "Palette colors": "Palet renkleri",
+  "Color of {name}": "{name} rengi",
+  "Name of {name}": "{name} adı",
+  "Use as the fill of the selected shapes and new shapes":
+    "Seçili şekillerin ve yeni şekillerin dolgusu yap",
+  "Use as the stroke of the selected shapes and new shapes":
+    "Seçili şekillerin ve yeni şekillerin çizgisi yap",
+  "Delete this palette color; shapes keep their color":
+    "Bu palet rengini sil; şekiller renklerini korur",
+  "Add the current fill color to the palette": "Geçerli dolgu rengini palete ekle",
+  "Add color": "Renk ekle",
   // Fırça kütüphanesi (v2.26).
   "Couldn't load the brush {name}.": "{name} fırçası yüklenemedi.",
   "Free brushes that come with kare (public domain, CC0): by Catherine (Cat's Basics) and Kenney. Picking one adds it to this project.":

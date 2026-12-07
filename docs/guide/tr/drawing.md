@@ -208,6 +208,27 @@ gösterir (o zaman çubuk kaç şekil seçili olduğunu yazar) ve değiştirmek 
 
 **Width** çizgi kalınlığını belirler.
 
+### Renk paleti
+
+Palet, karakterleriniz için adlı renkleri (Ten, Gölge, Saç…) tutar; böylece bir rengi her yerde
+birden değiştirebilirsiniz.
+
+1. **Window → Color Palette…**'i açın. **Add color** geçerli dolgu rengini ekler; adını kendi
+   satırında değiştirin.
+2. Bir palet rengini kullanmak için satırındaki **Fill** ya da **Stroke**'a tıklayın (seçili
+   şekillere ve yeni şekillere uygulanır) ya da **Fill** veya **Stroke** renk seçicisinin üstünde
+   seçin. Oradaki **+** geçerli rengi palete ekler. Palet rengi kullanan renk kutucuğunda küçük
+   bir nokta görünür.
+3. Bir palet rengini kendi renk kutusuyla değiştirin: onu kullanan bütün şekiller, bütün
+   sahnelerde ve sembollerde değişir.
+4. **Color set** (renk takımı) aynı renklerin başka sürümlerini tutar: **New set** geçerli
+   takımı kopyalar (gece, bir kostüm…). **Color set**'te takım değiştirmek paleti kullanan bütün
+   şekilleri yeniden boyar. Bir palet rengini silmek şekillerin rengini korur.
+
+Bir rengi doğrudan (paletten değil) seçmek o şeklin dolgu ya da çizgi bağlantısını kaldırır.
+Anahtarlarla canlandırılmış renkler anahtarlarını korur. Boya kovası, kalem ve şekil araçları,
+geçerli renk paletten geliyorsa yeni şekilleri bağlar.
+
 ### Gradyanlar ve dokular
 
 Bir şekil seçiliyken **Fill** kutusunun üstünde dört sekme vardır:

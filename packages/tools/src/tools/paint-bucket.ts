@@ -1,6 +1,6 @@
 import { fillArea, matrixScale, setShapeStyle } from "@kare/core";
 import { invert, transformPoint } from "@kare/geometry";
-import type { Tool, ToolContext, ToolPointerEvent } from "../tool";
+import { fillLink, strokeLink, type Tool, type ToolContext, type ToolPointerEvent } from "../tool";
 
 /**
  * Raster katmanda (v2.24) tıklanan pikselin alanını doldurur. Pikseller arayüzün raster
@@ -42,12 +42,19 @@ function fillEmptyArea(e: ToolPointerEvent, ctx: ToolContext) {
   const layer = ctx.activeLayer();
   const resolved = ctx.resolvedLayer();
   if (!layer || !resolved || layer.text || layer.note) return;
-  const { fill, stroke } = ctx.currentStyle();
+  const current = ctx.currentStyle();
+  const { fill, stroke } = current;
   const color = fill ?? stroke;
   if (!color) {
     ctx.notify("Choose a fill color first.");
     return;
   }
+  // Renk paletteki bir örnektense (v2.26) yeni dolgu ona bağlı olur.
+  const link = fill
+    ? fillLink(current)
+    : current.strokeSwatch
+      ? { fillSwatch: current.strokeSwatch }
+      : {};
   // Duvarlar bu karede görünen şekillerdir (kemikle, aksiyonla taşınmış).
   const command = fillArea(
     ctx.doc(),
@@ -56,6 +63,7 @@ function fillEmptyArea(e: ToolPointerEvent, ctx: ToolContext) {
     color,
     { cellSize: e.pixelSize, gap: ctx.fillGap() * e.pixelSize },
     resolved.shapes,
+    link,
   );
   if (!command) {
     ctx.notify("No closed area here. Close the gap in the lines or choose a larger gap size.");
@@ -102,8 +110,12 @@ export function createPaintBucketTool(): Tool {
       const current = ctx.currentStyle();
       const patch =
         hit.kind === "fill" && !e.shiftKey
-          ? { fill: current.fill }
-          : { stroke: current.stroke, strokeWidth: current.strokeWidth };
+          ? { fill: current.fill, ...fillLink(current) }
+          : {
+              stroke: current.stroke,
+              strokeWidth: current.strokeWidth,
+              ...strokeLink(current),
+            };
       ctx.execute(
         setShapeStyle(
           ctx.doc(),
