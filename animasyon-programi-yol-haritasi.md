@@ -779,8 +779,7 @@ Sıra önemli: önce ölçüm.
   açıyor ve Tauri kabuğu bunu açmıyor (ADR 0060'ta "denenmedi" diye not edilmişti). Önce
   tarayıcıda da bozuk mu bakılmalı.
   **Düzeltildi (3 Aralık 2026, `fix/desktop-bugs`):** tarayıcıda çalışıyordu; masaüstünde
-  oynatıcı yeni bir Tauri penceresinde açılıyor (ADR 0063). Gerçek uygulamada bir sonraki
-  sürüm derlemesinde denenecek.
+  oynatıcı yeni bir Tauri penceresinde açılıyor (ADR 0063). 2.25.1 kurulumunda Windows'ta denendi, çalışıyor (7 Aralık 2026).
 - Kaydedilmemiş değişiklik varken pencere kapatılınca uyarı çıkmıyor, program kapanıyor
   (kullanıcı bildirdi, 26 Kasım 2026; büyük olasılıkla masaüstü uygulaması). Tarayıcıdaki
   `beforeunload` uyarısı Tauri penceresinde çıkmıyor; kabuğun pencere kapatma olayı
@@ -788,7 +787,7 @@ Sıra önemli: önce ölçüm.
   Otomatik kayıt çalışmayı saklıyor olmalı; yeniden açınca geri gelip gelmediği denenmeli.
   **Düzeltildi (3 Aralık 2026, `fix/desktop-bugs`):** masaüstünde Kaydet / Kaydetme / İptal
   sorusu; kapanmadan önce taslak otomatik kayda yazılıyor. Tarayıcıda soru yok (otomatik kayıt
-  geri getiriyor). Gerçek uygulamada bir sonraki sürüm derlemesinde denenecek.
+  geri getiriyor). 2.25.1 kurulumunda Windows'ta denendi, çalışıyor (7 Aralık 2026).
 
 **Güvenlik incelemesinden kalanlar (2.21.1)**
 - vitest'i 4.x'e yükseltmek (açıklar yalnızca geliştirme araçlarında).
@@ -808,12 +807,11 @@ _Masaüstü uygulaması_
   (Tauri dialog/fs eklentisi).
   **Yapıldı (3 Aralık 2026, `feat/desktop-files`):** masaüstünde her sistemde yerel pencereler
   (açma, kaydetme, dışa aktarma, kütüphane); yalnızca seçilen dosyalar okunup yazılır (ADR 0067).
-  Gerçek uygulamada bir sonraki sürüm derlemesinde denenecek.
+  2.25.1 kurulumunda Windows'ta denendi, çalışıyor (7 Aralık 2026).
 - Tek pencere: uygulama açıkken başka bir dosyaya çift tıklayınca ikinci pencere açılıyor
   (single-instance).
   **Yapıldı (4 Aralık 2026, `feat/desktop-single-window`):** tauri-plugin-single-instance;
-  ikinci açılışın dosyası launch-file olayıyla açık pencereye, pencere öne gelir. Rust yerelde
-  derlenmedi; bir sonraki sürüm derlemesinde denenecek.
+  ikinci açılışın dosyası launch-file olayıyla açık pencereye, pencere öne gelir. 2.25.1 kurulumunda Windows'ta denendi, çalışıyor (7 Aralık 2026).
 - Otomatik güncelleme: yeni sürüm çıkınca haber versin/indirsin.
   **Haber verme yapıldı (4 Aralık 2026, `feat/desktop-single-window`, ADR 0068):** günde bir
   GitHub API'sine sürüm sorgusu, bildirimde İndir düğmesi (opener, yalnızca sürüm sayfaları),
