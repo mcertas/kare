@@ -383,10 +383,10 @@ Yüklenen bir fırçayı yeniden adlandırabilir ya da **Brushes** penceresindek
 ile kaldırabilirsiniz; silinen fırçayı kullanan çizgiler yeniden düz çizgi olur (bunu geri
 alabilirsiniz).
 
-### Photoshop fırçalarını içe aktarma
+### Photoshop ve Procreate fırçalarını içe aktarma
 
-1. **Brushes** penceresinde **Import brushes (.abr)…**'a tıklayın ve bir Photoshop fırça
-   dosyası seçin.
+1. **Brushes** penceresinde **Import brushes (.abr, .brushset)…**'a tıklayın ve bir Photoshop
+   fırça dosyası (`.abr`) ya da Procreate fırçası (`.brush`) veya fırça seti (`.brushset`) seçin.
 2. Dosyada birden çok fırça varsa her fırçanın ucuyla bir liste açılır. İstemediklerinizin
    işaretini kaldırıp **Import**'a tıklayın.
 3. Fırçalar **Loaded brushes** altına eklenir (projeye kaydedilir) ve ilki seçilir.
@@ -394,5 +394,11 @@ alabilirsiniz).
 Uç; açısı, yuvarlaklığı ve çevirmesiyle gelir. Aralık, boyut, açı ve saydamlık titremesi,
 saçılma, doku (deseniyle **Grain** olarak), ikili fırça ve karıştırıcı fırçanın ıslak boya
 ayarları da gelir. Photoshop'un kıl ve aşınan uçları yaklaşık çevrilir. kare'de olmayan ayarlar
-(renk dinamikleri, ıslak kenarlar, saçılma sayısı gibi) her fırçanın altında **Differs from
-Photoshop** olarak listelenir. Fırça boyu aktarılmaz: **Width** ile ayarlayın.
+(renk dinamikleri, ıslak kenarlar, saçılma sayısı gibi) her fırçanın altında **Differs from the
+original** olarak listelenir.
+
+Procreate'ten şekil (beyaz boyadır; şekil ters çevrilmişse siyah), doku (**Grain** olarak;
+hareketli doku her damgayla gider), aralık, jitter (saçılma olarak), şekil saçılması (açı
+titremesi olarak), çizgiyi izleyen döndürme, boyut ve saydamlık titremesi, incelme ve ıslak
+karışım gelir. Procreate'in dosyada olmayan kendi şekillerini kullanan fırçalara yumuşak
+yuvarlak uç verilir. Fırça boyu aktarılmaz: **Width** ile ayarlayın.

@@ -288,7 +288,7 @@ describe("Fırça seti içe aktarma penceresi (v2.26)", () => {
     }));
     const onClose = vi.fn();
     render(<BrushSetDialog name="set.abr" brushes={brushes} onClose={onClose} />);
-    expect(screen.getByText("Differs from Photoshop: Wet edges")).toBeTruthy();
+    expect(screen.getByText("Differs from the original: Wet edges")).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: "B" }));
     fireEvent.click(screen.getByRole("button", { name: "Import 2" }));
     expect(onClose).toHaveBeenCalledWith([0, 2]);

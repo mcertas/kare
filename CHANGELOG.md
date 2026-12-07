@@ -7,6 +7,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Import Procreate brushes:** the same **Import brushes (.abr, .brushset)…** button reads
+  Procreate brushes (`.brush`) and brush sets (`.brushset`): shape, grain, spacing, jitter,
+  shape scatter, rotation, size and opacity jitter, taper and wet mixing
+  ([ADR 0075](docs/adr/0075-procreate-brush-import.md)).
+
 - **Import Photoshop brushes:** **Import brushes (.abr)…** in the Brushes window reads a
   Photoshop brush file, lists its brushes with their tips to pick from, and adds them to the
   project: tip (with angle, roundness and flip), spacing, jitter, scatter, texture as grain,

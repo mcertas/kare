@@ -32,6 +32,23 @@ export async function readBrushFile(file: File): Promise<DocumentBrush> {
   return createDocumentBrush(brushName(file.name), src, width, height);
 }
 
+/** PNG'yi RGBA piksele çevirir (Procreate fırçalarının uç ve doku resimleri, v2.26). */
+export async function decodePng(
+  bytes: Uint8Array,
+): Promise<{ width: number; height: number; rgba: Uint8ClampedArray }> {
+  const bitmap = await createImageBitmap(new Blob([bytes as BlobPart], { type: "image/png" }));
+  try {
+    const canvas = createScratchCanvas(bitmap.width, bitmap.height);
+    const ctx = canvas && scratchContext(canvas, { willReadFrequently: true });
+    if (!canvas || !ctx) throw new Error("Canvas is not available");
+    ctx.drawImage(bitmap, 0, 0);
+    const { data } = ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+    return { width: bitmap.width, height: bitmap.height, rgba: data };
+  } finally {
+    bitmap.close();
+  }
+}
+
 /** Doku resminin en uzun kenarı; büyükse küçültülür. */
 export const MAX_TEXTURE_SIZE = 1024;
 

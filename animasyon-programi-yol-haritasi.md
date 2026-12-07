@@ -791,7 +791,13 @@ Photoshop ve Procreate fırçalarını içe aktarabilmek; önce kare'nin fırça
    doküman dokusu), ikili fırça, karıştırıcıda ıslak boya; seçme penceresi. ag-psd test
    dosyalarıyla denendi (simple, tilt depoda).
 6. Procreate `.brush` / `.brushset` içe aktarma.
+   **Yapıldı (7 Aralık 2026, `feat/procreate-import`, ADR 0075):** kendi ikili plist /
+   NSKeyedArchiver okuyucusu, zip fflate; Shape.png (beyaz boya), Grain.png → Grain; Jay
+   Versluis'in CC0 fırçalarıyla denendi (Plain Stitch depoda).
 7. İnternetten ücretsiz fırçalarla deneme (her dosya için kullanıcıya ad, kaynak, boyut sorulur).
+   **Büyük ölçüde yapıldı (7 Aralık 2026):** ag-psd'nin 4 .abr örneği (MIT) ve Jay Versluis'in 5
+   Procreate fırçası (CC0) kullanıcı onayıyla indirildi ve denendi. Yeni sürüm Procreate
+   .brushset örneği yok (kullanıcının dosyasıyla denenmeli).
 2. adımda format artmadı (eski sürümler yok sayıyor); 3–4 için de önce bu yol denenecek.
 
 **Arayüz**

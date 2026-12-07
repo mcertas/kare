@@ -50,3 +50,5 @@ Test files from other projects (not shipped):
 - `packages/app/test/fixtures/abr/simple.abr` and `tilt.abr`: Photoshop brush samples from the
   ag-psd tests (`test/abr-read/simple` and `test/abr-read/tilt`), MIT License, Copyright (c)
   2016 Agamnentzar.
+- `packages/app/test/fixtures/procreate/Plain_Stitch.brush`: Procreate brush "Plain Stitch" by
+  Jay Versluis (versluis.com, "Stitches and Sequins"), CC0 1.0 (public domain).

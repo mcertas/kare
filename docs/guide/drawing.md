@@ -365,10 +365,10 @@ the project file, so they come along when you open the file on another computer.
 rename a loaded brush or remove it with **Delete brush** in the **Brushes** window;
 strokes that used a deleted brush become plain lines again (you can undo this).
 
-### Import Photoshop brushes
+### Import Photoshop and Procreate brushes
 
-1. In the **Brushes** window, click **Import brushes (.abr)…** and choose a Photoshop brush
-   file.
+1. In the **Brushes** window, click **Import brushes (.abr, .brushset)…** and choose a
+   Photoshop brush file (`.abr`) or a Procreate brush (`.brush`) or brush set (`.brushset`).
 2. If it has more than one brush, a list shows each brush's tip. Untick the ones you don't
    want and click **Import**.
 3. The brushes are added to **Loaded brushes** (saved in the project) and the first one is
@@ -378,4 +378,10 @@ The tip comes along with its angle, roundness and flip, and so do spacing, size,
 opacity jitter, scatter, the texture (as **Grain**, with its pattern), the dual brush and a
 mixer brush's wet settings. Photoshop's bristle and erodible tips are approximated. Settings
 kare doesn't have, such as color dynamics, wet edges or scatter count, are listed under each
-brush as **Differs from Photoshop**. Brush size is not imported: set it with **Width**.
+brush as **Differs from the original**.
+
+From Procreate come the shape (white is paint, or black when the shape is inverted), the grain
+as **Grain** (moving grain follows each stamp), spacing, jitter (as scatter), shape scatter
+(as angle jitter), rotation that follows the stroke, size and opacity jitter, taper and wet
+mixing. Brushes that use one of Procreate's own shapes, which aren't in the file, get a soft
+round tip. Brush size is not imported: set it with **Width**.

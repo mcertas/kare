@@ -20,9 +20,10 @@ import {
 } from "@kare/core";
 import { useRef, useState } from "react";
 import { useFocusOnOpen } from "./focusOnOpen";
-import { readBrushFile, readTextureFile } from "../brushImport";
+import { decodePng, readBrushFile, readTextureFile } from "../brushImport";
 import { largeFileMessage } from "../fileLimits";
 import { addConvertedBrushes } from "../import/brushSet";
+import type { ConvertedBrush } from "../import/brushTips";
 import { askBrushSet } from "./BrushSetDialog";
 import { BrushPreview, SWATCH_SIZE, swatchInk } from "./BrushPreview";
 import { Icon } from "./Icon";
@@ -98,7 +99,10 @@ export function BrushDialog({
   const setInput = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  /** Photoshop fırça seti (.abr, v2.26): fırçalar seçilip projeye eklenir. */
+  /**
+   * Fırça seti (v2.26): Photoshop (.abr) ya da Procreate (.brush, .brushset); fırçalar seçilip
+   * projeye eklenir.
+   */
   const importSet = async (file: File) => {
     setError(null);
     setMessage(null);
@@ -107,13 +111,19 @@ export function BrushDialog({
       setError(tooLarge);
       return;
     }
-    let brushes;
+    let brushes: ConvertedBrush[];
     try {
-      // Okuyucu (ag-psd) yalnızca gerekince yüklenir.
-      const { readAbrBrushes } = await import("../import/abr");
-      brushes = readAbrBrushes(new Uint8Array(await file.arrayBuffer()));
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (/\.abr$/i.test(file.name)) {
+        // Okuyucu (ag-psd) yalnızca gerekince yüklenir.
+        const { readAbrBrushes } = await import("../import/abr");
+        brushes = readAbrBrushes(bytes);
+      } else {
+        const { readProcreateBrushes } = await import("../import/procreate");
+        brushes = await readProcreateBrushes(bytes, decodePng);
+      }
     } catch {
-      setError(t("Couldn't read {file} as Photoshop brushes.", { file: file.name }));
+      setError(t("Couldn't read {file} as Photoshop or Procreate brushes.", { file: file.name }));
       return;
     }
     if (brushes.length === 0) {
@@ -222,16 +232,16 @@ export function BrushDialog({
         type="button"
         className="wide"
         title={t(
-          "Add brushes from a Photoshop brush file (.abr): tips, spacing, jitter, scatter, texture and dual brush come along",
+          "Add brushes from Photoshop (.abr) or Procreate (.brush, .brushset) files: tips, spacing, jitter, scatter, texture, dual brush and wet mixing come along",
         )}
         onClick={() => setInput.current?.click()}
       >
-        {t("Import brushes (.abr)…")}
+        {t("Import brushes (.abr, .brushset)…")}
       </button>
       <input
         ref={setInput}
         type="file"
-        accept=".abr"
+        accept=".abr,.brush,.brushset"
         hidden
         onChange={(e) => {
           const file = e.target.files?.[0];

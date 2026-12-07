@@ -733,20 +733,26 @@ export const trPanels: Catalog = {
     "Bunun yerine dokunun koyu yerleri boyayı alır",
   "Invert texture": "Dokuyu ters çevir",
   // Photoshop fırçalarını içe aktarma (v2.26).
-  "Couldn't read {file} as Photoshop brushes.": "{file} Photoshop fırçası olarak okunamadı.",
+  "Couldn't read {file} as Photoshop or Procreate brushes.":
+    "{file} Photoshop ya da Procreate fırçası olarak okunamadı.",
   "{file} has no brushes kare can use.": "{file} içinde kare'nin kullanabileceği fırça yok.",
   "Added 1 brush.": "1 fırça eklendi.",
   "Added {count} brushes.": "{count} fırça eklendi.",
-  "Add brushes from a Photoshop brush file (.abr): tips, spacing, jitter, scatter, texture and dual brush come along":
-    "Photoshop fırça dosyasından (.abr) fırça ekle: uçlar, aralık, titreme, saçılma, doku ve ikili fırça birlikte gelir",
-  "Import brushes (.abr)…": "Fırça içe aktar (.abr)…",
+  "Add brushes from Photoshop (.abr) or Procreate (.brush, .brushset) files: tips, spacing, jitter, scatter, texture, dual brush and wet mixing come along":
+    "Photoshop (.abr) ya da Procreate (.brush, .brushset) dosyalarından fırça ekle: uçlar, aralık, titreme, saçılma, doku, ikili fırça ve ıslak karışım birlikte gelir",
+  "Import brushes (.abr, .brushset)…": "Fırça içe aktar (.abr, .brushset)…",
   "Import brushes": "Fırçaları içe aktar",
   "{name} has {count} brushes. Pick the ones to add to this project; they are saved inside the project file.":
     "{name} içinde {count} fırça var. Bu projeye eklenecekleri seçin; proje dosyasının içine kaydedilirler.",
   "Select all": "Hepsini seç",
   "Select none": "Hiçbirini seçme",
   "Brushes in the file": "Dosyadaki fırçalar",
-  "Differs from Photoshop: {list}": "Photoshop'tan farklı: {list}",
+  "Differs from the original: {list}": "Asıldan farklı: {list}",
+  "Randomized start angle": "rastgele başlangıç açısı",
+  "Speed dynamics": "hız dinamikleri",
+  "Glazed rendering": "sırlı boyama",
+  "Built-in Procreate shape (approximated)": "Procreate'in kendi ucu (yaklaşık)",
+  "Built-in Procreate grain": "Procreate'in kendi dokusu",
   "Import {count}": "{count} tanesini al",
   "Bristle tip approximated": "kıl uç yaklaşık",
   "Erodible or airbrush tip approximated": "aşınan ya da hava fırçası ucu yaklaşık",

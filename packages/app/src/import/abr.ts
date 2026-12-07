@@ -6,9 +6,10 @@ import {
   type BrushSettings,
 } from "@kare/core";
 import { readAbr, type Abr, type BrushShape, type Brush as PsBrush } from "ag-psd";
-import type { AbrPattern, AlphaImage, ConvertedBrush } from "./brushTips";
+import { shrinkAlpha, type AbrPattern, type AlphaImage, type ConvertedBrush } from "./brushTips";
 
 export type { AbrPattern, AlphaImage, ConvertedBrush } from "./brushTips";
+export { shrinkAlpha } from "./brushTips";
 
 // Photoshop fırçalarını içe aktarma (.abr, v2.26). ag-psd dosyayı okur; burada her fırça
 // kare'nin fırçasına çevrilir: uç görüntüsü (açı, yuvarlaklık ve çevirme görüntüye işlenir),
@@ -19,30 +20,6 @@ export type { AbrPattern, AlphaImage, ConvertedBrush } from "./brushTips";
 export const MAX_TIP_SIZE = 256;
 /** Bir .abr dosyasından en çok bu kadar fırça okunur. */
 export const MAX_ABR_BRUSHES = 500;
-
-/** Görüntüyü en uzun kenarı `max` olacak şekilde küçültür (kutu ortalaması). */
-export function shrinkAlpha(image: AlphaImage, max: number): AlphaImage {
-  const longest = Math.max(image.width, image.height);
-  if (longest <= max) return image;
-  const scale = max / longest;
-  const width = Math.max(1, Math.round(image.width * scale));
-  const height = Math.max(1, Math.round(image.height * scale));
-  const alpha = new Uint8Array(width * height);
-  for (let y = 0; y < height; y++) {
-    const y0 = Math.floor(y / scale);
-    const y1 = Math.min(image.height, Math.max(y0 + 1, Math.floor((y + 1) / scale)));
-    for (let x = 0; x < width; x++) {
-      const x0 = Math.floor(x / scale);
-      const x1 = Math.min(image.width, Math.max(x0 + 1, Math.floor((x + 1) / scale)));
-      let sum = 0;
-      for (let sy = y0; sy < y1; sy++) {
-        for (let sx = x0; sx < x1; sx++) sum += image.alpha[sy * image.width + sx] ?? 0;
-      }
-      alpha[y * width + x] = Math.round(sum / ((y1 - y0) * (x1 - x0)));
-    }
-  }
-  return { width, height, alpha };
-}
 
 /** Çift doğrusal örnekleme; görüntünün dışı boş. */
 function sampleAt(image: AlphaImage, x: number, y: number): number {

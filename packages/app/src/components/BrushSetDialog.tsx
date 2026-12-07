@@ -75,7 +75,7 @@ export function BrushSetDialog({ name, brushes, onClose }: DialogProps) {
               </label>
               {brush.notes.length > 0 && (
                 <p className="hint">
-                  {t("Differs from Photoshop: {list}", {
+                  {t("Differs from the original: {list}", {
                     list: brush.notes.map((n) => translate(n)).join(", "),
                   })}
                 </p>
