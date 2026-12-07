@@ -813,7 +813,46 @@ Photoshop ve Procreate fırçalarını içe aktarabilmek; önce kare'nin fırça
 - Ara poz yardımcısı (breakdown kaydırıcısı), simetri ve perspektif kılavuzları, storyboard /
   animatik modu, inceleme (drawover, yorum), kare kare otomatik ara çizim: önerildi, başlatılmadı.
 
-**Arayüz**
+**UI/UX inceleme listesi (7 Aralık 2026; kullanıcı istedi, başlatılmadı)**
+Bu oturumda eklenen özellikler (fırça motoru, içe aktarma, kütüphane, ıslak boya, Smudge, palet,
+beta kanalı) bir animatörün gözüyle. Öncelik: Y yüksek, O orta, D düşük.
+- Y: Raster araçlarında (Boya Fırçası, Silgi, Smudge) boyut yalnızca [ ] ile değişiyor, hiçbir
+  yerde görünmüyor; seçenek çubuğundaki "Genişlik" vektör kalınlığı ve raster'da etkisiz.
+  Raster araçlarında "Boyut" alanı göster, "Genişlik"i gizle.
+- Y: Fırça penceresi modal ve Uygula/İptal istiyor; kare'nin geri kalanında alanlar yazarken
+  anında uygulanıyor (canlı alanlar kuralı). Fırça ayarlarını yüzen, canlı bir panele taşı (tek
+  geri alma adımı); tuvalde sonucu görerek ayarla.
+- Y: Açıklamaların çoğu yalnızca fare üstüne gelince çıkan ipucu (title); tablette ve kalemle
+  görünmüyor (doku kipleri, ikili fırça, ıslak boya, palet takımları). Kısa satır içi açıklama ya
+  da "?" bilgi düğmesi.
+- Y: Fırçalar penceresi yalnızca küçük ⚙ simgesiyle açılıyor; kütüphane ve içe aktarma onun
+  içinde gizli. Pencere menüsünde "Fırçalar…" komutu (komut paletinde de bulunur) ve görünür bir
+  "Fırçalar" düğmesi.
+- O: Aç/Kapat menü komutları (Beta güncellemeleri, kendiliğinden güncelleme denetimi, soğan
+  kabuğu…) durumlarını göstermiyor; onay işareti göster.
+- O: Silgi ve Smudge, Boya Fırçası'nın fırçasını paylaşıyor; Silgide başka fırça isteyen sürpriz
+  yaşar. Her raster aracı kendi fırçasını hatırlasın (ya da açık bir "Boya Fırçasıyla aynı").
+- O: Palet panelindeki renk kutusu işletim sisteminin renk seçicisi (input type=color);
+  kare'nin kendi seçicisinden (son renkler, damlalık, hex) farklı. kare'nin seçicisini kullan.
+- O: Palet takımının ad kutusu, takım seçimiyle "Yeni takım" arasında; neyi düzenlediği belirsiz.
+  Takımlar için ayrı satırlar ya da "Yeniden adlandır" düğmesi.
+- O: Seçili şeklin hangi palet rengine bağlı olduğu panelde vurgulanmıyor; seçicideki küçük
+  nokta tek işaret. Bağlı satırı panelde işaretle; seçicide bağlı örneğin adını yaz.
+- O: Fırça kütüphanesinde yalnızca uç simgeleri var, ad ve çizgi önizlemesi yok (Sparkle, Cloud
+  ne çizer?). Simgenin altında ad ve küçük çizgi önizlemesi; projede zaten varsa işaret.
+- O: "Yüklenen fırçalar" ikili fırçaların yardımcı uçlarıyla ("X (dual tip)") ve birleşik
+  fırçaların parçalarıyla kalabalıklaşıyor. Yardımcı uçları gizle ya da grupla; çok fırçada arama.
+- O: Fırça ve doku dosyaları uygulamanın üstüne sürükle-bırak ile içe aktarılamıyor; menüde de
+  yok (yalnızca Fırçalar penceresinde). Dosya menüsünde "Fırça İçe Aktar…" ve sürükle-bırak.
+- O: Düğme etiketi "(.abr, .brushset)" diyor, .brush da açılıyor; etiket eksik.
+- D: Islak boya ve dokulu fırçalar için hazır ayarlar yok (Kuru fırça, Sulu boya, Kâğıtta kara
+  kalem); kullanıcı her şeyi baştan ayarlıyor.
+- D: Palet örnekleri seçicide yalnızca renk; renk körlüğünde ad önemli. Örnek adlarını göster.
+- D: Seçenek çubuğu Kalem ve Boya Fırçası'nda kalabalık (basınç, yatıklık, yumuşatma, iki renk,
+  genişlik, fırça düğmeleri); dar ekranda ve tablette taşıyor. Grupla ya da katlanabilir yap.
+- D: Uzun ıslak boya vuruşlarında önizleme her harekette bütün izi yeniden basıyor; büyük
+  fırçada gecikebilir (ölç; gerekirse yalnızca son kısmı yeniden bas).
+
 - Üst çubuktaki geri al / yinele düğmeleri sağ uçta fark edilmiyor: menülerin hemen sağına,
   Help'ten sonraya taşınsın (kullanıcı ekran görüntüsüyle istedi, 26 Kasım 2026).
   **Yapıldı (3 Aralık 2026, `fix/desktop-bugs`).**
