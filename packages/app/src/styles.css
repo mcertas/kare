@@ -2619,6 +2619,48 @@ kbd {
   font-weight: 600;
 }
 
+/* Fırça seti içe aktarma (v2.26). */
+.brush-set-import {
+  width: min(480px, 92vw);
+}
+
+.brush-set-actions {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.brush-set-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(50vh, 420px);
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.brush-set-list li {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brush-set-list li:last-child {
+  border-bottom: none;
+}
+
+.brush-set-list .hint {
+  margin: 2px 0 0 26px;
+}
+
+.brush-set-tip {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 4px;
+}
+
 /* Sahneler (v2.0). */
 .scene-list {
   list-style: none;

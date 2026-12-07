@@ -364,3 +364,18 @@ Loaded brushes appear in the **Brushes** window under **Loaded brushes**. They a
 the project file, so they come along when you open the file on another computer. You can
 rename a loaded brush or remove it with **Delete brush** in the **Brushes** window;
 strokes that used a deleted brush become plain lines again (you can undo this).
+
+### Import Photoshop brushes
+
+1. In the **Brushes** window, click **Import brushes (.abr)…** and choose a Photoshop brush
+   file.
+2. If it has more than one brush, a list shows each brush's tip. Untick the ones you don't
+   want and click **Import**.
+3. The brushes are added to **Loaded brushes** (saved in the project) and the first one is
+   selected.
+
+The tip comes along with its angle, roundness and flip, and so do spacing, size, angle and
+opacity jitter, scatter, the texture (as **Grain**, with its pattern), the dual brush and a
+mixer brush's wet settings. Photoshop's bristle and erodible tips are approximated. Settings
+kare doesn't have, such as color dynamics, wet edges or scatter count, are listed under each
+brush as **Differs from Photoshop**. Brush size is not imported: set it with **Width**.

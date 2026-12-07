@@ -786,6 +786,10 @@ Photoshop ve Procreate fırçalarını içe aktarabilmek; önce kare'nin fırça
    **Yapıldı (7 Aralık 2026, `feat/wet-paint`, ADR 0073):** isteğe bağlı `wet` alanı (karışım, su,
    tükenme); Smudge (8) ve Strength%. Karışım bırakınca hesaplanır, önizleme fırça renginde.
 5. Photoshop `.abr` içe aktarma (uçlar, ayarlar, doku ve ikili fırça).
+   **Yapıldı (7 Aralık 2026, `feat/abr-import`, ADR 0074):** ag-psd'nin `readAbr`'ı; uç açı/
+   yuvarlaklık/çevirme görüntüye işlenir, kıl ve aşınan uçlar yaklaşık; doku Grain'e (desen
+   doküman dokusu), ikili fırça, karıştırıcıda ıslak boya; seçme penceresi. ag-psd test
+   dosyalarıyla denendi (simple, tilt depoda).
 6. Procreate `.brush` / `.brushset` içe aktarma.
 7. İnternetten ücretsiz fırçalarla deneme (her dosya için kullanıcıya ad, kaynak, boyut sorulur).
 2. adımda format artmadı (eski sürümler yok sayıyor); 3–4 için de önce bu yol denenecek.

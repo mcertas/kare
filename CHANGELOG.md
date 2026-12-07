@@ -7,6 +7,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Import Photoshop brushes:** **Import brushes (.abr)…** in the Brushes window reads a
+  Photoshop brush file, lists its brushes with their tips to pick from, and adds them to the
+  project: tip (with angle, roundness and flip), spacing, jitter, scatter, texture as grain,
+  dual brush and mixer-brush wet paint. Settings kare doesn't have are listed for each brush
+  ([ADR 0074](docs/adr/0074-photoshop-brush-import.md)).
+
 - **Wet paint and Smudge:** a **Wet paint** section in the brush settings makes Paint Brush pick
   up the colors it paints over and mix them into its paint (**Mix%**), thin it with **Water%**
   and let it run out (**Lasts ×**). The new **Smudge** tool (8) drags colors along on raster

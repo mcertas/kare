@@ -732,6 +732,34 @@ export const trPanels: Catalog = {
   "Dark parts of the texture take paint away instead":
     "Bunun yerine dokunun koyu yerleri boyayı alır",
   "Invert texture": "Dokuyu ters çevir",
+  // Photoshop fırçalarını içe aktarma (v2.26).
+  "Couldn't read {file} as Photoshop brushes.": "{file} Photoshop fırçası olarak okunamadı.",
+  "{file} has no brushes kare can use.": "{file} içinde kare'nin kullanabileceği fırça yok.",
+  "Added 1 brush.": "1 fırça eklendi.",
+  "Added {count} brushes.": "{count} fırça eklendi.",
+  "Add brushes from a Photoshop brush file (.abr): tips, spacing, jitter, scatter, texture and dual brush come along":
+    "Photoshop fırça dosyasından (.abr) fırça ekle: uçlar, aralık, titreme, saçılma, doku ve ikili fırça birlikte gelir",
+  "Import brushes (.abr)…": "Fırça içe aktar (.abr)…",
+  "Import brushes": "Fırçaları içe aktar",
+  "{name} has {count} brushes. Pick the ones to add to this project; they are saved inside the project file.":
+    "{name} içinde {count} fırça var. Bu projeye eklenecekleri seçin; proje dosyasının içine kaydedilirler.",
+  "Select all": "Hepsini seç",
+  "Select none": "Hiçbirini seçme",
+  "Brushes in the file": "Dosyadaki fırçalar",
+  "Differs from Photoshop: {list}": "Photoshop'tan farklı: {list}",
+  "Import {count}": "{count} tanesini al",
+  "Bristle tip approximated": "kıl uç yaklaşık",
+  "Erodible or airbrush tip approximated": "aşınan ya da hava fırçası ucu yaklaşık",
+  "Texture brightness and contrast": "doku parlaklığı ve karşıtlığı",
+  "Texture depth dynamics": "doku derinliği dinamiği",
+  "Texture pattern is missing": "doku deseni eksik",
+  "Dual brush tip is missing": "ikili fırçanın ucu eksik",
+  "Dual brush count": "ikili fırça sayısı",
+  "Roundness jitter": "yuvarlaklık titremesi",
+  "Scatter count": "saçılma sayısı",
+  "Color dynamics": "renk dinamikleri",
+  "Wet edges": "ıslak kenarlar",
+  "Smudge brush (use the Smudge tool)": "parmak fırçası (Smudge aracını kullanın)",
   // Islak boya (v2.26).
   "Paint Brush on raster layers picks up the colors under it and mixes them into its paint. Brushed lines ignore it":
     "Raster katmanlarda Boya Fırçası altındaki renkleri alır ve boyasına karıştırır. Fırçalı çizgiler bunu yok sayar",

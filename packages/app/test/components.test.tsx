@@ -21,6 +21,8 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useSyncExternalStore } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BrushDialog } from "../src/components/BrushDialog";
+import { BrushSetDialog } from "../src/components/BrushSetDialog";
+import { DEFAULT_BRUSH_SETTINGS } from "@kare/core";
 import { NumberField } from "../src/components/NumberField";
 import { ParticlePanel } from "../src/components/ParticlePanel";
 import { askVideoImport } from "../src/components/VideoImportDialog";
@@ -272,5 +274,28 @@ describe("Fırça penceresi: ıslak boya (v2.26)", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Apply" }));
     expect(onApply.mock.calls[0]?.[0].settings.wet).toEqual({ ...DEFAULT_WET, mix: 0.8 });
+  });
+});
+
+describe("Fırça seti içe aktarma penceresi (v2.26)", () => {
+  it("hepsi seçili başlar; biri kaldırılınca kalanlar alınır; notlar yazılır", () => {
+    const tip = { width: 1, height: 1, alpha: new Uint8Array([255]) };
+    const brushes = ["A", "B", "C"].map((name) => ({
+      name,
+      tip,
+      settings: DEFAULT_BRUSH_SETTINGS,
+      notes: name === "B" ? ["Wet edges"] : [],
+    }));
+    const onClose = vi.fn();
+    render(<BrushSetDialog name="set.abr" brushes={brushes} onClose={onClose} />);
+    expect(screen.getByText("Differs from Photoshop: Wet edges")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "B" }));
+    fireEvent.click(screen.getByRole("button", { name: "Import 2" }));
+    expect(onClose).toHaveBeenCalledWith([0, 2]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Select none" }));
+    expect((screen.getByRole("button", { name: "Import 0" }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
   });
 });

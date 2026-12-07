@@ -21,6 +21,9 @@ import {
 import { useRef, useState } from "react";
 import { useFocusOnOpen } from "./focusOnOpen";
 import { readBrushFile, readTextureFile } from "../brushImport";
+import { largeFileMessage } from "../fileLimits";
+import { addConvertedBrushes } from "../import/brushSet";
+import { askBrushSet } from "./BrushSetDialog";
 import { BrushPreview, SWATCH_SIZE, swatchInk } from "./BrushPreview";
 import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
@@ -91,6 +94,46 @@ export function BrushDialog({
   // Açılınca odak pencerede: Esc hemen kapatır (v2.10.1).
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusOnOpen(dialogRef);
+
+  const setInput = useRef<HTMLInputElement>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  /** Photoshop fırça seti (.abr, v2.26): fırçalar seçilip projeye eklenir. */
+  const importSet = async (file: File) => {
+    setError(null);
+    setMessage(null);
+    const tooLarge = largeFileMessage(file);
+    if (tooLarge) {
+      setError(tooLarge);
+      return;
+    }
+    let brushes;
+    try {
+      // Okuyucu (ag-psd) yalnızca gerekince yüklenir.
+      const { readAbrBrushes } = await import("../import/abr");
+      brushes = readAbrBrushes(new Uint8Array(await file.arrayBuffer()));
+    } catch {
+      setError(t("Couldn't read {file} as Photoshop brushes.", { file: file.name }));
+      return;
+    }
+    if (brushes.length === 0) {
+      setError(t("{file} has no brushes kare can use.", { file: file.name }));
+      return;
+    }
+    const chosen = brushes.length === 1 ? [0] : await askBrushSet(file.name, brushes);
+    if (!chosen || chosen.length === 0) return;
+    const added = addConvertedBrushes(
+      store,
+      chosen.flatMap((i) => brushes[i] ?? []),
+    );
+    const first = added[0];
+    if (first) onSelect(first);
+    setMessage(
+      added.length === 1
+        ? t("Added 1 brush.")
+        : t("Added {count} brushes.", { count: added.length }),
+    );
+  };
 
   const importFile = async (file: File) => {
     setError(null);
@@ -175,7 +218,29 @@ export function BrushDialog({
           if (file) void importFile(file);
         }}
       />
+      <button
+        type="button"
+        className="wide"
+        title={t(
+          "Add brushes from a Photoshop brush file (.abr): tips, spacing, jitter, scatter, texture and dual brush come along",
+        )}
+        onClick={() => setInput.current?.click()}
+      >
+        {t("Import brushes (.abr)…")}
+      </button>
+      <input
+        ref={setInput}
+        type="file"
+        accept=".abr"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void importSet(file);
+        }}
+      />
       {error && <p className="hint warn">{error}</p>}
+      {message && <p className="hint">{message}</p>}
     </>
   );
 

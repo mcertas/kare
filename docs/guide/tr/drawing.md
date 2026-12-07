@@ -382,3 +382,17 @@ dosyasının içine kaydedilirler; dosyayı başka bir bilgisayarda açtığın�
 Yüklenen bir fırçayı yeniden adlandırabilir ya da **Brushes** penceresindeki **Delete brush**
 ile kaldırabilirsiniz; silinen fırçayı kullanan çizgiler yeniden düz çizgi olur (bunu geri
 alabilirsiniz).
+
+### Photoshop fırçalarını içe aktarma
+
+1. **Brushes** penceresinde **Import brushes (.abr)…**'a tıklayın ve bir Photoshop fırça
+   dosyası seçin.
+2. Dosyada birden çok fırça varsa her fırçanın ucuyla bir liste açılır. İstemediklerinizin
+   işaretini kaldırıp **Import**'a tıklayın.
+3. Fırçalar **Loaded brushes** altına eklenir (projeye kaydedilir) ve ilki seçilir.
+
+Uç; açısı, yuvarlaklığı ve çevirmesiyle gelir. Aralık, boyut, açı ve saydamlık titremesi,
+saçılma, doku (deseniyle **Grain** olarak), ikili fırça ve karıştırıcı fırçanın ıslak boya
+ayarları da gelir. Photoshop'un kıl ve aşınan uçları yaklaşık çevrilir. kare'de olmayan ayarlar
+(renk dinamikleri, ıslak kenarlar, saçılma sayısı gibi) her fırçanın altında **Differs from
+Photoshop** olarak listelenir. Fırça boyu aktarılmaz: **Width** ile ayarlayın.

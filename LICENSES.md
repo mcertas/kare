@@ -15,7 +15,7 @@ Dependencies shipped with the application (runtime):
 | gifenc                     | MIT               | app     | GIF export                                                 |
 | mp4-muxer                  | MIT               | app     | MP4 export (container)                                     |
 | webm-muxer                 | MIT               | app     | WebM export (container)                                    |
-| ag-psd                     | MIT               | app     | PSD import (loaded only when used)                         |
+| ag-psd                     | MIT               | app     | PSD and Photoshop brush import (loaded only when used)     |
 | base64-js                  | MIT               | app     | Used by ag-psd                                             |
 | pako                       | MIT and Zlib      | app     | Used by ag-psd (PSD decompression)                         |
 | @tauri-apps/api            | Apache-2.0 or MIT | app     | Desktop app only: opening a double-clicked file            |
@@ -44,3 +44,9 @@ WebKit) stay on the developer's machine.
 
 Video is encoded with the browser's own WebCodecs encoders; no separate codec library is
 shipped.
+
+Test files from other projects (not shipped):
+
+- `packages/app/test/fixtures/abr/simple.abr` and `tilt.abr`: Photoshop brush samples from the
+  ag-psd tests (`test/abr-read/simple` and `test/abr-read/tilt`), MIT License, Copyright (c)
+  2016 Agamnentzar.
