@@ -67,6 +67,14 @@ const brushSettings = z.looseObject({
       sizeJitter: z.number().min(0).max(1),
     })
     .optional(),
+  // Islak boya (v2.26, isteğe bağlı; yalnızca raster): eski sürümler yok sayar ve korur.
+  wet: z
+    .looseObject({
+      mix: z.number().min(0).max(1),
+      dilution: z.number().min(0).max(1),
+      charge: z.number().min(0),
+    })
+    .optional(),
 });
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Expected #rrggbb");

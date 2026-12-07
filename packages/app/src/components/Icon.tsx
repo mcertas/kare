@@ -150,6 +150,13 @@ const ICONS: Record<string, IconDef> = {
     soft("M8 8.6 L15.4 16 L13 18.4 H9.6 L5.6 14.4 a1.8 1.8 0 0 1 0 -2.5 Z", 0.5),
     f("M2.5 20h3v2h-3z M7.5 20h3v2h-3z M12.5 20h3v2h-3z", { opacity: 0.7 }),
   ],
+  // Smudge (v2.26): parmak ucu ve arkasında yayılan boya izi.
+  smudge: [
+    soft("M2.5 19 C 6 15, 9 16.5, 12.5 13.5 L14 15 C 10.5 18.5, 6.5 19.5, 2.5 21 Z", 0.5),
+    f(
+      "M13.2 12.8 L18.6 3.6 a2.2 2.2 0 0 1 3.8 2.2 L17 15 a3.4 3.4 0 0 1 -4.6 1.2 a3.4 3.4 0 0 1 0.8 -3.4 Z",
+    ),
+  ],
   // Sadeleştir: girintili çizgi düzgün eğriye dönüşür.
   simplify: [
     s("M2.5 16 l2 -3.5 2 3.5 2 -3.5 2 3.5", { width: 1.5, opacity: 0.5 }),

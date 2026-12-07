@@ -7,6 +7,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Wet paint and Smudge:** a **Wet paint** section in the brush settings makes Paint Brush pick
+  up the colors it paints over and mix them into its paint (**Mix%**), thin it with **Water%**
+  and let it run out (**Lasts ×**). The new **Smudge** tool (8) drags colors along on raster
+  layers with the chosen brush; **Strength%** sets how far. Only raster painting uses them
+  ([ADR 0073](docs/adr/0073-wet-paint-and-smudge.md)).
+
 - **Dual brush:** the brush settings window has a **Dual brush** section: a second brush tip is
   stamped along the same stroke with its own size, spacing, scatter and jitter, and shapes the
   stroke: **Keep where both** for dry-brush and broken edges, **Cut out** to punch holes. It

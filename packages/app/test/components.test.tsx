@@ -5,6 +5,7 @@ import {
   createDocumentTexture,
   DEFAULT_DUAL,
   DEFAULT_GRAIN,
+  DEFAULT_WET,
   strokeBrush,
   createDocumentStore,
   createParticleLayer,
@@ -244,5 +245,32 @@ describe("Fırça penceresi: ikili fırça (v2.26)", () => {
       mode: "subtract",
       size: 0.5,
     });
+  });
+});
+
+describe("Fırça penceresi: ıslak boya (v2.26)", () => {
+  it("açılır, karışımı ayarlanır, Apply ile uygulanır", () => {
+    const store = createDocumentStore(createDocument());
+    const ink = strokeBrush("builtin:ink");
+    if (!ink) throw new Error("ink yok");
+    const onApply = vi.fn();
+    render(
+      <BrushDialog
+        doc={store.getState().doc}
+        store={store}
+        brush={ink}
+        color="#000000"
+        width={8}
+        onApply={onApply}
+        onSelect={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
+    fireEvent.click(screen.getByRole("checkbox", { name: "Wet paint (Paint Brush)" }));
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Mix%" }), {
+      target: { value: "80" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onApply.mock.calls[0]?.[0].settings.wet).toEqual({ ...DEFAULT_WET, mix: 0.8 });
   });
 });

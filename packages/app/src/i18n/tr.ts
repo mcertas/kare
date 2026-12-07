@@ -131,6 +131,7 @@ export const tr: Catalog = {
   "Paint Weights": "Ağırlık Boya",
   "Paint Brush": "Boya Fırçası",
   "Raster Eraser": "Raster Silgi",
+  Smudge: "Parmakla Yay",
   "Warp Mesh": "Bükme Ağı",
   Camera: "Kamera",
 
@@ -197,6 +198,11 @@ export const tr: Catalog = {
     "Raster katmanda çizgi rengiyle piksel boya (kalem basıncı inceltir, kalemi yatırmak genişletir). [ ve ] fırça boyutunu değiştirir.",
   "Erase pixels on a raster layer. [ and ] change the eraser size.":
     "Raster katmanda piksel sil. [ ve ] silgi boyutunu değiştirir.",
+  "Smudge pixels on a raster layer: drag the colors under the brush along (pen pressure makes it thinner). Uses the brush chosen for Paint Brush; Strength sets how far the color is carried. [ and ] change the size.":
+    "Raster katmanda pikselleri yay: fırçanın altındaki renkleri sürükle (kalem basıncı inceltir). Boya Fırçası için seçilen fırçayı kullanır; Güç rengin ne kadar uzağa taşınacağını ayarlar. [ ve ] boyutu değiştirir.",
+  "How far the smudged color is carried: low leaves a short smear, high a long one":
+    "Yayılan rengin ne kadar taşınacağı: düşük kısa, yüksek uzun bir iz bırakır",
+  "Strength%": "Güç%",
   "Select a warp layer, then drag its mesh points to bend everything inside it. Shift+click adds to the selection; drag on empty space to box-select. ] turns on soft selection (nearby points follow less) and grows it, [ shrinks or turns it off. Edit an action to drive the bend with a dial.":
     "Bükme katmanı seç, sonra ağ noktalarını sürükleyerek içindeki her şeyi bük. Shift+tık seçime ekler; boş yerde sürükleyerek kutuyla seç. ] yumuşak seçimi açar (yakındaki noktalar daha az izler) ve büyütür, [ küçültür ya da kapatır. Bükmeyi bir kadranla yönetmek için bir eylemi düzenle.",
   "Drag: move the camera (the scene follows the mouse). Alt+drag up/down: zoom in/out. Ctrl+drag: turn the camera around the page center (Shift: 15° steps). Makes keys on frames after 0, like layers.":

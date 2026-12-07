@@ -178,6 +178,7 @@ describe("JSON proje", () => {
             angleJitter: 90,
             sizeJitter: 0.1,
           },
+          wet: { mix: 0.4, dilution: 0.2, charge: 12 },
         },
       },
     });

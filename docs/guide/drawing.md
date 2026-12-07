@@ -280,6 +280,12 @@ traditional frame-by-frame animation.
    made from your own image, the paint is stamped with that brush and its settings (spacing,
    jitter, scatter, taper), like a brushed line. **Raster Eraser** (6) erases with a round tip.
    `[` and `]` change the size of either one.
+   **Smudge** (8) drags the colors under the brush along, like a finger in wet paint; it uses
+   the brush chosen for Paint Brush (Soft Round with **Plain line**), and **Strength%** in the
+   options bar sets how far the color is carried.
+   With **Wet paint** on in the brush settings, Paint Brush picks up the colors it paints over
+   and mixes them into its paint (see [Brushes](#brushes)). The mixing happens when you lift
+   the pen; while painting, the stroke shows in the brush color.
 3. Color areas with **Paint Bucket** (B): click inside an area enclosed by lines, and its pixels
    take the fill color (**Fill** in the options bar). Small gaps in the lines are closed, as
    set in **Close gaps**; the fill goes a little under the lines, so their soft edges leave no
@@ -334,6 +340,10 @@ instead, for a hand-drawn look. The fill does not change.
      the stroke width), **Tip spacing%**, **Tip scatter%**, **Tip angle°** and **Tip size
      jitter%** set how the second tip is stamped. Any brush can be the second tip, including
      your own.
+   - **Wet paint (Paint Brush)**: Paint Brush on raster layers picks up the colors under it.
+     **Mix%** sets how much it picks up, **Water%** thins the paint, and **Lasts ×** makes the
+     paint run out after that many brush widths (0: never). Brushed lines ignore it; wet paint
+     doesn't use grain or a dual brush.
 4. Click **Apply** (one undo step), **Cancel** (or Esc) to discard, or **Reset** to go back
    to the brush's own settings.
 

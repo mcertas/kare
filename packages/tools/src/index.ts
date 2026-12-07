@@ -20,7 +20,11 @@ import { createLiquifyTool } from "./tools/liquify";
 import { createTransformLayerTool } from "./tools/transform-layer";
 import { createWarpMeshTool } from "./tools/warp-mesh";
 import { createCameraTool } from "./tools/camera";
-import { createPaintBrushTool, createRasterEraserTool } from "./tools/raster-brush";
+import {
+  createPaintBrushTool,
+  createRasterEraserTool,
+  createSmudgeTool,
+} from "./tools/raster-brush";
 import { createPivotTool, createRotateTool } from "./tools/pivot-rotate";
 import { createLassoTool } from "./tools/lasso";
 
@@ -58,6 +62,7 @@ export {
   createWeldTool,
   createPaintBrushTool,
   createRasterEraserTool,
+  createSmudgeTool,
   createPivotTool,
   createRotateTool,
   createLassoTool,
@@ -93,6 +98,7 @@ export function createDefaultTools(): ToolRegistry {
     createEraseTool(),
     createPaintBrushTool(),
     createRasterEraserTool(),
+    createSmudgeTool(),
     createLineWidthTool(),
     createHideEdgeTool(),
     createDeleteEdgeTool(),

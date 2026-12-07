@@ -783,6 +783,8 @@ Photoshop ve Procreate fırçalarını içe aktarabilmek; önce kare'nin fırça
    kaldı); kesişim ve oyma; doku ile birlikte; WebGPU'da Canvas2D'ye düşer.
 4. Islak boya / renk karışımı: yalnızca raster (vektörde her karede yeniden çizildiği için
    kıpırdar); ayrıca parmakla yayma (Smudge) aracı.
+   **Yapıldı (7 Aralık 2026, `feat/wet-paint`, ADR 0073):** isteğe bağlı `wet` alanı (karışım, su,
+   tükenme); Smudge (8) ve Strength%. Karışım bırakınca hesaplanır, önizleme fırça renginde.
 5. Photoshop `.abr` içe aktarma (uçlar, ayarlar, doku ve ikili fırça).
 6. Procreate `.brush` / `.brushset` içe aktarma.
 7. İnternetten ücretsiz fırçalarla deneme (her dosya için kullanıcıya ad, kaynak, boyut sorulur).

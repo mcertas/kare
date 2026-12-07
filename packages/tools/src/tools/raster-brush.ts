@@ -1,4 +1,4 @@
-import { matrixScale } from "@kare/core";
+import { matrixScale, strokeBrush } from "@kare/core";
 import { distance, invert, transformPoint, type Mat2D, type Vec2 } from "@kare/geometry";
 import {
   createStabilizer,
@@ -22,7 +22,7 @@ const SAMPLE_SPACING = 0.75;
 /** Renk yoksa (çizgi ve dolgu kapalı) fırça bu renkle boyar. */
 const FALLBACK_COLOR = "#16171b";
 
-type Kind = "paint" | "erase";
+type Kind = "paint" | "erase" | "smudge";
 
 const SPECS: Record<
   Kind,
@@ -34,6 +34,13 @@ const SPECS: Record<
     shortcut: "5",
     size: 8,
     hint: "Paint pixels on a raster layer with the line color (pen pressure makes it thinner, tilting the pen makes it wider). [ and ] change the brush size.",
+  },
+  smudge: {
+    id: "smudge",
+    label: "Smudge",
+    shortcut: "8",
+    size: 30,
+    hint: "Smudge pixels on a raster layer: drag the colors under the brush along (pen pressure makes it thinner). Uses the brush chosen for Paint Brush; Strength sets how far the color is carried. [ and ] change the size.",
   },
   erase: {
     id: "raster-eraser",
@@ -90,7 +97,13 @@ export function createRasterBrushTool(kind: Kind): Tool {
 
   /** Seçili fırça (Color bölümünde; silgi hep yuvarlak). İçe aktarılmışsa görüntüsüyle. */
   const brushOf = (ctx: ToolContext, layerId: string): RasterStroke["brush"] => {
-    const brush = kind === "paint" ? ctx.currentStyle().brush : undefined;
+    // Smudge düz çizgide yumuşak yuvarlak uçla yayar (v2.26).
+    const brush =
+      kind === "paint"
+        ? ctx.currentStyle().brush
+        : kind === "smudge"
+          ? (ctx.currentStyle().brush ?? strokeBrush("builtin:soft-round"))
+          : undefined;
     if (!brush) return undefined;
     const doc = ctx.doc();
     const src = doc.brushes.find((b) => b.id === brush.id)?.src;
@@ -171,6 +184,7 @@ export function createRasterBrushTool(kind: Kind): Tool {
         color: colorOf(ctx),
         erase: kind === "erase",
         ...(done.brush ? { brush: done.brush } : {}),
+        ...(kind === "smudge" ? { smudge: ctx.smudgeStrength() } : {}),
       });
     },
 
@@ -194,7 +208,7 @@ export function createRasterBrushTool(kind: Kind): Tool {
 
     overlay(ctx) {
       const scale = stroke?.scale ?? cursor?.scale ?? 1;
-      const brush = stroke?.brush;
+      const brush = kind === "smudge" ? undefined : stroke?.brush;
       const scales = stroke ? stroke.points.map(rasterPointScale) : [];
       const last = scales.at(-1) ?? 1;
       return {
@@ -204,7 +218,7 @@ export function createRasterBrushTool(kind: Kind): Tool {
                 points: predicted.length > 0 ? [...stroke.world, ...predicted] : stroke.world,
                 width: size * scale,
                 color: colorOf(ctx),
-                erase: kind === "erase",
+                erase: kind !== "paint",
                 // Fırçalı izin önizlemesi bırakınca basılacak damgalarla aynı (v2.26).
                 ...(brush
                   ? {
@@ -231,3 +245,4 @@ export function createRasterBrushTool(kind: Kind): Tool {
 
 export const createPaintBrushTool = () => createRasterBrushTool("paint");
 export const createRasterEraserTool = () => createRasterBrushTool("erase");
+export const createSmudgeTool = () => createRasterBrushTool("smudge");

@@ -298,6 +298,22 @@ export interface BrushSettings {
   readonly grain?: BrushGrain;
   /** İkili fırça (v2.26, isteğe bağlı): yoksa tek uç. */
   readonly dual?: BrushDual;
+  /** Islak boya (v2.26, isteğe bağlı; yalnızca raster Paint Brush): yoksa kuru boya. */
+  readonly wet?: BrushWet;
+}
+
+/**
+ * Islak boya (wet paint, v2.26): raster boyamada fırça alttaki rengi alır ve taşıdığı renkle
+ * karıştırır; boya sulandırılabilir ve iz boyunca tükenebilir. Vektör çizgiler (her karede
+ * yeniden çizildikleri için) bunu yok sayar; eski sürümler de yok sayar ve korur.
+ */
+export interface BrushWet {
+  /** 0–1: fırçanın her damgada alttaki rengi ne kadar aldığı. */
+  readonly mix: number;
+  /** 0–1: su; damgaların saydamlığı bu oranda azalır. */
+  readonly dilution: number;
+  /** Boyanın tükenmeden gittiği yol, çizgi kalınlığının katı (0: hiç tükenmez). */
+  readonly charge: number;
 }
 
 /**

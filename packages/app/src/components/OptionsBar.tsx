@@ -310,6 +310,23 @@ export function OptionsBar({
             />
           </div>
         )}
+        {tool.id === "smudge" && (
+          <div
+            className="tool-options prop-row"
+            title={t(
+              "How far the smudged color is carried: low leaves a short smear, high a long one",
+            )}
+          >
+            <NumberField
+              className="axis-field"
+              label={t("Strength%")}
+              value={Math.round(editorState.smudgeStrength * 100)}
+              min={0}
+              max={100}
+              onCommit={(v) => editor.setSmudgeStrength(v / 100)}
+            />
+          </div>
+        )}
         {tool.id === "paint-bucket" && (
           <div className="tool-options prop-row">
             <span className="prop-label">{t("Close gaps")}</span>
@@ -343,14 +360,15 @@ export function OptionsBar({
             editorState={editorState}
           />
         )}
-        {layer?.type !== "raster" && (tool.id === "paint-brush" || tool.id === "raster-eraser") && (
-          <p className="hint warn">
-            {t(
-              "{tool} works on raster layers. Add one with More layer types (+ ▾) ▸ Raster layer, or select an existing raster layer.",
-              { tool: translate(tool.label) },
-            )}
-          </p>
-        )}
+        {layer?.type !== "raster" &&
+          (tool.id === "paint-brush" || tool.id === "raster-eraser" || tool.id === "smudge") && (
+            <p className="hint warn">
+              {t(
+                "{tool} works on raster layers. Add one with More layer types (+ ▾) ▸ Raster layer, or select an existing raster layer.",
+                { tool: translate(tool.label) },
+              )}
+            </p>
+          )}
         {layer?.type !== "bone" &&
           (tool.id === "add-bone" ||
             tool.id === "manipulate-bones" ||

@@ -5,6 +5,7 @@ import {
   createId,
   DEFAULT_DUAL,
   DEFAULT_GRAIN,
+  DEFAULT_WET,
   deleteBrush,
   findBrush,
   listBrushes,
@@ -12,6 +13,7 @@ import {
   type BrushDual,
   type BrushGrain,
   type BrushSettings,
+  type BrushWet,
   type DocumentStore,
   type KareDocument,
   type StrokeBrush,
@@ -50,6 +52,14 @@ function withGrain(settings: BrushSettings, grain: BrushGrain | undefined): Brus
   const next: { -readonly [K in keyof BrushSettings]: BrushSettings[K] } = { ...settings };
   if (grain) next.grain = grain;
   else delete next.grain;
+  return next;
+}
+
+/** Ayarlara ıslak boyayı koyar ya da (`undefined`) alanı tamamen kaldırır. */
+function withWet(settings: BrushSettings, wet: BrushWet | undefined): BrushSettings {
+  const next: { -readonly [K in keyof BrushSettings]: BrushSettings[K] } = { ...settings };
+  if (wet) next.wet = wet;
+  else delete next.wet;
   return next;
 }
 
@@ -374,6 +384,7 @@ function BrushSettingsForm({
         dual={settings.dual}
         onChange={(dual) => setSettings(withDual(settings, dual))}
       />
+      <WetFields wet={settings.wet} onChange={(wet) => setSettings(withWet(settings, wet))} />
       <label className="check-row" title={t("Turn each stamp along the stroke")}>
         <input
           type="checkbox"
@@ -682,6 +693,71 @@ function DualFields({ doc, dual, onChange }: DualFieldsProps) {
             />
           </div>
         </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Islak boya (v2.26, yalnızca raster Paint Brush): fırça alttaki rengi alır, boya sulandırılır
+ * ve iz boyunca tükenebilir.
+ */
+function WetFields({
+  wet,
+  onChange,
+}: {
+  wet: BrushWet | undefined;
+  onChange: (wet: BrushWet | undefined) => void;
+}) {
+  const set = (patch: Partial<BrushWet>) => wet && onChange({ ...wet, ...patch });
+  return (
+    <div className="brush-wet">
+      <label
+        className="check-row"
+        title={t(
+          "Paint Brush on raster layers picks up the colors under it and mixes them into its paint. Brushed lines ignore it",
+        )}
+      >
+        <input
+          type="checkbox"
+          checked={wet !== undefined}
+          onChange={(e) => onChange(e.target.checked ? DEFAULT_WET : undefined)}
+        />
+        {t("Wet paint (Paint Brush)")}
+      </label>
+      {wet && (
+        <div
+          className="prop-row"
+          title={t(
+            "Mix: how much of the color under the brush is picked up. Water: thins the paint. Lasts: how many brush widths the paint goes before it runs out (0: never)",
+          )}
+        >
+          <span className="prop-label" />
+          <NumberField
+            className="axis-field"
+            label={t("Mix%")}
+            value={percent(wet.mix)}
+            min={0}
+            max={100}
+            onCommit={(v) => set({ mix: v / 100 })}
+          />
+          <NumberField
+            className="axis-field"
+            label={t("Water%")}
+            value={percent(wet.dilution)}
+            min={0}
+            max={100}
+            onCommit={(v) => set({ dilution: v / 100 })}
+          />
+          <NumberField
+            className="axis-field"
+            label={t("Lasts ×")}
+            value={wet.charge}
+            min={0}
+            max={1000}
+            onCommit={(charge) => set({ charge })}
+          />
+        </div>
       )}
     </div>
   );

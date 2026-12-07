@@ -17,7 +17,7 @@ describe("araç çubuğu düzeni", () => {
       ["add-point", "curve", "pencil", "blob", "paint-bucket", "gradient", "erase", "simplify"],
       ["line-width", "hide-edge", "delete-edge", "weld", "magnet", "liquify"],
       ["rectangle", "ellipse", "triangle", "polygon", "text", ""],
-      ["paint-brush", "raster-eraser"],
+      ["paint-brush", "raster-eraser", "smudge", ""],
       ["transform-layer", "pivot", "warp-mesh", ""],
       ["camera", ""],
       ["add-bone", "manipulate-bones", "bone-strength", "paint-weights"],

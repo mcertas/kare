@@ -1,5 +1,12 @@
 import { cubicAt, cubicLength, type Vec2 } from "@kare/geometry";
-import type { BrushDual, BrushGrain, BrushSettings, Contour, StrokeBrush } from "./document";
+import type {
+  BrushDual,
+  BrushGrain,
+  BrushSettings,
+  BrushWet,
+  Contour,
+  StrokeBrush,
+} from "./document";
 import { contourCubics } from "./path";
 import { hasVariableWidth, pointWidth, widthAt } from "./stroke";
 
@@ -102,6 +109,19 @@ export const DEFAULT_GRAIN: BrushGrain = {
   depth: 0.6,
   invert: false,
 };
+
+/** Islak boya açılınca başlanan ayarlar: belirgin karışım, az su, tükenmeyen boya. */
+export const DEFAULT_WET: BrushWet = { mix: 0.5, dilution: 0.1, charge: 0 };
+
+/**
+ * Islak boyada bir damganın alttaki rengi alma oranı: `mix` aralık %25'teki damga başına orandır;
+ * damgalar sıklaşınca her biri daha az alır, böylece karışım aralıktan bağımsız kalır.
+ */
+export function wetPickup(mix: number, spacing: number): number {
+  const m = Math.min(1, Math.max(0, mix));
+  if (m >= 1) return 1;
+  return 1 - (1 - m) ** (Math.max(0.01, spacing) / 25);
+}
 
 /** İkili fırça açılınca başlanan ayarlar: tebeşir ucu, iri ve saçılmış (kuru fırça). */
 export const DEFAULT_DUAL: BrushDual = {

@@ -83,6 +83,8 @@ export interface EditorState {
   readonly liquifyMode: LiquifyMode;
   /** Paint Bucket'ın kapattığı boşluk boyu (v1.14; arayüz tercihi). */
   readonly fillGap: FillGap;
+  /** Smudge aracının gücü (v2.26, 0–1): taşınan rengin ne kadar bırakıldığı. */
+  readonly smudgeStrength: number;
   /** Hareket yolu gösterilsin mi (View → Motion Path; arayüz tercihi). */
   readonly showMotionPath: boolean;
   /**
@@ -168,6 +170,8 @@ export interface Editor {
   editText(id: Id | null): void;
   /** Paint Bucket'ın boşluk kapatma payı. */
   setFillGap(gap: FillGap): void;
+  /** Smudge aracının gücü (v2.26, 0–1). */
+  setSmudgeStrength(strength: number): void;
   /** Kalem ayarları (v2.9). */
   setPen(pen: PenSettings): void;
   /** Araçların kullanıcıya kısa iletisi (ör. "No closed area here"). */

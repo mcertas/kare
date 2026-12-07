@@ -732,6 +732,15 @@ export const trPanels: Catalog = {
   "Dark parts of the texture take paint away instead":
     "Bunun yerine dokunun koyu yerleri boyayı alır",
   "Invert texture": "Dokuyu ters çevir",
+  // Islak boya (v2.26).
+  "Paint Brush on raster layers picks up the colors under it and mixes them into its paint. Brushed lines ignore it":
+    "Raster katmanlarda Boya Fırçası altındaki renkleri alır ve boyasına karıştırır. Fırçalı çizgiler bunu yok sayar",
+  "Wet paint (Paint Brush)": "Islak boya (Boya Fırçası)",
+  "Mix: how much of the color under the brush is picked up. Water: thins the paint. Lasts: how many brush widths the paint goes before it runs out (0: never)":
+    "Karışım: fırçanın altındaki rengi ne kadar aldığı. Su: boyayı inceltir. Süre: boya bitmeden kaç fırça genişliği gider (0: hiç bitmez)",
+  "Mix%": "Karışım%",
+  "Water%": "Su%",
+  "Lasts ×": "Süre ×",
   // İkili fırça (v2.26).
   "Stamp a second brush along the same stroke and use it to shape the stroke: dry brush, broken or torn edges":
     "Aynı çizgi boyunca ikinci bir fırça bas ve çizgiyi onunla biçimlendir: kuru fırça, kırık ya da yırtık kenarlar",

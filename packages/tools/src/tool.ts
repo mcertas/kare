@@ -250,6 +250,8 @@ export interface ToolContext {
   editingText(): Id | null;
   /** Paint Bucket'ın kapattığı en geniş boşluk, ekran pikseli. */
   fillGap(): number;
+  /** Smudge aracının gücü (v2.26, 0–1). */
+  smudgeStrength(): number;
   /** Kalem ayarları (v2.9): araçlar çizgi dengeleyicisini (Smoothing) buradan okur. */
   pen(): PenSettings;
   /** Kullanıcıya kısa bir ileti gösterir (arayüz bildirim olarak). */
@@ -364,6 +366,11 @@ export interface RasterStroke {
     /** İkili fırçanın ikinci ucu dokümana yüklenmiş fırçaysa onun görüntüsü (v2.26). */
     readonly dualSrc?: string;
   };
+  /**
+   * Smudge (v2.26): iz boya bırakmaz, alttaki rengi alıp sürükler; değer gücüdür (0–1). Fırça
+   * yoksa yumuşak yuvarlak uç kullanılır.
+   */
+  readonly smudge?: number;
 }
 
 /** Raster boya kovası dolgusu (v2.24): tıklanan pikselin alanı. */

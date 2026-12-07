@@ -115,6 +115,13 @@ format 9:
   shape's seed plus `~dual`). Its stamps' shape (dark, opaque parts) masks the stroke: `intersect`
   keeps paint only where the second tip stamps, `subtract` removes it there. Older versions
   ignore it and draw with the main tip only.
+- Optional brush `wet` (kare 2.26, still format 10) in brush settings: `{ "mix" 0–1,
+"dilution" 0–1, "charge" ≥ 0 }`. Used only when Paint Brush paints a raster layer (the stroke
+  is baked into pixels); vector strokes ignore it. Each stamp averages the pixels under it as
+  they were before the stroke and mixes them into the brush's paint (`mix` per stamp at 25 %
+  spacing, adjusted for other spacings); the stamp's opacity is multiplied by `1 − dilution`
+  and, with `charge` > 0, fades to nothing over `charge` × the brush size of travel. Older
+  versions ignore it.
 
 ## formatVersion 9
 

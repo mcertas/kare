@@ -32,7 +32,10 @@ const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
     ["text", ""],
   ],
   // Raster çizim (v2.0).
-  [["paint-brush", "raster-eraser"]],
+  [
+    ["paint-brush", "raster-eraser"],
+    ["smudge", ""],
+  ],
   [
     ["transform-layer", "pivot"],
     ["warp-mesh", ""],

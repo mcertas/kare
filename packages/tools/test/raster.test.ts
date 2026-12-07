@@ -246,4 +246,28 @@ describe("Paint Bucket Alt+tık raster katmanda (v2.25)", () => {
     await flush();
     expect(strokes[0]?.brush?.src).toBe("data:image/png;base64,AAAA");
   });
+
+  it("Smudge (v2.26): iz gücüyle gider; fırça yoksa yumuşak yuvarlak; güç sınırlanır", async () => {
+    const strokes: RasterStroke[] = [];
+    const painter: RasterPainter = (src, _w, _h, stroke) => {
+      if (!("kind" in stroke)) strokes.push(stroke);
+      return Promise.resolve(src + "|s");
+    };
+    const h = setup(painter);
+    h.editor.setTool("smudge");
+    h.editor.setSmudgeStrength(0.3);
+    h.drag([
+      [10, 10],
+      [30, 10],
+    ]);
+    await flush();
+    expect(strokes[0]?.smudge).toBe(0.3);
+    expect(strokes[0]?.brush?.id).toBe("builtin:soft-round");
+    // Önizleme boya göstermez (sonuç piksellere bağlı).
+    h.editor.pointerDown(h.event(10, 30));
+    expect(h.editor.getOverlay().paintStroke?.brush).toBeUndefined();
+    h.editor.pointerUp(h.event(10, 30));
+    h.editor.setSmudgeStrength(7);
+    expect(h.editor.getState().smudgeStrength).toBe(1);
+  });
 });

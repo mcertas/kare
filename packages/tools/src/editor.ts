@@ -144,6 +144,7 @@ export function createEditor(
     liquifyMode: "push",
     editingTextId: null,
     fillGap: "small",
+    smudgeStrength: 0.6,
     showMotionPath: false,
     showAllPoints: false,
     pen: DEFAULT_PEN,
@@ -427,6 +428,7 @@ export function createEditor(
     editText: (id) => editText(id),
     editingText: () => state.editingTextId,
     fillGap: () => FILL_GAP_PX[state.fillGap],
+    smudgeStrength: () => state.smudgeStrength,
     pen: () => state.pen,
     notify: (text) => {
       for (const listener of noticeListeners) listener(text);
@@ -752,6 +754,12 @@ export function createEditor(
 
     setFillGap(gap) {
       if (FILL_GAPS.includes(gap) && gap !== state.fillGap) setState({ ...state, fillGap: gap });
+    },
+
+    setSmudgeStrength(strength) {
+      if (!Number.isFinite(strength)) return;
+      const next = Math.min(1, Math.max(0, strength));
+      if (next !== state.smudgeStrength) setState({ ...state, smudgeStrength: next });
     },
 
     setPen(pen) {

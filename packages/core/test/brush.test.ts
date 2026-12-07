@@ -17,6 +17,7 @@ import {
   brushDualStamps,
   polylineDualStamps,
   DEFAULT_DUAL,
+  wetPickup,
   createPoint,
   getBrush,
   hashSeed,
@@ -254,5 +255,17 @@ describe("ikili fırça (v2.26)", () => {
     };
     expect(brushDualStamps([contour], 10, settings, "s")).toHaveLength(11);
     expect(brushDualStamps([contour], 10, DEFAULT_BRUSH_SETTINGS, "s")).toEqual([]);
+  });
+});
+
+describe("ıslak boya (v2.26)", () => {
+  it("alma oranı %25 aralıkta mix; damgalar sıklaşınca her biri daha az alır", () => {
+    expect(wetPickup(0.5, 25)).toBeCloseTo(0.5);
+    expect(wetPickup(0.5, 12.5)).toBeCloseTo(1 - Math.SQRT1_2);
+    // İki yarım adım bir tam adım kadar alır.
+    const half = wetPickup(0.5, 12.5);
+    expect(1 - (1 - half) ** 2).toBeCloseTo(0.5);
+    expect(wetPickup(0, 10)).toBe(0);
+    expect(wetPickup(1, 10)).toBe(1);
   });
 });
