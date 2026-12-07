@@ -157,7 +157,7 @@ describe("JSON proje", () => {
     expect(readJson(JSON.stringify(broken)).ok).toBe(false);
   });
 
-  it("fırça dokusu (v2.26) gidip gelir; eski dosya dokusuz açılır; bozuk değer reddedilir", () => {
+  it("fırça dokusu ve ikili fırça (v2.26) gidip gelir; eski dosya dokusuz açılır; bozuk değer reddedilir", () => {
     const base = createDocument();
     const layerId = base.layers[0]?.id ?? "";
     const pencil = strokeBrush("builtin:pencil");
@@ -169,6 +169,15 @@ describe("JSON proje", () => {
         settings: {
           ...pencil.settings,
           grain: { textureId: "builtin:canvas", mode: "stamp", scale: 2, depth: 0.5, invert: true },
+          dual: {
+            brushId: "builtin:chalk",
+            mode: "subtract",
+            size: 0.5,
+            spacing: 40,
+            scatter: 0.2,
+            angleJitter: 90,
+            sizeJitter: 0.1,
+          },
         },
       },
     });

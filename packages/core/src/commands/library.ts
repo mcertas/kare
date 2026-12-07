@@ -71,7 +71,17 @@ export function packageLayer(doc: KareDocument, layerId: Id): KareDocument | nul
     bones: new Set(subtree.flatMap((l) => (l.type === "bone" ? l.bones.map((b) => b.id) : []))),
     shapes: new Set(shapes.map((s) => s.id)),
   };
-  const brushIds = new Set(shapes.flatMap((s) => (s.style.brush ? [s.style.brush.id] : [])));
+  // İkili fırçanın ikinci ucu da (v2.26) pakete girer.
+  const brushIds = new Set(
+    shapes.flatMap((s) =>
+      s.style.brush
+        ? [
+            s.style.brush.id,
+            ...(s.style.brush.settings.dual ? [s.style.brush.settings.dual.brushId] : []),
+          ]
+        : [],
+    ),
+  );
   // Dolgu dokuları ve fırça dokuları (v2.26) birlikte taşınır.
   const textureIds = new Set(
     shapes.flatMap((s) => [

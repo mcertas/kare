@@ -732,6 +732,27 @@ export const trPanels: Catalog = {
   "Dark parts of the texture take paint away instead":
     "Bunun yerine dokunun koyu yerleri boyayı alır",
   "Invert texture": "Dokuyu ters çevir",
+  // İkili fırça (v2.26).
+  "Stamp a second brush along the same stroke and use it to shape the stroke: dry brush, broken or torn edges":
+    "Aynı çizgi boyunca ikinci bir fırça bas ve çizgiyi onunla biçimlendir: kuru fırça, kırık ya da yırtık kenarlar",
+  "Dual brush": "İkili fırça",
+  "Second tip": "İkinci uç",
+  "Second brush tip": "İkinci fırça ucu",
+  Combine: "Birleştir",
+  "How the second tip shapes the stroke": "İkinci ucun çizgiyi nasıl biçimlendirdiği",
+  "Keep where both: paint stays only where the second tip also stamps. Cut out: the second tip removes paint":
+    "İkisinin olduğu yer: boya yalnızca ikinci ucun da bastığı yerde kalır. Oy: ikinci uç boyayı siler",
+  "Keep where both": "İkisinin olduğu yer",
+  "Cut out": "Oy",
+  "Size of the second tip, as % of the stroke width":
+    "İkinci ucun boyu, çizgi kalınlığının yüzdesi",
+  "Tip size%": "Uç boyu%",
+  "Tip spacing%": "Uç aralığı%",
+  "Random variation for every stamp of the second tip":
+    "İkinci ucun her damgası için rastgele değişim",
+  "Tip scatter%": "Uç saçılması%",
+  "Tip angle°": "Uç açısı°",
+  "Tip size jitter%": "Uç boy değişimi%",
   Paper: "Kâğıt",
   Canvas: "Tuval",
   Rough: "Pürüzlü",

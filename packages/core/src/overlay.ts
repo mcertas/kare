@@ -75,6 +75,8 @@ export interface OverlayPaintStroke {
     readonly scales: readonly number[];
     /** Fırça dokusu dokümanın dokusuysa onun görüntüsü (v2.26). */
     readonly grainSrc?: string;
+    /** İkili fırçanın ikinci ucu dokümana yüklenmiş fırçaysa onun görüntüsü (v2.26). */
+    readonly dualSrc?: string;
   };
 }
 

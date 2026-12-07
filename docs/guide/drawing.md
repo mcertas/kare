@@ -328,6 +328,12 @@ instead, for a hand-drawn look. The fill does not change.
      **Scale%** sizes the texture, **Depth%** sets how much paint the light parts take away, and
      **Invert texture** lets the dark parts take it instead. Grain works on brushed lines and
      with **Paint Brush** on raster layers.
+   - **Dual brush**: stamps a **Second tip** along the same stroke and uses it to shape the
+     stroke, for dry-brush, broken or torn edges. **Keep where both** leaves paint only where
+     the second tip also stamps; **Cut out** removes paint where it stamps. **Tip size%** (of
+     the stroke width), **Tip spacing%**, **Tip scatter%**, **Tip angle°** and **Tip size
+     jitter%** set how the second tip is stamped. Any brush can be the second tip, including
+     your own.
 4. Click **Apply** (one undo step), **Cancel** (or Esc) to discard, or **Reset** to go back
    to the brush's own settings.
 

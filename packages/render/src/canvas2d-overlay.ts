@@ -3,6 +3,7 @@
 // çizilir; dışa aktarmaya girmez.
 
 import {
+  polylineDualStamps,
   polylineStamps,
   type Overlay,
   type OverlayPaintStroke,
@@ -63,6 +64,9 @@ function drawBrushedPaint(
   }
   const grainId = brush.settings.grain?.textureId;
   if (grainId && brush.grainSrc) overlaySources.set(grainId, brush.grainSrc);
+  const dual = brush.settings.dual;
+  if (dual && brush.dualSrc) overlaySources.set(dual.brushId, brush.dualSrc);
+  const dualImage = dual ? overlayBrushes.tinted(dual.brushId, "#000000") : null;
   const color = paint.erase ? "#ffffff" : paint.color;
   const image: BrushImage | null = brush.settings.tint
     ? overlayBrushes.tinted(brush.id, color)
@@ -75,7 +79,18 @@ function drawBrushedPaint(
   const stamps = polylineStamps(points, paint.width * zoom, brush.settings, brush.seed);
   ctx.save();
   if (paint.erase) ctx.globalAlpha = 0.75;
-  drawBrushStamps(ctx, stamps, image, ctx.globalAlpha, brush.settings.grain, overlayGrains);
+  drawBrushStamps(ctx, stamps, image, ctx.globalAlpha, {
+    grain: brush.settings.grain,
+    grains: overlayGrains,
+    dual:
+      dual && dualImage
+        ? {
+            stamps: polylineDualStamps(points, paint.width * zoom, brush.settings, brush.seed),
+            image: dualImage,
+            mode: dual.mode,
+          }
+        : null,
+  });
   ctx.restore();
   return true;
 }

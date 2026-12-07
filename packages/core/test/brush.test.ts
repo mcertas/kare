@@ -14,6 +14,9 @@ import {
   MAX_STAMPS,
   brushStamps,
   polylineStamps,
+  brushDualStamps,
+  polylineDualStamps,
+  DEFAULT_DUAL,
   createPoint,
   getBrush,
   hashSeed,
@@ -223,5 +226,33 @@ describe("raster izinde damgalar (v2.26)", () => {
     expect(tapered[0]?.x).toBeGreaterThan(0);
     const middle = tapered.find((s) => s.x >= 50);
     expect(middle?.size).toBeCloseTo(10);
+  });
+});
+
+describe("ikili fırça (v2.26)", () => {
+  const line = [
+    { x: 0, y: 0, scale: 1 },
+    { x: 100, y: 0, scale: 1 },
+  ];
+  it("ikinci uç kendi çapı ve aralığıyla; ana izden farklı tohum; ikili fırça yoksa boş", () => {
+    const dual = { ...DEFAULT_DUAL, size: 2, spacing: 50, scatter: 0, sizeJitter: 0 };
+    const settings = { ...DEFAULT_BRUSH_SETTINGS, dual };
+    const stamps = polylineDualStamps(line, 10, settings, "a");
+    // Çap 20, aralık 10: 0, 10, …, 100.
+    expect(stamps).toHaveLength(11);
+    expect(stamps[0]?.size).toBe(20);
+    expect(polylineDualStamps(line, 10, DEFAULT_BRUSH_SETTINGS, "a")).toEqual([]);
+
+    const jittery = { ...DEFAULT_BRUSH_SETTINGS, dual: DEFAULT_DUAL };
+    expect(polylineDualStamps(line, 10, jittery, "a")).not.toEqual(
+      polylineStamps(line, 20, { ...DEFAULT_BRUSH_SETTINGS, ...DEFAULT_DUAL }, "a"),
+    );
+    const contour = {
+      id: "c",
+      closed: false,
+      points: [createPoint(0, 0), createPoint(100, 0)],
+    };
+    expect(brushDualStamps([contour], 10, settings, "s")).toHaveLength(11);
+    expect(brushDualStamps([contour], 10, DEFAULT_BRUSH_SETTINGS, "s")).toEqual([]);
   });
 });

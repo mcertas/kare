@@ -296,6 +296,30 @@ export interface BrushSettings {
   readonly stable: boolean;
   /** Fırça dokusu (v2.26, isteğe bağlı): yoksa dokusuz. */
   readonly grain?: BrushGrain;
+  /** İkili fırça (v2.26, isteğe bağlı): yoksa tek uç. */
+  readonly dual?: BrushDual;
+}
+
+/**
+ * İkili fırça (dual brush, v2.26): ikinci bir fırça ucu aynı yol boyunca kendi ayarlarıyla
+ * damgalanır ve ana çizgiyi maskeler (kuru fırça, yırtık kenar). Eski sürümler bu alanı yok sayar
+ * (tek uçla çizer) ve korur.
+ */
+export interface BrushDual {
+  /** İkinci ucun fırçası: yerleşik (`builtin:…`) ya da dokümana yüklenmiş fırça. */
+  readonly brushId: string;
+  /** `intersect`: yalnızca iki izin çakıştığı yerde boya kalır. `subtract`: ikinci iz oyar. */
+  readonly mode: "intersect" | "subtract";
+  /** İkinci ucun çapı, çizgi kalınlığının oranı. */
+  readonly size: number;
+  /** Damgalar arası uzaklık, ikinci ucun çapının yüzdesi. */
+  readonly spacing: number;
+  /** Çizgiye dik rastgele kayma, ikinci ucun çapının katı. */
+  readonly scatter: number;
+  /** Derece; her damga ±bu kadar rastgele döner. */
+  readonly angleJitter: number;
+  /** 0–1; damga boyu en fazla bu oranda rastgele küçülür. */
+  readonly sizeJitter: number;
 }
 
 /**

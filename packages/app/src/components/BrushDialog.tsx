@@ -3,11 +3,13 @@ import {
   addTexture,
   BUILTIN_GRAINS,
   createId,
+  DEFAULT_DUAL,
   DEFAULT_GRAIN,
   deleteBrush,
   findBrush,
   listBrushes,
   updateBrush,
+  type BrushDual,
   type BrushGrain,
   type BrushSettings,
   type DocumentStore,
@@ -48,6 +50,14 @@ function withGrain(settings: BrushSettings, grain: BrushGrain | undefined): Brus
   const next: { -readonly [K in keyof BrushSettings]: BrushSettings[K] } = { ...settings };
   if (grain) next.grain = grain;
   else delete next.grain;
+  return next;
+}
+
+/** Ayarlara ikili fırçayı koyar ya da (`undefined`) alanı tamamen kaldırır. */
+function withDual(settings: BrushSettings, dual: BrushDual | undefined): BrushSettings {
+  const next: { -readonly [K in keyof BrushSettings]: BrushSettings[K] } = { ...settings };
+  if (dual) next.dual = dual;
+  else delete next.dual;
   return next;
 }
 
@@ -359,6 +369,11 @@ function BrushSettingsForm({
         grain={settings.grain}
         onChange={(grain) => setSettings(withGrain(settings, grain))}
       />
+      <DualFields
+        doc={doc}
+        dual={settings.dual}
+        onChange={(dual) => setSettings(withDual(settings, dual))}
+      />
       <label className="check-row" title={t("Turn each stamp along the stroke")}>
         <input
           type="checkbox"
@@ -550,6 +565,122 @@ function GrainFields({ doc, store, grain, onChange }: GrainFieldsProps) {
             {t("Invert texture")}
           </label>
           {error && <p className="hint warn">{error}</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
+interface DualFieldsProps {
+  doc: KareDocument;
+  dual: BrushDual | undefined;
+  onChange: (dual: BrushDual | undefined) => void;
+}
+
+/**
+ * İkili fırça (v2.26): ikinci bir uç aynı yol boyunca kendi boyu, aralığı ve saçılmasıyla basılır
+ * ve çizgiyi maskeler. Uç yerleşik fırçalardan ya da projeye yüklenenlerden seçilir.
+ */
+function DualFields({ doc, dual, onChange }: DualFieldsProps) {
+  const set = (patch: Partial<BrushDual>) => dual && onChange({ ...dual, ...patch });
+  const choices = [...listBrushes(), ...doc.brushes];
+  return (
+    <div className="brush-dual">
+      <label
+        className="check-row"
+        title={t(
+          "Stamp a second brush along the same stroke and use it to shape the stroke: dry brush, broken or torn edges",
+        )}
+      >
+        <input
+          type="checkbox"
+          checked={dual !== undefined}
+          onChange={(e) => onChange(e.target.checked ? DEFAULT_DUAL : undefined)}
+        />
+        {t("Dual brush")}
+      </label>
+      {dual && (
+        <>
+          <div className="prop-row">
+            <span className="prop-label">{t("Second tip")}</span>
+            <select
+              aria-label={t("Second brush tip")}
+              value={dual.brushId}
+              onChange={(e) => set({ brushId: e.target.value })}
+            >
+              {choices.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.id.startsWith("builtin:") ? t(b.name) : b.name}
+                </option>
+              ))}
+              {/* Silinmiş fırça: seçim boş görünmesin. */}
+              {!choices.some((b) => b.id === dual.brushId) && (
+                <option value={dual.brushId}>{t("Missing brush")}</option>
+              )}
+            </select>
+          </div>
+          <div className="prop-row">
+            <span className="prop-label">{t("Combine")}</span>
+            <select
+              aria-label={t("How the second tip shapes the stroke")}
+              value={dual.mode}
+              title={t(
+                "Keep where both: paint stays only where the second tip also stamps. Cut out: the second tip removes paint",
+              )}
+              onChange={(e) =>
+                set({ mode: e.target.value === "subtract" ? "subtract" : "intersect" })
+              }
+            >
+              <option value="intersect">{t("Keep where both")}</option>
+              <option value="subtract">{t("Cut out")}</option>
+            </select>
+          </div>
+          <div className="prop-row" title={t("Size of the second tip, as % of the stroke width")}>
+            <span className="prop-label" />
+            <NumberField
+              className="axis-field"
+              label={t("Tip size%")}
+              value={percent(dual.size)}
+              min={5}
+              max={500}
+              onCommit={(v) => set({ size: v / 100 })}
+            />
+            <NumberField
+              className="axis-field"
+              label={t("Tip spacing%")}
+              value={dual.spacing}
+              min={1}
+              max={1000}
+              onCommit={(spacing) => set({ spacing })}
+            />
+          </div>
+          <div className="prop-row" title={t("Random variation for every stamp of the second tip")}>
+            <span className="prop-label" />
+            <NumberField
+              className="axis-field"
+              label={t("Tip scatter%")}
+              value={percent(dual.scatter)}
+              min={0}
+              max={500}
+              onCommit={(v) => set({ scatter: v / 100 })}
+            />
+            <NumberField
+              className="axis-field"
+              label={t("Tip angle°")}
+              value={dual.angleJitter}
+              min={0}
+              max={180}
+              onCommit={(angleJitter) => set({ angleJitter })}
+            />
+            <NumberField
+              className="axis-field"
+              label={t("Tip size jitter%")}
+              value={percent(dual.sizeJitter)}
+              min={0}
+              max={100}
+              onCommit={(v) => set({ sizeJitter: v / 100 })}
+            />
+          </div>
         </>
       )}
     </div>

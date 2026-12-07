@@ -96,11 +96,14 @@ export function createRasterBrushTool(kind: Kind): Tool {
     const src = doc.brushes.find((b) => b.id === brush.id)?.src;
     const grainId = brush.settings.grain?.textureId;
     const grainSrc = grainId && (doc.textures ?? []).find((t) => t.id === grainId)?.src;
+    const dualId = brush.settings.dual?.brushId;
+    const dualSrc = dualId && doc.brushes.find((b) => b.id === dualId)?.src;
     return {
       id: brush.id,
       settings: brush.settings,
       ...(src ? { src } : {}),
       ...(grainSrc ? { grainSrc } : {}),
+      ...(dualSrc ? { dualSrc } : {}),
       seed: `${layerId}#${strokeCount++}`,
     };
   };

@@ -7,6 +7,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Dual brush:** the brush settings window has a **Dual brush** section: a second brush tip is
+  stamped along the same stroke with its own size, spacing, scatter and jitter, and shapes the
+  stroke: **Keep where both** for dry-brush and broken edges, **Cut out** to punch holes. It
+  works on brushed lines and with Paint Brush, and with grain. Like grain, it draws with Canvas2D
+  for now; older versions draw the main tip only ([ADR 0072](docs/adr/0072-dual-brush.md)).
+
 - **Brush grain:** the brush settings window has a **Grain** section that masks the stroke with a
   texture, so paper or canvas shows through: built-in Paper, Canvas, Noise and Rough textures or
   any image you load (it tiles). **On the paper** keeps the texture still under strokes, **With

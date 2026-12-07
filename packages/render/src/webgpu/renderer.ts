@@ -269,8 +269,10 @@ export async function createWebGPURenderer(
     unsupported(scene, ghosts = []) {
       // Ana hat modundaki onion skin (v2.23) Canvas2D ile çizilir.
       if (ghosts.some((g) => g.outline)) return "onion skin outlines";
-      // Fırça dokusu (v2.26) şimdilik yalnızca Canvas2D'de.
-      if (usesGrain(scene) || ghosts.some((g) => usesGrain(g.scene))) return "brush grain";
+      // Fırça dokusu ve ikili fırça (v2.26) şimdilik yalnızca Canvas2D'de.
+      if (usesMaskedBrush(scene) || ghosts.some((g) => usesMaskedBrush(g.scene))) {
+        return "brush grain or dual brush";
+      }
       // Renk efektleri ve parçacıklar 2.24'ten beri WebGPU'da da çizilir.
       return null;
     },
@@ -638,11 +640,14 @@ export async function createWebGPURenderer(
   return renderer;
 }
 
-/** Sahnede dokulu fırça çizgisi var mı (v2.26)? */
-function usesGrain(scene: ResolvedScene): boolean {
+/** Sahnede dokulu ya da ikili fırçalı çizgi var mı (v2.26)? */
+function usesMaskedBrush(scene: ResolvedScene): boolean {
   return scene.layers.some(
     (layer) =>
       layer.kind === "vector" &&
-      layer.shapes.some((shape) => shape.style.brush?.settings.grain !== undefined),
+      layer.shapes.some((shape) => {
+        const settings = shape.style.brush?.settings;
+        return settings?.grain !== undefined || settings?.dual !== undefined;
+      }),
   );
 }

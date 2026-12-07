@@ -239,54 +239,79 @@ function grainedTip(image: BrushImage, mask: ScratchCanvas, grain: BrushGrain) {
   return canvas;
 }
 
-/** Kâğıt kipinin ara tuvali (her çizgi için yeniden kullanılır, gerekirse büyür). */
-let paperCanvas: ScratchCanvas | null = null;
+/** Ara tuvaller (her çizgi için yeniden kullanılır, gerekirse büyür): çizgi ve ikinci uç. */
+const scratches: (ScratchCanvas | null)[] = [null, null];
 
-function paperScratch(width: number, height: number) {
-  if (!paperCanvas || paperCanvas.width < width || paperCanvas.height < height) {
-    paperCanvas = createScratchCanvas(
-      Math.max(width, paperCanvas?.width ?? 0),
-      Math.max(height, paperCanvas?.height ?? 0),
+function scratchOf(index: 0 | 1, width: number, height: number) {
+  let canvas = scratches[index] ?? null;
+  if (!canvas || canvas.width < width || canvas.height < height) {
+    canvas = createScratchCanvas(
+      Math.max(width, canvas?.width ?? 0),
+      Math.max(height, canvas?.height ?? 0),
     );
+    scratches[index] = canvas;
   }
-  const ctx = paperCanvas && scratchContext(paperCanvas);
-  return paperCanvas && ctx ? { canvas: paperCanvas, ctx } : null;
+  const ctx = canvas && scratchContext(canvas);
+  return canvas && ctx ? { canvas, ctx } : null;
+}
+
+/** İkili fırçanın ikinci ucu (v2.26): damgaları, görüntüsü ve maskeleme biçimi. */
+export interface DualStamps {
+  readonly stamps: readonly BrushStamp[];
+  readonly image: BrushImage;
+  readonly mode: "intersect" | "subtract";
+}
+
+export interface BrushStampOptions {
+  readonly grain?: BrushGrain | undefined;
+  readonly grains?: GrainImages | null;
+  readonly dual?: DualStamps | null;
+}
+
+/** Damgaların katman koordinatındaki sınırı (döndürülmüş damga köşeleri dahil). */
+function stampBounds(lists: readonly (readonly BrushStamp[])[]) {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const list of lists) {
+    for (const s of list) {
+      const r = s.size * 0.71;
+      minX = Math.min(minX, s.x - r);
+      minY = Math.min(minY, s.y - r);
+      maxX = Math.max(maxX, s.x + r);
+      maxY = Math.max(maxY, s.y + r);
+    }
+  }
+  return { minX, minY, maxX, maxY };
 }
 
 /**
- * Damgaları dokuyla basar (vektör çizgi, raster boya ve önizleme ortak). Doku yoksa ya da
- * maskesi henüz hazır değilse düz `drawStamps`.
+ * Damgaları dokuyla ve ikili fırçayla basar (vektör çizgi, raster boya ve önizleme ortak).
+ * İkisi de yoksa (ya da dokunun maskesi henüz hazır değilse) düz `drawStamps`. Kâğıt dokusu ve
+ * ikili fırça çizgiyi ayrı bir tuvalde maskeler, sonuç tek parça olarak çizilir.
  */
 export function drawBrushStamps(
   ctx: Context2D,
   stamps: readonly BrushStamp[],
   image: BrushImage,
   alpha: number,
-  grain: BrushGrain | undefined,
-  grains: GrainImages | null,
+  { grain, grains = null, dual = null }: BrushStampOptions = {},
 ): void {
   const mask = grain && grains?.mask(grain);
-  if (!grain || !mask || stamps.length === 0) {
-    drawStamps(ctx, stamps, image, alpha);
-    return;
-  }
-  if (grain.mode === "stamp") {
-    drawStamps(ctx, stamps, grainedTip(image, mask, grain) ?? image, alpha);
+  // Damga kipinde doku fırça görüntüsüne bir kez uygulanır.
+  const tip =
+    grain && mask && grain.mode === "stamp" ? (grainedTip(image, mask, grain) ?? image) : image;
+  const paper = grain && mask && grain.mode === "paper" ? mask : null;
+  const useDual = dual !== null && dual.stamps.length > 0;
+  if (stamps.length === 0) return;
+  if (!paper && !useDual) {
+    drawStamps(ctx, stamps, tip, alpha);
     return;
   }
 
-  // Kâğıt: çizginin katman koordinatındaki sınırı (döndürülmüş damga köşeleri dahil).
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const s of stamps) {
-    const r = s.size * 0.71;
-    minX = Math.min(minX, s.x - r);
-    minY = Math.min(minY, s.y - r);
-    maxX = Math.max(maxX, s.x + r);
-    maxY = Math.max(maxY, s.y + r);
-  }
+  // Çıkarmada ikinci uç sınırı büyütmez; kesişimde de sonuç çizginin içinde kalır.
+  const { minX, minY, maxX, maxY } = stampBounds([stamps]);
   const base = ctx.getTransform();
   const corners = [
     base.transformPoint({ x: minX, y: minY }),
@@ -302,30 +327,50 @@ export function drawBrushStamps(
   const width = ex - bx;
   const height = ey - by;
   if (width <= 0 || height <= 0) return;
-  const scratch = paperScratch(width, height);
-  if (!scratch) {
-    drawStamps(ctx, stamps, image, alpha);
+  const main = scratchOf(0, width, height);
+  if (!main) {
+    drawStamps(ctx, stamps, tip, alpha);
     return;
   }
-  const s = scratch.ctx;
-  s.setTransform(1, 0, 0, 1, 0, 0);
-  s.globalCompositeOperation = "source-over";
-  s.globalAlpha = 1;
-  s.clearRect(0, 0, width, height);
-  s.setTransform(new DOMMatrix([1, 0, 0, 1, -bx, -by]).multiply(base));
-  drawStamps(s, stamps, image, 1);
-  // Maske katman koordinatında: doku katmana sabit (katman taşınınca onunla gider).
-  s.globalCompositeOperation = "destination-out";
-  const pattern = s.createPattern(mask, "repeat");
-  if (pattern) {
-    pattern.setTransform(new DOMMatrix([grain.scale, 0, 0, grain.scale, 0, 0]));
-    s.fillStyle = pattern;
-    s.fillRect(minX, minY, maxX - minX, maxY - minY);
+  const local = new DOMMatrix([1, 0, 0, 1, -bx, -by]).multiply(base);
+  const begin = (s: Context2D) => {
+    s.setTransform(1, 0, 0, 1, 0, 0);
+    s.globalCompositeOperation = "source-over";
+    s.globalAlpha = 1;
+    s.clearRect(0, 0, width, height);
+    s.setTransform(local);
+  };
+  const s = main.ctx;
+  begin(s);
+  drawStamps(s, stamps, tip, 1);
+
+  // İkili fırça: ikinci ucun izi ayrı tuvalde birikir, sonra çizgiyi maskeler.
+  if (dual && useDual) {
+    const second = scratchOf(1, width, height);
+    if (second) {
+      begin(second.ctx);
+      drawStamps(second.ctx, dual.stamps, dual.image, 1);
+      s.setTransform(1, 0, 0, 1, 0, 0);
+      s.globalCompositeOperation = dual.mode === "intersect" ? "destination-in" : "destination-out";
+      s.drawImage(second.canvas, 0, 0, width, height, 0, 0, width, height);
+      s.setTransform(local);
+    }
+  }
+
+  // Kâğıt dokusu katman koordinatında: katmana sabit (katman taşınınca onunla gider).
+  if (grain && paper) {
+    s.globalCompositeOperation = "destination-out";
+    const pattern = s.createPattern(paper, "repeat");
+    if (pattern) {
+      pattern.setTransform(new DOMMatrix([grain.scale, 0, 0, grain.scale, 0, 0]));
+      s.fillStyle = pattern;
+      s.fillRect(minX, minY, maxX - minX, maxY - minY);
+    }
   }
   s.globalCompositeOperation = "source-over";
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = alpha;
-  ctx.drawImage(scratch.canvas, 0, 0, width, height, bx, by, width, height);
+  ctx.drawImage(main.canvas, 0, 0, width, height, bx, by, width, height);
   ctx.restore();
 }

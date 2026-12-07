@@ -1,5 +1,5 @@
 import { cubicAt, cubicLength, type Vec2 } from "@kare/geometry";
-import type { BrushGrain, BrushSettings, Contour, StrokeBrush } from "./document";
+import type { BrushDual, BrushGrain, BrushSettings, Contour, StrokeBrush } from "./document";
 import { contourCubics } from "./path";
 import { hasVariableWidth, pointWidth, widthAt } from "./stroke";
 
@@ -102,6 +102,63 @@ export const DEFAULT_GRAIN: BrushGrain = {
   depth: 0.6,
   invert: false,
 };
+
+/** İkili fırça açılınca başlanan ayarlar: tebeşir ucu, iri ve saçılmış (kuru fırça). */
+export const DEFAULT_DUAL: BrushDual = {
+  brushId: "builtin:chalk",
+  mode: "intersect",
+  size: 1.2,
+  spacing: 30,
+  scatter: 0.3,
+  angleJitter: 180,
+  sizeJitter: 0.3,
+};
+
+/** İkinci ucun damga ayarları (aralık, titremeler); kararlılık ana fırçadan. */
+function dualSettings(dual: BrushDual, main: BrushSettings): BrushSettings {
+  return {
+    ...DEFAULT_BRUSH_SETTINGS,
+    spacing: dual.spacing,
+    scatter: dual.scatter,
+    angleJitter: dual.angleJitter,
+    sizeJitter: dual.sizeJitter,
+    stable: main.stable,
+  };
+}
+
+/**
+ * İkili fırçanın ikinci ucunun damgaları (v2.26): ana çizgiyle aynı konturlar boyunca, kendi
+ * çapı ve ayarlarıyla; tohum ana çizgininkinden türer. İkili fırça yoksa boş.
+ */
+export function brushDualStamps(
+  contours: readonly Contour[],
+  width: number,
+  settings: BrushSettings,
+  seed: string,
+  frame = 0,
+): BrushStamp[] {
+  const dual = settings.dual;
+  if (!dual) return [];
+  return brushStamps(
+    contours,
+    width * dual.size,
+    dualSettings(dual, settings),
+    `${seed}~dual`,
+    frame,
+  );
+}
+
+/** Raster izinde ikinci ucun damgaları (v2.26); ikili fırça yoksa boş. */
+export function polylineDualStamps(
+  points: readonly PolylinePoint[],
+  size: number,
+  settings: BrushSettings,
+  seed: string,
+): BrushStamp[] {
+  const dual = settings.dual;
+  if (!dual) return [];
+  return polylineStamps(points, size * dual.size, dualSettings(dual, settings), `${seed}~dual`);
+}
 
 /** Bir damga: merkez (katman koordinatında), boyut (çap), açı (radyan), saydamlık (0–1). */
 export interface BrushStamp {

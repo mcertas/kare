@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   addTexture,
+  addBrush,
+  createDocumentBrush,
+  DEFAULT_DUAL,
   DEFAULT_BRUSH_SETTINGS,
   packageLayer,
   createDocument,
@@ -82,5 +85,19 @@ describe("gradyan ve doku", () => {
       },
     }).apply(next);
     expect(packageLayer(next, layerId)?.textures).toEqual([texture]);
+  });
+
+  it("katman paketi ikili fırçanın ikinci ucunu da taşır (v2.26)", () => {
+    const { doc, layerId } = docWithShapes(rect);
+    const leaf = createDocumentBrush("Leaf", "data:image/png;base64,AA==", 4, 4);
+    let next = addBrush(doc, leaf).apply(doc);
+    next = setShapeStyle(next, layerId, new Set([rect.id]), {
+      stroke: "#000000",
+      brush: {
+        id: "builtin:ink",
+        settings: { ...DEFAULT_BRUSH_SETTINGS, dual: { ...DEFAULT_DUAL, brushId: leaf.id } },
+      },
+    }).apply(next);
+    expect(packageLayer(next, layerId)?.brushes).toEqual([leaf]);
   });
 });

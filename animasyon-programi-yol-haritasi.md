@@ -779,6 +779,8 @@ Photoshop ve Procreate fırçalarını içe aktarabilmek; önce kare'nin fırça
    10 kaldı); yerleşik Paper/Canvas/Noise/Rough ya da resim; kâğıt ve damga kipi. WebGPU'da
    dokulu sahne Canvas2D'ye düşüyor (sonra yapılacak).
 3. İkili fırça (dual brush): ikinci uç ana çizgiyi oyar; vektör ve raster.
+   **Yapıldı (7 Aralık 2026, `feat/dual-brush`, ADR 0072):** isteğe bağlı `dual` alanı (format 10
+   kaldı); kesişim ve oyma; doku ile birlikte; WebGPU'da Canvas2D'ye düşer.
 4. Islak boya / renk karışımı: yalnızca raster (vektörde her karede yeniden çizildiği için
    kıpırdar); ayrıca parmakla yayma (Smudge) aracı.
 5. Photoshop `.abr` içe aktarma (uçlar, ayarlar, doku ve ikili fırça).

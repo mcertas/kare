@@ -1,6 +1,12 @@
 import { createPoint, type KareDocument, type ResolvedShape, type StrokeBrush } from "@kare/core";
 import { msg, t } from "../i18n";
-import { createBrushImages, createGrainImages, drawBrushStamps, shapeStamps } from "@kare/render";
+import {
+  createBrushImages,
+  createGrainImages,
+  drawBrushStamps,
+  shapeDualStamps,
+  shapeStamps,
+} from "@kare/render";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 interface BrushPreviewProps {
@@ -118,7 +124,16 @@ export function BrushPreview({
       },
     };
     if (image) {
-      drawBrushStamps(ctx, shapeStamps(shape, 0), image, 1, brush.settings.grain, grains);
+      const dual = brush.settings.dual;
+      const dualImage = dual ? images.tinted(dual.brushId, "#000000") : null;
+      drawBrushStamps(ctx, shapeStamps(shape, 0), image, 1, {
+        grain: brush.settings.grain,
+        grains,
+        dual:
+          dual && dualImage
+            ? { stamps: shapeDualStamps(shape, 0), image: dualImage, mode: dual.mode }
+            : null,
+      });
     }
   }, [brush, color, width, images, grains, loaded, W, H, contours, maxStroke, mode]);
 

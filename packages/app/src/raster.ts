@@ -1,5 +1,6 @@
 import {
   autoColorRasterPixels,
+  polylineDualStamps,
   polylineStamps,
   fillRasterPixels,
   type RasterAutoColorStep,
@@ -70,7 +71,12 @@ export async function stampBrushStroke(ctx: ScratchContext, stroke: RasterStroke
     return;
   }
   const bitmap = brush.src ? await loadBitmap(brush.src).catch(() => null) : null;
-  const images = createBrushImages((id) => (id === brush.id ? bitmap : null));
+  // İkili fırçanın ikinci ucu dokümana yüklenmiş fırçaysa (v2.26).
+  const dual = brush.settings.dual;
+  const dualBitmap = brush.dualSrc ? await loadBitmap(brush.dualSrc).catch(() => null) : null;
+  const images = createBrushImages((id) =>
+    id === brush.id ? bitmap : id === dual?.brushId ? dualBitmap : null,
+  );
   // Fırça dokusu (v2.26): dokümanın dokusuysa görüntüsü yüklenir; yerleşikler üretilir.
   const grainBitmap = brush.grainSrc ? await loadBitmap(brush.grainSrc).catch(() => null) : null;
   const grains = createGrainImages((id) =>
@@ -88,9 +94,22 @@ export async function stampBrushStroke(ctx: ScratchContext, stroke: RasterStroke
   const stamps = polylineStamps(points, stroke.size, brush.settings, brush.seed);
   ctx.save();
   ctx.globalCompositeOperation = stroke.erase ? "destination-out" : "source-over";
-  drawBrushStamps(ctx, stamps, image, 1, brush.settings.grain, grains);
+  const dualImage = dual ? images.tinted(dual.brushId, "#000000") : null;
+  drawBrushStamps(ctx, stamps, image, 1, {
+    grain: brush.settings.grain,
+    grains,
+    dual:
+      dual && dualImage
+        ? {
+            stamps: polylineDualStamps(points, stroke.size, brush.settings, brush.seed),
+            image: dualImage,
+            mode: dual.mode,
+          }
+        : null,
+  });
   ctx.restore();
   bitmap?.close();
+  dualBitmap?.close();
   grainBitmap?.close();
 }
 

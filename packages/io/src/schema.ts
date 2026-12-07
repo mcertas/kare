@@ -55,6 +55,18 @@ const brushSettings = z.looseObject({
       invert: z.boolean(),
     })
     .optional(),
+  // İkili fırça (v2.26, isteğe bağlı): eski sürümler yok sayar ve korur.
+  dual: z
+    .looseObject({
+      brushId: z.string(),
+      mode: z.enum(["intersect", "subtract"]),
+      size: z.number().positive(),
+      spacing: z.number().positive(),
+      scatter: z.number().min(0),
+      angleJitter: z.number().min(0),
+      sizeJitter: z.number().min(0).max(1),
+    })
+    .optional(),
 });
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Expected #rrggbb");

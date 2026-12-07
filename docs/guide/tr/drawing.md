@@ -345,6 +345,12 @@ için bunun yerine çizgi boyunca bir fırça görüntüsü basar. Dolgu değiş
      dokuyu kendisinin taşımasını sağlar. **Scale%** dokunun boyutunu, **Depth%** açık yerlerin ne
      kadar boya alacağını ayarlar; **Invert texture** ile boyayı koyu yerler alır. Doku fırçalı
      çizgilerde ve raster katmanlarda **Paint Brush** ile çalışır.
+   - **Dual brush**: aynı çizgi boyunca bir **Second tip** (ikinci uç) basar ve çizgiyi onunla
+     biçimlendirir: kuru fırça, kırık ya da yırtık kenarlar. **Keep where both** boyayı yalnızca
+     ikinci ucun da bastığı yerde bırakır; **Cut out** bastığı yerden boyayı siler. **Tip size%**
+     (çizgi kalınlığının yüzdesi), **Tip spacing%**, **Tip scatter%**, **Tip angle°** ve **Tip
+     size jitter%** ikinci ucun nasıl basılacağını ayarlar. Kendi fırçalarınız dahil her fırça
+     ikinci uç olabilir.
 4. **Apply**'a (tek geri alma adımı), vazgeçmek için **Cancel**'a (ya da Esc) ya da fırçanın
    kendi ayarlarına dönmek için **Reset**'e tıklayın.
 

@@ -29,7 +29,7 @@ import type { Vec2 } from "@kare/geometry";
 import { IMAGE_CACHE_LIMIT, staleKeys } from "./image-cache";
 import { drawImageMesh } from "./image-mesh";
 import { createScratchCanvas, scratchContext, type ScratchCanvas } from "./scratch-canvas";
-import { createBrushImages, shapeStamps, type BrushImages } from "./brushes";
+import { createBrushImages, shapeDualStamps, shapeStamps, type BrushImages } from "./brushes";
 import { createGrainImages, drawBrushStamps, type GrainImages } from "./grain";
 import { splitSceneAt, type Renderer } from "./renderer";
 import { viewMatrix, type Viewport } from "./viewport";
@@ -192,14 +192,17 @@ function drawScene(
         const image =
           brush.settings.tint || tint ? brushes.tinted(brush.id, color) : brushes.tip(brush.id);
         if (image) {
-          drawBrushStamps(
-            ctx,
-            shapeStamps(shape, scene.frame),
-            image,
-            ctx.globalAlpha,
-            brush.settings.grain,
+          // İkili fırçanın ikinci ucu (v2.26) yalnızca biçimdir: siyahla renklendirilir.
+          const dual = brush.settings.dual;
+          const dualImage = dual ? brushes.tinted(dual.brushId, "#000000") : null;
+          drawBrushStamps(ctx, shapeStamps(shape, scene.frame), image, ctx.globalAlpha, {
+            grain: brush.settings.grain,
             grains,
-          );
+            dual:
+              dual && dualImage
+                ? { stamps: shapeDualStamps(shape, scene.frame), image: dualImage, mode: dual.mode }
+                : null,
+          });
           continue;
         }
       }

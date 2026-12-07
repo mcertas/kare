@@ -107,6 +107,14 @@ format 9:
   tiled in layer coordinates, one texture pixel being `scale` units; in `stamp` mode every stamp
   carries it, one tile being `scale` times the brush image's longer side. Older versions ignore
   it and draw the stroke without grain.
+- Optional brush `dual` (kare 2.26, still format 10) in brush settings: `{ "brushId", "mode":
+"intersect" | "subtract", "size" > 0, "spacing" > 0, "scatter" ≥ 0, "angleJitter" ≥ 0,
+"sizeJitter" 0–1 }`. A second tip (a built-in brush or one of the document's `brushes`) is
+  stamped along the same stroke with diameter `size` × the stroke width, `spacing` in % of that
+  diameter, and the jitter and scatter as in brush settings (its random numbers come from the
+  shape's seed plus `~dual`). Its stamps' shape (dark, opaque parts) masks the stroke: `intersect`
+  keeps paint only where the second tip stamps, `subtract` removes it there. Older versions
+  ignore it and draw with the main tip only.
 
 ## formatVersion 9
 

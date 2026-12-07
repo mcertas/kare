@@ -1,4 +1,5 @@
 import {
+  brushDualStamps,
   brushStamps,
   seededRandom,
   strokeRuns,
@@ -188,6 +189,30 @@ export function shapeStamps(shape: ResolvedShape, frame: number): readonly Brush
   const contours = shape.strokeContours ?? shape.contours;
   const stamps = brushStamps(contours.flatMap(strokeRuns), width, settings, shape.id, frame);
   stampCache.set(shape.contours, { width, settings, frame: frameKey, stamps });
+  return stamps;
+}
+
+const dualCache = new WeakMap<object, StampCache>();
+
+/** İkili fırçanın ikinci ucunun damgaları (v2.26, önbellekli); ikili fırça yoksa boş. */
+export function shapeDualStamps(shape: ResolvedShape, frame: number): readonly BrushStamp[] {
+  const brush = shape.style.brush;
+  if (!brush?.settings.dual) return [];
+  const { settings } = brush;
+  const width = shape.style.strokeWidth;
+  const frameKey = settings.stable ? 0 : Math.floor(frame);
+  const cached = dualCache.get(shape.contours);
+  if (
+    cached &&
+    cached.width === width &&
+    cached.settings === settings &&
+    cached.frame === frameKey
+  ) {
+    return cached.stamps;
+  }
+  const contours = shape.strokeContours ?? shape.contours;
+  const stamps = brushDualStamps(contours.flatMap(strokeRuns), width, settings, shape.id, frame);
+  dualCache.set(shape.contours, { width, settings, frame: frameKey, stamps });
   return stamps;
 }
 
