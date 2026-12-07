@@ -21,17 +21,23 @@ plan, step 4).
    before the stroke, so overlapping stamps don't read their own paint; the brush's color moves
    toward that color by `mix` per stamp at 25 % spacing (`wetPickup` keeps the result similar at
    other spacings) and the stamp is deposited in that color, its opacity scaled by water and by
-   how much paint is left. While painting, the preview shows the brush color; the mix appears
-   when the pen lifts.
+   how much paint is left.
 4. **Smudge is a tool** (8; tools act on the canvas, not panel buttons). It brings no paint: the
    brush starts with the color under the first stamp and, at every stamp, mixes in the pixels as
    they are now (so a smear keeps smearing), carrying opacity too; **Strength%** (editor state,
    0–1) is how much it keeps. It uses the brush chosen for Paint Brush, or Soft Round.
-5. **No grain or dual with wet paint** for now: those mask the whole stroke at once, while wet
-   paint deposits stamp by stamp.
+5. **Grain and dual mask the result** (updated in 2.26): the stroke is mixed without masks,
+   then the pixels it changed are blended back toward the old ones by the mask (dual brush
+   stamps, paper grain); stamp grain is applied to the brush image. The code lives in
+   `@kare/render` (`wet.ts`) so the painter and the preview share it.
+6. **Live preview** (updated in 2.26): while painting, the overlay copies the visible drawing,
+   runs the same wet stroke on the copy in layer pixels and draws the touched part in the
+   layer's place, so the preview matches the result (also with WebGPU, as no screen pixels are
+   read).
 
 ## Consequences
 
 - Wet strokes are computed stamp by stamp on the CPU when the pen lifts; long strokes with large
   brushes take a moment.
-- The live preview does not show the mix.
+- The preview repaints the whole stroke on every pointer move; very long wet strokes with large
+  brushes can make it slower.

@@ -298,8 +298,7 @@ da geleneksel kare kare animasyon.
    için seçilen fırçayı kullanır (**Plain line** ile Soft Round), seçenek çubuğundaki
    **Strength%** rengin ne kadar uzağa taşınacağını ayarlar.
    Fırça ayarlarında **Wet paint** açıkken Boya Fırçası üzerinden geçtiği renkleri alır ve
-   boyasına karıştırır (bkz. [Fırçalar](#fırçalar)). Karışım kalemi kaldırınca olur; boyarken
-   iz fırçanın renginde görünür.
+   boyasına karıştırır (bkz. [Fırçalar](#fırçalar)); karışımı boyarken görürsünüz.
 3. Alanları **Paint Bucket** (B) ile boyayın: çizgilerle çevrili bir alanın içine tıklayın,
    pikselleri dolgu rengini (seçenek çubuğunda **Fill**) alır. Çizgilerdeki küçük boşluklar
    **Close gaps** ayarına göre kapatılır; dolgu çizgilerin biraz altına girer, böylece yumuşak
@@ -360,7 +359,7 @@ için bunun yerine çizgi boyunca bir fırça görüntüsü basar. Dolgu değiş
    - **Wet paint (Paint Brush)**: raster katmanlarda Boya Fırçası altındaki renkleri alır.
      **Mix%** ne kadar alacağını, **Water%** boyanın ne kadar sulanacağını ayarlar; **Lasts ×**
      boyanın o kadar fırça genişliği sonra bitmesini sağlar (0: hiç bitmez). Fırçalı çizgiler
-     bunu yok sayar; ıslak boya doku ve ikili fırçayı kullanmaz.
+     bunu yok sayar. Doku ve ikili fırça ıslak boyayı ve Smudge'ı da biçimlendirir.
 4. **Apply**'a (tek geri alma adımı), vazgeçmek için **Cancel**'a (ya da Esc) ya da fırçanın
    kendi ayarlarına dönmek için **Reset**'e tıklayın.
 

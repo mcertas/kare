@@ -264,10 +264,16 @@ describe("Paint Bucket Alt+tık raster katmanda (v2.25)", () => {
     await flush();
     expect(strokes[0]?.smudge).toBe(0.3);
     expect(strokes[0]?.brush?.id).toBe("builtin:soft-round");
-    // Önizleme boya göstermez (sonuç piksellere bağlı).
+    // Önizleme çizimin kopyasında karışımı gösterir: çizimin resmi, katman pikselinde iz, güç.
     h.editor.pointerDown(h.event(10, 30));
-    expect(h.editor.getOverlay().paintStroke?.brush).toBeUndefined();
-    h.editor.pointerUp(h.event(10, 30));
+    h.editor.pointerMove(h.event(20, 30));
+    const wet = h.editor.getOverlay().paintStroke?.wet;
+    expect(wet).toMatchObject({ width: 100, height: 100, smudge: 0.3 });
+    expect(wet?.points.map((p) => [p.x, p.y])).toEqual([
+      [10, 30],
+      [20, 30],
+    ]);
+    h.editor.pointerUp(h.event(20, 30));
     h.editor.setSmudgeStrength(7);
     expect(h.editor.getState().smudgeStrength).toBe(1);
   });

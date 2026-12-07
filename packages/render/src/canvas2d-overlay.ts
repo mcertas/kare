@@ -18,7 +18,9 @@ import type { Cubic, Segment, Vec2 } from "@kare/geometry";
 
 import { createBrushImages, type BrushImage } from "./brushes";
 import { createGrainImages, drawBrushStamps } from "./grain";
-import { worldToScreen, type Viewport } from "./viewport";
+import { createScratchCanvas, scratchContext, type ScratchCanvas } from "./scratch-canvas";
+import { viewMatrix, worldToScreen, type Viewport } from "./viewport";
+import { stampWetStroke } from "./wet";
 import { type Context2D, type Canvas2DTheme, DEFAULT_CANVAS_THEME } from "./canvas2d-theme";
 
 /**
@@ -91,6 +93,90 @@ function drawBrushedPaint(
           }
         : null,
   });
+  ctx.restore();
+  return true;
+}
+
+/** Islak boya önizlemesinin çalışma tuvali (çizimin kopyası; gerekince büyür). */
+let wetCanvas: ScratchCanvas | null = null;
+
+/**
+ * Islak boya ve Smudge önizlemesi (v2.26): görünen çizimin kopyasına iz, bırakınca basılacağı
+ * hesapla basılır ve izin kapladığı kısım katmanın yerine çizilir. Çizimin resmi ya da fırça
+ * görüntüsü henüz yüklenmediyse `false` (düz önizlemeye düşülür).
+ */
+function drawWetPreview(ctx: Context2D, paint: OverlayPaintStroke, viewport: Viewport): boolean {
+  const wet = paint.wet;
+  const brush = paint.brush;
+  if (!wet || !brush || wet.width <= 0 || wet.height <= 0) return false;
+  const drawing = wet.src ? overlayBitmap(wet.src) : null;
+  if (wet.src && !drawing) return false;
+  if (brush.src) {
+    if (overlaySources.get(brush.id) !== brush.src) overlayBrushes.forget(brush.id);
+    overlaySources.set(brush.id, brush.src);
+  }
+  const settings = brush.settings;
+  const grainId = settings.grain?.textureId;
+  if (grainId && brush.grainSrc) overlaySources.set(grainId, brush.grainSrc);
+  const dual = settings.dual;
+  if (dual && brush.dualSrc) overlaySources.set(dual.brushId, brush.dualSrc);
+  const shape = overlayBrushes.tinted(brush.id, "#000000");
+  if (!shape) return false;
+  if (!wetCanvas || wetCanvas.width < wet.width || wetCanvas.height < wet.height) {
+    wetCanvas = createScratchCanvas(
+      Math.max(wet.width, wetCanvas?.width ?? 0),
+      Math.max(wet.height, wetCanvas?.height ?? 0),
+    );
+  }
+  const work = wetCanvas && scratchContext(wetCanvas, { willReadFrequently: true });
+  if (!wetCanvas || !work) return false;
+  work.setTransform(1, 0, 0, 1, 0, 0);
+  work.globalCompositeOperation = "source-over";
+  work.globalAlpha = 1;
+  work.clearRect(0, 0, wet.width, wet.height);
+  if (drawing) work.drawImage(drawing, 0, 0, wet.width, wet.height);
+  const stamps = polylineStamps(wet.points, wet.size, settings, brush.seed);
+  if (stamps.length === 0) return true;
+  const dualImage = dual ? overlayBrushes.tinted(dual.brushId, "#000000") : null;
+  stampWetStroke(work, stamps, shape, {
+    color: paint.color,
+    spacing: settings.spacing,
+    size: wet.size,
+    ...(settings.wet && wet.smudge === undefined ? { wet: settings.wet } : {}),
+    ...(wet.smudge !== undefined ? { smudge: wet.smudge } : {}),
+    grain: settings.grain,
+    grains: overlayGrains,
+    dual:
+      dual && dualImage
+        ? {
+            stamps: polylineDualStamps(wet.points, wet.size, settings, brush.seed),
+            image: dualImage,
+            mode: dual.mode,
+          }
+        : null,
+  });
+  // İzin kapladığı kısım (katman pikseli), katmanın dünyadaki yerine.
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const st of stamps) {
+    minX = Math.min(minX, st.x - st.size);
+    minY = Math.min(minY, st.y - st.size);
+    maxX = Math.max(maxX, st.x + st.size);
+    maxY = Math.max(maxY, st.y + st.size);
+  }
+  const x0 = Math.max(0, Math.floor(minX));
+  const y0 = Math.max(0, Math.floor(minY));
+  const x1 = Math.min(wet.width, Math.ceil(maxX));
+  const y1 = Math.min(wet.height, Math.ceil(maxY));
+  if (x1 <= x0 || y1 <= y0) return true;
+  const [va, vb, vc, vd, ve, vf] = viewMatrix(viewport);
+  const [la, lb, lc, ld, le, lf] = wet.matrix;
+  ctx.save();
+  ctx.transform(va, vb, vc, vd, ve, vf);
+  ctx.transform(la, lb, lc, ld, le, lf);
+  ctx.drawImage(wetCanvas, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
   ctx.restore();
   return true;
 }
@@ -388,7 +474,12 @@ export function drawOverlay(
 
   // Raster fırça izi (v2.0): bırakılınca piksellere basılacak iz, kalınlığı ve rengiyle.
   const paint = overlay.paintStroke;
-  if (paint && paint.points.length > 0 && !drawBrushedPaint(ctx, paint, screen, viewport.zoom)) {
+  if (
+    paint &&
+    paint.points.length > 0 &&
+    !drawWetPreview(ctx, paint, viewport) &&
+    !drawBrushedPaint(ctx, paint, screen, viewport.zoom)
+  ) {
     ctx.save();
     ctx.lineWidth = Math.max(1, paint.width * viewport.zoom);
     ctx.lineJoin = "round";

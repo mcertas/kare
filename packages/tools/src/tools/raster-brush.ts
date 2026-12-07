@@ -55,6 +55,8 @@ interface Stroke {
   readonly layerId: string;
   /** Dünyadan katman pikseline. */
   readonly inverse: Mat2D;
+  /** Katman pikselinden dünyaya (ıslak boya önizlemesi, v2.26). */
+  readonly matrix: Mat2D;
   /** Katman pikselinden dünyaya ölçek (önizleme kalınlığı için). */
   readonly scale: number;
   readonly points: RasterStrokePoint[];
@@ -82,7 +84,9 @@ export function createRasterBrushTool(kind: Kind): Tool {
     if (node?.type !== "raster") return null;
     const m = ctx.resolvedNode(node.id)?.matrix;
     const inverse = m && invert(m);
-    return m && inverse ? { layerId: node.id, inverse, scale: matrixScale(m) || 1 } : null;
+    return m && inverse
+      ? { layerId: node.id, inverse, matrix: m, scale: matrixScale(m) || 1 }
+      : null;
   };
 
   const sample = (e: ToolPointerEvent, inverse: Mat2D): RasterStrokePoint => {
@@ -209,9 +213,26 @@ export function createRasterBrushTool(kind: Kind): Tool {
 
     overlay(ctx) {
       const scale = stroke?.scale ?? cursor?.scale ?? 1;
-      const brush = kind === "smudge" ? undefined : stroke?.brush;
       const scales = stroke ? stroke.points.map(rasterPointScale) : [];
       const last = scales.at(-1) ?? 1;
+      // Islak boya ve Smudge (v2.26): karışım alttaki piksellere bağlı; önizleme çizimin kopyasında
+      // boyacıyla aynı hesapla yapılır. Çizimin resmi sahnede (görünen çizim) bulunur.
+      const mixes =
+        stroke?.brush && (kind === "smudge" || (kind === "paint" && stroke.brush.settings.wet));
+      const drawing = stroke ? ctx.resolvedNode(stroke.layerId) : null;
+      const wet =
+        stroke && mixes && drawing?.kind === "image"
+          ? {
+              src: drawing.src,
+              width: drawing.width,
+              height: drawing.height,
+              matrix: stroke.matrix,
+              points: stroke.points.map((p) => ({ x: p.x, y: p.y, scale: rasterPointScale(p) })),
+              size,
+              ...(kind === "smudge" ? { smudge: ctx.smudgeStrength() } : {}),
+            }
+          : null;
+      const brush = kind === "smudge" && !wet ? undefined : stroke?.brush;
       return {
         ...(stroke
           ? {
@@ -229,6 +250,7 @@ export function createRasterBrushTool(kind: Kind): Tool {
                       },
                     }
                   : {}),
+                ...(wet ? { wet } : {}),
               },
             }
           : {}),

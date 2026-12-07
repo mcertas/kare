@@ -284,8 +284,7 @@ traditional frame-by-frame animation.
    the brush chosen for Paint Brush (Soft Round with **Plain line**), and **Strength%** in the
    options bar sets how far the color is carried.
    With **Wet paint** on in the brush settings, Paint Brush picks up the colors it paints over
-   and mixes them into its paint (see [Brushes](#brushes)). The mixing happens when you lift
-   the pen; while painting, the stroke shows in the brush color.
+   and mixes them into its paint (see [Brushes](#brushes)); you see the mix while you paint.
 3. Color areas with **Paint Bucket** (B): click inside an area enclosed by lines, and its pixels
    take the fill color (**Fill** in the options bar). Small gaps in the lines are closed, as
    set in **Close gaps**; the fill goes a little under the lines, so their soft edges leave no
@@ -342,8 +341,8 @@ instead, for a hand-drawn look. The fill does not change.
      your own.
    - **Wet paint (Paint Brush)**: Paint Brush on raster layers picks up the colors under it.
      **Mix%** sets how much it picks up, **Water%** thins the paint, and **Lasts ×** makes the
-     paint run out after that many brush widths (0: never). Brushed lines ignore it; wet paint
-     doesn't use grain or a dual brush.
+     paint run out after that many brush widths (0: never). Brushed lines ignore it. Grain and a
+     dual brush shape wet paint and Smudge too.
 4. Click **Apply** (one undo step), **Cancel** (or Esc) to discard, or **Reset** to go back
    to the brush's own settings.
 

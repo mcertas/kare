@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averagePaint, mixPaint } from "../src/raster";
+import { averagePaint, blendByMask, mixPaint } from "@kare/render";
 
 // Islak boya ve Smudge (v2.26): rengin karışması ve alttaki rengin okunması.
 
@@ -29,5 +29,17 @@ describe("ıslak boya", () => {
     };
     expect(averagePaint(image, -5, -5, 10, 10)).toEqual({ r: 255, g: 0, b: 0, a: 0.5 });
     expect(averagePaint(image, 1, 0, 2, 1)).toEqual({ r: 0, g: 0, b: 0, a: 0 });
+  });
+
+  it("doku ve ikili fırça maskesi: maske yoksa eski piksel, tamsa yeni, yarıysa arası", () => {
+    const before = Uint8ClampedArray.from([255, 0, 0, 255, 0, 0, 0, 0]);
+    const after = Uint8ClampedArray.from([0, 0, 255, 255, 0, 255, 0, 255]);
+    expect([
+      ...blendByMask(before, after, Uint8ClampedArray.from([0, 0, 0, 0, 0, 0, 0, 255])),
+    ]).toEqual([255, 0, 0, 255, 0, 255, 0, 255]);
+    // Yarı maske: renk eskiyle yeninin arası; boş pikselde renk korunur, saydamlık yarı.
+    expect([
+      ...blendByMask(before, after, Uint8ClampedArray.from([0, 0, 0, 128, 0, 0, 0, 128])),
+    ]).toEqual([127, 0, 128, 255, 0, 255, 0, 128]);
   });
 });

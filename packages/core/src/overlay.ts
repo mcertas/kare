@@ -1,4 +1,4 @@
-import type { Cubic, Segment, Vec2 } from "@kare/geometry";
+import type { Cubic, Mat2D, Segment, Vec2 } from "@kare/geometry";
 import type { BrushSettings } from "./document";
 
 export type OverlayPointState = "normal" | "selected" | "hover";
@@ -77,6 +77,21 @@ export interface OverlayPaintStroke {
     readonly grainSrc?: string;
     /** İkili fırçanın ikinci ucu dokümana yüklenmiş fırçaysa onun görüntüsü (v2.26). */
     readonly dualSrc?: string;
+  };
+  /**
+   * Islak boya ve Smudge önizlemesi (v2.26): karışım alttaki piksellere bağlı olduğu için iz,
+   * raster çiziminin bir kopyasında boyacıyla aynı hesapla basılır ve katmanın yerine çizilir.
+   * `points` ve `size` katman pikselinde; `matrix` katmandan dünyaya.
+   */
+  readonly wet?: {
+    readonly src: string;
+    readonly width: number;
+    readonly height: number;
+    readonly matrix: Mat2D;
+    readonly points: readonly { readonly x: number; readonly y: number; readonly scale: number }[];
+    readonly size: number;
+    /** Smudge'ın gücü; yoksa ıslak boya. */
+    readonly smudge?: number;
   };
 }
 

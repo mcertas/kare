@@ -213,7 +213,8 @@ export type GrainImages = ReturnType<typeof createGrainImages>;
 /** Damga kipinde dokulu fırça görüntüleri: görüntü ve doku ayarına göre önbellek. */
 const stampGrained = new WeakMap<object, Map<string, ScratchCanvas | null>>();
 
-function grainedTip(image: BrushImage, mask: ScratchCanvas, grain: BrushGrain) {
+/** Damga kipinde dokulu fırça görüntüsü (önbellekli; ıslak boya da kullanır). */
+export function grainedImage(image: BrushImage, mask: ScratchCanvas, grain: BrushGrain) {
   const key = `${grain.textureId}|${grain.depth}|${grain.invert}|${grain.scale}`;
   let byKey = stampGrained.get(image);
   if (!byKey) {
@@ -301,7 +302,7 @@ export function drawBrushStamps(
   const mask = grain && grains?.mask(grain);
   // Damga kipinde doku fırça görüntüsüne bir kez uygulanır.
   const tip =
-    grain && mask && grain.mode === "stamp" ? (grainedTip(image, mask, grain) ?? image) : image;
+    grain && mask && grain.mode === "stamp" ? (grainedImage(image, mask, grain) ?? image) : image;
   const paper = grain && mask && grain.mode === "paper" ? mask : null;
   const useDual = dual !== null && dual.stamps.length > 0;
   if (stamps.length === 0) return;

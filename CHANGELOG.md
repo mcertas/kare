@@ -7,6 +7,9 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Wet paint and Smudge, live:** you now see the mix while you paint (the preview runs the same
+  mixing on a copy of the drawing), and grain and a dual brush shape wet paint and Smudge too.
+
 - **Raster Eraser uses brushes:** it erases with the brush chosen for Paint Brush (its tip, jitter,
   grain and dual brush), so pencil or chalk erasers work; with **Plain line** it stays round.
   Raster Eraser and Smudge now show the brush buttons in the options bar.
