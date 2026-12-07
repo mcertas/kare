@@ -3,6 +3,7 @@
 // `render()`'ı ile paylaşılır.
 
 import { createBrushImages, type BrushImage } from "../brushes";
+import { createGrainImages } from "../grain";
 
 /** Metin/not görüntülerinin önbelleği (her biri bir doku). */
 export const MAX_LABELS = 96;
@@ -141,9 +142,19 @@ export function createTextures(
   };
 
   /** Kareler arası durum: çizicinin `render()`'ı günceller (kare sayacı, fırça kaynakları). */
-  const state = { frame: 0, brushSources: new Map() as ReadonlyMap<string, string> };
+  const state = {
+    frame: 0,
+    brushSources: new Map() as ReadonlyMap<string, string>,
+    /** Dokümanın doku resimleri (fırça dokusu, v2.26). */
+    textureSources: new Map() as ReadonlyMap<string, string>,
+  };
   const brushes = createBrushImages((id) => {
     const src = state.brushSources.get(id);
+    return src ? bitmapOf(src) : null;
+  });
+  // Fırça dokusu (v2.26): yerleşikler üretilir, dokümanın dokuları resim gibi yüklenir.
+  const grains = createGrainImages((id) => {
+    const src = state.textureSources.get(id);
     return src ? bitmapOf(src) : null;
   });
   const tipTextures = new WeakMap<object, TextureEntry>();
@@ -213,6 +224,7 @@ export function createTextures(
     imageTexture,
     state,
     brushes,
+    grains,
     tipTexture,
     labels,
     measure,

@@ -49,16 +49,15 @@ follows [Semantic Versioning](https://semver.org/).
 - **Dual brush:** the brush settings window has a **Dual brush** section: a second brush tip is
   stamped along the same stroke with its own size, spacing, scatter and jitter, and shapes the
   stroke: **Keep where both** for dry-brush and broken edges, **Cut out** to punch holes. It
-  works on brushed lines and with Paint Brush, and with grain. Like grain, it draws with Canvas2D
-  for now; older versions draw the main tip only ([ADR 0072](docs/adr/0072-dual-brush.md)).
+  works on brushed lines and with Paint Brush, and with grain; older versions draw the main tip
+  only ([ADR 0072](docs/adr/0072-dual-brush.md)).
 
 - **Brush grain:** the brush settings window has a **Grain** section that masks the stroke with a
   texture, so paper or canvas shows through: built-in Paper, Canvas, Noise and Rough textures or
   any image you load (it tiles). **On the paper** keeps the texture still under strokes, **With
   each stamp** makes every stamp carry it; **Scale%**, **Depth%** and **Invert texture** adjust
-  it. It works on brushed lines and with Paint Brush. Scenes with grain draw with Canvas2D for
-  now, even when WebGPU drawing is on. Older versions open these files and draw the strokes
-  without grain ([ADR 0071](docs/adr/0071-brush-grain.md)).
+  it. It works on brushed lines and with Paint Brush, with WebGPU drawing on too. Older versions
+  open these files and draw the strokes without grain ([ADR 0071](docs/adr/0071-brush-grain.md)).
 
 - **Paint Brush uses brushes:** on raster layers, **Paint Brush** now paints with the brush
   chosen in the options bar (Soft Round, Pencil, Ink, Chalk, Dots or your own image brushes),

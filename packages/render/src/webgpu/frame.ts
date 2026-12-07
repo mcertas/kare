@@ -29,7 +29,20 @@ import {
   type Mat2D,
   type Vec2,
 } from "@kare/geometry";
-import { shapeStamps } from "../brushes";
+import { shapeDualStamps, shapeStamps } from "../brushes";
+import { drawBrushStamps, type GrainImages } from "../grain";
+
+/** Nesneye kalıcı bir numara (önbellek anahtarı için; nesne değişince numara da değişir). */
+const objectKeys = new WeakMap<object, number>();
+let nextObjectKey = 1;
+function objectKey(value: object): number {
+  let key = objectKeys.get(value);
+  if (key === undefined) {
+    key = nextObjectKey++;
+    objectKeys.set(value, key);
+  }
+  return key;
+}
 import { drawNote, drawText, textFont, withGuides, type Canvas2DTheme } from "../canvas2d";
 
 import { type Viewport } from "../viewport";
@@ -67,6 +80,8 @@ export interface FrameEnv {
     tinted(id: string, color: string): BrushImage | null;
     forget(id: string): void;
   };
+  /** Fırça dokularının maskeleri (v2.26). */
+  readonly grains: GrainImages;
   readonly tipTexture: (image: BrushImage) => TextureEntry;
   readonly stampVerts: FloatList;
   readonly measure: OffscreenCanvasRenderingContext2D | null;
@@ -93,6 +108,7 @@ export function createFrameBuilder(env: FrameEnv) {
     fxData,
     surface,
     brushes,
+    grains,
     tipTexture,
     stampVerts,
     measure,
@@ -328,6 +344,54 @@ export function createFrameBuilder(env: FrameEnv) {
     if (fillsOnly || stroke === null || strokeWidth <= 0) return;
 
     const brush = shape.style.brush;
+    // Dokulu ya da ikili fırçalı çizgi (v2.26): bütün çizgiyi maskeleyen işlemler; Canvas2D ile bir
+    // görüntüye basılır (çizgi değişmedikçe önbellekte kalır) ve dokulu dörtgen olarak çizilir.
+    if (brush && (brush.settings.grain || brush.settings.dual)) {
+      const settings = brush.settings;
+      const color = tint ?? stroke;
+      const image = settings.tint || tint ? brushes.tinted(brush.id, color) : brushes.tip(brush.id);
+      if (image) {
+        const stamps = shapeStamps(shape, scene.frame);
+        if (stamps.length === 0) return;
+        const dual = settings.dual;
+        const dualImage = dual ? brushes.tinted(dual.brushId, "#000000") : null;
+        const dualStamps = dual ? shapeDualStamps(shape, scene.frame) : [];
+        // Doku resmi henüz yüklenmediyse maskesiz basılır; yüklenince anahtar değişir.
+        const grainReady = !settings.grain || grains.mask(settings.grain) !== null;
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        for (const s of stamps) {
+          const r = s.size * 0.75;
+          minX = Math.min(minX, s.x - r);
+          minY = Math.min(minY, s.y - r);
+          maxX = Math.max(maxX, s.x + r);
+          maxY = Math.max(maxY, s.y + r);
+        }
+        const box = { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+        const key = [
+          "brush",
+          objectKey(stamps),
+          objectKey(dualStamps),
+          objectKey(settings),
+          color,
+          settings.tint || tint ? 1 : 0,
+          grainReady ? 1 : 0,
+          dualImage ? 1 : 0,
+        ].join("|");
+        const made = label(key, box, matrixScale(m), (ctx) =>
+          drawBrushStamps(ctx, stamps, image, 1, {
+            grain: settings.grain,
+            grains,
+            dual:
+              dual && dualImage ? { stamps: dualStamps, image: dualImage, mode: dual.mode } : null,
+          }),
+        );
+        if (made) addQuad(m, made, opacity, made.entry.group);
+        return;
+      }
+    }
     if (brush) {
       const image = brushes.tip(brush.id);
       if (image) {

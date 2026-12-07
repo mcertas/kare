@@ -777,10 +777,11 @@ Photoshop ve Procreate fırçalarını içe aktarabilmek; önce kare'nin fırça
 2. Fırça dokusu (grain): vektör ve raster; kağıda sabit ya da çizgiyle kayan, ölçek, yoğunluk.
    **Yapıldı (7 Aralık 2026, `feat/brush-grain`, ADR 0071):** isteğe bağlı `grain` alanı (format
    10 kaldı); yerleşik Paper/Canvas/Noise/Rough ya da resim; kâğıt ve damga kipi. WebGPU'da
-   dokulu sahne Canvas2D'ye düşüyor (sonra yapılacak).
+   dokulu sahne Canvas2D'ye düşüyordu; **7 Aralık 2026'da (`feat/brush-gaps`) WebGPU da çiziyor**
+   (çizgi Canvas2D ile önbellekli görüntüye basılır, doku olarak çizilir).
 3. İkili fırça (dual brush): ikinci uç ana çizgiyi oyar; vektör ve raster.
    **Yapıldı (7 Aralık 2026, `feat/dual-brush`, ADR 0072):** isteğe bağlı `dual` alanı (format 10
-   kaldı); kesişim ve oyma; doku ile birlikte; WebGPU'da Canvas2D'ye düşer.
+   kaldı); kesişim ve oyma; doku ile birlikte; WebGPU da çiziyor (`feat/brush-gaps`).
 4. Islak boya / renk karışımı: yalnızca raster (vektörde her karede yeniden çizildiği için
    kıpırdar); ayrıca parmakla yayma (Smudge) aracı.
    **Yapıldı (7 Aralık 2026, `feat/wet-paint`, ADR 0073):** isteğe bağlı `wet` alanı (karışım, su,
@@ -798,6 +799,9 @@ Photoshop ve Procreate fırçalarını içe aktarabilmek; önce kare'nin fırça
    **Büyük ölçüde yapıldı (7 Aralık 2026):** ag-psd'nin 4 .abr örneği (MIT) ve Jay Versluis'in 5
    Procreate fırçası (CC0) kullanıcı onayıyla indirildi ve denendi. Yeni sürüm Procreate
    .brushset örneği yok (kullanıcının dosyasıyla denenmeli).
+9. Küçük eksikler (kullanıcı istedi, 7 Aralık 2026, `feat/brush-gaps`): Raster Silgi fırçayla siler;
+   ıslak boya ve Smudge canlı önizleme, doku ve ikili fırçayla; doku parlaklık/karşıtlık ve
+   Photoshop doku kipleri; Procreate birleşik fırça iki fırça; WebGPU doku ve ikili fırça.
 8. Fırça kütüphanesi (kullanıcı istedi): kare ile gelen telifsiz fırçalar.
    **Yapıldı (7 Aralık 2026, `feat/brush-library`):** 10 CC0 fırça (Catherine'in Cat's Basics'inden
    5, Kenney Particle/Splat'ten 5), public/brush-library + library.json; Fırçalar penceresinde

@@ -128,6 +128,7 @@ export async function createWebGPURenderer(
     imageTexture,
     state,
     brushes,
+    grains,
     tipTexture,
     labels,
     measure,
@@ -255,6 +256,7 @@ export async function createWebGPURenderer(
     fxData,
     surface,
     brushes,
+    grains,
     tipTexture,
     stampVerts,
     measure,
@@ -266,14 +268,11 @@ export async function createWebGPURenderer(
   let destroyed = false;
 
   const renderer: WebGPURenderer = {
-    unsupported(scene, ghosts = []) {
+    unsupported(_scene, ghosts = []) {
       // Ana hat modundaki onion skin (v2.23) Canvas2D ile çizilir.
       if (ghosts.some((g) => g.outline)) return "onion skin outlines";
-      // Fırça dokusu ve ikili fırça (v2.26) şimdilik yalnızca Canvas2D'de.
-      if (usesMaskedBrush(scene) || ghosts.some((g) => usesMaskedBrush(g.scene))) {
-        return "brush grain or dual brush";
-      }
       // Renk efektleri ve parçacıklar 2.24'ten beri WebGPU'da da çizilir.
+      // Fırça dokusu ve ikili fırça (v2.26) Canvas2D ile görüntüye basılıp WebGPU ile çizilir.
       return null;
     },
 
@@ -289,6 +288,7 @@ export async function createWebGPURenderer(
       if (!root) return;
       state.frame++;
       state.brushSources = scene.brushes;
+      state.textureSources = scene.textures;
       const dpr = viewport.pixelRatio;
       const v = viewMatrix(viewport);
       const view: Mat2D = [dpr * v[0], dpr * v[1], dpr * v[2], dpr * v[3], dpr * v[4], dpr * v[5]];
@@ -638,16 +638,4 @@ export async function createWebGPURenderer(
     },
   };
   return renderer;
-}
-
-/** Sahnede dokulu ya da ikili fırçalı çizgi var mı (v2.26)? */
-function usesMaskedBrush(scene: ResolvedScene): boolean {
-  return scene.layers.some(
-    (layer) =>
-      layer.kind === "vector" &&
-      layer.shapes.some((shape) => {
-        const settings = shape.style.brush?.settings;
-        return settings?.grain !== undefined || settings?.dual !== undefined;
-      }),
-  );
 }

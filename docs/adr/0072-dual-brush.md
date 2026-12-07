@@ -24,7 +24,8 @@ same in kare.
    after, so both can be combined.
 4. **Shared drawing.** `drawBrushStamps` takes the dual stamps as an option; vector strokes,
    Paint Brush, the painting preview and the brush preview all use it.
-5. **WebGPU falls back** to Canvas2D for scenes with dual brushes, like grain.
+5. **WebGPU** draws dual-brush strokes the same way as grain (ADR 0071, updated in 2.26): through
+   a cached Canvas2D image.
 
 ## Consequences
 

@@ -30,8 +30,10 @@ plan in the roadmap, after Paint Brush learned to use brushes.
    (Procreate's moving grain).
 5. **One drawing path.** `drawBrushStamps` is used by vector strokes, Paint Brush, the painting
    preview and the brush preview, so they match.
-6. **WebGPU falls back.** A scene with grain is drawn by Canvas2D (the renderer reports
-   "brush grain"); grain in the WebGPU renderer is later work.
+6. **WebGPU draws it through Canvas2D** (updated in 2.26; first it fell back to Canvas2D for the
+   whole scene). A grained stroke is drawn with the same `drawBrushStamps` into an image, cached
+   like text labels while the stroke and its settings stay the same, and the WebGPU renderer draws
+   that image as a textured quad in the layer's place.
 
 ## Consequences
 
