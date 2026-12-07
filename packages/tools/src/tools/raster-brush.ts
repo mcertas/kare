@@ -3,6 +3,8 @@ import { distance, invert, transformPoint, type Mat2D, type Vec2 } from "@kare/g
 import {
   createStabilizer,
   MAX_SMOOTHING_PX,
+  rasterPointScale,
+  type RasterStroke,
   type RasterStrokePoint,
   type Tool,
   type ToolContext,
@@ -50,7 +52,12 @@ interface Stroke {
   readonly scale: number;
   readonly points: RasterStrokePoint[];
   readonly world: Vec2[];
+  /** Fırçalı iz (v2.26): iz başlarken seçili fırça; düz çizgide yok. */
+  readonly brush: RasterStroke["brush"];
 }
+
+/** İzlerin tohumu için sayaç: her iz farklı rastgele damgalar alır, oturumda tekrarlanabilir. */
+let strokeCount = 0;
 
 export function createRasterBrushTool(kind: Kind): Tool {
   const spec = SPECS[kind];
@@ -81,6 +88,19 @@ export function createRasterBrushTool(kind: Kind): Tool {
     };
   };
 
+  /** Seçili fırça (Color bölümünde; silgi hep yuvarlak). İçe aktarılmışsa görüntüsüyle. */
+  const brushOf = (ctx: ToolContext, layerId: string): RasterStroke["brush"] => {
+    const brush = kind === "paint" ? ctx.currentStyle().brush : undefined;
+    if (!brush) return undefined;
+    const src = ctx.doc().brushes.find((b) => b.id === brush.id)?.src;
+    return {
+      id: brush.id,
+      settings: brush.settings,
+      ...(src ? { src } : {}),
+      seed: `${layerId}#${strokeCount++}`,
+    };
+  };
+
   const colorOf = (ctx: ToolContext) => {
     const { stroke: line, fill } = ctx.currentStyle();
     return line ?? fill ?? FALLBACK_COLOR;
@@ -101,7 +121,12 @@ export function createRasterBrushTool(kind: Kind): Tool {
       if (!t) return;
       stabilizer = createStabilizer(ctx.pen().smoothing * MAX_SMOOTHING_PX * e.worldPixelSize);
       stabilizer.push({ x: e.worldPoint.x, y: e.worldPoint.y });
-      stroke = { ...t, points: [sample(e, t.inverse)], world: [e.worldPoint] };
+      stroke = {
+        ...t,
+        points: [sample(e, t.inverse)],
+        world: [e.worldPoint],
+        brush: brushOf(ctx, t.layerId),
+      };
       cursor = { at: e.worldPoint, scale: t.scale };
       ctx.invalidate();
     },
@@ -138,6 +163,7 @@ export function createRasterBrushTool(kind: Kind): Tool {
         size,
         color: colorOf(ctx),
         erase: kind === "erase",
+        ...(done.brush ? { brush: done.brush } : {}),
       });
     },
 
@@ -161,6 +187,9 @@ export function createRasterBrushTool(kind: Kind): Tool {
 
     overlay(ctx) {
       const scale = stroke?.scale ?? cursor?.scale ?? 1;
+      const brush = stroke?.brush;
+      const scales = stroke ? stroke.points.map(rasterPointScale) : [];
+      const last = scales.at(-1) ?? 1;
       return {
         ...(stroke
           ? {
@@ -169,6 +198,15 @@ export function createRasterBrushTool(kind: Kind): Tool {
                 width: size * scale,
                 color: colorOf(ctx),
                 erase: kind === "erase",
+                // Fırçalı izin önizlemesi bırakınca basılacak damgalarla aynı (v2.26).
+                ...(brush
+                  ? {
+                      brush: {
+                        ...brush,
+                        scales: [...scales, ...predicted.map(() => last)],
+                      },
+                    }
+                  : {}),
               },
             }
           : {}),

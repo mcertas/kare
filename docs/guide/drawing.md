@@ -275,8 +275,11 @@ traditional frame-by-frame animation.
 1. Choose **More layer types (+ ▾) → Raster layer** under the layer list. The new layer covers
    the page, and **Paint Brush** is picked for you.
 2. Paint with **Paint Brush** (5): it uses the line color (**Stroke** in the options bar). With a
-   pen, pressing harder paints thicker (see [Drawing with a pen](#drawing-with-a-pen)). **Raster Eraser** (6) erases. `[` and `]` change the
-   size of either one.
+   pen, pressing harder paints thicker (see [Drawing with a pen](#drawing-with-a-pen)). The
+   **Brush** buttons in the options bar work here too: with Pencil, Soft Round, Chalk or a brush
+   made from your own image, the paint is stamped with that brush and its settings (spacing,
+   jitter, scatter, taper), like a brushed line. **Raster Eraser** (6) erases with a round tip.
+   `[` and `]` change the size of either one.
 3. Color areas with **Paint Bucket** (B): click inside an area enclosed by lines, and its pixels
    take the fill color (**Fill** in the options bar). Small gaps in the lines are closed, as
    set in **Close gaps**; the fill goes a little under the lines, so their soft edges leave no

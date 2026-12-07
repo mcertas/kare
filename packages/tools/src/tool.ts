@@ -1,5 +1,6 @@
 import type {
   BoneLayer,
+  BrushSettings,
   Command,
   HitResult,
   HitTestOptions,
@@ -331,6 +332,17 @@ export interface RasterStrokePoint {
   readonly tilt?: number;
 }
 
+/** Raster fırçasında basınç: 0 basınçta çapın bu oranı (v2.0). */
+export const MIN_PRESSURE_SIZE = 0.2;
+
+/** Raster izinin bir örneğinde çapın çarpanı: basınç inceltir, yatıklık (v2.9) kalınlaştırır. */
+export function rasterPointScale(p: RasterStrokePoint): number {
+  return (
+    (p.pressure === undefined ? 1 : MIN_PRESSURE_SIZE + (1 - MIN_PRESSURE_SIZE) * p.pressure) *
+    (1 + TILT_WIDEN * Math.min(1, Math.max(0, p.tilt ?? 0)))
+  );
+}
+
 /** Raster fırça izi (v2.0). */
 export interface RasterStroke {
   readonly points: readonly RasterStrokePoint[];
@@ -338,6 +350,16 @@ export interface RasterStroke {
   readonly size: number;
   readonly color: string;
   readonly erase: boolean;
+  /**
+   * Fırça (v2.26): iz bu fırçanın görüntüsüyle ve ayarlarıyla damgalanır; yoksa yuvarlak.
+   * `src` içe aktarılmış fırçanın görüntüsü (yerleşiklerde yok), `seed` damgaların tohumu.
+   */
+  readonly brush?: {
+    readonly id: string;
+    readonly settings: BrushSettings;
+    readonly src?: string;
+    readonly seed: string;
+  };
 }
 
 /** Raster boya kovası dolgusu (v2.24): tıklanan pikselin alanı. */

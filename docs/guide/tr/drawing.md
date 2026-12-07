@@ -289,8 +289,11 @@ da geleneksel kare kare animasyon.
 1. Katman listesinin altında **More layer types (+ ▾) → Raster layer**'ı seçin. Yeni katman
    sayfayı kaplar ve **Paint Brush** sizin için seçilir.
 2. **Paint Brush** (5) ile boyayın: çizgi rengini (seçenek çubuğunda **Stroke**) kullanır. Kalemle daha
-   sert bastıkça daha kalın boyar (bkz. [Kalemle çizim](#kalemle-çizim)). **Raster Eraser** (6) siler. `[` ve `]` ikisinin de boyutunu
-   değiştirir.
+   sert bastıkça daha kalın boyar (bkz. [Kalemle çizim](#kalemle-çizim)). Seçenek çubuğundaki
+   **Brush** düğmeleri burada da çalışır: Pencil, Soft Round, Chalk ya da kendi resminizden
+   yaptığınız bir fırçayla boya o fırçanın görüntüsü ve ayarlarıyla (aralık, titreme, saçılma,
+   incelme) basılır, fırçalı çizgi gibi. **Raster Eraser** (6) yuvarlak uçla siler. `[` ve `]`
+   ikisinin de boyutunu değiştirir.
 3. Alanları **Paint Bucket** (B) ile boyayın: çizgilerle çevrili bir alanın içine tıklayın,
    pikselleri dolgu rengini (seçenek çubuğunda **Fill**) alır. Çizgilerdeki küçük boşluklar
    **Close gaps** ayarına göre kapatılır; dolgu çizgilerin biraz altına girer, böylece yumuşak

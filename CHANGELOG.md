@@ -7,6 +7,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Paint Brush uses brushes:** on raster layers, **Paint Brush** now paints with the brush
+  chosen in the options bar (Soft Round, Pencil, Ink, Chalk, Dots or your own image brushes),
+  with the same spacing, jitter, scatter, taper and tint settings as brushed lines. The stroke
+  shows with the brush while you paint. With **Plain line** it paints round as before.
+
 - **Beta versions:** new versions can come out as betas first (`2.26.0 beta 1`, a "Pre-release"
   on the Releases page). The desktop app offers them only after **Help → Toggle Beta Updates**;
   otherwise it keeps offering stable versions only. Turning it off keeps the installed beta until

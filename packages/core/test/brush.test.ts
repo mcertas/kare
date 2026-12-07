@@ -13,6 +13,7 @@ import {
   DEFAULT_BRUSH_SETTINGS,
   MAX_STAMPS,
   brushStamps,
+  polylineStamps,
   createPoint,
   getBrush,
   hashSeed,
@@ -178,5 +179,49 @@ describe("dokümana gömülü fırçalar", () => {
     expect(shapes[0]?.style.brush).toBeUndefined();
     expect(shapes[1]?.style.brush?.id).toBe("builtin:ink");
     expect(command.revert(next)).toEqual(doc);
+  });
+});
+
+describe("raster izinde damgalar (v2.26)", () => {
+  const line = [
+    { x: 0, y: 0, scale: 1 },
+    { x: 100, y: 0, scale: 1 },
+  ];
+
+  it("aralık çapın yüzdesi; tek noktalı iz tek damga; aynı tohum aynı iz", () => {
+    const settings = { ...DEFAULT_BRUSH_SETTINGS, spacing: 50 };
+    const stamps = polylineStamps(line, 10, settings, "a");
+    // 100 birim, 5 birim aralık: 0, 5, …, 100.
+    expect(stamps).toHaveLength(21);
+    expect(stamps[1]).toMatchObject({ x: 5, y: 0, size: 10 });
+    expect(polylineStamps([{ x: 3, y: 4, scale: 1 }], 10, settings, "a")).toHaveLength(1);
+    expect(polylineStamps(line, 0, settings, "a")).toEqual([]);
+
+    const jittery = { ...settings, sizeJitter: 0.5, scatter: 0.3, angleJitter: 90 };
+    expect(polylineStamps(line, 10, jittery, "a")).toEqual(polylineStamps(line, 10, jittery, "a"));
+    expect(polylineStamps(line, 10, jittery, "a")).not.toEqual(
+      polylineStamps(line, 10, jittery, "b"),
+    );
+  });
+
+  it("basınç çapı inceltir; uçlar incelir; yöne hizalanır", () => {
+    const pressed = [
+      { x: 0, y: 0, scale: 0.2 },
+      { x: 0, y: 100, scale: 1 },
+    ];
+    const stamps = polylineStamps(pressed, 10, { ...DEFAULT_BRUSH_SETTINGS, align: true }, "a");
+    expect(stamps[0]?.size).toBeCloseTo(2);
+    expect(stamps.at(-1)?.size).toBeCloseTo(10);
+    expect(stamps[0]?.angle).toBeCloseTo(Math.PI / 2);
+
+    const tapered = polylineStamps(
+      line,
+      10,
+      { ...DEFAULT_BRUSH_SETTINGS, taperStart: 0.2, taperEnd: 0.2 },
+      "a",
+    );
+    expect(tapered[0]?.x).toBeGreaterThan(0);
+    const middle = tapered.find((s) => s.x >= 50);
+    expect(middle?.size).toBeCloseTo(10);
   });
 });

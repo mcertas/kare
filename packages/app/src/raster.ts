@@ -1,18 +1,21 @@
 import {
   autoColorRasterPixels,
+  polylineStamps,
   fillRasterPixels,
   type RasterAutoColorStep,
   type RasterLayer,
   type Rgba,
 } from "@kare/core";
 import {
+  createBrushImages,
   createScratchCanvas,
+  drawStamps,
   scratchContext,
   scratchToPng,
   type ScratchContext,
 } from "@kare/render";
 import {
-  TILT_WIDEN,
+  rasterPointScale,
   type RasterFill,
   type RasterPainter,
   type RasterSampler,
@@ -26,8 +29,6 @@ import {
 
 /** Damgalar arası aralık, fırça çapının oranı. */
 const STAMP_SPACING = 0.15;
-/** Kalem basıncının çapa etkisi: 0 basınçta çapın bu oranı. */
-const MIN_PRESSURE_SIZE = 0.2;
 
 function loadImage(src: string): Promise<CanvasImageSource> {
   return new Promise((resolve, reject) => {
@@ -49,9 +50,42 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 
 /** Örneğin yarıçapı: basınç inceltir, kalemin yatıklığı (v2.9) kalınlaştırır. */
 const radiusAt = (stroke: RasterStroke, p: RasterStrokePoint) =>
-  (stroke.size / 2) *
-  (p.pressure === undefined ? 1 : MIN_PRESSURE_SIZE + (1 - MIN_PRESSURE_SIZE) * p.pressure) *
-  (1 + TILT_WIDEN * Math.min(1, Math.max(0, p.tilt ?? 0)));
+  (stroke.size / 2) * rasterPointScale(p);
+
+/** İçe aktarılmış fırçanın görüntüsü (data URL) bitmap olarak. */
+async function loadBitmap(src: string): Promise<ImageBitmap> {
+  return createImageBitmap(await (await fetch(src)).blob());
+}
+
+/**
+ * Fırçalı iz (v2.26): vektör çizgilerle aynı damga hesabı (`polylineStamps`) ve fırça görüntüsü.
+ * Renklendirilen fırça çizgi renginde basılır; silgide damgaların biçimi siler. Görüntü
+ * yüklenemezse yuvarlak damgalara düşer.
+ */
+export async function stampBrushStroke(ctx: ScratchContext, stroke: RasterStroke): Promise<void> {
+  const brush = stroke.brush;
+  if (!brush) {
+    stampStroke(ctx, stroke);
+    return;
+  }
+  const bitmap = brush.src ? await loadBitmap(brush.src).catch(() => null) : null;
+  const images = createBrushImages((id) => (id === brush.id ? bitmap : null));
+  const image =
+    brush.settings.tint || stroke.erase
+      ? images.tinted(brush.id, stroke.erase ? "#000000" : stroke.color)
+      : images.tip(brush.id);
+  if (!image) {
+    stampStroke(ctx, stroke);
+    return;
+  }
+  const points = stroke.points.map((p) => ({ x: p.x, y: p.y, scale: rasterPointScale(p) }));
+  const stamps = polylineStamps(points, stroke.size, brush.settings, brush.seed);
+  ctx.save();
+  ctx.globalCompositeOperation = stroke.erase ? "destination-out" : "source-over";
+  drawStamps(ctx, stamps, image, 1);
+  ctx.restore();
+  bitmap?.close();
+}
 
 /** İzi yuvarlak damgalarla basar; ardışık örnekler arasında çap yumuşakça değişir. */
 export function stampStroke(ctx: ScratchContext, stroke: RasterStroke): void {
@@ -120,7 +154,7 @@ export function createRasterPainter(): RasterPainter {
     if ("kind" in edit) {
       if (!fillOnCanvas(ctx, width, height, edit)) return src;
     } else {
-      stampStroke(ctx, edit);
+      await stampBrushStroke(ctx, edit);
     }
     return blobToDataUrl(await scratchToPng(canvas));
   };

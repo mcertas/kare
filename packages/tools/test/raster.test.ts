@@ -1,5 +1,8 @@
 import {
+  addBrush,
   addLayer,
+  createDocumentBrush,
+  DEFAULT_BRUSH_SETTINGS,
   createDocument,
   createDocumentStore,
   createRasterLayer,
@@ -185,5 +188,62 @@ describe("Paint Bucket Alt+tık raster katmanda (v2.25)", () => {
     expect(notices).toEqual(["No color here: this pixel is empty."]);
     // Renk almak belgeyi değiştirmez (geri alma adımı yok).
     expect(h.store.getState().past.length).toBe(steps);
+  });
+
+  it("seçili fırça izle boyayıcıya ve önizlemeye gider; silgi yuvarlak kalır (v2.26)", async () => {
+    const strokes: RasterStroke[] = [];
+    const painter: RasterPainter = (src, _w, _h, stroke) => {
+      if (!("kind" in stroke)) strokes.push(stroke);
+      return Promise.resolve(src + "|x");
+    };
+    const h = setup(painter);
+    const pencil = { id: "builtin:pencil", settings: { ...DEFAULT_BRUSH_SETTINGS, spacing: 30 } };
+    h.editor.perform({ type: "style", patch: { brush: pencil } });
+    h.editor.setTool("paint-brush");
+    h.editor.pointerDown(h.event(10, 10, { pressure: 0.5 }));
+    h.editor.pointerMove(h.event(30, 10, { pressure: 0.5 }));
+    const preview = h.editor.getOverlay().paintStroke;
+    expect(preview?.brush).toMatchObject({ id: "builtin:pencil", settings: pencil.settings });
+    expect(preview?.brush?.scales).toHaveLength(preview?.points.length ?? -1);
+    expect(preview?.brush?.scales[0]).toBeCloseTo(0.6);
+    h.editor.pointerUp(h.event(30, 10, { pressure: 0.5 }));
+    await flush();
+    expect(strokes[0]?.brush).toMatchObject({ id: "builtin:pencil", settings: pencil.settings });
+    expect(strokes[0]?.brush?.seed).toBe(preview?.brush?.seed);
+
+    // Sonraki iz farklı tohumla (aynı rastgele desen tekrar etmesin).
+    h.drag([
+      [10, 20],
+      [30, 20],
+    ]);
+    await flush();
+    expect(strokes[1]?.brush?.seed).not.toBe(strokes[0]?.brush?.seed);
+
+    h.editor.setTool("raster-eraser");
+    h.drag([[40, 40]]);
+    await flush();
+    expect(strokes[2]?.brush).toBeUndefined();
+  });
+
+  it("içe aktarılmış fırçanın görüntüsü de gider", async () => {
+    const strokes: RasterStroke[] = [];
+    const painter: RasterPainter = (src, _w, _h, stroke) => {
+      if (!("kind" in stroke)) strokes.push(stroke);
+      return Promise.resolve(src);
+    };
+    const h = setup(painter);
+    const brush = createDocumentBrush("Leaf", "data:image/png;base64,AAAA", 10, 10);
+    h.store.execute(addBrush(h.store.getState().doc, brush));
+    h.editor.perform({
+      type: "style",
+      patch: { brush: { id: brush.id, settings: brush.defaults } },
+    });
+    h.editor.setTool("paint-brush");
+    h.drag([
+      [10, 10],
+      [20, 10],
+    ]);
+    await flush();
+    expect(strokes[0]?.brush?.src).toBe("data:image/png;base64,AAAA");
   });
 });

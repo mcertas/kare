@@ -768,6 +768,21 @@ Sıra önemli: önce ölçüm.
   doygunluk, parlaklık) bulanıklıktan önce, ışıma birleştirmede; ölçüm sahnesi `colorFx`, fark
   %0,21. Not: `large` sahnesi bu değişiklikten önce de %1,06 (e2e eşiği %1) farklı çıkıyor.
 
+**Fırça motoru ve fırça içe aktarma (kullanıcı ekledi, 7 Aralık 2026)**
+Photoshop ve Procreate fırçalarını içe aktarabilmek; önce kare'nin fırçaları onların
+özelliklerini taşıyabilsin. Sıra (kullanıcı onayladı):
+1. Raster fırçası kare fırçalarını kullansın (uç görüntüsü, aralık, titremeler).
+   **Yapıldı (7 Aralık 2026, `feat/raster-brush-tips`):** `polylineStamps` (vektörle aynı damga
+   hesabı), önizleme de fırçayla; silgi yuvarlak kaldı.
+2. Fırça dokusu (grain): vektör ve raster; kağıda sabit ya da çizgiyle kayan, ölçek, yoğunluk.
+3. İkili fırça (dual brush): ikinci uç ana çizgiyi oyar; vektör ve raster.
+4. Islak boya / renk karışımı: yalnızca raster (vektörde her karede yeniden çizildiği için
+   kıpırdar); ayrıca parmakla yayma (Smudge) aracı.
+5. Photoshop `.abr` içe aktarma (uçlar, ayarlar, doku ve ikili fırça).
+6. Procreate `.brush` / `.brushset` içe aktarma.
+7. İnternetten ücretsiz fırçalarla deneme (her dosya için kullanıcıya ad, kaynak, boyut sorulur).
+2–4 dosya formatını 11'e çıkarır.
+
 **Arayüz**
 - Üst çubuktaki geri al / yinele düğmeleri sağ uçta fark edilmiyor: menülerin hemen sağına,
   Help'ten sonraya taşınsın (kullanıcı ekran görüntüsüyle istedi, 26 Kasım 2026).

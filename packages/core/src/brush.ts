@@ -204,36 +204,92 @@ export function brushStamps(
 
   const out: BrushStamp[] = [];
   const frameSeed = settings.stable ? "" : `@${Math.floor(frame)}`;
-  const jitter = (settings.angleJitter * Math.PI) / 180;
   contours.forEach((contour, index) => {
     const random = seededRandom(hashSeed(`${seed}#${index}${frameSeed}`));
-    const sampled = sampleContour(contour, step);
-    const length = sampled.lengths.at(-1) ?? 0;
-    const open = !contour.closed;
-    let cursor = 0;
-    // Kapalı konturda son damga ilkinin üstüne binmesin.
-    const last = contour.closed ? length - step / 2 : length;
-    for (let d = 0; d <= last + 1e-9; d += step) {
-      const at = pointAt(sampled, d, cursor);
-      cursor = at.index;
-      // Rastgele değerler her damgada aynı sırayla çekilir (sonuç tekrarlanabilir olsun).
-      const rSize = random();
-      const rAngle = random();
-      const rOpacity = random();
-      const rScatter = random();
-      const k = open ? taper(d, length, settings.taperStart, settings.taperEnd) : 1;
-      const size = width * at.width * (1 - settings.sizeJitter * rSize) * k;
-      if (size <= 0) continue;
-      const offset = (rScatter - 0.5) * 2 * settings.scatter * width * at.width;
-      const normal = at.angle + Math.PI / 2;
-      out.push({
-        x: at.p.x + Math.cos(normal) * offset,
-        y: at.p.y + Math.sin(normal) * offset,
-        size,
-        angle: (settings.align ? at.angle : 0) + (rAngle - 0.5) * 2 * jitter,
-        opacity: 1 - settings.opacityJitter * rOpacity,
-      });
-    }
+    stampAlong(sampleContour(contour, step), contour.closed, width, settings, step, random, out);
   });
+  return out;
+}
+
+/** Örneklenmiş yol boyunca damgaları `out`'a ekler (vektör çizgi ve raster iz ortak). */
+function stampAlong(
+  sampled: Sampled,
+  closed: boolean,
+  width: number,
+  settings: BrushSettings,
+  step: number,
+  random: () => number,
+  out: BrushStamp[],
+): void {
+  const jitter = (settings.angleJitter * Math.PI) / 180;
+  const length = sampled.lengths.at(-1) ?? 0;
+  let cursor = 0;
+  // Kapalı konturda son damga ilkinin üstüne binmesin.
+  const last = closed ? length - step / 2 : length;
+  for (let d = 0; d <= last + 1e-9; d += step) {
+    const at = pointAt(sampled, d, cursor);
+    cursor = at.index;
+    // Rastgele değerler her damgada aynı sırayla çekilir (sonuç tekrarlanabilir olsun).
+    const rSize = random();
+    const rAngle = random();
+    const rOpacity = random();
+    const rScatter = random();
+    const k = closed ? 1 : taper(d, length, settings.taperStart, settings.taperEnd);
+    const size = width * at.width * (1 - settings.sizeJitter * rSize) * k;
+    if (size <= 0) continue;
+    const offset = (rScatter - 0.5) * 2 * settings.scatter * width * at.width;
+    const normal = at.angle + Math.PI / 2;
+    out.push({
+      x: at.p.x + Math.cos(normal) * offset,
+      y: at.p.y + Math.sin(normal) * offset,
+      size,
+      angle: (settings.align ? at.angle : 0) + (rAngle - 0.5) * 2 * jitter,
+      opacity: 1 - settings.opacityJitter * rOpacity,
+    });
+  }
+}
+
+/** Raster izinin bir örneği: konum ve o noktadaki boy çarpanı (basınç, yatıklık). */
+export interface PolylinePoint {
+  readonly x: number;
+  readonly y: number;
+  /** Çapın çarpanı (1: tam boy). */
+  readonly scale: number;
+}
+
+/**
+ * Raster fırçası (v2.26): elle çizilen bir iz (kırık çizgi) boyunca damgalar. Vektör çizgiyle
+ * aynı ayarları ve hesabı kullanır; aralık çapın yüzdesidir, çap noktaların `scale`'iyle
+ * değişir. Tek noktalı iz tek damgadır. Damga sayısı `MAX_STAMPS`'i aşmaz.
+ */
+export function polylineStamps(
+  points: readonly PolylinePoint[],
+  size: number,
+  settings: BrushSettings,
+  seed: string,
+): BrushStamp[] {
+  if (size <= 0 || points.length === 0) return [];
+  const sampled: { points: Vec2[]; lengths: number[]; widths: number[] } = {
+    points: [],
+    lengths: [],
+    widths: [],
+  };
+  let total = 0;
+  for (const p of points) {
+    const last = sampled.points.at(-1);
+    if (last) {
+      const d = Math.hypot(p.x - last.x, p.y - last.y);
+      // Üst üste gelen örnekler yolu uzatmaz, açıyı bozmasın.
+      if (d < 1e-6) continue;
+      total += d;
+    }
+    sampled.points.push({ x: p.x, y: p.y });
+    sampled.lengths.push(total);
+    sampled.widths.push(p.scale);
+  }
+  let step = Math.max(MIN_STEP, (size * settings.spacing) / 100);
+  if (total / step > MAX_STAMPS) step = total / MAX_STAMPS;
+  const out: BrushStamp[] = [];
+  stampAlong(sampled, false, size, settings, step, seededRandom(hashSeed(seed)), out);
   return out;
 }

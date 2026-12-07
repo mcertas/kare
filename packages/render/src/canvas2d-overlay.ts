@@ -3,7 +3,9 @@
 // çizilir; dışa aktarmaya girmez.
 
 import {
+  polylineStamps,
   type Overlay,
+  type OverlayPaintStroke,
   type OverlayBone,
   type OverlayMotionPath,
   type OverlayBoneRegion,
@@ -13,8 +15,64 @@ import {
 } from "@kare/core";
 import type { Cubic, Segment, Vec2 } from "@kare/geometry";
 
+import { createBrushImages, drawStamps, type BrushImage } from "./brushes";
 import { worldToScreen, type Viewport } from "./viewport";
 import { type Context2D, type Canvas2DTheme, DEFAULT_CANVAS_THEME } from "./canvas2d-theme";
+
+/**
+ * Fırçalı raster izinin önizlemesinde içe aktarılmış fırçaların görüntüleri (v2.26). Kaplama
+ * eşzamanlı çizildiği için görüntü arkada yüklenir; yüklenene kadar iz düz çizgiyle görünür
+ * (kalem her kıpırdadığında yeniden çizilir).
+ */
+const overlaySources = new Map<string, string>();
+const overlayBitmaps = new Map<string, ImageBitmap | "loading" | "failed">();
+const overlayBrushes = createBrushImages((id) => {
+  const src = overlaySources.get(id);
+  if (!src) return null;
+  const hit = overlayBitmaps.get(src);
+  if (hit === undefined) {
+    overlayBitmaps.set(src, "loading");
+    void fetch(src)
+      .then((r) => r.blob())
+      .then((blob) => createImageBitmap(blob))
+      .then(
+        (bitmap) => overlayBitmaps.set(src, bitmap),
+        () => overlayBitmaps.set(src, "failed"),
+      );
+  }
+  return hit instanceof ImageBitmap ? hit : null;
+});
+
+/** Fırçalı izi bırakınca basılacak damgalarla çizer; görüntü hazır değilse `false`. */
+function drawBrushedPaint(
+  ctx: Context2D,
+  paint: OverlayPaintStroke,
+  screen: (p: Vec2) => Vec2,
+  zoom: number,
+): boolean {
+  const brush = paint.brush;
+  if (!brush) return false;
+  if (brush.src) {
+    // Aynı kimlikle başka görüntü gelirse (fırça değişti) önbellek yenilensin.
+    if (overlaySources.get(brush.id) !== brush.src) overlayBrushes.forget(brush.id);
+    overlaySources.set(brush.id, brush.src);
+  }
+  const color = paint.erase ? "#ffffff" : paint.color;
+  const image: BrushImage | null = brush.settings.tint
+    ? overlayBrushes.tinted(brush.id, color)
+    : overlayBrushes.tip(brush.id);
+  if (!image) return false;
+  const points = paint.points.map((p, i) => ({
+    ...screen(p),
+    scale: brush.scales[i] ?? brush.scales.at(-1) ?? 1,
+  }));
+  const stamps = polylineStamps(points, paint.width * zoom, brush.settings, brush.seed);
+  ctx.save();
+  if (paint.erase) ctx.globalAlpha = 0.75;
+  drawStamps(ctx, stamps, image, ctx.globalAlpha);
+  ctx.restore();
+  return true;
+}
 
 /** Ekran pikseli cinsinden tutamaç boyutları. */
 export const HANDLE_SIZE = 7;
@@ -309,7 +367,7 @@ export function drawOverlay(
 
   // Raster fırça izi (v2.0): bırakılınca piksellere basılacak iz, kalınlığı ve rengiyle.
   const paint = overlay.paintStroke;
-  if (paint && paint.points.length > 0) {
+  if (paint && paint.points.length > 0 && !drawBrushedPaint(ctx, paint, screen, viewport.zoom)) {
     ctx.save();
     ctx.lineWidth = Math.max(1, paint.width * viewport.zoom);
     ctx.lineJoin = "round";

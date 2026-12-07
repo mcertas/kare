@@ -1,4 +1,5 @@
 import type { Cubic, Segment, Vec2 } from "@kare/geometry";
+import type { BrushSettings } from "./document";
 
 export type OverlayPointState = "normal" | "selected" | "hover";
 
@@ -61,6 +62,18 @@ export interface OverlayPaintStroke {
   readonly color: string;
   /** Silgi izi (renk yerine yarı saydam beyazla gösterilir). */
   readonly erase: boolean;
+  /**
+   * Fırçalı iz (v2.26): bırakınca basılacak damgalar önizlemede de fırçanın görüntüsüyle
+   * gösterilir. `scales` noktaların boy çarpanları (basınç), `seed` damgaların tohumu; `src`
+   * içe aktarılmış fırçanın görüntüsü (yerleşiklerde yok).
+   */
+  readonly brush?: {
+    readonly id: string;
+    readonly settings: BrushSettings;
+    readonly src?: string;
+    readonly seed: string;
+    readonly scales: readonly number[];
+  };
 }
 
 export interface OverlayBrush {
