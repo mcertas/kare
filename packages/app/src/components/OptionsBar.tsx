@@ -26,6 +26,7 @@ import { NumberField } from "./NumberField";
 import { ScenesMenu } from "./ScenesMenu";
 import { TransformFields, type TransformFieldGroup } from "./TransformFields";
 import { StyleFields, selectedStyleShapes } from "./StyleFields";
+import { BrushFields } from "./BrushFields";
 import { msg, t, translate } from "../i18n";
 
 /** Renk ve fırça alanlarını (v2.5) her zaman gösteren çizim araçları. */
@@ -307,6 +308,21 @@ export function OptionsBar({
               min={MIN_POLYGON_SIDES}
               max={MAX_POLYGON_SIDES}
               onCommit={(sides) => editor.setPolygonSides(sides)}
+            />
+          </div>
+        )}
+        {/* Silgi ve Smudge, Boya Fırçası'nın fırçasını kullanır (v2.26): yalnızca fırça satırı. */}
+        {(tool.id === "raster-eraser" || tool.id === "smudge") && layer?.type === "raster" && (
+          <div className="tool-options">
+            <BrushFields
+              doc={mainDoc}
+              store={mainStore}
+              brush={editorState.style.brush}
+              color={editorState.style.stroke}
+              width={editorState.style.strokeWidth}
+              onChange={(patch, transaction) =>
+                editor.perform({ type: "style", patch, transaction })
+              }
             />
           </div>
         )}

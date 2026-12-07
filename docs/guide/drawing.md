@@ -278,7 +278,7 @@ traditional frame-by-frame animation.
    pen, pressing harder paints thicker (see [Drawing with a pen](#drawing-with-a-pen)). The
    **Brush** buttons in the options bar work here too: with Pencil, Soft Round, Chalk or a brush
    made from your own image, the paint is stamped with that brush and its settings (spacing,
-   jitter, scatter, taper), like a brushed line. **Raster Eraser** (6) erases with a round tip.
+   jitter, scatter, taper), like a brushed line. **Raster Eraser** (6) erases with the same brush (round with **Plain line**).
    `[` and `]` change the size of either one.
    **Smudge** (8) drags the colors under the brush along, like a finger in wet paint; it uses
    the brush chosen for Paint Brush (Soft Round with **Plain line**), and **Strength%** in the

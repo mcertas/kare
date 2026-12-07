@@ -190,7 +190,7 @@ describe("Paint Bucket Alt+tık raster katmanda (v2.25)", () => {
     expect(h.store.getState().past.length).toBe(steps);
   });
 
-  it("seçili fırça izle boyayıcıya ve önizlemeye gider; silgi yuvarlak kalır (v2.26)", async () => {
+  it("seçili fırça izle boyayıcıya ve önizlemeye gider; silgi de onunla siler (v2.26)", async () => {
     const strokes: RasterStroke[] = [];
     const painter: RasterPainter = (src, _w, _h, stroke) => {
       if (!("kind" in stroke)) strokes.push(stroke);
@@ -222,7 +222,8 @@ describe("Paint Bucket Alt+tık raster katmanda (v2.25)", () => {
     h.editor.setTool("raster-eraser");
     h.drag([[40, 40]]);
     await flush();
-    expect(strokes[2]?.brush).toBeUndefined();
+    expect(strokes[2]?.erase).toBe(true);
+    expect(strokes[2]?.brush?.id).toBe("builtin:pencil");
   });
 
   it("içe aktarılmış fırçanın görüntüsü de gider", async () => {

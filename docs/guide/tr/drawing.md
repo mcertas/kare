@@ -292,7 +292,7 @@ da geleneksel kare kare animasyon.
    sert bastıkça daha kalın boyar (bkz. [Kalemle çizim](#kalemle-çizim)). Seçenek çubuğundaki
    **Brush** düğmeleri burada da çalışır: Pencil, Soft Round, Chalk ya da kendi resminizden
    yaptığınız bir fırçayla boya o fırçanın görüntüsü ve ayarlarıyla (aralık, titreme, saçılma,
-   incelme) basılır, fırçalı çizgi gibi. **Raster Eraser** (6) yuvarlak uçla siler. `[` ve `]`
+   incelme) basılır, fırçalı çizgi gibi. **Raster Eraser** (6) aynı fırçayla siler (**Plain line** ile yuvarlak). `[` ve `]`
    ikisinin de boyutunu değiştirir.
    **Smudge** (8) fırçanın altındaki renkleri, ıslak boyada parmak gibi sürükler; Boya Fırçası
    için seçilen fırçayı kullanır (**Plain line** ile Soft Round), seçenek çubuğundaki

@@ -47,7 +47,7 @@ const SPECS: Record<
     label: "Raster Eraser",
     shortcut: "6",
     size: 30,
-    hint: "Erase pixels on a raster layer. [ and ] change the eraser size.",
+    hint: "Erase pixels on a raster layer with the brush chosen for Paint Brush (round with Plain line). [ and ] change the eraser size.",
   },
 };
 
@@ -97,9 +97,10 @@ export function createRasterBrushTool(kind: Kind): Tool {
 
   /** Seçili fırça (Color bölümünde; silgi hep yuvarlak). İçe aktarılmışsa görüntüsüyle. */
   const brushOf = (ctx: ToolContext, layerId: string): RasterStroke["brush"] => {
-    // Smudge düz çizgide yumuşak yuvarlak uçla yayar (v2.26).
+    // Smudge düz çizgide yumuşak yuvarlak uçla yayar (v2.26). Silgi de seçili fırçanın biçimiyle
+    // siler (v2.26); düz çizgide yuvarlak.
     const brush =
-      kind === "paint"
+      kind === "paint" || kind === "erase"
         ? ctx.currentStyle().brush
         : kind === "smudge"
           ? (ctx.currentStyle().brush ?? strokeBrush("builtin:soft-round"))

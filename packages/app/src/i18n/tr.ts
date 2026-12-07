@@ -196,8 +196,8 @@ export const tr: Catalog = {
     "Kemik katmanının içindeki bir katmanda: boyayarak seçili kemiğin bu noktaları daha çok taşımasını sağla (Alt: daha az). Kırmızı = kemiği tam izler, mavi = hiç izlemez. Ctrl+tık ile kemik seç; [ ve ] fırça boyutunu değiştirir.",
   "Paint pixels on a raster layer with the line color (pen pressure makes it thinner, tilting the pen makes it wider). [ and ] change the brush size.":
     "Raster katmanda çizgi rengiyle piksel boya (kalem basıncı inceltir, kalemi yatırmak genişletir). [ ve ] fırça boyutunu değiştirir.",
-  "Erase pixels on a raster layer. [ and ] change the eraser size.":
-    "Raster katmanda piksel sil. [ ve ] silgi boyutunu değiştirir.",
+  "Erase pixels on a raster layer with the brush chosen for Paint Brush (round with Plain line). [ and ] change the eraser size.":
+    "Raster katmanda Boya Fırçası için seçilen fırçayla piksel sil (Düz çizgide yuvarlak). [ ve ] silgi boyutunu değiştirir.",
   "Smudge pixels on a raster layer: drag the colors under the brush along (pen pressure makes it thinner). Uses the brush chosen for Paint Brush; Strength sets how far the color is carried. [ and ] change the size.":
     "Raster katmanda pikselleri yay: fırçanın altındaki renkleri sürükle (kalem basıncı inceltir). Boya Fırçası için seçilen fırçayı kullanır; Güç rengin ne kadar uzağa taşınacağını ayarlar. [ ve ] boyutu değiştirir.",
   "How far the smudged color is carried: low leaves a short smear, high a long one":

@@ -7,6 +7,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Raster Eraser uses brushes:** it erases with the brush chosen for Paint Brush (its tip, jitter,
+  grain and dual brush), so pencil or chalk erasers work; with **Plain line** it stays round.
+  Raster Eraser and Smudge now show the brush buttons in the options bar.
+
 - **Brush library:** the Brushes window has a **Brush library** with 10 free brushes that come
   with kare (public domain, CC0): Basic Sketch, Fuzzy Ink, Teardrop Ink, Velvet and Graphite Ink
   from Catherine's Cat's Basics, and Cloud, Charcoal, Scratch, Sparkle and Splatter made from
