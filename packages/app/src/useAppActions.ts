@@ -44,6 +44,8 @@ import {
   findUpdateOffer,
   markChecked,
   setAutoCheck,
+  setUpdateChannel,
+  updateChannel,
   type UpdateOffer,
 } from "./updates";
 import { type Notice, type Dialog, type Layout, activeSwitchId, DEFAULT_LAYOUT } from "./appState";
@@ -415,6 +417,21 @@ export function useAppActions(env: AppActionsEnv) {
               text: on
                 ? t("kare checks for a new version once a day.")
                 : t("kare no longer checks for new versions by itself."),
+            });
+          },
+          toggleBetaUpdates: () => {
+            const beta = updateChannel() !== "beta";
+            setUpdateChannel(beta ? "beta" : "stable");
+            setNotice({
+              kind: "info",
+              persistent: true,
+              text: beta
+                ? t(
+                    "kare now offers beta versions too: new features to try early, which may have bugs. Files saved with a beta may not open in older versions.",
+                  )
+                : t(
+                    "kare now offers only stable versions. An installed beta stays until the next stable version is out.",
+                  ),
             });
           },
         },

@@ -47,6 +47,7 @@ export const tr: Catalog = {
   "Import Video…": "Video İçe Aktar…",
   "Check for Updates…": "Güncellemeleri Denetle…",
   "Toggle Automatic Update Check": "Kendiliğinden Güncelleme Denetimini Aç/Kapat",
+  "Toggle Beta Updates": "Beta Güncellemelerini Aç/Kapat",
   "Particles from Selected Shapes": "Seçili Şekillerden Parçacıklar",
   "Raise Layer": "Katmanı Yukarı Al",
   "Lower Layer": "Katmanı Aşağı Al",
@@ -218,6 +219,10 @@ export const tr: Catalog = {
     "kare günde bir kez yeni sürüm olup olmadığına bakar.",
   "kare no longer checks for new versions by itself.":
     "kare artık yeni sürümlere kendiliğinden bakmıyor.",
+  "kare now offers beta versions too: new features to try early, which may have bugs. Files saved with a beta may not open in older versions.":
+    "kare artık beta sürümleri de öneriyor: yeni özellikleri erken denemek için; hata içerebilirler. Beta ile kaydedilen dosyalar eski sürümlerde açılmayabilir.",
+  "kare now offers only stable versions. An installed beta stays until the next stable version is out.":
+    "kare artık yalnızca kararlı sürümleri öneriyor. Kurulu beta, bir sonraki kararlı sürüm çıkana kadar kalır.",
   "No color here: this pixel is empty.": "Burada renk yok: bu piksel boş.",
   "Couldn't read the drawing.": "Çizim okunamadı.",
   "Couldn't paint on this layer.": "Bu katmana boyanamadı.",

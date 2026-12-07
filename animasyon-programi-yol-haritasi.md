@@ -844,6 +844,9 @@ _Eksik özellikler_
   tek raster katmanı; aralık, birerli–dörderli, yarı boyut, kılavuz; en çok 1000 kare; süresi
   yazılmamış WebM (ekran kaydı) için süre ileri sarılarak bulunur.
 - Yayın kanalları: deneme (beta) ve kararlı sürüm ayrımı (bölüm 3.5'te planlanmıştı).
+  **Yapıldı (7 Aralık 2026, `feat/release-channels`, ADR 0070):** beta etiketi `vX.Y.Z-N`, GitHub
+  pre-release; Help → Toggle Beta Updates; beta kanalında sürüm etiketi kabukta denetlenip o
+  sürümün latest.json'ı kullanılır. Ayrıca src-tauri değişince GitHub'da `cargo check`.
 
 _Kod sağlığı_
 - 1000 satırı geçen dosyaları bölmek (webgpu/renderer.ts, scene.ts, editor.ts,

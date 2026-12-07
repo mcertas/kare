@@ -30,8 +30,10 @@ Once a day at most, the desktop app asks GitHub which kare version is the latest
 Restart**, it downloads the update from the same Releases page and checks its signature before
 installing it. These requests contain nothing from your projects or settings; like any web
 request, they reveal your IP address and the usual headers to GitHub. **Help → Check for Updates…**
-asks once; **Help → Toggle Automatic Update Check** turns the daily check off. The browser version
-of kare never asks.
+asks once; **Help → Toggle Automatic Update Check** turns the daily check off. With **Help →
+Toggle Beta Updates** on, the check first lists kare's recent releases
+(`https://api.github.com/repos/mcertas/kare/releases`) to find the newest beta, then reads that
+release's `latest.json` the same way. The browser version of kare never asks.
 
 ## Error reports
 

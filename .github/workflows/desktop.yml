@@ -72,9 +72,13 @@ jobs:
           tauriScript: pnpm tauri
           args: ${{ matrix.args }}
           tagName: v__VERSION__
-          releaseName: "kare v__VERSION__"
+          # Beta (v2.26, ADR 0070): etiket v2.26.0-1 gibi tireliyse sürüm "pre-release" olur;
+          # GitHub'ın "latest" sürümü olmaz, kararlı kanaldaki kurulumlar onu görmez.
+          releaseName: "kare v__VERSION__${{ contains(github.ref_name, '-') && ' (beta)' || '' }}"
           releaseBody: |
             Desktop installers for Windows, macOS and Linux.
+
+            ${{ contains(github.ref_name, '-') && '**This is a beta:** new features to try early; it may have bugs. Installed kare offers betas only after **Help → Toggle Beta Updates**. Files saved with a beta may not open in older versions.' || '' }}
 
             - **Windows:** the `.msi` or `-setup.exe` file.
             - **macOS:** the `.dmg` file (works on Intel and Apple Silicon Macs).
@@ -86,4 +90,4 @@ jobs:
             **System Settings → Privacy & Security** and click **Open Anyway**. See the README
             for details and the CHANGELOG for what changed in this version.
           releaseDraft: false
-          prerelease: false
+          prerelease: ${{ contains(github.ref_name, '-') }}

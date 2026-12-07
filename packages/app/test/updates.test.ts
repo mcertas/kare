@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   CHECK_INTERVAL_MS,
+  betaNumber,
+  channelRelease,
   checkDue,
+  displayVersion,
   findUpdateOffer,
   isNewer,
   latestRelease,
@@ -91,5 +94,59 @@ describe("güncelleme kararı (v2.25)", () => {
         release: () => Promise.reject(new Error("ağ yok")),
       }),
     ).toEqual({ kind: "failed" });
+  });
+});
+
+describe("beta kanalı (v2.26)", () => {
+  it("beta numarası yalnızca rakam; arayüzde 'beta N' olarak gösterilir", () => {
+    expect(betaNumber("2.26.0-3")).toBe(3);
+    expect(betaNumber("v2.26.0-12")).toBe(12);
+    expect(betaNumber("2.26.0")).toBeNull();
+    expect(betaNumber("2.26.0-beta")).toBeNull();
+    expect(displayVersion("2.26.0-3")).toBe("2.26.0 beta 3");
+    expect(displayVersion("v2.26.0")).toBe("2.26.0");
+  });
+
+  it("bir sürümün betaları o sürümden eski, kendi aralarında numarayla sıralı", () => {
+    expect(isNewer("2.26.0-1", "2.25.1")).toBe(true);
+    expect(isNewer("2.26.0-2", "2.26.0-1")).toBe(true);
+    expect(isNewer("2.26.0-10", "2.26.0-9")).toBe(true);
+    expect(isNewer("2.26.0", "2.26.0-4")).toBe(true);
+    expect(isNewer("2.26.0-4", "2.26.0")).toBe(false);
+    expect(isNewer("2.26.0-1", "2.26.0-1")).toBe(false);
+    expect(isNewer("2.25.1", "2.26.0-1")).toBe(false);
+  });
+
+  const item = (tag: string, extra: Record<string, unknown> = {}) => ({
+    tag_name: tag,
+    html_url: `https://github.com/mcertas/kare/releases/tag/${tag}`,
+    prerelease: tag.includes("-"),
+    draft: false,
+    ...extra,
+  });
+  const list = (data: unknown) => (url: string) =>
+    Promise.resolve(url.includes("/releases?") ? data : item("v2.25.1"));
+
+  it("betalar dahil en yeni sürüm; taslaklar ve yabancı etiketler sayılmaz", async () => {
+    const releases = [
+      item("v2.26.0-3", { draft: true }),
+      item("v2.26.0-2"),
+      item("v2.26.0-1"),
+      item("v2.25.1"),
+      item("v9.0.0-rc1"),
+    ];
+    expect(await channelRelease("beta", list(releases))).toEqual({
+      version: "2.26.0-2",
+      url: "https://github.com/mcertas/kare/releases/tag/v2.26.0-2",
+    });
+    // Betadan sonra yayımlanan kararlı sürüm betadan yenidir.
+    expect((await channelRelease("beta", list([item("v2.26.0"), ...releases])))?.version).toBe(
+      "2.26.0",
+    );
+    expect(await channelRelease("beta", list({ message: "rate limited" }))).toBeNull();
+  });
+
+  it("kararlı kanal yalnızca GitHub'ın en son kararlı sürümüne bakar", async () => {
+    expect((await channelRelease("stable", list([item("v2.26.0-2")])))?.version).toBe("2.25.1");
   });
 });

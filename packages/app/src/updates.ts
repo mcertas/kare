@@ -3,6 +3,9 @@
 // yeniden başlatır; yoksa (deb, rpm) ya da kurulamazsa GitHub'daki sürüm sayfasını gösteren
 // bildirime düşer. Projeden ya da bilgisayardan hiçbir şey gitmez; Help menüsünden kapatılabilir
 // (PRIVACY.md, ADR 0068 ve 0069). Tarayıcıdaki kare hep güncel sürümdür, bakmaz.
+//
+// Kanallar (v2.26, ADR 0070): kararlı kanal yalnızca kararlı sürümleri görür; beta kanalı
+// GitHub'da "pre-release" olarak yayımlanan betaları da (etiket v2.26.0-1, v2.26.0-2, …).
 
 /** En son sürümün adresi (GitHub API, girişsiz). */
 const LATEST_URL = "https://api.github.com/repos/mcertas/kare/releases/latest";
@@ -20,7 +23,27 @@ export function parseVersion(text: string): [number, number, number] | null {
   return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
 }
 
-/** `latest`, `current`'tan yeni mi? Okunamayan sürüm yeni sayılmaz. */
+/**
+ * Beta sürümün sırası (v2.26): "2.26.0-3" → 3, kararlı sürümde `null`. Beta numarası yalnızca
+ * rakam: Windows'un MSI kurulumu başka bir ön sürüm adını kabul etmiyor (ADR 0070).
+ */
+export function betaNumber(text: string): number | null {
+  const match = /^v?\d+\.\d+\.\d+-(\d+)$/.exec(text.trim());
+  return match ? Number(match[1]) : null;
+}
+
+/** Arayüzde gösterilen sürüm: "2.26.0-3" → "2.26.0 beta 3". */
+export function displayVersion(version: string): string {
+  const beta = betaNumber(version);
+  return beta === null
+    ? version.replace(/^v/, "")
+    : `${version.replace(/^v|-\d+$/g, "")} beta ${beta}`;
+}
+
+/**
+ * `latest`, `current`'tan yeni mi? Okunamayan sürüm yeni sayılmaz. Bir sürümün betaları o
+ * sürümden eskidir (2.26.0-3 < 2.26.0), betalar kendi aralarında numarayla sıralanır.
+ */
 export function isNewer(latest: string, current: string): boolean {
   const a = parseVersion(latest);
   const b = parseVersion(current);
@@ -28,7 +51,32 @@ export function isNewer(latest: string, current: string): boolean {
   for (let i = 0; i < 3; i++) {
     if ((a[i] as number) !== (b[i] as number)) return (a[i] as number) > (b[i] as number);
   }
-  return false;
+  const betaA = betaNumber(latest);
+  const betaB = betaNumber(current);
+  if (betaA === null) return betaB !== null;
+  return betaB !== null && betaA > betaB;
+}
+
+/** Güncelleme kanalı (v2.26): kararlı sürümler ya da betalar da. */
+export type UpdateChannel = "stable" | "beta";
+
+const CHANNEL_KEY = "kare.updateChannel";
+
+/** Seçili kanal (varsayılan kararlı). */
+export function updateChannel(): UpdateChannel {
+  try {
+    return localStorage.getItem(CHANNEL_KEY) === "beta" ? "beta" : "stable";
+  } catch {
+    return "stable";
+  }
+}
+
+export function setUpdateChannel(channel: UpdateChannel): void {
+  try {
+    localStorage.setItem(CHANNEL_KEY, channel);
+  } catch {
+    // Depo kullanılamıyorsa ayar bu oturumla sınırlı kalır.
+  }
 }
 
 /** Kendiliğinden denetim zamanı geldi mi (açık ve son denetimin üstünden bir gün geçmiş)? */
@@ -67,15 +115,50 @@ export interface Release {
   readonly url: string;
 }
 
-/** En son yayımlanmış sürüm; ağ yoksa ya da yanıt beklenmedikse `null`. */
-export async function latestRelease(fetchJson = defaultFetch): Promise<Release | null> {
-  const data = await fetchJson(LATEST_URL);
+/** GitHub yanıtındaki bir sürüm; kare'nin sürümü değilse `null`. */
+function readRelease(data: unknown): (Release & { readonly prerelease: boolean }) | null {
   if (typeof data !== "object" || data === null) return null;
-  const { tag_name: tag, html_url: url } = data as { tag_name?: unknown; html_url?: unknown };
+  const {
+    tag_name: tag,
+    html_url: url,
+    draft,
+    prerelease,
+  } = data as { tag_name?: unknown; html_url?: unknown; draft?: unknown; prerelease?: unknown };
   if (typeof tag !== "string" || typeof url !== "string" || !url.startsWith(RELEASES_URL)) {
     return null;
   }
-  return parseVersion(tag) ? { version: tag.replace(/^v/, ""), url } : null;
+  if (draft === true || !/^v\d+\.\d+\.\d+(-\d+)?$/.test(tag)) return null;
+  return { version: tag.replace(/^v/, ""), url, prerelease: prerelease === true };
+}
+
+/** En son kararlı sürüm; ağ yoksa ya da yanıt beklenmedikse `null`. */
+export async function latestRelease(fetchJson = defaultFetch): Promise<Release | null> {
+  const release = readRelease(await fetchJson(LATEST_URL));
+  return release ? { version: release.version, url: release.url } : null;
+}
+
+/** Son sürümlerin listesi (betalar dahil; GitHub API, girişsiz). */
+const RELEASES_API = "https://api.github.com/repos/mcertas/kare/releases?per_page=20";
+
+/**
+ * Kanaldaki en yeni sürüm: kararlıda GitHub'ın "latest" sürümü, betada betalar dahil en yeni
+ * sürüm (bir beta, kendisinden sonra çıkan kararlı sürümden eski sayılır).
+ */
+export async function channelRelease(
+  channel: UpdateChannel,
+  fetchJson = defaultFetch,
+): Promise<Release | null> {
+  if (channel === "stable") return latestRelease(fetchJson);
+  const data = await fetchJson(RELEASES_API);
+  if (!Array.isArray(data)) return null;
+  let newest: Release | null = null;
+  for (const item of data) {
+    const release = readRelease(item);
+    if (release && (!newest || isNewer(release.version, newest.version))) {
+      newest = { version: release.version, url: release.url };
+    }
+  }
+  return newest;
 }
 
 async function defaultFetch(url: string): Promise<unknown> {
@@ -108,7 +191,15 @@ export interface InstallableUpdate {
  * Tauri'nin güncelleyicisine sorar: kurulabilir güncelleme ya da `null` (güncel). Güncelleyici
  * bu kurulumda yoksa ya da ulaşılamazsa hata fırlatır.
  */
-export async function checkInstallable(): Promise<InstallableUpdate | null> {
+export async function checkInstallable(
+  channel: UpdateChannel = updateChannel(),
+  current = __APP_VERSION__,
+): Promise<InstallableUpdate | null> {
+  return channel === "beta" ? checkBetaInstallable(current) : checkStableInstallable();
+}
+
+/** Kararlı kanal: tauri.conf.json'daki adres (en son kararlı sürümün latest.json'ı). */
+async function checkStableInstallable(): Promise<InstallableUpdate | null> {
   const { check } = await import("@tauri-apps/plugin-updater");
   const update = await check();
   if (!update) return null;
@@ -124,10 +215,40 @@ export async function checkInstallable(): Promise<InstallableUpdate | null> {
           onProgress(total > 0 ? Math.min(1, done / total) : null);
         }
       });
-      const { relaunch } = await import("@tauri-apps/plugin-process");
-      await relaunch();
+      await restart();
     },
   };
+}
+
+/**
+ * Beta kanalı (v2.26): betalar dahil en yeni sürüm GitHub'dan bulunur, onun latest.json'ı kabukta
+ * (src-tauri) aynı açık anahtarla denetlenir. Kabuk yalnızca kare'nin sürüm etiketlerini kabul
+ * eder; güncelleme adresini arayüz değil kabuk kurar (ADR 0070).
+ */
+async function checkBetaInstallable(current: string): Promise<InstallableUpdate | null> {
+  const release = await channelRelease("beta");
+  if (!release) throw new Error("No release found");
+  if (!isNewer(release.version, current)) return null;
+  const { invoke, Channel } = await import("@tauri-apps/api/core");
+  const version = await invoke<string | null>("check_release_update", {
+    tag: `v${release.version}`,
+  });
+  if (!version) return null;
+  return {
+    version,
+    async install(onProgress) {
+      const progress = new Channel<{ done: number; total: number | null }>();
+      progress.onmessage = ({ done, total }) =>
+        onProgress(total ? Math.min(1, done / total) : null);
+      await invoke("install_release_update", { onProgress: progress });
+      await restart();
+    },
+  };
+}
+
+async function restart(): Promise<void> {
+  const { relaunch } = await import("@tauri-apps/plugin-process");
+  await relaunch();
 }
 
 /** Denetimin sonucu: kur, sürüm sayfasını göster, güncel, ya da sorulamadı. */
@@ -146,7 +267,10 @@ export async function findUpdateOffer(
   sources: {
     installable(): Promise<InstallableUpdate | null>;
     release(): Promise<Release | null>;
-  } = { installable: checkInstallable, release: () => latestRelease() },
+  } = {
+    installable: () => checkInstallable(updateChannel(), current),
+    release: () => channelRelease(updateChannel()),
+  },
 ): Promise<UpdateOffer> {
   try {
     const update = await sources.installable();

@@ -104,6 +104,8 @@ export interface ActionContext {
     /** Güncelleme bildirimi (v2.25, yalnızca masaüstü): şimdi denetle ve kendiliğinden denetim. */
     checkUpdates(): void;
     toggleAutoUpdates(): void;
+    /** Beta kanalı (v2.26): betalar da önerilsin mi. */
+    toggleBetaUpdates(): void;
     canCheckUpdates(): boolean;
   };
   /** Yüzen paneller (v2.2): açar ya da öne getirir. */
@@ -770,6 +772,14 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: ctx.help.toggleAutoUpdates,
       enabled: ctx.help.canCheckUpdates,
     },
+    {
+      id: "help.betaUpdates",
+      label: "Toggle Beta Updates",
+      category: "Help",
+      shortcuts: [],
+      run: ctx.help.toggleBetaUpdates,
+      enabled: ctx.help.canCheckUpdates,
+    },
     ...EXAMPLES.map((example): AppAction => ({
       id: `help.example.${example.id}`,
       label: `Open Example: ${example.title}`,
@@ -899,6 +909,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "help.checkUpdates",
     "help.autoUpdates",
+    "help.betaUpdates",
     "-",
     ...EXAMPLES.map((example) => `help.example.${example.id}`),
   ],

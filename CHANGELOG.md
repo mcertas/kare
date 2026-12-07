@@ -3,6 +3,19 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **Beta versions:** new versions can come out as betas first (`2.26.0 beta 1`, a "Pre-release"
+  on the Releases page). The desktop app offers them only after **Help → Toggle Beta Updates**;
+  otherwise it keeps offering stable versions only. Turning it off keeps the installed beta until
+  the next stable version. Files saved with a beta may not open in older stable versions (see
+  [file format](docs/file-format.md#release-channels) and
+  [ADR 0070](docs/adr/0070-release-channels.md)).
+- **Desktop shell check:** GitHub now compiles the desktop shell's Rust code whenever it
+  changes, before a version is tagged (`.github/workflows/desktop-check.yml`).
+
 ## [2.25.1] — 2026-12-07 · Desktop installers build again
 
 ### Fixed

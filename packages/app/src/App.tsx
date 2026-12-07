@@ -79,6 +79,7 @@ import { usePlayback } from "./usePlayback";
 
 import {
   autoCheckDue,
+  displayVersion,
   findUpdateOffer,
   markChecked,
   openReleasePage,
@@ -103,7 +104,7 @@ import {
 function updateNotice(release: Release): Notice {
   return {
     kind: "info",
-    text: t("kare {version} is available.", { version: release.version }),
+    text: t("kare {version} is available.", { version: displayVersion(release.version) }),
     action: { label: t("Download"), run: () => void openReleasePage(release.url) },
   };
 }
@@ -293,7 +294,9 @@ export function App({
       if (offer.kind === "install") {
         setNotice({
           kind: "info",
-          text: t("kare {version} is available.", { version: offer.update.version }),
+          text: t("kare {version} is available.", {
+            version: displayVersion(offer.update.version),
+          }),
           action: { label: t("Install and Restart"), run: () => installUpdate(offer.update) },
         });
       } else if (offer.kind === "page") {
@@ -301,7 +304,9 @@ export function App({
       } else if (manual && offer.kind === "latest") {
         setNotice({
           kind: "info",
-          text: t("kare {version} is the latest version.", { version: __APP_VERSION__ }),
+          text: t("kare {version} is the latest version.", {
+            version: displayVersion(__APP_VERSION__),
+          }),
         });
       } else if (manual) {
         setNotice({ kind: "error", text: t("Couldn't check for updates.") });

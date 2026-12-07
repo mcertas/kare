@@ -170,6 +170,7 @@ Ok tuşları seçili noktaları 1 birim kaydırır (<kbd>Shift</kbd>: 10).
 | Show Tour                     | —                 |
 | Check for Updates…            | —                 |
 | Toggle Automatic Update Check | —                 |
+| Toggle Beta Updates           | —                 |
 | Open Example: Bouncing Ball   | —                 |
 | Open Example: Candle Flame    | —                 |
 | Open Example: Waving Arm      | —                 |

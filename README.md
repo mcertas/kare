@@ -54,6 +54,12 @@ on every system. It runs as one window: double-clicking another `.kare` file whi
 opens that file there (asking about unsaved changes first). It checks for a new version once a
 day; turn that off with **Help → Toggle Automatic Update Check** (see [PRIVACY](PRIVACY.md)).
 
+**Beta versions:** new features first come out as betas (versions like `2.26.0 beta 1`, marked
+"Pre-release" on the Releases page). Installed kare offers only stable versions until you turn
+on **Help → Toggle Beta Updates**. Betas may have bugs, and files saved with a beta may not open
+in older stable versions. Turning betas off again keeps the installed beta until the next stable
+version is out.
+
 The installers are built only on GitHub (`.github/workflows/desktop.yml`) when a version tag is
 pushed; nothing is built on your computer.
 

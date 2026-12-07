@@ -35,6 +35,18 @@ the version is bumped. Format 9 is the first format that kare 1.x cannot open.
 Migration 9 → 10: the structure does not change (particle layers do not exist in old files);
 only the version is bumped. kare 2.23 and older cannot open format 10.
 
+## Release channels (kare 2.26)
+
+kare has two release channels ([ADR 0070](adr/0070-release-channels.md)): **stable** (tags like
+`v2.26.0`) and **beta** (tags like `v2.26.0-1`, published as GitHub pre-releases).
+
+- **Stable** releases follow the rules below: a file format change bumps `formatVersion`, ships
+  with its migration and sample file, and is listed under [Version history](#version-history).
+- **Betas** may already write the next `formatVersion`. A file saved with a beta opens in that
+  beta, in later betas and in the stable release that follows, but older stable releases refuse
+  it with "This file was saved with a newer version of kare". A format introduced in a beta does
+  not change again before its stable release, so files saved with a beta keep opening.
+
 ## Stability (kare 1.0)
 
 Format 8 is the kare 1.0 file format and stays the same for the whole 1.x series
