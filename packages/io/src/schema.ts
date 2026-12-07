@@ -53,6 +53,9 @@ const brushSettings = z.looseObject({
       scale: z.number().positive(),
       depth: z.number().min(0).max(1),
       invert: z.boolean(),
+      // Parlaklık ve karşıtlık (v2.26, isteğe bağlı).
+      brightness: z.number().min(-1).max(1).optional(),
+      contrast: z.number().min(-1).max(3).optional(),
     })
     .optional(),
   // İkili fırça (v2.26, isteğe bağlı): eski sürümler yok sayar ve korur.

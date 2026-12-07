@@ -136,4 +136,20 @@ describe("dosyalar", () => {
     ).rejects.toThrow();
     await expect(readProcreateBrushes(strToU8("nope"), fakeDecode)).rejects.toThrow();
   });
+
+  it("birleşik fırça: iki parça iki fırça olur; Reset klasörü fırça sayılmaz", async () => {
+    const archive = unzipSync(fixture("Plain_Stitch.brush"))["Brush.archive"];
+    if (!archive) throw new Error("arşiv yok");
+    const png = strToU8("png");
+    const set = zipSync({
+      "A-uuid/Brush.archive": archive,
+      "A-uuid/Shape.png": png,
+      "A-uuid/Sub01/Brush.archive": archive,
+      "A-uuid/Sub01/Shape.png": png,
+      "A-uuid/Reset/Brush.archive": archive,
+    });
+    const brushes = await readProcreateBrushes(set, fakeDecode);
+    expect(brushes.map((b) => b.name)).toEqual(["Plain Stitch", "Plain Stitch · Plain Stitch"]);
+    expect(brushes[0]?.notes).toEqual(["Combined brush (second part added separately)"]);
+  });
 });

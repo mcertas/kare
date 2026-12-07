@@ -348,8 +348,9 @@ için bunun yerine çizgi boyunca bir fırça görüntüsü basar. Dolgu değiş
      resminiz; döşenir) ve dokunun nasıl hareket ettiğini seçin: **On the paper** dokuyu
      çizgilerin altında sabit tutar (katmanla birlikte taşınır), **With each stamp** her damganın
      dokuyu kendisinin taşımasını sağlar. **Scale%** dokunun boyutunu, **Depth%** açık yerlerin ne
-     kadar boya alacağını ayarlar; **Invert texture** ile boyayı koyu yerler alır. Doku fırçalı
-     çizgilerde ve raster katmanlarda **Paint Brush** ile çalışır.
+     kadar boya alacağını ayarlar; **Invert texture** ile boyayı koyu yerler alır. **Brightness%**
+     dokunun ne kadar boya alacağını kaydırır, **Contrast%** dokuyu keskinleştirir ya da
+     yumuşatır. Doku fırçalı çizgilerde ve raster katmanlarda **Paint Brush** ile çalışır.
    - **Dual brush**: aynı çizgi boyunca bir **Second tip** (ikinci uç) basar ve çizgiyi onunla
      biçimlendirir: kuru fırça, kırık ya da yırtık kenarlar. **Keep where both** boyayı yalnızca
      ikinci ucun da bastığı yerde bırakır; **Cut out** bastığı yerden boyayı siler. **Tip size%**
@@ -409,4 +410,6 @@ Procreate'ten şekil (beyaz boyadır; şekil ters çevrilmişse siyah), doku (**
 hareketli doku her damgayla gider), aralık, jitter (saçılma olarak), şekil saçılması (açı
 titremesi olarak), çizgiyi izleyen döndürme, boyut ve saydamlık titremesi, incelme ve ıslak
 karışım gelir. Procreate'in dosyada olmayan kendi şekillerini kullanan fırçalara yumuşak
-yuvarlak uç verilir. Fırça boyu aktarılmaz: **Width** ile ayarlayın.
+yuvarlak uç verilir. Birleşik fırça (birlikte boyayan iki fırça) her parçası için bir fırça
+olarak gelir. Photoshop'un doku kipleri ve doku parlaklık/karşıtlığı dokunun **Brightness%** ve
+**Contrast%** ayarlarına çevrilir. Fırça boyu aktarılmaz: **Width** ile ayarlayın.

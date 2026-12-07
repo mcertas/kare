@@ -168,7 +168,15 @@ describe("JSON proje", () => {
         ...pencil,
         settings: {
           ...pencil.settings,
-          grain: { textureId: "builtin:canvas", mode: "stamp", scale: 2, depth: 0.5, invert: true },
+          grain: {
+            textureId: "builtin:canvas",
+            mode: "stamp",
+            scale: 2,
+            depth: 0.5,
+            invert: true,
+            brightness: -0.2,
+            contrast: 1.5,
+          },
           dual: {
             brushId: "builtin:chalk",
             mode: "subtract",

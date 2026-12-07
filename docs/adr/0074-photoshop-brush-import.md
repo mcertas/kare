@@ -35,4 +35,7 @@ and wet paint (ADR 0073) now exist, so most of a Photoshop brush has a counterpa
 
 - Imported brushes live in the project like brushes made from images, so they work in older
   kare versions too (without grain, dual and wet settings).
-- Photoshop's texture blend modes are not reproduced; grain always takes paint away.
+- Photoshop's texture blend modes are approximated (updated in 2.26): grain always takes paint
+  away, and the modes, with Photoshop's texture brightness and contrast, become the grain's
+  `brightness` and `contrast` (hard mix +2, color burn +0.6, linear burn +0.4, overlay +0.3,
+  color dodge −0.3 contrast).

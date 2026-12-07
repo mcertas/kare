@@ -725,6 +725,26 @@ function GrainFields({ doc, store, grain, onChange }: GrainFieldsProps) {
             max={100}
             onCommit={(v) => set({ depth: v / 100 })}
           />
+          <div title={t("Positive: the texture takes more paint away; negative: less")}>
+            <NumberField
+              className="axis-field"
+              label={t("Brightness%")}
+              value={percent(grain.brightness ?? 0)}
+              min={-100}
+              max={100}
+              onCommit={(v) => set({ brightness: v / 100 })}
+            />
+          </div>
+          <div title={t("Positive: sharper texture with harder edges; negative: softer")}>
+            <NumberField
+              className="axis-field"
+              label={t("Contrast%")}
+              value={percent(grain.contrast ?? 0)}
+              min={-100}
+              max={300}
+              onCommit={(v) => set({ contrast: v / 100 })}
+            />
+          </div>
           <label
             className="check-row full"
             title={t("Dark parts of the texture take paint away instead")}

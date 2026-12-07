@@ -119,11 +119,10 @@ function unzip(bytes: Uint8Array): Record<string, Uint8Array> {
       if (entries > MAX_ENTRIES || file.originalSize > MAX_ENTRY_SIZE) {
         throw new Error("The brush file is too large");
       }
-      // Yalnızca fırça klasörünün kendi dosyaları: `Reset/` (fabrika kopyası) açılmaz, `Sub01/`
-      // (birleşik fırçanın ikinci parçası) yalnızca varlığı not edilmek için.
+      // Yalnızca fırça klasörünün kendi dosyaları ve birleşik fırçanın ikinci parçası (`Sub01/`);
+      // `Reset/` (fabrika kopyası) açılmaz.
       return (
-        /^([^/]+\/)?(Brush\.archive|Shape\.png|Grain\.png)$/.test(file.name) ||
-        /^[^/]+\/Sub01\/Brush\.archive$/.test(file.name) ||
+        /^([^/]+\/)?(Sub01\/)?(Brush\.archive|Shape\.png|Grain\.png)$/.test(file.name) ||
         file.name === "brushset.plist"
       );
     },
@@ -172,7 +171,71 @@ function folderOrder(files: Record<string, Uint8Array>, folders: string[]): stri
   return [...folders].sort();
 }
 
-/** .brush ya da .brushset dosyasının fırçaları; dosya okunamazsa hata fırlatır. */
+/** Bir fırça klasörü (`folder` "" ya da "UUID/" ya da "UUID/Sub01/"); okunamazsa `null`. */
+async function convertFolder(
+  files: Record<string, Uint8Array>,
+  folder: string,
+  decode: PngDecoder,
+  fallbackName: string,
+): Promise<ConvertedBrush | null> {
+  const archive = files[`${folder}Brush.archive`];
+  if (!archive) return null;
+  const fields = unarchiveRoot(parseBplist(archive));
+  if (!fields) return null;
+  const notes: string[] = [];
+  let settings = procreateSettings(fields, notes);
+  const raw = typeof fields["name"] === "string" ? fields["name"].trim() : "";
+  // Birleşik fırçanın parçalarının adı "[2]-Ad" biçiminde olabilir.
+  const name = raw.replace(/^\[\d+\]-/, "") || fallbackName;
+
+  // Uç: dosyada yoksa Procreate'in kendi şekillerinden biridir; yuvarlak uçla yaklaşılır.
+  const shapeBytes = files[`${folder}Shape.png`];
+  let tip: AlphaImage;
+  if (shapeBytes) {
+    tip = shapeToAlpha(await decode(shapeBytes), bool(fields, "shapeInverted"));
+  } else {
+    notes.push("Built-in Procreate shape (approximated)");
+    tip = softDot();
+  }
+
+  // Doku: dosyada varsa desen olur; Procreate'in kendi dokusuysa söylenir.
+  let pattern: AbrPattern | undefined;
+  const grainBytes = files[`${folder}Grain.png`];
+  const bundledGrain = fields["bundledGrainPath"];
+  if (grainBytes) {
+    const decoded = await decode(grainBytes);
+    const small = shrinkPattern(
+      { width: decoded.width, height: decoded.height, rgba: new Uint8Array(decoded.rgba) },
+      MAX_PATTERN,
+    );
+    pattern = { id: `${folder}Grain.png`, name: `${name} grain`, ...small };
+    // Procreate'te parlak doku daha çok boya bırakır; kare'de açıklık boyayı alır: işaret ters.
+    const brightness = clamp(-num(fields, "textureBrightness", 0), -1, 1);
+    const contrast = clamp(num(fields, "textureContrast", 0), -1, 3);
+    settings = {
+      ...settings,
+      grain: {
+        textureId: pattern.id,
+        mode: num(fields, "textureMovement", 0) >= 0.5 ? "stamp" : "paper",
+        scale: clamp(num(fields, "textureScale", 1), 0.05, 10),
+        // Yeni sürümler `grainDepth`, eskiler `textureDepth` yazar.
+        depth: clamp(num(fields, "grainDepth", num(fields, "textureDepth", 1)), 0, 1),
+        // Procreate'te dokunun koyu yerleri boyayı alır: kare'nin dokusu ters çevrilir.
+        invert: !bool(fields, "textureInverted"),
+        ...(brightness !== 0 ? { brightness } : {}),
+        ...(contrast !== 0 ? { contrast } : {}),
+      },
+    };
+  } else if (typeof bundledGrain === "string" && !/blank/i.test(bundledGrain)) {
+    notes.push("Built-in Procreate grain");
+  }
+  return { name, tip, settings, ...(pattern ? { pattern } : {}), notes };
+}
+
+/**
+ * .brush ya da .brushset dosyasının fırçaları; dosya okunamazsa hata fırlatır. Birleşik fırçanın
+ * (Procreate 5) iki parçası iki ayrı fırça olur: kare'de bir çizgiyi bir fırça boyar.
+ */
 export async function readProcreateBrushes(
   bytes: Uint8Array,
   decode: PngDecoder,
@@ -184,54 +247,20 @@ export async function readProcreateBrushes(
   if (folders.length === 0) throw new Error("Not a Procreate brush");
   const out: ConvertedBrush[] = [];
   for (const folder of folderOrder(files, folders).slice(0, MAX_PROCREATE_BRUSHES)) {
-    const archive = files[`${folder}Brush.archive`];
-    if (!archive) continue;
-    const fields = unarchiveRoot(parseBplist(archive));
-    if (!fields) continue;
-    const notes: string[] = [];
-    let settings = procreateSettings(fields, notes);
-    const name =
-      typeof fields["name"] === "string" && fields["name"].trim() ? fields["name"].trim() : "Brush";
-    // Birleşik fırça (Procreate 5): iki fırça birlikte boyar; kare yalnızca ilkini alır.
-    if (files[`${folder}Sub01/Brush.archive`]) notes.push("Combined brush (only the first part)");
-
-    // Uç: dosyada yoksa Procreate'in kendi şekillerinden biridir; yuvarlak uçla yaklaşılır.
-    const shapeBytes = files[`${folder}Shape.png`];
-    let tip: AlphaImage;
-    if (shapeBytes) {
-      tip = shapeToAlpha(await decode(shapeBytes), bool(fields, "shapeInverted"));
+    const main = await convertFolder(files, folder, decode, "Brush");
+    if (!main) continue;
+    const second = files[`${folder}Sub01/Brush.archive`]
+      ? await convertFolder(files, `${folder}Sub01/`, decode, `${main.name} 2`)
+      : null;
+    if (second) {
+      out.push({
+        ...main,
+        notes: [...main.notes, "Combined brush (second part added separately)"],
+      });
+      out.push({ ...second, name: `${main.name} · ${second.name}` });
     } else {
-      notes.push("Built-in Procreate shape (approximated)");
-      tip = softDot();
+      out.push(main);
     }
-
-    // Doku: dosyada varsa desen olur; Procreate'in kendi dokusuysa söylenir.
-    let pattern: AbrPattern | undefined;
-    const grainBytes = files[`${folder}Grain.png`];
-    const bundledGrain = fields["bundledGrainPath"];
-    if (grainBytes) {
-      const decoded = await decode(grainBytes);
-      const small = shrinkPattern(
-        { width: decoded.width, height: decoded.height, rgba: new Uint8Array(decoded.rgba) },
-        MAX_PATTERN,
-      );
-      pattern = { id: `${folder}Grain.png`, name: `${name} grain`, ...small };
-      settings = {
-        ...settings,
-        grain: {
-          textureId: pattern.id,
-          mode: num(fields, "textureMovement", 0) >= 0.5 ? "stamp" : "paper",
-          scale: clamp(num(fields, "textureScale", 1), 0.05, 10),
-          // Yeni sürümler `grainDepth`, eskiler `textureDepth` yazar.
-          depth: clamp(num(fields, "grainDepth", num(fields, "textureDepth", 1)), 0, 1),
-          // Procreate'te dokunun koyu yerleri boyayı alır: kare'nin dokusu ters çevrilir.
-          invert: !bool(fields, "textureInverted"),
-        },
-      };
-    } else if (typeof bundledGrain === "string" && !/blank/i.test(bundledGrain)) {
-      notes.push("Built-in Procreate grain");
-    }
-    out.push({ name, tip, settings, ...(pattern ? { pattern } : {}), notes });
   }
   return out;
 }

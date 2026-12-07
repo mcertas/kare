@@ -9,6 +9,8 @@ import {
   transformAlpha,
 } from "../src/import/abr";
 import { addConvertedBrushes, tidySettings } from "../src/import/brushSet";
+import { grainLight } from "@kare/render";
+import { DEFAULT_GRAIN } from "@kare/core";
 
 // Photoshop fırçalarını içe aktarma (v2.26). Örnek dosyalar ag-psd'nin testlerinden (MIT,
 // LICENSES.md).
@@ -266,5 +268,30 @@ describe("ayar sayıları", () => {
         grain: { scale: 0.7752 },
       }),
     ).toEqual({ angleJitter: 95, scatter: 0.17, spacing: 25, grain: { scale: 0.78 } });
+  });
+});
+
+describe("doku kipleri (v2.26)", () => {
+  it("karşıtlık açıklığı 0,5 çevresinde açar, parlaklık kaydırır, sınırlar içinde kalır", () => {
+    expect(grainLight(0.75, DEFAULT_GRAIN)).toBe(0.75);
+    expect(grainLight(0.75, { ...DEFAULT_GRAIN, invert: true })).toBe(0.25);
+    expect(grainLight(0.75, { ...DEFAULT_GRAIN, contrast: 1 })).toBe(1);
+    expect(grainLight(0.6, { ...DEFAULT_GRAIN, contrast: 1 })).toBeCloseTo(0.7);
+    expect(grainLight(0.5, { ...DEFAULT_GRAIN, brightness: 0.2 })).toBeCloseTo(0.7);
+    expect(grainLight(0.1, { ...DEFAULT_GRAIN, brightness: -0.5 })).toBe(0);
+  });
+
+  it("Photoshop'un hard mix kipi ve karşıtlığı keskinleştirir, parlaklığı ters işaretle gelir", () => {
+    const abr = sampleAbr();
+    const brush = abr.brushes[0];
+    if (!brush?.texture) throw new Error("doku yok");
+    const hard = {
+      ...brush,
+      texture: { ...brush.texture, blendMode: "hard mix" as const, contrast: 25, brightness: 30 },
+    };
+    const grain = convertBrush(hard, abr, 0)?.settings.grain;
+    expect(grain?.contrast).toBeCloseTo(2.5);
+    expect(grain?.brightness).toBeCloseTo(-0.2);
+    expect(convertBrush(hard, abr, 0)?.notes).not.toContain("Texture brightness and contrast");
   });
 });

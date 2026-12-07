@@ -360,6 +360,10 @@ export interface BrushGrain {
   readonly depth: number;
   /** Dokuyu ters çevirir: koyu yerler boyayı alır. */
   readonly invert: boolean;
+  /** -1–1: dokunun açıklığına eklenir (v2.26, isteğe bağlı; yoksa 0). */
+  readonly brightness?: number;
+  /** -1–3: açık ve koyu yerler arası fark büyür (pozitif) ya da küçülür (v2.26; yoksa 0). */
+  readonly contrast?: number;
 }
 
 /**

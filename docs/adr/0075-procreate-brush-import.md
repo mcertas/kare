@@ -31,7 +31,8 @@ Apple binary property list written by NSKeyedArchiver.
    to whole degrees, the rest to two decimals).
 5. **Only each brush's own folder.** Newer sets also hold `Reset/` (the factory copy) and
    `Sub01/` (the second half of a combined brush) in a brush folder; neither is read as a brush.
-   A combined brush is imported as its first part, with a note. `brushset.plist` is read as XML
+   A combined brush becomes two brushes (updated in 2.26), its second part named "Main · Second",
+   as a kare stroke is painted by one brush. Grain brightness and contrast carry over. `brushset.plist` is read as XML
    or binary plist; `grainDepth` is used when there is no `textureDepth`.
 
 ## Consequences

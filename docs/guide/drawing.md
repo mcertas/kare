@@ -331,8 +331,9 @@ instead, for a hand-drawn look. The fill does not change.
      own; it tiles), and how the **Grain** moves: **On the paper** keeps the texture still under
      the strokes (it moves with the layer), **With each stamp** makes every stamp carry it.
      **Scale%** sizes the texture, **Depth%** sets how much paint the light parts take away, and
-     **Invert texture** lets the dark parts take it instead. Grain works on brushed lines and
-     with **Paint Brush** on raster layers.
+     **Invert texture** lets the dark parts take it instead. **Brightness%** shifts how much the
+     texture takes away and **Contrast%** makes it sharper or softer. Grain works on brushed
+     lines and with **Paint Brush** on raster layers.
    - **Dual brush**: stamps a **Second tip** along the same stroke and uses it to shape the
      stroke, for dry-brush, broken or torn edges. **Keep where both** leaves paint only where
      the second tip also stamps; **Cut out** removes paint where it stamps. **Tip size%** (of
@@ -393,4 +394,6 @@ From Procreate come the shape (white is paint, or black when the shape is invert
 as **Grain** (moving grain follows each stamp), spacing, jitter (as scatter), shape scatter
 (as angle jitter), rotation that follows the stroke, size and opacity jitter, taper and wet
 mixing. Brushes that use one of Procreate's own shapes, which aren't in the file, get a soft
-round tip. Brush size is not imported: set it with **Width**.
+round tip. A combined brush (two brushes painting together) comes in as two brushes, one for
+each part. Photoshop's texture modes and texture brightness and contrast come in as the grain's
+**Brightness%** and **Contrast%**. Brush size is not imported: set it with **Width**.

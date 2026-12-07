@@ -117,6 +117,20 @@ const GRAINS: Readonly<Record<string, (size: number) => Float32Array>> = {
   },
 };
 
+/**
+ * Dokunun bir pikselinin açıklığı (0–1; açık yerler boyayı alır): ters çevirme, sonra karşıtlık
+ * (0,5 çevresinde) ve parlaklık (v2.26). Saf; test edilir.
+ */
+export function grainLight(value: number, grain: BrushGrain): number {
+  const v = grain.invert ? 1 - value : value;
+  const contrasted = (v - 0.5) * (1 + (grain.contrast ?? 0)) + 0.5 + (grain.brightness ?? 0);
+  return Math.min(1, Math.max(0, contrasted));
+}
+
+/** Maskenin önbellek anahtarı (görünümünü değiştiren alanlar). */
+const grainKey = (grain: BrushGrain) =>
+  `${grain.textureId}|${grain.depth}|${grain.invert}|${grain.brightness ?? 0}|${grain.contrast ?? 0}`;
+
 /** Açıklık değerlerinden maske: siyah, saydamlığı kaldırılacak boya miktarı. */
 function maskFromValues(values: Float32Array, size: number, grain: BrushGrain) {
   const canvas = createScratchCanvas(size, size);
@@ -125,7 +139,7 @@ function maskFromValues(values: Float32Array, size: number, grain: BrushGrain) {
   const image = ctx.createImageData(size, size);
   const px = image.data;
   for (let i = 0; i < values.length; i++) {
-    const light = grain.invert ? 1 - (values[i] ?? 0) : (values[i] ?? 0);
+    const light = grainLight(values[i] ?? 0, grain);
     px[i * 4 + 3] = Math.round(255 * grain.depth * light);
   }
   ctx.putImageData(image, 0, 0);
@@ -164,7 +178,7 @@ function maskFromImage(source: BrushImage, grain: BrushGrain) {
   if (!canvas || !ctx) return null;
   const image = ctx.createImageData(source.width, source.height);
   read.values.forEach((v, i) => {
-    image.data[i * 4 + 3] = Math.round(255 * grain.depth * (grain.invert ? 1 - v : v));
+    image.data[i * 4 + 3] = Math.round(255 * grain.depth * grainLight(v, grain));
   });
   ctx.putImageData(image, 0, 0);
   return canvas;
@@ -182,7 +196,7 @@ export function createGrainImages(external: (id: string) => BrushImage | null = 
   return {
     /** Dokunun maskesi; doku bilinmiyorsa ya da henüz yüklenmediyse `null`. */
     mask(grain: BrushGrain): ScratchCanvas | null {
-      const key = `${grain.textureId}|${grain.depth}|${grain.invert}`;
+      const key = grainKey(grain);
       const make = GRAINS[grain.textureId];
       if (make) {
         const hit = masks.get(key);
@@ -215,7 +229,7 @@ const stampGrained = new WeakMap<object, Map<string, ScratchCanvas | null>>();
 
 /** Damga kipinde dokulu fırça görüntüsü (önbellekli; ıslak boya da kullanır). */
 export function grainedImage(image: BrushImage, mask: ScratchCanvas, grain: BrushGrain) {
-  const key = `${grain.textureId}|${grain.depth}|${grain.invert}|${grain.scale}`;
+  const key = `${grainKey(grain)}|${grain.scale}`;
   let byKey = stampGrained.get(image);
   if (!byKey) {
     byKey = new Map();

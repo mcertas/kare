@@ -191,19 +191,42 @@ const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
 /** Photoshop ucunun çapı (piksel). */
 const sizeOf = (shape: BrushShape) => Math.max(1, shape.size);
 
-/** Doku: Photoshop'ta desenin koyu yerleri boyayı alır; kare'de açık yerler (ters çevrilir). */
+/**
+ * Photoshop'un doku kiplerinin kare'deki karşılığı: kare'nin dokusu boyayı tek bir yoldan alır
+ * (açık yerler), kiplerin farkı karşıtlıkla verilir. Sert kipler (hard mix, color burn) dokuyu
+ * keskinleştirir; yumuşaklar (multiply, darken, subtract, height) olduğu gibi bırakır.
+ */
+export const TEXTURE_MODE_CONTRAST: Readonly<Record<string, number>> = {
+  "hard mix": 2,
+  "color burn": 0.6,
+  "linear burn": 0.4,
+  overlay: 0.3,
+  "color dodge": -0.3,
+};
+
+/**
+ * Doku: Photoshop'ta desenin koyu yerleri boyayı alır; kare'de açık yerler (ters çevrilir).
+ * Photoshop'un parlaklığı (-150–150) ve karşıtlığı (-50–100) kare'nin oranlarına çevrilir; kip
+ * karşıtlığa eklenir.
+ */
 function grainOf(texture: NonNullable<PsBrush["texture"]>, notes: string[]): BrushGrain {
-  if (texture.brightness !== 0 || texture.contrast !== 0)
-    notes.push("Texture brightness and contrast");
   if (texture.depthDynamics.control !== "off" || texture.depthDynamics.jitter > 0) {
     notes.push("Texture depth dynamics");
   }
+  // Kare'de açıklık boyayı alır; Photoshop'ta parlaklık boyayı artırır: işaret ters.
+  const brightness = Math.min(1, Math.max(-1, -(texture.brightness ?? 0) / 150));
+  const contrast = Math.min(
+    3,
+    Math.max(-1, (texture.contrast ?? 0) / 50 + (TEXTURE_MODE_CONTRAST[texture.blendMode] ?? 0)),
+  );
   return {
     textureId: texture.id,
     mode: "paper",
     scale: Math.min(10, Math.max(0.05, texture.scale)),
     depth: clamp01(texture.depth),
     invert: !texture.invert,
+    ...(brightness !== 0 ? { brightness } : {}),
+    ...(contrast !== 0 ? { contrast } : {}),
   };
 }
 

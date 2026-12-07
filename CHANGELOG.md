@@ -7,6 +7,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Grain brightness and contrast:** the Grain card has **Brightness%** and **Contrast%**.
+  Photoshop texture modes (hard mix, color burn, overlay…) and texture brightness and contrast,
+  and Procreate grain brightness and contrast, import into them. Procreate combined brushes
+  import as two brushes, one per part.
+
 - **Wet paint and Smudge, live:** you now see the mix while you paint (the preview runs the same
   mixing on a copy of the drawing), and grain and a dual brush shape wet paint and Smudge too.
 

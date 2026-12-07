@@ -722,6 +722,13 @@ export const trPanels: Catalog = {
     "Bir resmi fırça dokusu olarak kullan (döşenir); açık yerler boyayı alır",
   "Load…": "Yükle…",
   "Grain moves": "Hareket",
+  "Positive: the texture takes more paint away; negative: less":
+    "Pozitif: doku daha çok boya alır; negatif: daha az",
+  "Brightness%": "Parlaklık%",
+  "Positive: sharper texture with harder edges; negative: softer":
+    "Pozitif: daha keskin, sert kenarlı doku; negatif: daha yumuşak",
+  "Contrast%": "Karşıtlık%",
+  "Combined brush (second part added separately)": "birleşik fırça (ikinci parça ayrı eklendi)",
   Stamps: "Damgalar",
   "Spacing%": "Aralık%",
   "Random shift of every stamp away from the stroke, as % of its width":
