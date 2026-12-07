@@ -17,11 +17,12 @@ import { LayerPathFields } from "./LayerPathFields";
 import { LayerTimeFields } from "./LayerTimeFields";
 import { PosesPanel } from "./PosesPanel";
 import { PalettePanel } from "./PalettePanel";
+import { BrushesPanel } from "./BrushesPanel";
 import { msg, t } from "../i18n";
 
 /** Menüden açılan paneller (v2.2): Layer menüsünde katman ayarları, Animation'da aksiyonlar. */
 export type FloatingPanelId =
-  "path" | "time" | "depth" | "effects" | "comps" | "actions" | "poses" | "palette";
+  "path" | "time" | "depth" | "effects" | "comps" | "actions" | "poses" | "palette" | "brushes";
 
 export const FLOATING_PANEL_TITLES: Readonly<Record<FloatingPanelId, string>> = {
   path: msg("Follow Path"),
@@ -32,7 +33,11 @@ export const FLOATING_PANEL_TITLES: Readonly<Record<FloatingPanelId, string>> = 
   actions: msg("Actions"),
   poses: msg("Poses"),
   palette: msg("Color Palette"),
+  brushes: msg("Brushes"),
 };
+
+/** Varsayılandan geniş paneller (styles.css .floating-panel-<id>). */
+const PANEL_WIDTHS: Partial<Record<FloatingPanelId, number>> = { brushes: 400 };
 
 interface LayerPanelsProps {
   /** Açık paneller; sonuncusu en üstte. */
@@ -61,12 +66,12 @@ const PANEL_TOP = 150;
  * kaymış. Tuvalin ortasındaki çizimi ve üstteki uyarı şeridini örtmesin diye (v2.16) sağ paneli
  * hesaba katar.
  */
-function defaultPosition(index: number): PanelPosition {
+function defaultPosition(index: number, width = FLOATING_PANEL_WIDTH): PanelPosition {
   if (typeof window === "undefined") return { x: 600, y: PANEL_TOP };
   const app = document.querySelector(".app");
   const panel = app ? parseFloat(getComputedStyle(app).getPropertyValue("--panel-width")) : 0;
   const right = window.innerWidth - (Number.isFinite(panel) ? panel : 0);
-  const x = Math.max(100, right - FLOATING_PANEL_WIDTH - 12 - index * 24);
+  const x = Math.max(100, right - width - 12 - index * 24);
   return { x, y: PANEL_TOP + index * 24 };
 }
 
@@ -80,7 +85,7 @@ export function LayerPanels(props: LayerPanelsProps) {
           key={id}
           id={id}
           title={t(FLOATING_PANEL_TITLES[id])}
-          position={positions[id] ?? defaultPosition(index)}
+          position={positions[id] ?? defaultPosition(index, PANEL_WIDTHS[id])}
           z={index}
           onMove={(p) => onMove(id, p)}
           onFocus={() => onFocus(id)}
@@ -126,6 +131,17 @@ function PanelContent({
       // Palet ana dokümana aittir (aksiyon ya da sembol düzenlenirken de).
       return (
         <PalettePanel doc={mainDoc} store={mainStore} editor={editor} editorState={editorState} />
+      );
+    case "brushes":
+      // Fırçalar ana dokümana aittir; seçili şekiller düzenlenen dokümanda.
+      return (
+        <BrushesPanel
+          doc={mainDoc}
+          store={mainStore}
+          editDoc={doc}
+          editor={editor}
+          editorState={editorState}
+        />
       );
     case "poses": {
       if (layer?.type !== "bone")

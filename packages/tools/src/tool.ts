@@ -80,6 +80,29 @@ export interface PenSettings {
 
 export const DEFAULT_PEN: PenSettings = { pressure: "medium", tilt: true, smoothing: 0 };
 
+/** Fırça boyu olan raster araçları (Paint Brush, Raster Eraser, Smudge). */
+export type RasterBrushToolId = "paint-brush" | "raster-eraser" | "smudge";
+
+export const RASTER_BRUSH_TOOLS: readonly RasterBrushToolId[] = [
+  "paint-brush",
+  "raster-eraser",
+  "smudge",
+];
+
+/** Raster fırça boyunun sınırları, katman pikseli. */
+export const MIN_RASTER_SIZE = 1;
+export const MAX_RASTER_SIZE = 500;
+
+export const DEFAULT_RASTER_SIZES: Readonly<Record<RasterBrushToolId, number>> = {
+  "paint-brush": 8,
+  "raster-eraser": 30,
+  smudge: 30,
+};
+
+export function isRasterBrushTool(id: string): id is RasterBrushToolId {
+  return (RASTER_BRUSH_TOOLS as readonly string[]).includes(id);
+}
+
 /** Dengeleyicinin en uzun ip boyu, ekran pikseli. */
 export const MAX_SMOOTHING_PX = 40;
 
@@ -266,6 +289,9 @@ export interface ToolContext {
   fillGap(): number;
   /** Smudge aracının gücü (v2.26, 0–1). */
   smudgeStrength(): number;
+  /** Raster aracının fırça boyu (katman pikseli) ve değiştirilmesi ([ ve ] tuşları). */
+  rasterSize(tool: RasterBrushToolId): number;
+  setRasterSize(tool: RasterBrushToolId, size: number): void;
   /** Kalem ayarları (v2.9): araçlar çizgi dengeleyicisini (Smoothing) buradan okur. */
   pen(): PenSettings;
   /** Kullanıcıya kısa bir ileti gösterir (arayüz bildirim olarak). */

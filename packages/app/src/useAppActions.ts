@@ -436,6 +436,43 @@ export function useAppActions(env: AppActionsEnv) {
           },
         },
         notify: (text) => setNotice({ kind: "info", text }),
+        isOn: (id) => {
+          const layout = layoutRef.current;
+          // Yan panel tablette çekmecededir; geçmiş ve kütüphane panel görünürken görünür.
+          const panel = tabletRef.current ? drawerOpenRef.current : layout.showPanel;
+          switch (id) {
+            case "onion":
+              return onionRef.current.enabled;
+            case "grid":
+              return gridRef.current.show;
+            case "snap":
+              return gridRef.current.snap;
+            case "motionPath":
+              return motionPathRef.current;
+            case "allPoints":
+              return allPointsRef.current;
+            case "perfStats":
+              return perfStatsRef.current;
+            case "gpu":
+              return gpuDrawingRef.current;
+            case "tabletLayout":
+              return tabletRef.current;
+            case "leftHanded":
+              return leftHandedRef.current;
+            case "panel":
+              return panel;
+            case "timeline":
+              return layout.showTimeline;
+            case "history":
+              return panel && layout.showHistory;
+            case "library":
+              return panel && layout.showLibrary;
+            case "autoUpdates":
+              return autoCheckEnabled();
+            case "betaUpdates":
+              return updateChannel() === "beta";
+          }
+        },
       }),
     [
       store,

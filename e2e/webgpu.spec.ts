@@ -71,7 +71,7 @@ test.describe("WebGPU drawing", () => {
     await page.getByRole("menuitem", { name: "Open Example: Head Turn" }).click();
     await expect(stats).toContainText("WebGPU");
     await page.getByRole("menuitem", { name: "View" }).click();
-    await page.getByRole("menuitem", { name: "Toggle GPU Drawing (WebGPU)" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Toggle GPU Drawing (WebGPU)" }).click();
     await expect(stats).toContainText("Canvas2D (WebGPU is off)");
   });
 });

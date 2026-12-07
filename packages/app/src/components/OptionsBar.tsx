@@ -10,7 +10,10 @@ import {
 } from "@kare/core";
 import {
   FILL_GAPS,
+  isRasterBrushTool,
   MAX_POLYGON_SIDES,
+  MAX_RASTER_SIZE,
+  MIN_RASTER_SIZE,
   MIN_POLYGON_SIDES,
   PRESSURE_CURVES,
   type Editor,
@@ -27,6 +30,7 @@ import { ScenesMenu } from "./ScenesMenu";
 import { TransformFields, type TransformFieldGroup } from "./TransformFields";
 import { StyleFields, selectedStyleShapes } from "./StyleFields";
 import { BrushFields } from "./BrushFields";
+import type { FloatingPanelId } from "./LayerPanels";
 import { msg, t, translate } from "../i18n";
 
 /** Renk ve fırça alanlarını (v2.5) her zaman gösteren çizim araçları. */
@@ -209,6 +213,8 @@ interface OptionsBarProps {
    * verilmezse (masaüstü) düğme yok.
    */
   layers?: { readonly open: boolean; readonly onToggle: () => void };
+  /** Yüzen paneli açar (Fırçalar paneli). */
+  onOpenPanel?: (id: FloatingPanelId) => void;
 }
 
 /**
@@ -223,6 +229,7 @@ export function OptionsBar({
   editor,
   editorState,
   layers,
+  onOpenPanel,
 }: OptionsBarProps) {
   const tool = editor.activeTool();
   const { activeLayerId } = editorState;
@@ -230,6 +237,7 @@ export function OptionsBar({
   // Dönüşüm alanları (v2.5): Move aracında nokta seçiliyse seçimin konumu.
   const pointsSelected = tool.id === "move" && editorState.selection.size > 0;
   const transformTool = TOOL_TRANSFORM[tool.id];
+  const rasterTool = isRasterBrushTool(tool.id) ? tool.id : null;
   const showTransform = layer !== undefined && transformTool !== undefined && !pointsSelected;
   const keyFrame =
     editorState.actionId === null
@@ -311,18 +319,32 @@ export function OptionsBar({
             />
           </div>
         )}
+        {/* Raster araçlarının fırça boyu: önceden yalnızca [ ve ] ile değişiyor, hiçbir yerde görünmüyordu. */}
+        {rasterTool && layer?.type === "raster" && (
+          <div
+            className="tool-options prop-row"
+            title={t("Brush size in the drawing's pixels ([ and ] change it too)")}
+          >
+            <NumberField
+              label={t("Size")}
+              value={editorState.rasterSizes[rasterTool]}
+              min={MIN_RASTER_SIZE}
+              max={MAX_RASTER_SIZE}
+              onCommit={(size) => editor.setRasterSize(rasterTool, size)}
+            />
+          </div>
+        )}
         {/* Silgi ve Smudge, Boya Fırçası'nın fırçasını kullanır (v2.26): yalnızca fırça satırı. */}
         {(tool.id === "raster-eraser" || tool.id === "smudge") && layer?.type === "raster" && (
           <div className="tool-options">
             <BrushFields
               doc={mainDoc}
-              store={mainStore}
               brush={editorState.style.brush}
-              color={editorState.style.stroke}
               width={editorState.style.strokeWidth}
               onChange={(patch, transaction) =>
                 editor.perform({ type: "style", patch, transaction })
               }
+              onOpenBrushes={onOpenPanel && (() => onOpenPanel("brushes"))}
             />
           </div>
         )}
@@ -374,6 +396,9 @@ export function OptionsBar({
             mainStore={mainStore}
             editor={editor}
             editorState={editorState}
+            // Raster katmanda çizgi kalınlığı (vektör) etkisiz; boyu Size alanı ayarlar.
+            hideWidth={layer?.type === "raster"}
+            onOpenBrushes={onOpenPanel && (() => onOpenPanel("brushes"))}
           />
         )}
         {layer?.type !== "raster" &&

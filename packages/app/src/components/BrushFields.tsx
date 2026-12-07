@@ -1,39 +1,36 @@
 import {
   findBrush,
   listBrushes,
-  type DocumentStore,
   type KareDocument,
   type ShapeStyle,
   type StrokeBrush,
 } from "@kare/core";
-import { useState } from "react";
-import { BrushDialog } from "./BrushDialog";
 import { BrushPreview, SWATCH_SIZE, swatchInk } from "./BrushPreview";
 import { Icon } from "./Icon";
 
 import { t } from "../i18n";
 interface BrushFieldsProps {
-  /** Asıl doküman ve depo: içe aktarılan fırçalar dokümana aittir. */
+  /** Asıl doküman: içe aktarılan fırçalar dokümana aittir. */
   doc: KareDocument;
-  store: DocumentStore;
   brush: StrokeBrush | undefined;
-  /** Önizlemenin rengi ve kalınlığı (geçerli çizgi). */
-  color: string | null;
+  /** Önizlemenin kalınlığı (geçerli çizgi). */
   width: number;
   /** Seçili şekillere ve yeni şekillere uygular (`undefined`: düz çizgi). */
   onChange: (patch: Partial<ShapeStyle>, transaction?: string) => void;
+  /** Fırçalar panelini açar (bütün fırçalar, kütüphane, içe aktarma, ayarlar). */
+  onOpenBrushes?: (() => void) | undefined;
 }
 
-/** Panelde düğme olarak duran yerleşik fırça sayısı; diğerleri Settings penceresindedir. */
+/** Seçenek çubuğunda düğme olarak duran yerleşik fırça sayısı; diğerleri Fırçalar panelindedir. */
 export const QUICK_BRUSH_COUNT = 3;
 
 /**
- * Çizginin fırçası (Color bölümünde, Width'in altında): düz çizgi ve ilk üç yerleşik fırça
- * yan yana ikon düğmeleri; bütün fırçalar (içe aktarılanlar dahil), ayarlar ve görüntüden
- * fırça yapma ayarlar düğmesiyle açılan penceredir.
+ * Çizginin fırçası (seçenek çubuğunda): düz çizgi ve ilk üç yerleşik fırça yan yana ikon
+ * düğmeleri; yanında yazılı "Brushes…" düğmesi Fırçalar panelini açar (bütün fırçalar,
+ * kütüphane, içe aktarma, ayarlar). Önceden küçük bir ⚙ simgesiydi ve gözden kaçıyordu. Başka
+ * bir fırça seçiliyse düğmede onun adı yazar.
  */
-export function BrushFields({ doc, store, brush, color, width, onChange }: BrushFieldsProps) {
-  const [settingsOpen, setSettingsOpen] = useState(false);
+export function BrushFields({ doc, brush, width, onChange, onOpenBrushes }: BrushFieldsProps) {
   const known = brush && findBrush(doc, brush.id);
   const quick = listBrushes().slice(0, QUICK_BRUSH_COUNT);
   const other = brush && !quick.some((b) => b.id === brush.id) ? known : undefined;
@@ -80,37 +77,25 @@ export function BrushFields({ doc, store, brush, color, width, onChange }: Brush
               />
             </button>
           ))}
-          <button
-            type="button"
-            className="icon-button brush-button"
-            aria-pressed={other !== undefined}
-            aria-label={t("All brushes and settings")}
-            title={`${t("All brushes, brush settings (spacing, jitter, taper…) and loading a brush from an image")}${other ? `\n${t("Current: {name}", { name: other.name })}` : ""}`}
-            onClick={() => setSettingsOpen(true)}
-          >
-            <Icon name="settings" size={18} />
-          </button>
+          {onOpenBrushes && (
+            <button
+              type="button"
+              className="brush-more"
+              aria-pressed={other !== undefined}
+              title={t(
+                "All brushes, the brush library, importing brushes and brush settings (spacing, jitter, taper…)",
+              )}
+              onClick={onOpenBrushes}
+            >
+              {other ? `${other.name}…` : t("Brushes…")}
+            </button>
+          )}
         </div>
       </div>
-      {other && <p className="hint">{t("Brush: {name}", { name: other.name })}</p>}
       {brush && !known && (
         <p className="hint warn">
           {t("This brush is not in the project; the stroke is drawn as a plain line.")}
         </p>
-      )}
-      {settingsOpen && (
-        <BrushDialog
-          // Fırça değişince taslak ayarlar onunla yeniden başlar.
-          key={brush?.id ?? "none"}
-          doc={doc}
-          store={store}
-          brush={brush}
-          color={color}
-          width={width}
-          onApply={(next, transaction) => onChange({ brush: next }, transaction)}
-          onSelect={(next) => onChange({ brush: next })}
-          onClose={() => setSettingsOpen(false)}
-        />
       )}
     </div>
   );

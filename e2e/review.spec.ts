@@ -13,7 +13,12 @@ async function open(page: Page, extra: Record<string, string> = {}) {
 
 async function menu(page: Page, title: string, item: string | RegExp) {
   await page.getByRole("menubar").getByRole("menuitem", { name: title, exact: true }).click();
-  await page.getByRole("menuitem", { name: item }).click();
+  // Aç/kapat öğeleri onay işaretli (menuitemcheckbox).
+  const popup = page.getByRole("menu");
+  await popup
+    .getByRole("menuitem", { name: item })
+    .or(popup.getByRole("menuitemcheckbox", { name: item }))
+    .click();
 }
 
 async function waving(page: Page) {

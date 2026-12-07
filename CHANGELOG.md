@@ -78,6 +78,23 @@ follows [Semantic Versioning](https://semver.org/).
 - **Desktop shell check:** GitHub now compiles the desktop shell's Rust code whenever it
   changes, before a version is tagged (`.github/workflows/desktop-check.yml`).
 
+### Changed
+
+- **Brushes panel:** the brush settings are now a floating **Brushes** panel instead of a window
+  with Apply and Cancel. It stays open while you draw, and every change applies right away (a
+  field edit is one undo step), like the rest of kare. Open it with the **Brushes…** button
+  after the brush buttons in the options bar (it shows the brush's name when another brush is in
+  use) or **Window → Brushes…**, which is also in the command palette. The small gear button is
+  gone.
+- **Raster brush size:** Paint Brush, Raster Eraser and Smudge show their size as **Size** in the
+  options bar, and each tool remembers its own (`[` and `]` still work). **Width**, which only
+  sets vector line width, is hidden on raster layers.
+- **Help you can tap:** settings explained only on mouse hover (grain modes, dual brush, wet paint,
+  brush options, color sets) have a **?** button that shows the explanation, with a pen or a
+  finger too.
+- **Checkmarks in menus:** toggle commands (onion skin, grid, snap, motion path, panels, GPU
+  drawing, tablet layout, beta updates…) and the interface language show whether they are on.
+
 ## [2.25.1] — 2026-12-07 · Desktop installers build again
 
 ### Fixed

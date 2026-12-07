@@ -313,8 +313,9 @@ da geleneksel kare kare animasyon.
    sert bastıkça daha kalın boyar (bkz. [Kalemle çizim](#kalemle-çizim)). Seçenek çubuğundaki
    **Brush** düğmeleri burada da çalışır: Pencil, Soft Round, Chalk ya da kendi resminizden
    yaptığınız bir fırçayla boya o fırçanın görüntüsü ve ayarlarıyla (aralık, titreme, saçılma,
-   incelme) basılır, fırçalı çizgi gibi. **Raster Eraser** (6) aynı fırçayla siler (**Plain line** ile yuvarlak). `[` ve `]`
-   ikisinin de boyutunu değiştirir.
+   incelme) basılır, fırçalı çizgi gibi. **Raster Eraser** (6) aynı fırçayla siler (**Plain line** ile yuvarlak).
+   Seçenek çubuğundaki **Size** her aracın boyutunu ayarlar (her biri kendi boyutunu hatırlar);
+   `[` ve `]` de değiştirir.
    **Smudge** (8) fırçanın altındaki renkleri, ıslak boyada parmak gibi sürükler; Boya Fırçası
    için seçilen fırçayı kullanır (**Plain line** ile Soft Round), seçenek çubuğundaki
    **Strength%** rengin ne kadar uzağa taşınacağını ayarlar.
@@ -345,17 +346,20 @@ katmanları dışarıda bırakır.
 Varsayılan olarak çizgi düz bir çizgidir. Fırça kullanıldığında kare, elle çizilmiş bir görünüm
 için bunun yerine çizgi boyunca bir fırça görüntüsü basar. Dolgu değişmez.
 
-<img src="../images/brush-dialog.png" alt="Fırça ayarları" width="440">
+<img src="../images/brush-dialog.png" alt="Fırça ayarları" width="400">
 
 1. Değiştirmek istediğiniz şekilleri seçin (yeni şekillerin fırçasını ayarlamak için hiçbir
    şey seçmeyin).
 2. Seçenek çubuğunda **Brush**'ın yanındaki bir fırçaya tıklayın: ilk düğme (kısa bir çizgi)
    **Plain line**'dır (normal çizgi), ardından **Soft Round**, **Pencil** ve **Ink** (sivri
    uçlu) gelir; her biri ucuyla, yani çizgi boyunca bastığı şekille gösterilir.
-3. Dişli düğmesi **Brushes** penceresini açar. Pencere her fırçayı bir düğme olarak gösterir:
-   yerleşik olanlar (**Chalk** ve **Dots** de) ve **Loaded brushes** altında bu projeye
-   yüklenenler. Kullanmak için birine tıklayın; ayarları altta görünür, önizleme şeridi siz
-   değiştirdikçe sonucu gösterir:
+3. Fırça düğmelerinin ardındaki **Brushes…** (ya da **Window → Brushes…**) **Brushes**
+   panelini açar. Panel tuvalin üstünde yüzer ve siz çizerken açık kalır. Her fırçayı bir düğme
+   olarak gösterir: yerleşik olanlar (**Chalk** ve **Dots** de) ve **Loaded brushes** altında bu
+   projeye yüklenenler. Başka bir fırça kullanılıyorsa düğmede onun adı yazar. Kullanmak için
+   bir fırçaya tıklayın; ayarları altta görünür. Her değişiklik hemen seçili şekillere (ya da
+   yeni çizgilere) uygulanır, önizleme şeridi sonucu gösterir. Bir ayarın ne yaptığını okumak
+   için yanındaki **?**'ye dokunun; kalemle ya da parmakla da çalışır:
    - **Spacing**: baskılar arasındaki boşluk, çizgi kalınlığının yüzdesi olarak.
    - **Jitter**: her baskıda **Angle°**, **Size%**, **Opacity%** ve **Scatter%** için rastgele
      değişim.
@@ -382,31 +386,33 @@ için bunun yerine çizgi boyunca bir fırça görüntüsü basar. Dolgu değiş
      **Mix%** ne kadar alacağını, **Water%** boyanın ne kadar sulanacağını ayarlar; **Lasts ×**
      boyanın o kadar fırça genişliği sonra bitmesini sağlar (0: hiç bitmez). Fırçalı çizgiler
      bunu yok sayar. Doku ve ikili fırça ıslak boyayı ve Smudge'ı da biçimlendirir.
-4. **Apply**'a (tek geri alma adımı), vazgeçmek için **Cancel**'a (ya da Esc) ya da fırçanın
-   kendi ayarlarına dönmek için **Reset**'e tıklayın.
+4. Bir alanı düzenlemek tek geri alma adımıdır. **Reset settings** fırçanın kendi ayarlarına
+   döner.
 
-Çizgi kalınlığı yine seçenek çubuğundaki **Width** ile ayarlanır. Fırçalı bir çizgi editörde,
+Çizgi kalınlığı yine seçenek çubuğundaki **Width** ile ayarlanır (raster katmanlarda fırça
+boyutunu **Size** ayarlar). Fırçalı bir çizgi editörde,
 oynatıcıda ve dışa aktarılan videolarda her seferinde aynı görünür.
 
 ### Bir görüntüden kendi fırçanızı yapma
 
-1. **Brushes** penceresini açmak için **Brush** altındaki dişli düğmesine tıklayın.
+1. **Brushes** panelini açmak için seçenek çubuğunda **Brush**'ın yanındaki **Brushes…**'a
+   tıklayın.
 2. **Load brush from image…**'a tıklayıp bir PNG, WebP, GIF ya da JPEG seçin. Saydam arka
    plan üstünde siyah bir şekil en iyi sonucu verir. 256 pikselden büyük görüntüler küçültülür.
-3. Yeni fırça hemen seçilir ve ayarları aynı pencerede açılır.
+3. Yeni fırça hemen seçilir ve ayarları aynı panelde açılır.
 4. **Tint with stroke color** açıkken görüntünün koyu ve opak kısımları çizgi rengini alır,
    açık ya da saydam kısımları kaybolur (Moho'daki gibi). Kapalıyken görüntü kendi
    renkleriyle basılır.
 
-Yüklenen fırçalar **Brushes** penceresinde **Loaded brushes** altında görünür. Proje
+Yüklenen fırçalar **Brushes** panelinde **Loaded brushes** altında görünür. Proje
 dosyasının içine kaydedilirler; dosyayı başka bir bilgisayarda açtığınızda onlar da gelir.
-Yüklenen bir fırçayı yeniden adlandırabilir ya da **Brushes** penceresindeki **Delete brush**
+Yüklenen bir fırçayı yeniden adlandırabilir ya da **Brushes** panelindeki **Delete brush**
 ile kaldırabilirsiniz; silinen fırçayı kullanan çizgiler yeniden düz çizgi olur (bunu geri
 alabilirsiniz).
 
 ### Fırça kütüphanesi
 
-**Brushes** penceresinde bir de **Brush library** (fırça kütüphanesi) var: kare ile gelen 10
+**Brushes** panelinde bir de **Brush library** (fırça kütüphanesi) var: kare ile gelen 10
 ücretsiz fırça. **Basic Sketch**, **Fuzzy Ink**, **Teardrop Ink**, **Velvet** ve **Graphite Ink**
 Catherine'in mürekkep ve eskiz fırçaları; **Cloud**, **Charcoal**, **Scratch**, **Sparkle** ve
 **Splatter** Kenney'in parçacık resimlerinden yapıldı. Birine tıklayınca projeye eklenir (dokusu
@@ -415,7 +421,7 @@ Hepsi kamu malıdır (CC0); onlarla yaptıklarınızı dilediğiniz gibi kullana
 
 ### Photoshop ve Procreate fırçalarını içe aktarma
 
-1. **Brushes** penceresinde **Import brushes (.abr, .brushset)…**'a tıklayın ve bir Photoshop
+1. **Brushes** panelinde **Import brushes (.abr, .brushset)…**'a tıklayın ve bir Photoshop
    fırça dosyası (`.abr`) ya da Procreate fırçası (`.brush`) veya fırça seti (`.brushset`) seçin.
 2. Dosyada birden çok fırça varsa her fırçanın ucuyla bir liste açılır. İstemediklerinizin
    işaretini kaldırıp **Import**'a tıklayın.

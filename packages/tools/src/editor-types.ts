@@ -23,7 +23,7 @@ import type {
   ToolKeyEvent,
   LassoShape,
 } from "./tool";
-import { type LiquifyMode, type PenSettings } from "./tool";
+import { type LiquifyMode, type PenSettings, type RasterBrushToolId } from "./tool";
 
 /** Tıklama toleransı, ekran pikseli cinsinden (zoom'dan bağımsız). */
 export const HIT_RADIUS_PX = 6;
@@ -85,6 +85,11 @@ export interface EditorState {
   readonly fillGap: FillGap;
   /** Smudge aracının gücü (v2.26, 0–1): taşınan rengin ne kadar bırakıldığı. */
   readonly smudgeStrength: number;
+  /**
+   * Raster araçlarının fırça boyu, katman pikseli (önceden aracın içindeydi ve hiçbir yerde
+   * görünmüyordu; seçenek çubuğu Size alanında gösterir). Her aracın kendi boyu.
+   */
+  readonly rasterSizes: Readonly<Record<RasterBrushToolId, number>>;
   /** Hareket yolu gösterilsin mi (View → Motion Path; arayüz tercihi). */
   readonly showMotionPath: boolean;
   /**
@@ -172,6 +177,8 @@ export interface Editor {
   setFillGap(gap: FillGap): void;
   /** Smudge aracının gücü (v2.26, 0–1). */
   setSmudgeStrength(strength: number): void;
+  /** Raster aracının fırça boyu (1–500, katman pikseli). */
+  setRasterSize(tool: RasterBrushToolId, size: number): void;
   /** Kalem ayarları (v2.9). */
   setPen(pen: PenSettings): void;
   /** Araçların kullanıcıya kısa iletisi (ör. "No closed area here"). */

@@ -8,14 +8,13 @@ import {
   type RasterStrokePoint,
   type Tool,
   type ToolContext,
+  type RasterBrushToolId,
   type ToolPointerEvent,
 } from "../tool";
 
 // Raster fırçası ve silgisi (v2.0). İz katman pikseli cinsinden toplanır; bırakınca arayüzün
 // RasterPainter'ı pikselleri hesaplar ve çizimin yeni resmi tek bir komutla kaydedilir.
 
-const MIN_SIZE = 1;
-const MAX_SIZE = 500;
 const SIZE_STEP = 1.25;
 /** Örnekler arası en az uzaklık, katman pikseli. */
 const SAMPLE_SPACING = 0.75;
@@ -26,28 +25,25 @@ type Kind = "paint" | "erase" | "smudge";
 
 const SPECS: Record<
   Kind,
-  { id: string; label: string; shortcut: string; size: number; hint: string }
+  { id: RasterBrushToolId; label: string; shortcut: string; hint: string }
 > = {
   paint: {
     id: "paint-brush",
     label: "Paint Brush",
     shortcut: "5",
-    size: 8,
-    hint: "Paint pixels on a raster layer with the line color (pen pressure makes it thinner, tilting the pen makes it wider). [ and ] change the brush size.",
+    hint: "Paint pixels on a raster layer with the line color (pen pressure makes it thinner, tilting the pen makes it wider). Size (or [ and ]) sets the brush size.",
   },
   smudge: {
     id: "smudge",
     label: "Smudge",
     shortcut: "8",
-    size: 30,
-    hint: "Smudge pixels on a raster layer: drag the colors under the brush along (pen pressure makes it thinner). Uses the brush chosen for Paint Brush; Strength sets how far the color is carried. [ and ] change the size.",
+    hint: "Smudge pixels on a raster layer: drag the colors under the brush along (pen pressure makes it thinner). Uses the brush chosen for Paint Brush; Strength sets how far the color is carried. Size (or [ and ]) sets the size.",
   },
   erase: {
     id: "raster-eraser",
     label: "Raster Eraser",
     shortcut: "6",
-    size: 30,
-    hint: "Erase pixels on a raster layer with the brush chosen for Paint Brush (round with Plain line). [ and ] change the eraser size.",
+    hint: "Erase pixels on a raster layer with the brush chosen for Paint Brush (round with Plain line). Size (or [ and ]) sets the eraser size.",
   },
 };
 
@@ -70,7 +66,6 @@ let strokeCount = 0;
 
 export function createRasterBrushTool(kind: Kind): Tool {
   const spec = SPECS[kind];
-  let size = spec.size;
   let stroke: Stroke | null = null;
   /** İmlecin dünya konumu ve o andaki katman ölçeği (fırça dairesi için). */
   let cursor: { at: Vec2; scale: number } | null = null;
@@ -185,7 +180,7 @@ export function createRasterBrushTool(kind: Kind): Tool {
       done.points.push(sample(e, done.inverse));
       ctx.paintRaster(done.layerId, {
         points: done.points,
-        size,
+        size: ctx.rasterSize(spec.id),
         color: colorOf(ctx),
         erase: kind === "erase",
         ...(done.brush ? { brush: done.brush } : {}),
@@ -205,13 +200,13 @@ export function createRasterBrushTool(kind: Kind): Tool {
         return true;
       }
       if (e.key !== "]" && e.key !== "[") return false;
-      size =
-        e.key === "]" ? Math.min(MAX_SIZE, size * SIZE_STEP) : Math.max(MIN_SIZE, size / SIZE_STEP);
-      ctx.invalidate();
+      const size = ctx.rasterSize(spec.id);
+      ctx.setRasterSize(spec.id, e.key === "]" ? size * SIZE_STEP : size / SIZE_STEP);
       return true;
     },
 
     overlay(ctx) {
+      const size = ctx.rasterSize(spec.id);
       const scale = stroke?.scale ?? cursor?.scale ?? 1;
       const scales = stroke ? stroke.points.map(rasterPointScale) : [];
       const last = scales.at(-1) ?? 1;

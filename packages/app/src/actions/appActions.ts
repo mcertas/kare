@@ -8,6 +8,24 @@ import { EXAMPLES } from "../examples";
 import { effectiveShortcuts, type AppAction, type ShortcutOverrides } from "./actions";
 import { LANGUAGES, getLanguage, setLanguage } from "../i18n";
 
+/** Menüde onay işaretiyle durumu gösterilen aç/kapat ayarları. */
+export type ToggleId =
+  | "onion"
+  | "grid"
+  | "snap"
+  | "motionPath"
+  | "allPoints"
+  | "perfStats"
+  | "gpu"
+  | "tabletLayout"
+  | "leftHanded"
+  | "panel"
+  | "timeline"
+  | "history"
+  | "library"
+  | "autoUpdates"
+  | "betaUpdates";
+
 /** Eylemlerin uygulamadan ihtiyaç duyduğu her şey. */
 export interface ActionContext {
   readonly store: DocumentStore;
@@ -120,6 +138,8 @@ export interface ActionContext {
   /** Katman ekleme, çoğaltma, silme, gruplama, sembole çevirme (v2.16, Layer menüsü). */
   readonly layers: LayerOps;
   readonly notify: (text: string) => void;
+  /** Aç/kapat ayarı şu an açık mı (menüdeki onay işareti)? */
+  readonly isOn: (id: ToggleId) => boolean;
 }
 
 /** Uygulamanın tüm eylemleri; sıra, paletteki ve kısayol listesindeki sıradır. */
@@ -436,6 +456,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "Animation",
       shortcuts: ["Shift+O"],
       run: ctx.view.toggleOnion,
+      checked: () => ctx.isOn("onion"),
     },
 
     {
@@ -642,7 +663,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "View",
       shortcuts: [],
       run: () => setLanguage(language.id),
-      enabled: () => getLanguage() !== language.id,
+      checked: () => getLanguage() === language.id,
     })),
     {
       id: "view.grid",
@@ -650,6 +671,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "View",
       shortcuts: ["'"],
       run: ctx.view.toggleGrid,
+      checked: () => ctx.isOn("grid"),
     },
     {
       id: "view.snap",
@@ -657,6 +679,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "View",
       shortcuts: ["Shift+'"],
       run: ctx.view.toggleSnap,
+      checked: () => ctx.isOn("snap"),
     },
     {
       id: "view.motionPath",
@@ -664,6 +687,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "View",
       shortcuts: ["Shift+P"],
       run: ctx.view.toggleMotionPath,
+      checked: () => ctx.isOn("motionPath"),
     },
     {
       id: "view.allPoints",
@@ -671,6 +695,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "View",
       shortcuts: [],
       run: ctx.view.toggleAllPoints,
+      checked: () => ctx.isOn("allPoints"),
     },
     {
       id: "view.perfStats",
@@ -678,6 +703,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "View",
       shortcuts: [],
       run: ctx.view.togglePerfStats,
+      checked: () => ctx.isOn("perfStats"),
     },
     {
       id: "view.gpu",
@@ -685,6 +711,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "View",
       shortcuts: [],
       run: ctx.view.toggleGpu,
+      checked: () => ctx.isOn("gpu"),
     },
     {
       id: "view.tabletLayout",
@@ -692,6 +719,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "View",
       shortcuts: [],
       run: ctx.view.toggleTabletLayout,
+      checked: () => ctx.isOn("tabletLayout"),
     },
     {
       id: "view.leftHanded",
@@ -699,6 +727,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "View",
       shortcuts: [],
       run: ctx.view.toggleLeftHanded,
+      checked: () => ctx.isOn("leftHanded"),
     },
     {
       id: "view.commandPalette",
@@ -712,6 +741,13 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
 
     // Pencere
     {
+      id: "window.brushes",
+      label: "Brushes…",
+      category: "Window",
+      shortcuts: [],
+      run: () => ctx.panels.open("brushes"),
+    },
+    {
       id: "window.palette",
       label: "Color Palette…",
       category: "Window",
@@ -724,6 +760,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "Window",
       shortcuts: [],
       run: ctx.window.togglePanel,
+      checked: () => ctx.isOn("panel"),
     },
     {
       id: "window.timeline",
@@ -731,6 +768,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "Window",
       shortcuts: [],
       run: ctx.window.toggleTimeline,
+      checked: () => ctx.isOn("timeline"),
     },
     {
       id: "window.history",
@@ -738,6 +776,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "Window",
       shortcuts: ["Ctrl+H"],
       run: ctx.window.toggleHistory,
+      checked: () => ctx.isOn("history"),
     },
     {
       id: "window.library",
@@ -745,6 +784,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "Window",
       shortcuts: [],
       run: ctx.window.toggleLibrary,
+      checked: () => ctx.isOn("library"),
     },
     {
       id: "window.resetLayout",
@@ -777,6 +817,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "Help",
       shortcuts: [],
       run: ctx.help.toggleAutoUpdates,
+      checked: () => ctx.isOn("autoUpdates"),
       enabled: ctx.help.canCheckUpdates,
     },
     {
@@ -785,6 +826,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "Help",
       shortcuts: [],
       run: ctx.help.toggleBetaUpdates,
+      checked: () => ctx.isOn("betaUpdates"),
       enabled: ctx.help.canCheckUpdates,
     },
     ...EXAMPLES.map((example): AppAction => ({
@@ -903,6 +945,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "view.leftHanded",
   ],
   Window: [
+    "window.brushes",
     "window.palette",
     "window.panel",
     "window.timeline",
@@ -937,6 +980,8 @@ export function buildMenus(actions: readonly AppAction[], overrides: ShortcutOve
           label: action.label,
           shortcut: effectiveShortcuts(action, overrides)[0],
           disabled: !(action.enabled?.() ?? true),
+          // Eski kayıtlı yerleşimde alan olmayabilir (undefined): kapalı sayılır.
+          ...(action.checked ? { checked: action.checked() === true } : {}),
           onSelect: action.run,
         },
       ];

@@ -56,9 +56,13 @@ import type { EditorPointerEvent, Tool, ToolContext, ToolPointerEvent } from "./
 import {
   applyPressureCurve,
   DEFAULT_PEN,
+  DEFAULT_RASTER_SIZES,
   LASSO_SHAPES,
   LIQUIFY_MODES,
+  MAX_RASTER_SIZE,
+  MIN_RASTER_SIZE,
   PRESSURE_CURVES,
+  type RasterBrushToolId,
 } from "./tool";
 import {
   HIT_RADIUS_PX,
@@ -145,6 +149,7 @@ export function createEditor(
     editingTextId: null,
     fillGap: "small",
     smudgeStrength: 0.6,
+    rasterSizes: DEFAULT_RASTER_SIZES,
     showMotionPath: false,
     showAllPoints: false,
     pen: DEFAULT_PEN,
@@ -213,6 +218,15 @@ export function createEditor(
     state = next;
     for (const listener of stateListeners) listener();
     invalidate();
+  };
+
+  const setRasterSize = (tool: RasterBrushToolId, size: number) => {
+    if (!Number.isFinite(size)) return;
+    // Küçük boylarda yarım piksel, büyüklerde tam sayı: alan okunaklı kalır.
+    const clamped = Math.min(MAX_RASTER_SIZE, Math.max(MIN_RASTER_SIZE, size));
+    const next = clamped < 10 ? Math.round(clamped * 2) / 2 : Math.round(clamped);
+    if (next === state.rasterSizes[tool]) return;
+    setState({ ...state, rasterSizes: { ...state.rasterSizes, [tool]: next } });
   };
 
   const editText = (id: Id | null) => {
@@ -429,6 +443,8 @@ export function createEditor(
     editingText: () => state.editingTextId,
     fillGap: () => FILL_GAP_PX[state.fillGap],
     smudgeStrength: () => state.smudgeStrength,
+    rasterSize: (tool) => state.rasterSizes[tool],
+    setRasterSize,
     pen: () => state.pen,
     notify: (text) => {
       for (const listener of noticeListeners) listener(text);
@@ -755,6 +771,8 @@ export function createEditor(
     setFillGap(gap) {
       if (FILL_GAPS.includes(gap) && gap !== state.fillGap) setState({ ...state, fillGap: gap });
     },
+
+    setRasterSize,
 
     setSmudgeStrength(strength) {
       if (!Number.isFinite(strength)) return;

@@ -10,6 +10,8 @@ export interface AppAction {
   /** Varsayılan kısayollar ("Ctrl+S" biçiminde); kullanıcı değiştirebilir. */
   readonly shortcuts: readonly string[];
   readonly run: () => void;
+  /** Aç/kapat eylemi: açıksa menüde onay işareti görünür. */
+  readonly checked?: () => boolean;
   /** Kullanılamıyorsa menüde pasif görünür ve kısayolu çalışmaz. */
   readonly enabled?: () => boolean;
   /** Metin alanına yazarken de çalışsın mı (ör. Kaydet, komut paleti)? */

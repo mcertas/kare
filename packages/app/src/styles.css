@@ -554,6 +554,18 @@ textarea:focus-visible,
   outline: none;
 }
 
+/* Aç/kapat öğelerinin onay işareti için sol sütun; her öğede aynı genişlik, adlar hizalı. */
+.menu-check {
+  flex: none;
+  width: 12px;
+  margin-right: -16px;
+  text-align: center;
+}
+
+.menu-item > span:not(.menu-check) {
+  flex: 1;
+}
+
 .menu-item kbd {
   font: inherit;
   font-size: 12px;
@@ -2679,6 +2691,27 @@ kbd {
   min-width: 0;
 }
 
+/* Fırçalar panelini açan yazılı düğme (önceden küçük ⚙ simgesiydi). Başka bir fırça seçiliyse
+   adı yazar ve vurgulanır. */
+.brush-more {
+  height: 36px;
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brush-more[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Fırçalar paneli: ayar ızgarası iki sütun sığsın diye geniş ve uzun. */
+.floating-panel.floating-panel-brushes {
+  width: min(400px, calc(100vw - 24px));
+  max-height: min(85vh, 820px);
+}
+
 .icon-button.brush-button {
   width: 36px;
   height: 36px;
@@ -3554,4 +3587,52 @@ kbd {
 
 .prop-row.physics-sub {
   padding-left: 8px;
+}
+
+/* Bilgi düğmesi (InfoTip): fareyle üzerine gelmeden, dokunarak da okunan açıklama. */
+.info-tip {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
+  margin-left: 4px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-muted);
+  vertical-align: middle;
+}
+
+.info-tip[aria-expanded="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.info-tip-text {
+  position: fixed;
+  z-index: 200;
+  width: min(260px, calc(100vw - 16px));
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+  font-size: 12px;
+  font-weight: normal;
+  line-height: 1.4;
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.info-row {
+  display: flex;
+  align-items: center;
+}
+
+.info-row > :first-child {
+  flex: 1;
+  min-width: 0;
 }

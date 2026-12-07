@@ -15,6 +15,7 @@ import { useRef } from "react";
 import { t } from "../i18n";
 import { nextSetName, nextSwatchName, paletteEntries } from "../palette";
 import { Icon } from "./Icon";
+import { InfoTip } from "./InfoTip";
 
 // Renk paleti paneli (v2.26): adlı renk örnekleri ve renk takımları. Bir örneğin rengini
 // değiştirmek ona bağlı bütün şekilleri değiştirir; takım değiştirmek (ör. Gündüz → Gece) bütün
@@ -68,6 +69,11 @@ export function PalettePanel({ doc, store, editor, editorState }: PalettePanelPr
                 </option>
               ))}
             </select>
+            <InfoTip
+              text={t(
+                "A color set gives every palette color another value (Day, Night, a costume…). Switching the set recolors every shape linked to the palette. New set copies the current one.",
+              )}
+            />
           </label>
           <div className="palette-set-actions">
             <button

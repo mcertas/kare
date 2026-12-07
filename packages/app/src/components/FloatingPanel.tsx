@@ -58,7 +58,7 @@ export function FloatingPanel({
     <div
       ref={root}
       tabIndex={-1}
-      className="floating-panel"
+      className={`floating-panel floating-panel-${id}`}
       role="dialog"
       aria-label={title}
       data-panel={id}

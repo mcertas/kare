@@ -105,6 +105,34 @@ describe("Paint Brush ve Raster Eraser (v2.0)", () => {
     // Yatıklık da örneğe yazılır (v2.9); boyayıcı çapı ona göre büyütür.
     expect(strokes[0]?.points[0]?.tilt).toBe(0.5);
     expect(strokes[0]?.size).toBeCloseTo(10);
+    expect(h.editor.getState().rasterSizes["paint-brush"]).toBe(10);
+  });
+
+  it("her raster aracının boyu editör durumunda ayrı; alan sınırlar ve yuvarlar", async () => {
+    const strokes: RasterStroke[] = [];
+    const h = setup((src, _w, _h, stroke) => {
+      if (!("kind" in stroke)) strokes.push(stroke);
+      return Promise.resolve(src);
+    });
+    h.editor.setRasterSize("raster-eraser", 42.4);
+    expect(h.editor.getState().rasterSizes).toEqual({
+      "paint-brush": 8,
+      "raster-eraser": 42,
+      smudge: 30,
+    });
+    h.editor.setRasterSize("paint-brush", 0.1);
+    expect(h.editor.getState().rasterSizes["paint-brush"]).toBe(1);
+    h.editor.setRasterSize("paint-brush", 9000);
+    expect(h.editor.getState().rasterSizes["paint-brush"]).toBe(500);
+    h.editor.setRasterSize("paint-brush", Number.NaN);
+    expect(h.editor.getState().rasterSizes["paint-brush"]).toBe(500);
+    h.editor.setTool("raster-eraser");
+    h.drag([[10, 10]]);
+    await flush();
+    expect(strokes[0]?.size).toBe(42);
+    // Fırça dairesi de aynı boyda (katman ölçeği 1).
+    h.editor.pointerMove(h.event(20, 20));
+    expect(h.editor.getOverlay().brush?.radius).toBe(21);
   });
 
   it("raster olmayan katmanda boyamaz; ayrıca bildirim çıkmaz (uyarı seçenek çubuğunda)", () => {

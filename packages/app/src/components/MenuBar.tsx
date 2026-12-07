@@ -7,6 +7,8 @@ export type MenuEntry =
       /** Gösterilen kısayol metni (ör. "Ctrl+S"); kısayolun kendisi başka yerde işlenir. */
       readonly shortcut?: string;
       readonly disabled?: boolean;
+      /** Aç/kapat öğesinin durumu: verilirse onay işaretli menü öğesi. */
+      readonly checked?: boolean;
       readonly onSelect: () => void;
     }
   | "separator";
@@ -40,14 +42,14 @@ export function MenuBar({ menus }: { menus: readonly Menu[] }) {
     if (open === null) return;
     barRef.current
       ?.querySelector<HTMLButtonElement>(
-        `[data-menu="${open}"] .menu-popup [role="menuitem"]:not(:disabled)`,
+        `[data-menu="${open}"] .menu-popup :is([role="menuitem"], [role="menuitemcheckbox"]):not(:disabled)`,
       )
       ?.focus();
   }, [open]);
 
   const items = (index: number) => [
     ...(barRef.current?.querySelectorAll<HTMLButtonElement>(
-      `[data-menu="${index}"] .menu-popup [role="menuitem"]:not(:disabled)`,
+      `[data-menu="${index}"] .menu-popup :is([role="menuitem"], [role="menuitemcheckbox"]):not(:disabled)`,
     ) ?? []),
   ];
 
@@ -108,7 +110,8 @@ export function MenuBar({ menus }: { menus: readonly Menu[] }) {
                   <button
                     key={entry.label}
                     type="button"
-                    role="menuitem"
+                    role={entry.checked === undefined ? "menuitem" : "menuitemcheckbox"}
+                    aria-checked={entry.checked}
                     className="menu-item"
                     disabled={entry.disabled}
                     onClick={() => {
@@ -116,6 +119,9 @@ export function MenuBar({ menus }: { menus: readonly Menu[] }) {
                       entry.onSelect();
                     }}
                   >
+                    <span className="menu-check" aria-hidden="true">
+                      {entry.checked ? "✓" : ""}
+                    </span>
                     <span>{translate(entry.label)}</span>
                     {entry.shortcut && <kbd>{entry.shortcut}</kbd>}
                   </button>

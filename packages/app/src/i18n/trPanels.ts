@@ -1454,4 +1454,19 @@ export const trPanels: Catalog = {
   "Colored {areas} areas in {drawings} drawings.": "{drawings} çizimde {areas} alan boyandı.",
   "Colored {areas} areas.": "{areas} alan boyandı.",
   "Auto-color": "Otomatik boya",
+  // UI/UX incelemesi (2.26.x)
+  "Brush for new strokes": "Yeni çizgilerin fırçası",
+  "Brush of the selected shape": "Seçili şeklin fırçası",
+  "Brush of the {n} selected shapes": "Seçili {n} şeklin fırçası",
+  "The brush size is set with Size in the options bar.":
+    "Fırça boyutu seçenek çubuğundaki Boyut ile ayarlanır.",
+  "Spacing: gap between brush stamps, as % of the stroke width. Scatter: random shift of every stamp away from the stroke, as % of its width":
+    "Aralık: fırça damgaları arasındaki boşluk, çizgi genişliğinin %'si. Saçılma: her damganın çizgiden rastgele uzaklaşması, genişliğinin %'si",
+  "Reset settings": "Ayarları sıfırla",
+  "All brushes, the brush library, importing brushes and brush settings (spacing, jitter, taper…)":
+    "Bütün fırçalar, fırça kütüphanesi, fırça içe aktarma ve fırça ayarları (aralık, rastgelelik, incelme…)",
+  "Brushes…": "Fırçalar…",
+  "More about this": "Bununla ilgili daha fazla bilgi",
+  "A color set gives every palette color another value (Day, Night, a costume…). Switching the set recolors every shape linked to the palette. New set copies the current one.":
+    "Renk takımı her palet rengine başka bir değer verir (Gündüz, Gece, bir kostüm…). Takımı değiştirmek palete bağlı bütün şekillerin rengini değiştirir. Yeni takım geçerli takımı kopyalar.",
 };

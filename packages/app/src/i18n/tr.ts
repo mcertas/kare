@@ -194,15 +194,17 @@ export const tr: Catalog = {
     "Kemiğe tıklayarak seç, sonra ondan uzağa ya da ona doğru sürükleyerek gölgeli etki alanını büyüt ya da küçült. Esnek bağlı şekiller, alanında bulundukları kemikleri izler.",
   "On a layer inside a bone layer: paint to make the selected bone move these points more (Alt: less). Red = follows the bone fully, blue = not at all. Ctrl+click a bone to pick it; [ and ] change the brush size.":
     "Kemik katmanının içindeki bir katmanda: boyayarak seçili kemiğin bu noktaları daha çok taşımasını sağla (Alt: daha az). Kırmızı = kemiği tam izler, mavi = hiç izlemez. Ctrl+tık ile kemik seç; [ ve ] fırça boyutunu değiştirir.",
-  "Paint pixels on a raster layer with the line color (pen pressure makes it thinner, tilting the pen makes it wider). [ and ] change the brush size.":
-    "Raster katmanda çizgi rengiyle piksel boya (kalem basıncı inceltir, kalemi yatırmak genişletir). [ ve ] fırça boyutunu değiştirir.",
-  "Erase pixels on a raster layer with the brush chosen for Paint Brush (round with Plain line). [ and ] change the eraser size.":
-    "Raster katmanda Boya Fırçası için seçilen fırçayla piksel sil (Düz çizgide yuvarlak). [ ve ] silgi boyutunu değiştirir.",
-  "Smudge pixels on a raster layer: drag the colors under the brush along (pen pressure makes it thinner). Uses the brush chosen for Paint Brush; Strength sets how far the color is carried. [ and ] change the size.":
-    "Raster katmanda pikselleri yay: fırçanın altındaki renkleri sürükle (kalem basıncı inceltir). Boya Fırçası için seçilen fırçayı kullanır; Güç rengin ne kadar uzağa taşınacağını ayarlar. [ ve ] boyutu değiştirir.",
+  "Paint pixels on a raster layer with the line color (pen pressure makes it thinner, tilting the pen makes it wider). Size (or [ and ]) sets the brush size.":
+    "Raster katmanda çizgi rengiyle piksel boya (kalem basıncı inceltir, kalemi yatırmak genişletir). Boyut (ya da [ ve ]) fırça boyutunu ayarlar.",
+  "Erase pixels on a raster layer with the brush chosen for Paint Brush (round with Plain line). Size (or [ and ]) sets the eraser size.":
+    "Raster katmanda Boya Fırçası için seçilen fırçayla piksel sil (Düz çizgide yuvarlak). Boyut (ya da [ ve ]) silgi boyutunu ayarlar.",
+  "Smudge pixels on a raster layer: drag the colors under the brush along (pen pressure makes it thinner). Uses the brush chosen for Paint Brush; Strength sets how far the color is carried. Size (or [ and ]) sets the size.":
+    "Raster katmanda pikselleri yay: fırçanın altındaki renkleri sürükle (kalem basıncı inceltir). Boya Fırçası için seçilen fırçayı kullanır; Güç rengin ne kadar uzağa taşınacağını ayarlar. Boyut (ya da [ ve ]) boyutu ayarlar.",
   "How far the smudged color is carried: low leaves a short smear, high a long one":
     "Yayılan rengin ne kadar taşınacağı: düşük kısa, yüksek uzun bir iz bırakır",
   "Strength%": "Güç%",
+  "Brush size in the drawing's pixels ([ and ] change it too)":
+    "Fırça boyutu, çizimin pikseli cinsinden ([ ve ] de değiştirir)",
   "Select a warp layer, then drag its mesh points to bend everything inside it. Shift+click adds to the selection; drag on empty space to box-select. ] turns on soft selection (nearby points follow less) and grows it, [ shrinks or turns it off. Edit an action to drive the bend with a dial.":
     "Bükme katmanı seç, sonra ağ noktalarını sürükleyerek içindeki her şeyi bük. Shift+tık seçime ekler; boş yerde sürükleyerek kutuyla seç. ] yumuşak seçimi açar (yakındaki noktalar daha az izler) ve büyütür, [ küçültür ya da kapatır. Bükmeyi bir kadranla yönetmek için bir eylemi düzenle.",
   "Drag: move the camera (the scene follows the mouse). Alt+drag up/down: zoom in/out. Ctrl+drag: turn the camera around the page center (Shift: 15° steps). Makes keys on frames after 0, like layers.":

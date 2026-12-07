@@ -20,7 +20,6 @@ import {
 } from "@kare/core";
 import { useEffect, useRef, useState } from "react";
 import { addLibraryBrush, LIBRARY_URL, loadLibrary, type LibraryBrush } from "../brushLibrary";
-import { useFocusOnOpen } from "./focusOnOpen";
 import { decodePng, readBrushFile, readTextureFile } from "../brushImport";
 import { largeFileMessage } from "../fileLimits";
 import { addConvertedBrushes } from "../import/brushSet";
@@ -29,25 +28,19 @@ import { askBrushSet } from "./BrushSetDialog";
 import { BrushPreview, SWATCH_SIZE, swatchInk } from "./BrushPreview";
 import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
+import { InfoTip } from "./InfoTip";
+import { selectedStyleShapes } from "./StyleFields";
+import { isRasterBrushTool, type Editor, type EditorState } from "@kare/tools";
 
 import { t } from "../i18n";
-interface BrushDialogProps {
-  /** Asıl doküman ve depo: içe aktarılan fırçanın adı ve silinmesi dokümana aittir. */
+interface BrushesPanelProps {
+  /** Asıl doküman ve depo: fırçalar, dokular ve içe aktarılanlar ana dokümana aittir. */
   doc: KareDocument;
   store: DocumentStore;
-  /** `undefined`: düz çizgi seçili; pencerede yalnızca görüntüden fırça yapma görünür. */
-  brush: StrokeBrush | undefined;
-  /** Önizlemenin rengi ve kalınlığı (geçerli çizgi). */
-  color: string | null;
-  width: number;
-  /** Ayarları seçili şekillere ve yeni şekillere uygular (verilen transaction ile). */
-  onApply: (brush: StrokeBrush, transaction: string) => void;
-  /**
-   * Fırçayı hemen seçer (listeden tıklanan ya da içe aktarılan; pencere açık kalır, ayarları
-   * gösterilir). `undefined`: düz çizgi.
-   */
-  onSelect: (brush: StrokeBrush | undefined) => void;
-  onClose: () => void;
+  /** Düzenlenen doküman (sembol ya da aksiyon düzenlenirken onun görünümü): seçili şekiller. */
+  editDoc: KareDocument;
+  editor: Editor;
+  editorState: EditorState;
 }
 
 const percent = (n: number) => Math.round(n * 100);
@@ -77,25 +70,29 @@ function withDual(settings: BrushSettings, dual: BrushDual | undefined): BrushSe
 }
 
 /**
- * Fırça ayarları penceresi (Width hariç; o Color bölümündedir). Değişiklikler önce önizlemede
- * görünür, Apply ile tek undo adımında uygulanır; Cancel ya da Esc vazgeçer. İçe aktarılan
- * fırçanın adı da burada değişir, fırça buradan silinir; görüntüden yeni fırça da burada yapılır.
+ * Fırçalar paneli (yüzen panel; önceden Uygula/İptal isteyen bir pencereydi): fırça seçimi,
+ * kütüphane, içe aktarma ve seçili fırçanın ayarları. kare'nin geri kalanı gibi canlıdır: her
+ * değişiklik hemen seçili şekillere ve yeni çizgilere uygulanır, alan düzenlemesi tek undo adımı.
+ * Tek şekil seçiliyse onun fırçası, değilse yeni çizgilerin fırçası gösterilir.
  */
-export function BrushDialog({
-  doc,
-  store,
-  brush,
-  color,
-  width,
-  onApply,
-  onSelect,
-  onClose,
-}: BrushDialogProps) {
+export function BrushesPanel({ doc, store, editDoc, editor, editorState }: BrushesPanelProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
-  // Açılınca odak pencerede: Esc hemen kapatır (v2.10.1).
-  const dialogRef = useRef<HTMLDivElement>(null);
-  useFocusOnOpen(dialogRef);
+  const shapes = selectedStyleShapes(editDoc, editorState);
+  const style = (shapes.length === 1 ? shapes[0]?.style : undefined) ?? editorState.style;
+  const brush = style.brush;
+  const color = style.stroke;
+  // Raster araçlarında önizleme fırça boyuyla (çizgi kalınlığı orada etkisiz).
+  const rasterTool = isRasterBrushTool(editorState.toolId) ? editorState.toolId : null;
+  const width = rasterTool ? editorState.rasterSizes[rasterTool] : style.strokeWidth;
+  const onSelect = (next: StrokeBrush | undefined, transaction?: string) =>
+    editor.perform({ type: "style", patch: { brush: next }, transaction });
+  const target =
+    shapes.length === 0
+      ? t("Brush for new strokes")
+      : shapes.length === 1
+        ? t("Brush of the selected shape")
+        : t("Brush of the {n} selected shapes", { n: shapes.length });
 
   const setInput = useRef<HTMLInputElement>(null);
   // Fırça kütüphanesi (v2.26): kare ile gelen telifsiz fırçalar.
@@ -305,52 +302,32 @@ export function BrushDialog({
   );
 
   return (
-    <div
-      className="modal-backdrop"
-      onPointerDown={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div
-        ref={dialogRef}
-        tabIndex={-1}
-        className="modal brush-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="brush-title"
-        onKeyDown={(e) => {
-          if (e.key === "Escape") onClose();
-          // Yazarken uygulama kısayolları çalışmasın.
-          e.stopPropagation();
-        }}
-      >
-        <h2 id="brush-title">{t("Brushes")}</h2>
-        {library}
-        {brush ? (
-          <BrushSettingsForm
-            doc={doc}
-            store={store}
-            brush={brush}
-            color={color}
-            width={width}
-            importer={importer}
-            onApply={onApply}
-            onClose={onClose}
-          />
-        ) : (
-          <>
-            <p className="hint">
-              {t(
-                "The stroke is a plain line. Pick a brush above, or make one from an image: a black shape on a transparent background works best.",
-              )}
-            </p>
-            {importer}
-            <div className="modal-actions">
-              <button type="button" onClick={onClose}>
-                {t("Close")}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
+    <div className="brush-dialog brush-panel">
+      <p className="floating-panel-layer">{target}</p>
+      {library}
+      {brush ? (
+        <BrushSettingsForm
+          // Fırça değişince ad kutusu onunla yeniden başlar.
+          key={brush.id}
+          doc={doc}
+          store={store}
+          brush={brush}
+          color={color}
+          width={width}
+          raster={rasterTool !== null}
+          importer={importer}
+          onChange={onSelect}
+        />
+      ) : (
+        <>
+          <p className="hint">
+            {t(
+              "The stroke is a plain line. Pick a brush above, or make one from an image: a black shape on a transparent background works best.",
+            )}
+          </p>
+          {importer}
+        </>
+      )}
     </div>
   );
 }
@@ -361,42 +338,41 @@ interface BrushSettingsFormProps {
   brush: StrokeBrush;
   color: string | null;
   width: number;
-  /** Görüntüden fırça yapma düğmesi (pencerenin ortak parçası). */
+  /** Raster aracı etkin: boyu seçenek çubuğundaki Size ayarlar (Width değil). */
+  raster: boolean;
+  /** Görüntüden fırça yapma düğmesi (panelin ortak parçası). */
   importer: React.ReactNode;
-  onApply: (brush: StrokeBrush, transaction: string) => void;
-  onClose: () => void;
+  /** Ayarları hemen uygular (`undefined`: düz çizgi); alan düzenlemesi tek transaction. */
+  onChange: (brush: StrokeBrush | undefined, transaction?: string) => void;
 }
 
-/** Seçili fırçanın önizlemesi, adı (içe aktarılmışsa) ve ayarları; Apply ile uygulanır. */
+/** Seçili fırçanın önizlemesi, adı (içe aktarılmışsa) ve ayarları; değişiklikler canlıdır. */
 function BrushSettingsForm({
   doc,
   store,
   brush,
   color,
   width,
+  raster,
   importer,
-  onApply,
-  onClose,
+  onChange,
 }: BrushSettingsFormProps) {
-  const [settings, setSettings] = useState<BrushSettings>(brush.settings);
+  const { settings } = brush;
   const own = doc.brushes.find((b) => b.id === brush.id);
   const [name, setName] = useState(own?.name ?? "");
   const definition = findBrush(doc, brush.id);
-  const set = (patch: Partial<BrushSettings>) => setSettings({ ...settings, ...patch });
-  const draft: StrokeBrush = { ...brush, settings };
+  const apply = (next: BrushSettings, transaction?: string) =>
+    onChange({ ...brush, settings: next }, transaction);
+  const set = (patch: Partial<BrushSettings>, transaction?: string) =>
+    apply({ ...settings, ...patch }, transaction);
 
-  const apply = () => {
-    // Ad ve ayarlar tek undo adımı olsun.
-    const transaction = createId("tx");
+  /** İçe aktarılan fırçanın adı: kutudan çıkınca ya da Enter ile. */
+  const rename = () => {
     const trimmed = name.trim();
-    if (own && trimmed && trimmed !== own.name) {
-      store.execute(
-        updateBrush(store.getState().doc, own.id, { name: trimmed }, "Rename brush"),
-        transaction,
-      );
-    }
-    onApply(draft, transaction);
-    onClose();
+    if (!own) return;
+    if (!trimmed) setName(own.name);
+    else if (trimmed !== own.name)
+      store.execute(updateBrush(store.getState().doc, own.id, { name: trimmed }, "Rename brush"));
   };
 
   return (
@@ -405,8 +381,12 @@ function BrushSettingsForm({
         {t("Settings · {name}", { name: definition?.name ?? t("Missing brush") })}
       </h3>
 
-      <BrushPreview doc={doc} brush={draft} color={color ?? "#16171b"} width={width} />
-      <p className="hint">{t("The stroke width is set with Width in the options bar.")}</p>
+      <BrushPreview doc={doc} brush={brush} color={color ?? "#16171b"} width={width} />
+      <p className="hint">
+        {raster
+          ? t("The brush size is set with Size in the options bar.")
+          : t("The stroke width is set with Width in the options bar.")}
+      </p>
 
       {own && (
         <div
@@ -418,13 +398,23 @@ function BrushSettingsForm({
             value={name}
             aria-label={t("Brush name")}
             onChange={(e) => setName(e.target.value)}
+            onBlur={rename}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.currentTarget.blur();
+              if (e.key === "Escape") {
+                setName(own.name);
+                e.currentTarget.blur();
+              }
+            }}
           />
           <button
             type="button"
             title={t("Delete this brush from the project; strokes that use it become plain lines")}
             onClick={() => {
-              store.execute(deleteBrush(store.getState().doc, own.id));
-              onClose();
+              // Fırça gidince seçim de düz çizgiye döner (tek undo adımı).
+              const transaction = createId("tx");
+              store.execute(deleteBrush(store.getState().doc, own.id), transaction);
+              onChange(undefined, transaction);
             }}
           >
             {t("Delete brush")}
@@ -433,7 +423,14 @@ function BrushSettingsForm({
       )}
 
       <section className="brush-section">
-        <h4>{t("Stamps")}</h4>
+        <h4>
+          {t("Stamps")}
+          <InfoTip
+            text={t(
+              "Spacing: gap between brush stamps, as % of the stroke width. Scatter: random shift of every stamp away from the stroke, as % of its width",
+            )}
+          />
+        </h4>
         <div className="brush-grid">
           <div title={t("Gap between brush stamps, as % of the stroke width")}>
             <NumberField
@@ -442,7 +439,7 @@ function BrushSettingsForm({
               value={settings.spacing}
               min={1}
               max={1000}
-              onCommit={(spacing) => set({ spacing })}
+              onCommit={(spacing, tx) => set({ spacing }, tx)}
             />
           </div>
           <div title={t("Random shift of every stamp away from the stroke, as % of its width")}>
@@ -452,14 +449,17 @@ function BrushSettingsForm({
               value={percent(settings.scatter)}
               min={0}
               max={500}
-              onCommit={(v) => set({ scatter: v / 100 })}
+              onCommit={(v, tx) => set({ scatter: v / 100 }, tx)}
             />
           </div>
         </div>
       </section>
 
       <section className="brush-section" title={t("Random variation for every stamp")}>
-        <h4>{t("Jitter")}</h4>
+        <h4>
+          {t("Jitter")}
+          <InfoTip text={t("Random variation for every stamp")} />
+        </h4>
         <div className="brush-grid">
           <NumberField
             className="axis-field"
@@ -467,7 +467,7 @@ function BrushSettingsForm({
             value={settings.angleJitter}
             min={0}
             max={180}
-            onCommit={(angleJitter) => set({ angleJitter })}
+            onCommit={(angleJitter, tx) => set({ angleJitter }, tx)}
           />
           <NumberField
             className="axis-field"
@@ -475,7 +475,7 @@ function BrushSettingsForm({
             value={percent(settings.sizeJitter)}
             min={0}
             max={100}
-            onCommit={(v) => set({ sizeJitter: v / 100 })}
+            onCommit={(v, tx) => set({ sizeJitter: v / 100 }, tx)}
           />
           <NumberField
             className="axis-field"
@@ -483,7 +483,7 @@ function BrushSettingsForm({
             value={percent(settings.opacityJitter)}
             min={0}
             max={100}
-            onCommit={(v) => set({ opacityJitter: v / 100 })}
+            onCommit={(v, tx) => set({ opacityJitter: v / 100 }, tx)}
           />
         </div>
       </section>
@@ -492,7 +492,10 @@ function BrushSettingsForm({
         className="brush-section"
         title={t("Thin ends of open strokes, as % of the stroke length")}
       >
-        <h4>{t("Taper")}</h4>
+        <h4>
+          {t("Taper")}
+          <InfoTip text={t("Thin ends of open strokes, as % of the stroke length")} />
+        </h4>
         <div className="brush-grid">
           <NumberField
             className="axis-field"
@@ -500,7 +503,7 @@ function BrushSettingsForm({
             value={percent(settings.taperStart)}
             min={0}
             max={50}
-            onCommit={(v) => set({ taperStart: v / 100 })}
+            onCommit={(v, tx) => set({ taperStart: v / 100 }, tx)}
           />
           <NumberField
             className="axis-field"
@@ -508,7 +511,7 @@ function BrushSettingsForm({
             value={percent(settings.taperEnd)}
             min={0}
             max={50}
-            onCommit={(v) => set({ taperEnd: v / 100 })}
+            onCommit={(v, tx) => set({ taperEnd: v / 100 }, tx)}
           />
         </div>
       </section>
@@ -524,32 +527,46 @@ function BrushSettingsForm({
             />
             {t("Follow stroke direction")}
           </label>
-          <label
-            className="check-row"
-            title={t(
-              "Paint the brush in the stroke color: dark parts become the stroke color, light and transparent parts disappear",
-            )}
-          >
-            <input
-              type="checkbox"
-              checked={settings.tint}
-              onChange={(e) => set({ tint: e.target.checked })}
+          <div className="info-row">
+            <label
+              className="check-row"
+              title={t(
+                "Paint the brush in the stroke color: dark parts become the stroke color, light and transparent parts disappear",
+              )}
+            >
+              <input
+                type="checkbox"
+                checked={settings.tint}
+                onChange={(e) => set({ tint: e.target.checked })}
+              />
+              {t("Tint with stroke color")}
+            </label>
+            <InfoTip
+              text={t(
+                "Paint the brush in the stroke color: dark parts become the stroke color, light and transparent parts disappear",
+              )}
             />
-            {t("Tint with stroke color")}
-          </label>
-          <label
-            className="check-row"
-            title={t(
-              "On: the stroke looks the same on every frame. Off: the random variation changes every frame (a hand-drawn 'boiling' line)",
-            )}
-          >
-            <input
-              type="checkbox"
-              checked={settings.stable}
-              onChange={(e) => set({ stable: e.target.checked })}
+          </div>
+          <div className="info-row">
+            <label
+              className="check-row"
+              title={t(
+                "On: the stroke looks the same on every frame. Off: the random variation changes every frame (a hand-drawn 'boiling' line)",
+              )}
+            >
+              <input
+                type="checkbox"
+                checked={settings.stable}
+                onChange={(e) => set({ stable: e.target.checked })}
+              />
+              {t("Same on every frame")}
+            </label>
+            <InfoTip
+              text={t(
+                "On: the stroke looks the same on every frame. Off: the random variation changes every frame (a hand-drawn 'boiling' line)",
+              )}
             />
-            {t("Same on every frame")}
-          </label>
+          </div>
         </div>
       </section>
 
@@ -557,14 +574,14 @@ function BrushSettingsForm({
         doc={doc}
         store={store}
         grain={settings.grain}
-        onChange={(grain) => setSettings(withGrain(settings, grain))}
+        onChange={(grain, tx) => apply(withGrain(settings, grain), tx)}
       />
       <DualFields
         doc={doc}
         dual={settings.dual}
-        onChange={(dual) => setSettings(withDual(settings, dual))}
+        onChange={(dual, tx) => apply(withDual(settings, dual), tx)}
       />
-      <WetFields wet={settings.wet} onChange={(wet) => setSettings(withWet(settings, wet))} />
+      <WetFields wet={settings.wet} onChange={(wet, tx) => apply(withWet(settings, wet), tx)} />
 
       <div className="brush-import">{importer}</div>
 
@@ -573,15 +590,9 @@ function BrushSettingsForm({
           type="button"
           disabled={!definition}
           title={t("Go back to this brush's own settings")}
-          onClick={() => definition && setSettings(definition.defaults)}
+          onClick={() => definition && apply(definition.defaults)}
         >
-          {t("Reset")}
-        </button>
-        <button type="button" onClick={onClose}>
-          {t("Cancel")}
-        </button>
-        <button type="button" className="primary" onClick={apply}>
-          {t("Apply")}
+          {t("Reset settings")}
         </button>
       </div>
     </>
@@ -592,7 +603,7 @@ interface GrainFieldsProps {
   doc: KareDocument;
   store: DocumentStore;
   grain: BrushGrain | undefined;
-  onChange: (grain: BrushGrain | undefined) => void;
+  onChange: (grain: BrushGrain | undefined, transaction?: string) => void;
 }
 
 /** İsteğe bağlı fırça özelliğinin kartı: başlıkta aç/kapat kutusu, açıksa ayarları. */
@@ -611,10 +622,13 @@ function BrushCard({
 }) {
   return (
     <div className={on ? "brush-card on" : "brush-card"}>
-      <label className="check-row brush-card-title" title={hint}>
-        <input type="checkbox" checked={on} onChange={(e) => onToggle(e.target.checked)} />
-        {title}
-      </label>
+      <div className="info-row">
+        <label className="check-row brush-card-title" title={hint}>
+          <input type="checkbox" checked={on} onChange={(e) => onToggle(e.target.checked)} />
+          {title}
+        </label>
+        <InfoTip text={hint} />
+      </div>
       {on && <div className="brush-grid">{children}</div>}
     </div>
   );
@@ -627,7 +641,8 @@ function BrushCard({
 function GrainFields({ doc, store, grain, onChange }: GrainFieldsProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
-  const set = (patch: Partial<BrushGrain>) => grain && onChange({ ...grain, ...patch });
+  const set = (patch: Partial<BrushGrain>, tx?: string) =>
+    grain && onChange({ ...grain, ...patch }, tx);
 
   const importTexture = async (file: File) => {
     setError(null);
@@ -708,6 +723,11 @@ function GrainFields({ doc, store, grain, onChange }: GrainFieldsProps) {
               <option value="paper">{t("On the paper")}</option>
               <option value="stamp">{t("With each stamp")}</option>
             </select>
+            <InfoTip
+              text={t(
+                "On the paper: the texture stays put and strokes pass over it. With each stamp: every stamp carries the texture",
+              )}
+            />
           </div>
           <NumberField
             className="axis-field"
@@ -715,7 +735,7 @@ function GrainFields({ doc, store, grain, onChange }: GrainFieldsProps) {
             value={Math.round(grain.scale * 100)}
             min={5}
             max={1000}
-            onCommit={(v) => set({ scale: v / 100 })}
+            onCommit={(v, tx) => set({ scale: v / 100 }, tx)}
           />
           <NumberField
             className="axis-field"
@@ -723,7 +743,7 @@ function GrainFields({ doc, store, grain, onChange }: GrainFieldsProps) {
             value={percent(grain.depth)}
             min={0}
             max={100}
-            onCommit={(v) => set({ depth: v / 100 })}
+            onCommit={(v, tx) => set({ depth: v / 100 }, tx)}
           />
           <div title={t("Positive: the texture takes more paint away; negative: less")}>
             <NumberField
@@ -732,7 +752,7 @@ function GrainFields({ doc, store, grain, onChange }: GrainFieldsProps) {
               value={percent(grain.brightness ?? 0)}
               min={-100}
               max={100}
-              onCommit={(v) => set({ brightness: v / 100 })}
+              onCommit={(v, tx) => set({ brightness: v / 100 }, tx)}
             />
           </div>
           <div title={t("Positive: sharper texture with harder edges; negative: softer")}>
@@ -742,7 +762,7 @@ function GrainFields({ doc, store, grain, onChange }: GrainFieldsProps) {
               value={percent(grain.contrast ?? 0)}
               min={-100}
               max={300}
-              onCommit={(v) => set({ contrast: v / 100 })}
+              onCommit={(v, tx) => set({ contrast: v / 100 }, tx)}
             />
           </div>
           <label
@@ -766,7 +786,7 @@ function GrainFields({ doc, store, grain, onChange }: GrainFieldsProps) {
 interface DualFieldsProps {
   doc: KareDocument;
   dual: BrushDual | undefined;
-  onChange: (dual: BrushDual | undefined) => void;
+  onChange: (dual: BrushDual | undefined, transaction?: string) => void;
 }
 
 /**
@@ -774,7 +794,8 @@ interface DualFieldsProps {
  * ve çizgiyi maskeler. Uç yerleşik fırçalardan ya da projeye yüklenenlerden seçilir.
  */
 function DualFields({ doc, dual, onChange }: DualFieldsProps) {
-  const set = (patch: Partial<BrushDual>) => dual && onChange({ ...dual, ...patch });
+  const set = (patch: Partial<BrushDual>, tx?: string) =>
+    dual && onChange({ ...dual, ...patch }, tx);
   const choices = [...listBrushes(), ...doc.brushes];
   return (
     <BrushCard
@@ -822,6 +843,11 @@ function DualFields({ doc, dual, onChange }: DualFieldsProps) {
               <option value="intersect">{t("Keep where both")}</option>
               <option value="subtract">{t("Cut out")}</option>
             </select>
+            <InfoTip
+              text={t(
+                "Keep where both: paint stays only where the second tip also stamps. Cut out: the second tip removes paint",
+              )}
+            />
           </div>
           <NumberField
             className="axis-field"
@@ -829,7 +855,7 @@ function DualFields({ doc, dual, onChange }: DualFieldsProps) {
             value={percent(dual.size)}
             min={5}
             max={500}
-            onCommit={(v) => set({ size: v / 100 })}
+            onCommit={(v, tx) => set({ size: v / 100 }, tx)}
           />
           <NumberField
             className="axis-field"
@@ -837,7 +863,7 @@ function DualFields({ doc, dual, onChange }: DualFieldsProps) {
             value={dual.spacing}
             min={1}
             max={1000}
-            onCommit={(spacing) => set({ spacing })}
+            onCommit={(spacing, tx) => set({ spacing }, tx)}
           />
           <NumberField
             className="axis-field"
@@ -845,7 +871,7 @@ function DualFields({ doc, dual, onChange }: DualFieldsProps) {
             value={percent(dual.scatter)}
             min={0}
             max={500}
-            onCommit={(v) => set({ scatter: v / 100 })}
+            onCommit={(v, tx) => set({ scatter: v / 100 }, tx)}
           />
           <NumberField
             className="axis-field"
@@ -853,7 +879,7 @@ function DualFields({ doc, dual, onChange }: DualFieldsProps) {
             value={dual.angleJitter}
             min={0}
             max={180}
-            onCommit={(angleJitter) => set({ angleJitter })}
+            onCommit={(angleJitter, tx) => set({ angleJitter }, tx)}
           />
           <NumberField
             className="axis-field"
@@ -861,7 +887,7 @@ function DualFields({ doc, dual, onChange }: DualFieldsProps) {
             value={percent(dual.sizeJitter)}
             min={0}
             max={100}
-            onCommit={(v) => set({ sizeJitter: v / 100 })}
+            onCommit={(v, tx) => set({ sizeJitter: v / 100 }, tx)}
           />
         </>
       )}
@@ -878,9 +904,9 @@ function WetFields({
   onChange,
 }: {
   wet: BrushWet | undefined;
-  onChange: (wet: BrushWet | undefined) => void;
+  onChange: (wet: BrushWet | undefined, transaction?: string) => void;
 }) {
-  const set = (patch: Partial<BrushWet>) => wet && onChange({ ...wet, ...patch });
+  const set = (patch: Partial<BrushWet>, tx?: string) => wet && onChange({ ...wet, ...patch }, tx);
   return (
     <BrushCard
       title={t("Wet paint (Paint Brush)")}
@@ -898,7 +924,7 @@ function WetFields({
             value={percent(wet.mix)}
             min={0}
             max={100}
-            onCommit={(v) => set({ mix: v / 100 })}
+            onCommit={(v, tx) => set({ mix: v / 100 }, tx)}
           />
           <NumberField
             className="axis-field"
@@ -906,10 +932,10 @@ function WetFields({
             value={percent(wet.dilution)}
             min={0}
             max={100}
-            onCommit={(v) => set({ dilution: v / 100 })}
+            onCommit={(v, tx) => set({ dilution: v / 100 }, tx)}
           />
           <div
-            className="full"
+            className="full info-row"
             title={t(
               "Mix: how much of the color under the brush is picked up. Water: thins the paint. Lasts: how many brush widths the paint goes before it runs out (0: never)",
             )}
@@ -920,7 +946,12 @@ function WetFields({
               value={wet.charge}
               min={0}
               max={1000}
-              onCommit={(charge) => set({ charge })}
+              onCommit={(charge, tx) => set({ charge }, tx)}
+            />
+            <InfoTip
+              text={t(
+                "Mix: how much of the color under the brush is picked up. Water: thins the paint. Lasts: how many brush widths the paint goes before it runs out (0: never)",
+              )}
             />
           </div>
         </>

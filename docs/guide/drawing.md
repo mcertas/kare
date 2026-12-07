@@ -300,7 +300,8 @@ traditional frame-by-frame animation.
    **Brush** buttons in the options bar work here too: with Pencil, Soft Round, Chalk or a brush
    made from your own image, the paint is stamped with that brush and its settings (spacing,
    jitter, scatter, taper), like a brushed line. **Raster Eraser** (6) erases with the same brush (round with **Plain line**).
-   `[` and `]` change the size of either one.
+   **Size** in the options bar sets the size of each tool (each one remembers its own); `[` and
+   `]` change it too.
    **Smudge** (8) drags the colors under the brush along, like a finger in wet paint; it uses
    the brush chosen for Paint Brush (Soft Round with **Plain line**), and **Strength%** in the
    options bar sets how far the color is carried.
@@ -329,16 +330,19 @@ looks soft when you zoom in a lot. Lottie export leaves raster layers out.
 By default a stroke is a plain line. With a brush, kare stamps a brush image along the stroke
 instead, for a hand-drawn look. The fill does not change.
 
-<img src="images/brush-dialog.png" alt="Brush settings" width="440">
+<img src="images/brush-dialog.png" alt="Brush settings" width="400">
 
 1. Select the shapes you want to change (or select nothing to set the brush for new shapes).
 2. In the options bar, click a brush next to **Brush**: the first button (a short line) is **Plain
    line** (a normal stroke), then **Soft Round**, **Pencil** and **Ink** (tapered ends), each
    shown by its tip: the shape each brush stamps along the stroke.
-3. The gear button opens the **Brushes** window. It shows every brush as a button: the
-   built-in ones (also **Chalk** and **Dots**) and, under **Loaded brushes**, the ones loaded
-   into this project. Click one to use it; its settings appear below, and the preview strip
-   shows the result as you change:
+3. **Brushes…** after the brush buttons (or **Window → Brushes…**) opens the **Brushes** panel.
+   It floats over the canvas and stays open while you draw. It shows every brush as a button:
+   the built-in ones (also **Chalk** and **Dots**) and, under **Loaded brushes**, the ones
+   loaded into this project. When another brush is in use, the button shows its name. Click a
+   brush to use it; its settings appear below. Every change applies right away to the selected
+   shapes (or new strokes) and the preview strip shows the result. Tap **?** next to a setting
+   to read what it does; this works with a pen or a finger too:
    - **Spacing**: the gap between stamps, as a percentage of the stroke width.
    - **Jitter**: random variation of **Angle°**, **Size%**, **Opacity%** and **Scatter%** for
      every stamp.
@@ -365,30 +369,31 @@ instead, for a hand-drawn look. The fill does not change.
      **Mix%** sets how much it picks up, **Water%** thins the paint, and **Lasts ×** makes the
      paint run out after that many brush widths (0: never). Brushed lines ignore it. Grain and a
      dual brush shape wet paint and Smudge too.
-4. Click **Apply** (one undo step), **Cancel** (or Esc) to discard, or **Reset** to go back
-   to the brush's own settings.
+4. Editing a field is one undo step. **Reset settings** goes back to the brush's own
+   settings.
 
-The stroke width is still set with **Width** in the options bar. A brush stroke looks the
+The stroke width is still set with **Width** in the options bar (on raster layers, the brush
+size is set with **Size**). A brush stroke looks the
 same every time, in the editor, the player and exported videos.
 
 ### Make your own brush from an image
 
-1. Click the gear button under **Brush** to open the **Brushes** window.
+1. Click **Brushes…** next to **Brush** in the options bar to open the **Brushes** panel.
 2. Click **Load brush from image…** and choose a PNG, WebP, GIF or JPEG. A black shape on a
    transparent background works best. Images larger than 256 pixels are scaled down.
-3. The new brush is selected right away and its settings open in the same window.
+3. The new brush is selected right away and its settings open in the same panel.
 4. With **Tint with stroke color** on, the dark, opaque parts of the image take the stroke
    color and the light or transparent parts disappear (like Moho). With it off, the image is
    stamped in its own colors.
 
-Loaded brushes appear in the **Brushes** window under **Loaded brushes**. They are saved inside
+Loaded brushes appear in the **Brushes** panel under **Loaded brushes**. They are saved inside
 the project file, so they come along when you open the file on another computer. You can
-rename a loaded brush or remove it with **Delete brush** in the **Brushes** window;
+rename a loaded brush or remove it with **Delete brush** in the **Brushes** panel;
 strokes that used a deleted brush become plain lines again (you can undo this).
 
 ### Brush library
 
-The **Brushes** window also has a **Brush library**: 10 free brushes that come with kare.
+The **Brushes** panel also has a **Brush library**: 10 free brushes that come with kare.
 **Basic Sketch**, **Fuzzy Ink**, **Teardrop Ink**, **Velvet** and **Graphite Ink** are
 Catherine's inking and sketching brushes; **Cloud**, **Charcoal**, **Scratch**, **Sparkle** and
 **Splatter** are made from Kenney's particle images. Click one to add it to the project (with
@@ -398,7 +403,7 @@ any way you like.
 
 ### Import Photoshop and Procreate brushes
 
-1. In the **Brushes** window, click **Import brushes (.abr, .brushset)…** and choose a
+1. In the **Brushes** panel, click **Import brushes (.abr, .brushset)…** and choose a
    Photoshop brush file (`.abr`) or a Procreate brush (`.brush`) or brush set (`.brushset`).
 2. If it has more than one brush, a list shows each brush's tip. Untick the ones you don't
    want and click **Import**.

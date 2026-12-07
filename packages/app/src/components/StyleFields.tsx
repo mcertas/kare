@@ -31,6 +31,10 @@ interface StyleFieldsProps {
   mainStore: DocumentStore;
   editor: Editor;
   editorState: EditorState;
+  /** Çizgi kalınlığını gizler (raster katmanda etkisiz; fırça boyu ayrı alandır). */
+  hideWidth?: boolean;
+  /** Fırçalar panelini açar. */
+  onOpenBrushes?: (() => void) | undefined;
 }
 
 /** Seçili şekiller (etkin vektör katmanında); renk alanları bunları değiştirir. */
@@ -40,7 +44,15 @@ export function selectedStyleShapes(doc: KareDocument, editorState: EditorState)
   return layer?.type === "vector" ? selectedShapes(layer, editorState.selection) : [];
 }
 
-export function StyleFields({ doc, mainDoc, mainStore, editor, editorState }: StyleFieldsProps) {
+export function StyleFields({
+  doc,
+  mainDoc,
+  mainStore,
+  editor,
+  editorState,
+  hideWidth = false,
+  onOpenBrushes,
+}: StyleFieldsProps) {
   const { activeLayerId } = editorState;
   const shapes = selectedStyleShapes(doc, editorState);
   // Tek şekil seçiliyse onun renkleri, değilse yeni şekillerin renkleri gösterilir.
@@ -151,20 +163,21 @@ export function StyleFields({ doc, mainDoc, mainStore, editor, editorState }: St
         onChange={(stroke, tx) => setStyle({ stroke }, tx)}
         palette={paletteChoice("stroke")}
       />
-      <NumberField
-        label={t("Width")}
-        value={style.strokeWidth}
-        min={0}
-        max={500}
-        onCommit={(strokeWidth, tx) => setStyle({ strokeWidth }, tx)}
-      />
+      {!hideWidth && (
+        <NumberField
+          label={t("Width")}
+          value={style.strokeWidth}
+          min={0}
+          max={500}
+          onCommit={(strokeWidth, tx) => setStyle({ strokeWidth }, tx)}
+        />
+      )}
       <BrushFields
         doc={mainDoc}
-        store={mainStore}
         brush={style.brush}
-        color={style.stroke}
         width={style.strokeWidth}
         onChange={(patch, tx) => setStyle(patch, tx)}
+        onOpenBrushes={onOpenBrushes}
       />
     </div>
   );

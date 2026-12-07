@@ -21,6 +21,8 @@ import {
   type FillGap,
   type GridSettings,
   type PenSettings,
+  RASTER_BRUSH_TOOLS,
+  type RasterBrushToolId,
 } from "@kare/tools";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { shortcutMap, type ShortcutOverrides } from "./actions/actions";
@@ -243,6 +245,18 @@ export function App({
     [editor],
   );
   useEffect(() => writePreference("pen", editorState.pen), [editorState.pen]);
+  // Raster araçlarının fırça boyları da tercih olarak hatırlanır.
+  useEffect(() => {
+    const sizes = readPreference<Partial<Record<RasterBrushToolId, number>>>("rasterSizes", {});
+    for (const tool of RASTER_BRUSH_TOOLS) {
+      const size = sizes[tool];
+      if (typeof size === "number") editor.setRasterSize(tool, size);
+    }
+  }, [editor]);
+  useEffect(
+    () => writePreference("rasterSizes", editorState.rasterSizes),
+    [editorState.rasterSizes],
+  );
   useEffect(
     () => editor.subscribeNotice((text) => setNotice({ kind: "info", text: translate(text) })),
     [editor],
@@ -770,6 +784,7 @@ export function App({
         mainStore={store}
         editor={editor}
         editorState={editorState}
+        onOpenPanel={openPanel}
         {...(tablet
           ? { layers: { open: drawerOpen, onToggle: () => setDrawerOpen(!drawerOpen) } }
           : {})}

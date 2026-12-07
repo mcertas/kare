@@ -16,14 +16,15 @@ import {
   type DocumentStore,
   type KareDocument,
   type ParticleLayer,
+  type StrokeBrush,
 } from "@kare/core";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useSyncExternalStore } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BrushDialog } from "../src/components/BrushDialog";
+import { BrushesPanel } from "../src/components/BrushesPanel";
 import { PalettePanel } from "../src/components/PalettePanel";
 import { addPaletteSet as addSet } from "@kare/core";
-import type { Editor, EditorState } from "@kare/tools";
+import { createDefaultTools, createEditor, type Editor, type EditorState } from "@kare/tools";
 import { BrushSetDialog } from "../src/components/BrushSetDialog";
 import { DEFAULT_BRUSH_SETTINGS } from "@kare/core";
 import { NumberField } from "../src/components/NumberField";
@@ -170,81 +171,75 @@ describe("Parçacık paneli", () => {
   });
 });
 
-describe("Fırça penceresi: doku (v2.26)", () => {
-  it("doku açılır, dokusu ve derinliği seçilir, Apply ile uygulanır; kapatınca alan kalkar", () => {
+/** Fırçalar paneli gerçek bir editörle (canlı: her değişiklik hemen stile uygulanır). */
+function brushesPanel(store: DocumentStore, brush?: StrokeBrush) {
+  const editor = createEditor(store, createDefaultTools());
+  if (brush) editor.perform({ type: "style", patch: { brush } });
+  const Panel = () => {
+    const doc = useSyncExternalStore(store.subscribe, () => store.getState().doc);
+    const editorState = useSyncExternalStore(editor.subscribe, editor.getState);
+    return (
+      <BrushesPanel
+        doc={doc}
+        store={store}
+        editDoc={doc}
+        editor={editor}
+        editorState={editorState}
+      />
+    );
+  };
+  render(<Panel />);
+  return { editor, settings: () => editor.getState().style.brush?.settings };
+}
+
+describe("Fırçalar paneli: doku (v2.26)", () => {
+  it("doku açılır, dokusu ve derinliği seçilir, hemen uygulanır; kapatınca alan kalkar", () => {
     const base = createDocument();
     const texture = createDocumentTexture("Linen", "data:image/png;base64,AA==", 4, 4);
     const store = createDocumentStore(addTexture(base, texture).apply(base));
     const pencil = strokeBrush("builtin:pencil");
     if (!pencil) throw new Error("pencil yok");
-    const onApply = vi.fn();
-    const props = {
-      doc: store.getState().doc,
-      store,
-      brush: pencil,
-      color: "#000000",
-      width: 8,
-      onApply,
-      onSelect: () => undefined,
-      onClose: () => undefined,
-    };
-    const view = render(<BrushDialog {...props} />);
+    const panel = brushesPanel(store, pencil);
+    // Uygula düğmesi yok: panel canlıdır.
+    expect(screen.queryByRole("button", { name: "Apply" })).toBeNull();
     fireEvent.click(screen.getByRole("checkbox", { name: "Grain" }));
+    expect(panel.settings()?.grain).toEqual(DEFAULT_GRAIN);
     // Projenin dokuları da listede.
     fireEvent.change(screen.getByRole("combobox", { name: "Grain texture" }), {
       target: { value: texture.id },
     });
     const depth = screen.getByRole("spinbutton", { name: "Depth%" });
+    fireEvent.focus(depth);
+    fireEvent.change(depth, { target: { value: "3" } });
     fireEvent.change(depth, { target: { value: "30" } });
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-    expect(onApply.mock.calls[0]?.[0].settings.grain).toEqual({
+    expect(panel.settings()?.grain).toEqual({
       ...DEFAULT_GRAIN,
       textureId: texture.id,
       depth: 0.3,
     });
-
-    view.unmount();
-    const grained = { ...pencil, settings: { ...pencil.settings, grain: DEFAULT_GRAIN } };
-    render(<BrushDialog {...props} brush={grained} />);
     fireEvent.click(screen.getByRole("checkbox", { name: "Grain" }));
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-    expect(onApply.mock.calls[1]?.[0].settings).not.toHaveProperty("grain");
+    expect(panel.settings()).not.toHaveProperty("grain");
   });
 });
 
-describe("Fırça penceresi: ikili fırça (v2.26)", () => {
-  it("açılır, ucu ve kipi seçilir, Apply ile uygulanır", () => {
+describe("Fırçalar paneli: ikili fırça (v2.26)", () => {
+  it("açılır, ucu ve kipi seçilir, hemen uygulanır", () => {
     const store = createDocumentStore(createDocument());
     const ink = strokeBrush("builtin:ink");
     if (!ink) throw new Error("ink yok");
-    const onApply = vi.fn();
-    render(
-      <BrushDialog
-        doc={store.getState().doc}
-        store={store}
-        brush={ink}
-        color="#000000"
-        width={8}
-        onApply={onApply}
-        onSelect={() => undefined}
-        onClose={() => undefined}
-      />,
-    );
+    const panel = brushesPanel(store, ink);
     fireEvent.click(screen.getByRole("checkbox", { name: "Dual brush" }));
     fireEvent.change(screen.getByRole("combobox", { name: "Second brush tip" }), {
       target: { value: "builtin:pencil" },
     });
     fireEvent.change(
       screen.getByRole("combobox", { name: "How the second tip shapes the stroke" }),
-      {
-        target: { value: "subtract" },
-      },
+      { target: { value: "subtract" } },
     );
     fireEvent.change(screen.getByRole("spinbutton", { name: "Tip size%" }), {
       target: { value: "50" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-    expect(onApply.mock.calls[0]?.[0].settings.dual).toEqual({
+    expect(panel.settings()?.dual).toEqual({
       ...DEFAULT_DUAL,
       brushId: "builtin:pencil",
       mode: "subtract",
@@ -253,30 +248,44 @@ describe("Fırça penceresi: ikili fırça (v2.26)", () => {
   });
 });
 
-describe("Fırça penceresi: ıslak boya (v2.26)", () => {
-  it("açılır, karışımı ayarlanır, Apply ile uygulanır", () => {
+describe("Fırçalar paneli: ıslak boya (v2.26)", () => {
+  it("açılır, karışımı ayarlanır, hemen uygulanır", () => {
     const store = createDocumentStore(createDocument());
     const ink = strokeBrush("builtin:ink");
     if (!ink) throw new Error("ink yok");
-    const onApply = vi.fn();
-    render(
-      <BrushDialog
-        doc={store.getState().doc}
-        store={store}
-        brush={ink}
-        color="#000000"
-        width={8}
-        onApply={onApply}
-        onSelect={() => undefined}
-        onClose={() => undefined}
-      />,
-    );
+    const panel = brushesPanel(store, ink);
     fireEvent.click(screen.getByRole("checkbox", { name: "Wet paint (Paint Brush)" }));
     fireEvent.change(screen.getByRole("spinbutton", { name: "Mix%" }), {
       target: { value: "80" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
-    expect(onApply.mock.calls[0]?.[0].settings.wet).toEqual({ ...DEFAULT_WET, mix: 0.8 });
+    expect(panel.settings()?.wet).toEqual({ ...DEFAULT_WET, mix: 0.8 });
+  });
+});
+
+describe("Fırçalar paneli: seçim ve bilgi düğmeleri", () => {
+  it("listeden fırça seçer, Reset settings varsayılana döner; ? açıklamayı gösterir", () => {
+    const store = createDocumentStore(createDocument());
+    const panel = brushesPanel(store);
+    expect(screen.getByText("Brush for new strokes")).toBeTruthy();
+    fireEvent.click(
+      screen
+        .getByRole("group", { name: "Built-in brushes" })
+        .querySelectorAll("button")[1] as Element,
+    );
+    const chosen = panel.editor.getState().style.brush;
+    expect(chosen).toBeDefined();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Follow stroke direction" }));
+    expect(panel.settings()?.align).toBe(!chosen?.settings.align);
+    fireEvent.click(screen.getByRole("button", { name: "Reset settings" }));
+    expect(panel.settings()).toEqual(chosen?.settings);
+    // Bilgi düğmesi: dokununca açıklama görünür, yeniden dokununca kapanır.
+    const [tip] = screen.getAllByRole("button", { name: "More about this" });
+    if (!tip) throw new Error("bilgi düğmesi yok");
+    fireEvent.click(tip);
+    expect(tip.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("note").textContent).toContain("Spacing:");
+    fireEvent.click(tip);
+    expect(screen.queryByRole("note")).toBeNull();
   });
 });
 

@@ -56,14 +56,14 @@ test("tablet layout: tool picker, drawer, timeline and back to desktop", async (
 
   // Solak düzeni: şerit tuvalin sağına geçer.
   await page.getByRole("menuitem", { name: "View" }).click();
-  await page.getByRole("menuitem", { name: "Toggle Left-Handed Layout" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Toggle Left-Handed Layout" }).click();
   const canvasBox = await page.getByLabel("Drawing canvas").boundingBox();
   const stripBox = await strip.boundingBox();
   expect((stripBox?.x ?? 0) > (canvasBox?.x ?? 0)).toBe(true);
 
   // View → Toggle Tablet Layout: masaüstü düzeni.
   await page.getByRole("menuitem", { name: "View" }).click();
-  await page.getByRole("menuitem", { name: "Toggle Tablet Layout" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Toggle Tablet Layout" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
   await expect(strip).toHaveCount(0);
   // Masaüstünde Layers düğmesi yok (yan panel hep açık).

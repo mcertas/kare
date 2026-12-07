@@ -169,11 +169,11 @@ const SHOTS = {
     await page.waitForTimeout(150);
     await shot(page, "drawing-select", page.locator(".canvas-area"));
     // Fırça ayarları.
-    await page.getByRole("button", { name: "All brushes and settings" }).click();
-    // Bir fırça seçilince ayarları da görünür.
+    await page.getByRole("button", { name: "Brushes…" }).click();
+    // Bir fırça seçilince ayarları da görünür (panel canlı: seçili şekle hemen uygulanır).
     await page.getByRole("group", { name: "Built-in brushes" }).getByRole("button").nth(1).click();
     await page.waitForTimeout(200);
-    await shot(page, "brush-dialog", page.getByRole("dialog").first(), 0);
+    await shot(page, "brush-dialog", page.locator(".floating-panel-brushes"), 0);
     await page.context().close();
   },
 
