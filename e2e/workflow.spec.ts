@@ -105,12 +105,20 @@ test("draw, animate, save, reopen and export", async ({ page, browser }) => {
   await expect(other.getByText(`Opened ${saved.name}.`)).toBeVisible();
   await expect(other.locator(".timeline .key")).toHaveCount(keysBefore);
 
-  // PNG dizisi olarak dışa aktar.
+  // PNG dizisi olarak dışa aktar: yalnızca canlandırılan kareler. Varsayılan belgenin 240 karesi
+  // (1920×1080) GitHub'ın makinesinde Firefox ile 30 saniyeye sığmıyor.
   await other.getByRole("menuitem", { name: "File" }).click();
   await other.getByRole("menuitem", { name: /^Export…/ }).click();
-  await other.getByLabel("PNG sequence (.zip)").check();
+  const exportDialog = other.getByRole("dialog", { name: "Export" });
+  await exportDialog.getByLabel("PNG sequence (.zip)").check();
+  await exportDialog.getByLabel("Frames").selectOption("range");
+  await exportDialog.getByRole("spinbutton", { name: "From" }).fill("1");
+  await exportDialog.getByRole("spinbutton", { name: "From" }).press("Enter");
+  await exportDialog.getByRole("spinbutton", { name: "To" }).fill("13");
+  await exportDialog.getByRole("spinbutton", { name: "To" }).press("Enter");
+  await expect(exportDialog.getByText(/13 frames \(1–13\)/)).toBeVisible();
   const exported = await download(other, () =>
-    other.getByRole("dialog", { name: "Export" }).getByRole("button", { name: "Export" }).click(),
+    exportDialog.getByRole("button", { name: "Export" }).click(),
   );
   expect(exported.name).toMatch(/\.zip$/);
   // Zip dosyası "PK" ile başlar.

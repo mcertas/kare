@@ -3,6 +3,16 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versioning
 follows [Semantic Versioning](https://semver.org/).
 
+## [2.25.1] — 2026-12-07 · Desktop installers build again
+
+### Fixed
+
+- **Desktop installers:** the 2.25.0 desktop build failed on all three systems, so 2.25.0 has no
+  installers. The desktop shell now lists `serde_json`, which the updater settings need, and
+  2.25.1 ships everything listed under 2.25.0.
+- **Firefox end-to-end test:** the save-and-reopen test now exports only the animated frames;
+  exporting all 240 full-HD frames took longer than 30 seconds in Firefox on GitHub's machines.
+
 ## [2.25.0] — 2026-12-04 · Self-updating desktop app, raster auto-color, video import
 
 ### Added
