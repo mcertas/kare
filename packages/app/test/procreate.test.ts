@@ -54,7 +54,7 @@ describe("Procreate ayarları kare'ye", () => {
     const settings = procreateSettings(
       {
         plotSpacing: 0.3,
-        plotJitter: 0.4,
+        plotJitter: 4,
         shapeScatter: 0.5,
         shapeRotation: 1,
         dynamicsJitterSize: 0.2,

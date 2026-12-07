@@ -798,6 +798,10 @@ Photoshop ve Procreate fırçalarını içe aktarabilmek; önce kare'nin fırça
    **Büyük ölçüde yapıldı (7 Aralık 2026):** ag-psd'nin 4 .abr örneği (MIT) ve Jay Versluis'in 5
    Procreate fırçası (CC0) kullanıcı onayıyla indirildi ve denendi. Yeni sürüm Procreate
    .brushset örneği yok (kullanıcının dosyasıyla denenmeli).
+8. Fırça kütüphanesi (kullanıcı istedi): kare ile gelen telifsiz fırçalar.
+   **Yapıldı (7 Aralık 2026, `feat/brush-library`):** 10 CC0 fırça (Catherine'in Cat's Basics'inden
+   5, Kenney Particle/Splat'ten 5), public/brush-library + library.json; Fırçalar penceresinde
+   tıklayınca projeye eklenir. Procreate içe aktarma yeni setlerle düzeltildi.
 2. adımda format artmadı (eski sürümler yok sayıyor); 3–4 için de önce bu yol denenecek.
 
 **Arayüz**

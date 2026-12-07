@@ -7,6 +7,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Brush library:** the Brushes window has a **Brush library** with 10 free brushes that come
+  with kare (public domain, CC0): Basic Sketch, Fuzzy Ink, Teardrop Ink, Velvet and Graphite Ink
+  from Catherine's Cat's Basics, and Cloud, Charcoal, Scratch, Sparkle and Splatter made from
+  Kenney's Particle and Splat packs. Picking one adds it to the project (saved in the file).
+  Procreate import also reads newer brush sets better (scatter scale, `Reset/` and combined
+  brushes, XML set list).
+
 - **Import Procreate brushes:** the same **Import brushes (.abr, .brushset)…** button reads
   Procreate brushes (`.brush`) and brush sets (`.brushset`): shape, grain, spacing, jitter,
   shape scatter, rotation, size and opacity jitter, taper and wet mixing

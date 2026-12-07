@@ -1,0 +1,228 @@
+[
+  {
+    "id": "cats-basic-sketch",
+    "name": "Basic Sketch",
+    "source": "cats-basics",
+    "tip": "cats-basic-sketch.png",
+    "width": 256,
+    "height": 256,
+    "settings": {
+      "spacing": 1,
+      "align": true,
+      "angleJitter": 95,
+      "sizeJitter": 0,
+      "opacityJitter": 0,
+      "scatter": 0.17,
+      "taperStart": 0,
+      "taperEnd": 0,
+      "tint": true,
+      "stable": true,
+      "grain": {
+        "textureId": "library",
+        "mode": "paper",
+        "scale": 0.78,
+        "depth": 1,
+        "invert": true
+      }
+    },
+    "grain": {
+      "file": "cats-basic-sketch-grain.png",
+      "width": 512,
+      "height": 512,
+      "name": "Basic Sketch grain"
+    }
+  },
+  {
+    "id": "cats-fuzzy-ink",
+    "name": "Fuzzy Ink",
+    "source": "cats-basics",
+    "tip": "cats-fuzzy-ink.png",
+    "width": 256,
+    "height": 256,
+    "settings": {
+      "spacing": 11,
+      "align": true,
+      "angleJitter": 180,
+      "sizeJitter": 0,
+      "opacityJitter": 0,
+      "scatter": 0.13,
+      "taperStart": 0,
+      "taperEnd": 0,
+      "tint": true,
+      "stable": true
+    }
+  },
+  {
+    "id": "cats-teardrop-ink",
+    "name": "Teardrop Ink",
+    "source": "cats-basics",
+    "tip": "cats-teardrop-ink.png",
+    "width": 256,
+    "height": 256,
+    "settings": {
+      "spacing": 1,
+      "align": true,
+      "angleJitter": 180,
+      "sizeJitter": 0,
+      "opacityJitter": 0,
+      "scatter": 0.02,
+      "taperStart": 0,
+      "taperEnd": 0,
+      "tint": true,
+      "stable": true
+    }
+  },
+  {
+    "id": "cats-velvet",
+    "name": "Velvet",
+    "source": "cats-basics",
+    "tip": "cats-velvet.png",
+    "width": 256,
+    "height": 256,
+    "settings": {
+      "spacing": 6,
+      "align": true,
+      "angleJitter": 180,
+      "sizeJitter": 0,
+      "opacityJitter": 0,
+      "scatter": 0,
+      "taperStart": 0,
+      "taperEnd": 0,
+      "tint": true,
+      "stable": true
+    }
+  },
+  {
+    "id": "cats-graphite-ink",
+    "name": "Graphite Ink",
+    "source": "cats-basics",
+    "tip": "cats-graphite-ink.png",
+    "width": 256,
+    "height": 256,
+    "settings": {
+      "spacing": 1,
+      "align": true,
+      "angleJitter": 180,
+      "sizeJitter": 0,
+      "opacityJitter": 0,
+      "scatter": 0.05,
+      "taperStart": 0,
+      "taperEnd": 0,
+      "tint": true,
+      "stable": true,
+      "grain": {
+        "textureId": "library",
+        "mode": "stamp",
+        "scale": 0.49,
+        "depth": 0.16,
+        "invert": true
+      }
+    },
+    "grain": {
+      "file": "cats-graphite-ink-grain.png",
+      "width": 500,
+      "height": 500,
+      "name": "Graphite Ink grain"
+    }
+  },
+  {
+    "id": "kenney-cloud",
+    "name": "Cloud",
+    "source": "kenney-particle",
+    "tip": "kenney-cloud.png",
+    "width": 256,
+    "height": 256,
+    "settings": {
+      "spacing": 18,
+      "align": false,
+      "angleJitter": 180,
+      "sizeJitter": 0.35,
+      "opacityJitter": 0.5,
+      "scatter": 0.25,
+      "taperStart": 0,
+      "taperEnd": 0,
+      "tint": true,
+      "stable": true
+    }
+  },
+  {
+    "id": "kenney-charcoal",
+    "name": "Charcoal",
+    "source": "kenney-particle",
+    "tip": "kenney-charcoal.png",
+    "width": 256,
+    "height": 256,
+    "settings": {
+      "spacing": 12,
+      "align": false,
+      "angleJitter": 180,
+      "sizeJitter": 0.25,
+      "opacityJitter": 0.35,
+      "scatter": 0,
+      "taperStart": 0,
+      "taperEnd": 0,
+      "tint": true,
+      "stable": true
+    }
+  },
+  {
+    "id": "kenney-scratch",
+    "name": "Scratch",
+    "source": "kenney-particle",
+    "tip": "kenney-scratch.png",
+    "width": 256,
+    "height": 256,
+    "settings": {
+      "spacing": 30,
+      "align": true,
+      "angleJitter": 20,
+      "sizeJitter": 0.3,
+      "opacityJitter": 0.3,
+      "scatter": 0.3,
+      "taperStart": 0,
+      "taperEnd": 0,
+      "tint": true,
+      "stable": true
+    }
+  },
+  {
+    "id": "kenney-sparkle",
+    "name": "Sparkle",
+    "source": "kenney-particle",
+    "tip": "kenney-sparkle.png",
+    "width": 256,
+    "height": 256,
+    "settings": {
+      "spacing": 160,
+      "align": false,
+      "angleJitter": 180,
+      "sizeJitter": 0.7,
+      "opacityJitter": 0.4,
+      "scatter": 1.6,
+      "taperStart": 0,
+      "taperEnd": 0,
+      "tint": true,
+      "stable": true
+    }
+  },
+  {
+    "id": "kenney-splatter",
+    "name": "Splatter",
+    "source": "kenney-splat",
+    "tip": "kenney-splatter.png",
+    "width": 256,
+    "height": 256,
+    "settings": {
+      "spacing": 120,
+      "align": false,
+      "angleJitter": 180,
+      "sizeJitter": 0.6,
+      "opacityJitter": 0,
+      "scatter": 1.2,
+      "taperStart": 0,
+      "taperEnd": 0,
+      "tint": true,
+      "stable": true
+    }
+  }
+]

@@ -14,6 +14,20 @@ import { alphaToPngUrl, patternToPngUrl, type ConvertedBrush } from "./brushTips
 // ucu, varsa ikili fırçasının ikinci ucu ve dokusunun deseni dokümana girer; aynı desen bir kez
 // eklenir. Hepsi tek geri alma adımıdır.
 
+/**
+ * Ayarlardaki sayıları okunur hâle getirir: açılar tam sayı, diğerleri iki ondalık (dosyalardan
+ * gelen 95.27180671691895 gibi değerler fırça penceresinde böyle görünmesin). Saf; test edilir.
+ */
+export function tidySettings<T>(value: T, key = ""): T {
+  if (typeof value === "number" && !Number.isInteger(value)) {
+    return (/angle/i.test(key) ? Math.round(value) : Math.round(value * 100) / 100) as T;
+  }
+  if (typeof value === "object" && value !== null && !Array.isArray(value)) {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, tidySettings(v, k)])) as T;
+  }
+  return value;
+}
+
 /** Eklenen fırçalar (sırasıyla); ilki seçilir. */
 export function addConvertedBrushes(
   store: DocumentStore,
@@ -23,7 +37,7 @@ export function addConvertedBrushes(
   const textures = new Map<string, string>();
   const added: StrokeBrush[] = [];
   for (const brush of brushes) {
-    let settings: BrushSettings = brush.settings;
+    let settings: BrushSettings = tidySettings(brush.settings);
     const pattern = brush.pattern;
     if (pattern && settings.grain) {
       let textureId = textures.get(pattern.id);

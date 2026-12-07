@@ -8,7 +8,7 @@ import {
   shrinkAlpha,
   transformAlpha,
 } from "../src/import/abr";
-import { addConvertedBrushes } from "../src/import/brushSet";
+import { addConvertedBrushes, tidySettings } from "../src/import/brushSet";
 
 // Photoshop fırçalarını içe aktarma (v2.26). Örnek dosyalar ag-psd'nin testlerinden (MIT,
 // LICENSES.md).
@@ -253,5 +253,18 @@ describe("dokümana ekleme", () => {
     store.undo();
     expect(store.getState().doc.brushes).toEqual([]);
     expect(store.getState().past.length).toBe(before);
+  });
+});
+
+describe("ayar sayıları", () => {
+  it("açılar tam sayı, diğerleri iki ondalık; iç içe alanlar da", () => {
+    expect(
+      tidySettings({
+        angleJitter: 95.2718,
+        scatter: 0.16701,
+        spacing: 25,
+        grain: { scale: 0.7752 },
+      }),
+    ).toEqual({ angleJitter: 95, scatter: 0.17, spacing: 25, grain: { scale: 0.78 } });
   });
 });

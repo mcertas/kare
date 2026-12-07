@@ -25,6 +25,9 @@ const MAX_TIP = 256;
 /** Doku deseninin en uzun kenarı (dolgu dokularıyla aynı sınır). */
 const MAX_PATTERN = 1024;
 
+/** Procreate jitter değerinin kare saçılmasına oranı (yaklaşık). */
+export const PLOT_JITTER_SCALE = 0.1;
+
 const num = (fields: Record<string, PlistValue>, key: string, fallback: number) => {
   const v = fields[key];
   return typeof v === "number" && Number.isFinite(v) ? v : fallback;
@@ -41,14 +44,16 @@ export function procreateSettings(
     ...DEFAULT_BRUSH_SETTINGS,
     // Aralık çapın oranı (1 = %100).
     spacing: clamp(Math.round(num(fields, "plotSpacing", 0.1) * 100), 1, 1000),
-    // Procreate'in "Jitter"ı damgaları çizgiden kaydırır: kare'de saçılma.
-    scatter: clamp(num(fields, "plotJitter", 0), 0, 5),
+    // Procreate'in "Jitter"ı damgaları çizgiden kaydırır: kare'de saçılma. Değer (yeni
+    // sürümlerde 0–2 civarı) Procreate'te çapın küçük bir kısmı kadar kaydırır; kare'nin
+    // saçılması çapın katı olduğu için onda biri alınır (gerçek setlerle karşılaştırılarak).
+    scatter: clamp(num(fields, "plotJitter", 0) * PLOT_JITTER_SCALE, 0, 5),
     // Şekil saçılması (shape scatter) rastgele döndürme: 1 = tam tur, kare'de ±180°.
     angleJitter: clamp(num(fields, "shapeScatter", 0) * 180, 0, 180),
     sizeJitter: clamp(num(fields, "dynamicsJitterSize", 0), 0, 1),
     opacityJitter: clamp(num(fields, "dynamicsJitterOpacity", 0), 0, 1),
-    // Döndürme %100'e yakınsa uç çizgiyi izler.
-    align: num(fields, "shapeRotation", 0) >= 0.5,
+    // Döndürme ±%100'e yakınsa uç çizgiyi izler (-1 ters yönde; kare'de yön aynı sayılır).
+    align: Math.abs(num(fields, "shapeRotation", 0)) >= 0.5,
     taperStart: clamp(num(fields, "taperStartLength", 0), 0, 0.5),
     taperEnd: clamp(num(fields, "taperEndLength", 0), 0, 0.5),
   };
@@ -114,9 +119,40 @@ function unzip(bytes: Uint8Array): Record<string, Uint8Array> {
       if (entries > MAX_ENTRIES || file.originalSize > MAX_ENTRY_SIZE) {
         throw new Error("The brush file is too large");
       }
-      return /(^|\/)(Brush\.archive|Shape\.png|Grain\.png|brushset\.plist)$/.test(file.name);
+      // Yalnızca fırça klasörünün kendi dosyaları: `Reset/` (fabrika kopyası) açılmaz, `Sub01/`
+      // (birleşik fırçanın ikinci parçası) yalnızca varlığı not edilmek için.
+      return (
+        /^([^/]+\/)?(Brush\.archive|Shape\.png|Grain\.png)$/.test(file.name) ||
+        /^[^/]+\/Sub01\/Brush\.archive$/.test(file.name) ||
+        file.name === "brushset.plist"
+      );
     },
   });
+}
+
+/**
+ * `brushset.plist`'teki fırça klasörlerinin adları (`brushes` dizisi): XML ya da ikili plist.
+ * Okunamazsa `null`.
+ */
+export function brushsetOrder(bytes: Uint8Array): string[] | null {
+  if (new TextDecoder().decode(bytes.subarray(0, 8)) === "bplist00") {
+    const plist = parseBplist(bytes);
+    const brushes =
+      typeof plist === "object" &&
+      plist !== null &&
+      !Array.isArray(plist) &&
+      !(plist instanceof Uint8Array)
+        ? (plist as Record<string, PlistValue>)["brushes"]
+        : undefined;
+    return Array.isArray(brushes)
+      ? brushes.filter((b): b is string => typeof b === "string")
+      : null;
+  }
+  // XML plist: <key>brushes</key> ardından gelen <array> içindeki <string>'ler.
+  const xml = new TextDecoder().decode(bytes);
+  const array = /<key>\s*brushes\s*<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(xml)?.[1];
+  if (array === undefined) return null;
+  return [...array.matchAll(/<string>([^<]*)<\/string>/g)].map((m) => (m[1] ?? "").trim());
 }
 
 /** .brushset'teki fırça klasörlerinin sırası (`brushset.plist`); yoksa yol sırası. */
@@ -124,19 +160,9 @@ function folderOrder(files: Record<string, Uint8Array>, folders: string[]): stri
   const list = files["brushset.plist"];
   if (list) {
     try {
-      const plist = parseBplist(list);
-      const brushes =
-        typeof plist === "object" &&
-        plist !== null &&
-        !Array.isArray(plist) &&
-        !(plist instanceof Uint8Array)
-          ? (plist as Record<string, PlistValue>)["brushes"]
-          : undefined;
-      if (Array.isArray(brushes)) {
-        const named = brushes
-          .filter((b): b is string => typeof b === "string")
-          .map((b) => `${b}/`)
-          .filter((b) => folders.includes(b));
+      const brushes = brushsetOrder(list);
+      if (brushes) {
+        const named = brushes.map((b) => `${b}/`).filter((b) => folders.includes(b));
         if (named.length > 0) return [...named, ...folders.filter((f) => !named.includes(f))];
       }
     } catch {
@@ -153,7 +179,7 @@ export async function readProcreateBrushes(
 ): Promise<ConvertedBrush[]> {
   const files = unzip(bytes);
   const folders = Object.keys(files)
-    .filter((name) => name.endsWith("Brush.archive"))
+    .filter((name) => /^([^/]+\/)?Brush\.archive$/.test(name))
     .map((name) => name.slice(0, -"Brush.archive".length));
   if (folders.length === 0) throw new Error("Not a Procreate brush");
   const out: ConvertedBrush[] = [];
@@ -166,6 +192,8 @@ export async function readProcreateBrushes(
     let settings = procreateSettings(fields, notes);
     const name =
       typeof fields["name"] === "string" && fields["name"].trim() ? fields["name"].trim() : "Brush";
+    // Birleşik fırça (Procreate 5): iki fırça birlikte boyar; kare yalnızca ilkini alır.
+    if (files[`${folder}Sub01/Brush.archive`]) notes.push("Combined brush (only the first part)");
 
     // Uç: dosyada yoksa Procreate'in kendi şekillerinden biridir; yuvarlak uçla yaklaşılır.
     const shapeBytes = files[`${folder}Shape.png`];
@@ -194,7 +222,8 @@ export async function readProcreateBrushes(
           textureId: pattern.id,
           mode: num(fields, "textureMovement", 0) >= 0.5 ? "stamp" : "paper",
           scale: clamp(num(fields, "textureScale", 1), 0.05, 10),
-          depth: clamp(num(fields, "textureDepth", 1), 0, 1),
+          // Yeni sürümler `grainDepth`, eskiler `textureDepth` yazar.
+          depth: clamp(num(fields, "grainDepth", num(fields, "textureDepth", 1)), 0, 1),
           // Procreate'te dokunun koyu yerleri boyayı alır: kare'nin dokusu ters çevrilir.
           invert: !bool(fields, "textureInverted"),
         },

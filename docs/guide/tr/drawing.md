@@ -383,6 +383,15 @@ Yüklenen bir fırçayı yeniden adlandırabilir ya da **Brushes** penceresindek
 ile kaldırabilirsiniz; silinen fırçayı kullanan çizgiler yeniden düz çizgi olur (bunu geri
 alabilirsiniz).
 
+### Fırça kütüphanesi
+
+**Brushes** penceresinde bir de **Brush library** (fırça kütüphanesi) var: kare ile gelen 10
+ücretsiz fırça. **Basic Sketch**, **Fuzzy Ink**, **Teardrop Ink**, **Velvet** ve **Graphite Ink**
+Catherine'in mürekkep ve eskiz fırçaları; **Cloud**, **Charcoal**, **Scratch**, **Sparkle** ve
+**Splatter** Kenney'in parçacık resimlerinden yapıldı. Birine tıklayınca projeye eklenir (dokusu
+varsa onunla) ve seçilir; sonra **Loaded brushes** altında görünür ve proje dosyasına kaydedilir.
+Hepsi kamu malıdır (CC0); onlarla yaptıklarınızı dilediğiniz gibi kullanabilirsiniz.
+
 ### Photoshop ve Procreate fırçalarını içe aktarma
 
 1. **Brushes** penceresinde **Import brushes (.abr, .brushset)…**'a tıklayın ve bir Photoshop

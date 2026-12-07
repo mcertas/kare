@@ -45,6 +45,19 @@ WebKit) stay on the developer's machine.
 Video is encoded with the browser's own WebCodecs encoders; no separate codec library is
 shipped.
 
+Brushes shipped with the application (`packages/app/public/brush-library`, the **Brush library**
+in the Brushes window), all public domain under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/):
+
+| Brushes                                                     | Source                                                                                                                        |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Basic Sketch, Fuzzy Ink, Teardrop Ink, Velvet, Graphite Ink | "Catherine's Basic Procreate Brushes" (Cat's Basics) by cOborski, https://coborski.itch.io/catherines-basic-procreate-brushes |
+| Cloud, Charcoal, Scratch, Sparkle                           | "Particle Pack" by Kenney, https://kenney.nl/assets/particle-pack                                                             |
+| Splatter                                                    | "Splat Pack" by Kenney, https://kenney.nl/assets/splat-pack                                                                   |
+
+The brush tips and grain images were converted for kare (scaled down, turned into masks); the
+settings come from the original Procreate brushes or were chosen for kare.
+
 Test files from other projects (not shipped):
 
 - `packages/app/test/fixtures/abr/simple.abr` and `tilt.abr`: Photoshop brush samples from the

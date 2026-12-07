@@ -766,6 +766,12 @@ export const trPanels: Catalog = {
   "Color dynamics": "renk dinamikleri",
   "Wet edges": "ıslak kenarlar",
   "Smudge brush (use the Smudge tool)": "parmak fırçası (Smudge aracını kullanın)",
+  // Fırça kütüphanesi (v2.26).
+  "Couldn't load the brush {name}.": "{name} fırçası yüklenemedi.",
+  "Free brushes that come with kare (public domain, CC0): by Catherine (Cat's Basics) and Kenney. Picking one adds it to this project.":
+    "kare ile gelen ücretsiz fırçalar (kamu malı, CC0): Catherine (Cat's Basics) ve Kenney'den. Birini seçmek onu bu projeye ekler.",
+  "Brush library": "Fırça kütüphanesi",
+  "{name} (adds it to this project)": "{name} (bu projeye ekler)",
   // Islak boya (v2.26).
   "Paint Brush on raster layers picks up the colors under it and mixes them into its paint. Brushed lines ignore it":
     "Raster katmanlarda Boya Fırçası altındaki renkleri alır ve boyasına karıştırır. Fırçalı çizgiler bunu yok sayar",

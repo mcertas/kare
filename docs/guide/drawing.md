@@ -365,6 +365,16 @@ the project file, so they come along when you open the file on another computer.
 rename a loaded brush or remove it with **Delete brush** in the **Brushes** window;
 strokes that used a deleted brush become plain lines again (you can undo this).
 
+### Brush library
+
+The **Brushes** window also has a **Brush library**: 10 free brushes that come with kare.
+**Basic Sketch**, **Fuzzy Ink**, **Teardrop Ink**, **Velvet** and **Graphite Ink** are
+Catherine's inking and sketching brushes; **Cloud**, **Charcoal**, **Scratch**, **Sparkle** and
+**Splatter** are made from Kenney's particle images. Click one to add it to the project (with
+its grain, if it has one) and select it; it then appears under **Loaded brushes** and is saved
+in the project file. All of them are public domain (CC0), so you can use what you make with them
+any way you like.
+
 ### Import Photoshop and Procreate brushes
 
 1. In the **Brushes** window, click **Import brushes (.abr, .brushset)…** and choose a

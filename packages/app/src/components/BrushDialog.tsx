@@ -18,7 +18,8 @@ import {
   type KareDocument,
   type StrokeBrush,
 } from "@kare/core";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { addLibraryBrush, LIBRARY_URL, loadLibrary, type LibraryBrush } from "../brushLibrary";
 import { useFocusOnOpen } from "./focusOnOpen";
 import { decodePng, readBrushFile, readTextureFile } from "../brushImport";
 import { largeFileMessage } from "../fileLimits";
@@ -97,6 +98,23 @@ export function BrushDialog({
   useFocusOnOpen(dialogRef);
 
   const setInput = useRef<HTMLInputElement>(null);
+  // Fırça kütüphanesi (v2.26): kare ile gelen telifsiz fırçalar.
+  const [shipped, setShipped] = useState<LibraryBrush[]>([]);
+  useEffect(() => {
+    let alive = true;
+    void loadLibrary().then((list) => alive && setShipped(list));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const pickShipped = async (entry: LibraryBrush) => {
+    setError(null);
+    try {
+      onSelect(await addLibraryBrush(store, entry));
+    } catch {
+      setError(t("Couldn't load the brush {name}.", { name: entry.name }));
+    }
+  };
   const [message, setMessage] = useState<string | null>(null);
 
   /**
@@ -194,6 +212,38 @@ export function BrushDialog({
         </button>
         {listBrushes().map((b) => swatch(b.id, b.name, b.defaults))}
       </div>
+      {shipped.length > 0 && (
+        <>
+          <h3 className="brush-library-title">{t("Brush library")}</h3>
+          <div
+            className="brush-buttons"
+            role="group"
+            aria-label={t("Brush library")}
+            title={t(
+              "Free brushes that come with kare (public domain, CC0): by Catherine (Cat's Basics) and Kenney. Picking one adds it to this project.",
+            )}
+          >
+            {shipped.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                className="icon-button brush-button"
+                aria-label={entry.name}
+                title={t("{name} (adds it to this project)", { name: entry.name })}
+                onClick={() => void pickShipped(entry)}
+              >
+                <img
+                  className="brush-set-tip"
+                  src={`${LIBRARY_URL}${entry.tip}`}
+                  alt=""
+                  width={26}
+                  height={26}
+                />
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       {doc.brushes.length > 0 && (
         <>
           <h3 className="brush-library-title">{t("Loaded brushes")}</h3>
