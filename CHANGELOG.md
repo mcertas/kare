@@ -13,6 +13,9 @@ follows [Semantic Versioning](https://semver.org/).
   Kenney's Particle and Splat packs. Picking one adds it to the project (saved in the file).
   Procreate import also reads newer brush sets better (scatter scale, `Reset/` and combined
   brushes, XML set list).
+- **Tidier brush settings:** the brush settings window is grouped into Stamps, Jitter, Taper and
+  Options, with aligned fields; Grain, Dual brush and Wet paint are cards that open when turned
+  on, and the two load buttons sit side by side.
 
 - **Import Procreate brushes:** the same **Import brushes (.abr, .brushset)…** button reads
   Procreate brushes (`.brush`) and brush sets (`.brushset`): shape, grain, spacing, jitter,

@@ -721,7 +721,12 @@ export const trPanels: Catalog = {
   "Use an image as the grain texture (it tiles); light parts take paint away":
     "Bir resmi fırça dokusu olarak kullan (döşenir); açık yerler boyayı alır",
   "Load…": "Yükle…",
-  "Grain moves": "Doku",
+  "Grain moves": "Hareket",
+  Stamps: "Damgalar",
+  "Spacing%": "Aralık%",
+  "Random shift of every stamp away from the stroke, as % of its width":
+    "Her damganın çizgiden rastgele kayması, kalınlığının yüzdesi olarak",
+  Options: "Seçenekler",
   "How the grain moves": "Dokunun nasıl hareket ettiği",
   "On the paper: the texture stays put and strokes pass over it. With each stamp: every stamp carries the texture":
     "Kâğıtta: doku yerinde durur, çizgiler üstünden geçer. Her damgayla: her damga dokuyu kendisi taşır",
@@ -801,7 +806,7 @@ export const trPanels: Catalog = {
     "İkinci ucun her damgası için rastgele değişim",
   "Tip scatter%": "Uç saçılması%",
   "Tip angle°": "Uç açısı°",
-  "Tip size jitter%": "Uç boy değişimi%",
+  "Tip size jitter%": "Uç titremesi%",
   Paper: "Kâğıt",
   Canvas: "Tuval",
   Rough: "Pürüzlü",

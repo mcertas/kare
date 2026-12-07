@@ -2619,6 +2619,98 @@ kbd {
   font-weight: 600;
 }
 
+/* Fırça ayarları (v2.26): başlıklı bölümler, hizalı iki sütunlu alanlar, isteğe bağlı kartlar. */
+.modal.brush-dialog {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.brush-dialog .brush-section {
+  margin-top: 10px;
+}
+
+.brush-dialog .brush-section > h4 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.brush-dialog .brush-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  align-items: center;
+}
+
+.brush-dialog .brush-grid .full {
+  grid-column: 1 / -1;
+}
+
+/* Etiketler aynı genişlikte: kutular sütun sütun hizalı. */
+.brush-dialog .brush-grid .axis-field > span {
+  flex: none;
+  width: 86px;
+}
+
+.brush-dialog .brush-grid .axis-field select {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 3px 4px;
+}
+
+.brush-dialog .brush-checks {
+  display: grid;
+  gap: 4px;
+}
+
+.brush-dialog .brush-card {
+  margin-top: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.brush-dialog .brush-card.on {
+  background: color-mix(in srgb, var(--text-muted) 6%, transparent);
+}
+
+.brush-dialog .brush-card-title {
+  font-weight: 600;
+}
+
+.brush-dialog .brush-card.on > .brush-grid {
+  margin-top: 6px;
+}
+
+.brush-dialog .brush-name-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.brush-dialog .brush-name-row input {
+  flex: 1;
+}
+
+.brush-dialog .brush-add-row {
+  display: flex;
+  gap: 6px;
+}
+
+.brush-dialog .brush-add-row > button {
+  flex: 1;
+  min-width: 0;
+}
+
 /* Fırça seti içe aktarma (v2.26). */
 .brush-set-import {
   width: min(480px, 92vw);

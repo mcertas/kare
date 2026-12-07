@@ -257,48 +257,48 @@ export function BrushDialog({
 
   const importer = (
     <>
-      <button
-        type="button"
-        className="wide"
-        title={t(
-          "Make a brush from an image (PNG with transparency works best). Dark, opaque parts take the stroke color.",
-        )}
-        onClick={() => fileInput.current?.click()}
-      >
-        {t("Load brush from image…")}
-      </button>
-      <input
-        ref={fileInput}
-        type="file"
-        accept="image/png,image/webp,image/gif,image/jpeg"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) void importFile(file);
-        }}
-      />
-      <button
-        type="button"
-        className="wide"
-        title={t(
-          "Add brushes from Photoshop (.abr) or Procreate (.brush, .brushset) files: tips, spacing, jitter, scatter, texture, dual brush and wet mixing come along",
-        )}
-        onClick={() => setInput.current?.click()}
-      >
-        {t("Import brushes (.abr, .brushset)…")}
-      </button>
-      <input
-        ref={setInput}
-        type="file"
-        accept=".abr,.brush,.brushset"
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = "";
-          if (file) void importSet(file);
-        }}
-      />
+      <div className="brush-add-row">
+        <button
+          type="button"
+          title={t(
+            "Make a brush from an image (PNG with transparency works best). Dark, opaque parts take the stroke color.",
+          )}
+          onClick={() => fileInput.current?.click()}
+        >
+          {t("Load brush from image…")}
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/png,image/webp,image/gif,image/jpeg"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) void importFile(file);
+          }}
+        />
+        <button
+          type="button"
+          title={t(
+            "Add brushes from Photoshop (.abr) or Procreate (.brush, .brushset) files: tips, spacing, jitter, scatter, texture, dual brush and wet mixing come along",
+          )}
+          onClick={() => setInput.current?.click()}
+        >
+          {t("Import brushes (.abr, .brushset)…")}
+        </button>
+        <input
+          ref={setInput}
+          type="file"
+          accept=".abr,.brush,.brushset"
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) void importSet(file);
+          }}
+        />
+      </div>
       {error && <p className="hint warn">{error}</p>}
       {message && <p className="hint">{message}</p>}
     </>
@@ -409,8 +409,10 @@ function BrushSettingsForm({
       <p className="hint">{t("The stroke width is set with Width in the options bar.")}</p>
 
       {own && (
-        <div className="prop-row" title={t("Brushes you import are saved inside the project file")}>
-          <span className="prop-label">{t("Name")}</span>
+        <div
+          className="brush-name-row"
+          title={t("Brushes you import are saved inside the project file")}
+        >
           <input
             className="prop-name-input"
             value={name}
@@ -430,74 +432,127 @@ function BrushSettingsForm({
         </div>
       )}
 
-      <div className="prop-row" title={t("Gap between brush stamps, as % of the stroke width")}>
-        <span className="prop-label">{t("Spacing")}</span>
-        <NumberField
-          className="axis-field"
-          label="%"
-          value={settings.spacing}
-          min={1}
-          max={1000}
-          onCommit={(spacing) => set({ spacing })}
-        />
-      </div>
-      <div className="prop-row" title={t("Random variation for every stamp")}>
-        <span className="prop-label">{t("Jitter")}</span>
-        <NumberField
-          className="axis-field"
-          label={t("Angle°")}
-          value={settings.angleJitter}
-          min={0}
-          max={180}
-          onCommit={(angleJitter) => set({ angleJitter })}
-        />
-        <NumberField
-          className="axis-field"
-          label={t("Size%")}
-          value={percent(settings.sizeJitter)}
-          min={0}
-          max={100}
-          onCommit={(v) => set({ sizeJitter: v / 100 })}
-        />
-      </div>
-      <div className="prop-row">
-        <span className="prop-label" />
-        <NumberField
-          className="axis-field"
-          label={t("Opacity%")}
-          value={percent(settings.opacityJitter)}
-          min={0}
-          max={100}
-          onCommit={(v) => set({ opacityJitter: v / 100 })}
-        />
-        <NumberField
-          className="axis-field"
-          label={t("Scatter%")}
-          value={percent(settings.scatter)}
-          min={0}
-          max={500}
-          onCommit={(v) => set({ scatter: v / 100 })}
-        />
-      </div>
-      <div className="prop-row" title={t("Thin ends of open strokes, as % of the stroke length")}>
-        <span className="prop-label">{t("Taper")}</span>
-        <NumberField
-          className="axis-field"
-          label={t("Start%")}
-          value={percent(settings.taperStart)}
-          min={0}
-          max={50}
-          onCommit={(v) => set({ taperStart: v / 100 })}
-        />
-        <NumberField
-          className="axis-field"
-          label={t("End%")}
-          value={percent(settings.taperEnd)}
-          min={0}
-          max={50}
-          onCommit={(v) => set({ taperEnd: v / 100 })}
-        />
-      </div>
+      <section className="brush-section">
+        <h4>{t("Stamps")}</h4>
+        <div className="brush-grid">
+          <div title={t("Gap between brush stamps, as % of the stroke width")}>
+            <NumberField
+              className="axis-field"
+              label={t("Spacing%")}
+              value={settings.spacing}
+              min={1}
+              max={1000}
+              onCommit={(spacing) => set({ spacing })}
+            />
+          </div>
+          <div title={t("Random shift of every stamp away from the stroke, as % of its width")}>
+            <NumberField
+              className="axis-field"
+              label={t("Scatter%")}
+              value={percent(settings.scatter)}
+              min={0}
+              max={500}
+              onCommit={(v) => set({ scatter: v / 100 })}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="brush-section" title={t("Random variation for every stamp")}>
+        <h4>{t("Jitter")}</h4>
+        <div className="brush-grid">
+          <NumberField
+            className="axis-field"
+            label={t("Angle°")}
+            value={settings.angleJitter}
+            min={0}
+            max={180}
+            onCommit={(angleJitter) => set({ angleJitter })}
+          />
+          <NumberField
+            className="axis-field"
+            label={t("Size%")}
+            value={percent(settings.sizeJitter)}
+            min={0}
+            max={100}
+            onCommit={(v) => set({ sizeJitter: v / 100 })}
+          />
+          <NumberField
+            className="axis-field"
+            label={t("Opacity%")}
+            value={percent(settings.opacityJitter)}
+            min={0}
+            max={100}
+            onCommit={(v) => set({ opacityJitter: v / 100 })}
+          />
+        </div>
+      </section>
+
+      <section
+        className="brush-section"
+        title={t("Thin ends of open strokes, as % of the stroke length")}
+      >
+        <h4>{t("Taper")}</h4>
+        <div className="brush-grid">
+          <NumberField
+            className="axis-field"
+            label={t("Start%")}
+            value={percent(settings.taperStart)}
+            min={0}
+            max={50}
+            onCommit={(v) => set({ taperStart: v / 100 })}
+          />
+          <NumberField
+            className="axis-field"
+            label={t("End%")}
+            value={percent(settings.taperEnd)}
+            min={0}
+            max={50}
+            onCommit={(v) => set({ taperEnd: v / 100 })}
+          />
+        </div>
+      </section>
+
+      <section className="brush-section">
+        <h4>{t("Options")}</h4>
+        <div className="brush-checks">
+          <label className="check-row" title={t("Turn each stamp along the stroke")}>
+            <input
+              type="checkbox"
+              checked={settings.align}
+              onChange={(e) => set({ align: e.target.checked })}
+            />
+            {t("Follow stroke direction")}
+          </label>
+          <label
+            className="check-row"
+            title={t(
+              "Paint the brush in the stroke color: dark parts become the stroke color, light and transparent parts disappear",
+            )}
+          >
+            <input
+              type="checkbox"
+              checked={settings.tint}
+              onChange={(e) => set({ tint: e.target.checked })}
+            />
+            {t("Tint with stroke color")}
+          </label>
+          <label
+            className="check-row"
+            title={t(
+              "On: the stroke looks the same on every frame. Off: the random variation changes every frame (a hand-drawn 'boiling' line)",
+            )}
+          >
+            <input
+              type="checkbox"
+              checked={settings.stable}
+              onChange={(e) => set({ stable: e.target.checked })}
+            />
+            {t("Same on every frame")}
+          </label>
+        </div>
+      </section>
+
       <GrainFields
         doc={doc}
         store={store}
@@ -510,43 +565,6 @@ function BrushSettingsForm({
         onChange={(dual) => setSettings(withDual(settings, dual))}
       />
       <WetFields wet={settings.wet} onChange={(wet) => setSettings(withWet(settings, wet))} />
-      <label className="check-row" title={t("Turn each stamp along the stroke")}>
-        <input
-          type="checkbox"
-          checked={settings.align}
-          onChange={(e) => set({ align: e.target.checked })}
-        />
-
-        {t("Follow stroke direction")}
-      </label>
-      <label
-        className="check-row"
-        title={t(
-          "Paint the brush in the stroke color: dark parts become the stroke color, light and transparent parts disappear",
-        )}
-      >
-        <input
-          type="checkbox"
-          checked={settings.tint}
-          onChange={(e) => set({ tint: e.target.checked })}
-        />
-
-        {t("Tint with stroke color")}
-      </label>
-      <label
-        className="check-row"
-        title={t(
-          "On: the stroke looks the same on every frame. Off: the random variation changes every frame (a hand-drawn 'boiling' line)",
-        )}
-      >
-        <input
-          type="checkbox"
-          checked={settings.stable}
-          onChange={(e) => set({ stable: e.target.checked })}
-        />
-
-        {t("Same on every frame")}
-      </label>
 
       <div className="brush-import">{importer}</div>
 
@@ -577,6 +595,31 @@ interface GrainFieldsProps {
   onChange: (grain: BrushGrain | undefined) => void;
 }
 
+/** İsteğe bağlı fırça özelliğinin kartı: başlıkta aç/kapat kutusu, açıksa ayarları. */
+function BrushCard({
+  title,
+  hint,
+  on,
+  onToggle,
+  children,
+}: {
+  title: string;
+  hint: string;
+  on: boolean;
+  onToggle: (on: boolean) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={on ? "brush-card on" : "brush-card"}>
+      <label className="check-row brush-card-title" title={hint}>
+        <input type="checkbox" checked={on} onChange={(e) => onToggle(e.target.checked)} />
+        {title}
+      </label>
+      {on && <div className="brush-grid">{children}</div>}
+    </div>
+  );
+}
+
 /**
  * Fırça dokusu (v2.26): çizgi bir doku resmiyle maskelenir. Yerleşik dokular ya da projenin
  * dokuları (dolgu dokularıyla ortak; resimden yüklenebilir).
@@ -598,24 +641,18 @@ function GrainFields({ doc, store, grain, onChange }: GrainFieldsProps) {
   };
 
   return (
-    <div className="brush-grain">
-      <label
-        className="check-row"
-        title={t(
-          "Mask the stroke with a texture: light parts of the texture take paint away, like paper or canvas showing through",
-        )}
-      >
-        <input
-          type="checkbox"
-          checked={grain !== undefined}
-          onChange={(e) => onChange(e.target.checked ? DEFAULT_GRAIN : undefined)}
-        />
-        {t("Grain")}
-      </label>
+    <BrushCard
+      title={t("Grain")}
+      hint={t(
+        "Mask the stroke with a texture: light parts of the texture take paint away, like paper or canvas showing through",
+      )}
+      on={grain !== undefined}
+      onToggle={(on) => onChange(on ? DEFAULT_GRAIN : undefined)}
+    >
       {grain && (
         <>
-          <div className="prop-row">
-            <span className="prop-label">{t("Texture")}</span>
+          <div className="axis-field full">
+            <span>{t("Texture")}</span>
             <select
               aria-label={t("Grain texture")}
               value={grain.textureId}
@@ -656,41 +693,40 @@ function GrainFields({ doc, store, grain, onChange }: GrainFieldsProps) {
               }}
             />
           </div>
-          <div className="prop-row">
-            <span className="prop-label">{t("Grain moves")}</span>
+          <div
+            className="axis-field full"
+            title={t(
+              "On the paper: the texture stays put and strokes pass over it. With each stamp: every stamp carries the texture",
+            )}
+          >
+            <span>{t("Grain moves")}</span>
             <select
               aria-label={t("How the grain moves")}
               value={grain.mode}
-              title={t(
-                "On the paper: the texture stays put and strokes pass over it. With each stamp: every stamp carries the texture",
-              )}
               onChange={(e) => set({ mode: e.target.value === "stamp" ? "stamp" : "paper" })}
             >
               <option value="paper">{t("On the paper")}</option>
               <option value="stamp">{t("With each stamp")}</option>
             </select>
           </div>
-          <div className="prop-row">
-            <span className="prop-label" />
-            <NumberField
-              className="axis-field"
-              label={t("Scale%")}
-              value={Math.round(grain.scale * 100)}
-              min={5}
-              max={1000}
-              onCommit={(v) => set({ scale: v / 100 })}
-            />
-            <NumberField
-              className="axis-field"
-              label={t("Depth%")}
-              value={percent(grain.depth)}
-              min={0}
-              max={100}
-              onCommit={(v) => set({ depth: v / 100 })}
-            />
-          </div>
+          <NumberField
+            className="axis-field"
+            label={t("Scale%")}
+            value={Math.round(grain.scale * 100)}
+            min={5}
+            max={1000}
+            onCommit={(v) => set({ scale: v / 100 })}
+          />
+          <NumberField
+            className="axis-field"
+            label={t("Depth%")}
+            value={percent(grain.depth)}
+            min={0}
+            max={100}
+            onCommit={(v) => set({ depth: v / 100 })}
+          />
           <label
-            className="check-row"
+            className="check-row full"
             title={t("Dark parts of the texture take paint away instead")}
           >
             <input
@@ -700,10 +736,10 @@ function GrainFields({ doc, store, grain, onChange }: GrainFieldsProps) {
             />
             {t("Invert texture")}
           </label>
-          {error && <p className="hint warn">{error}</p>}
+          {error && <p className="hint warn full">{error}</p>}
         </>
       )}
-    </div>
+    </BrushCard>
   );
 }
 
@@ -721,24 +757,18 @@ function DualFields({ doc, dual, onChange }: DualFieldsProps) {
   const set = (patch: Partial<BrushDual>) => dual && onChange({ ...dual, ...patch });
   const choices = [...listBrushes(), ...doc.brushes];
   return (
-    <div className="brush-dual">
-      <label
-        className="check-row"
-        title={t(
-          "Stamp a second brush along the same stroke and use it to shape the stroke: dry brush, broken or torn edges",
-        )}
-      >
-        <input
-          type="checkbox"
-          checked={dual !== undefined}
-          onChange={(e) => onChange(e.target.checked ? DEFAULT_DUAL : undefined)}
-        />
-        {t("Dual brush")}
-      </label>
+    <BrushCard
+      title={t("Dual brush")}
+      hint={t(
+        "Stamp a second brush along the same stroke and use it to shape the stroke: dry brush, broken or torn edges",
+      )}
+      on={dual !== undefined}
+      onToggle={(on) => onChange(on ? DEFAULT_DUAL : undefined)}
+    >
       {dual && (
         <>
-          <div className="prop-row">
-            <span className="prop-label">{t("Second tip")}</span>
+          <div className="axis-field full">
+            <span>{t("Second tip")}</span>
             <select
               aria-label={t("Second brush tip")}
               value={dual.brushId}
@@ -755,14 +785,16 @@ function DualFields({ doc, dual, onChange }: DualFieldsProps) {
               )}
             </select>
           </div>
-          <div className="prop-row">
-            <span className="prop-label">{t("Combine")}</span>
+          <div
+            className="axis-field full"
+            title={t(
+              "Keep where both: paint stays only where the second tip also stamps. Cut out: the second tip removes paint",
+            )}
+          >
+            <span>{t("Combine")}</span>
             <select
               aria-label={t("How the second tip shapes the stroke")}
               value={dual.mode}
-              title={t(
-                "Keep where both: paint stays only where the second tip also stamps. Cut out: the second tip removes paint",
-              )}
               onChange={(e) =>
                 set({ mode: e.target.value === "subtract" ? "subtract" : "intersect" })
               }
@@ -771,55 +803,49 @@ function DualFields({ doc, dual, onChange }: DualFieldsProps) {
               <option value="subtract">{t("Cut out")}</option>
             </select>
           </div>
-          <div className="prop-row" title={t("Size of the second tip, as % of the stroke width")}>
-            <span className="prop-label" />
-            <NumberField
-              className="axis-field"
-              label={t("Tip size%")}
-              value={percent(dual.size)}
-              min={5}
-              max={500}
-              onCommit={(v) => set({ size: v / 100 })}
-            />
-            <NumberField
-              className="axis-field"
-              label={t("Tip spacing%")}
-              value={dual.spacing}
-              min={1}
-              max={1000}
-              onCommit={(spacing) => set({ spacing })}
-            />
-          </div>
-          <div className="prop-row" title={t("Random variation for every stamp of the second tip")}>
-            <span className="prop-label" />
-            <NumberField
-              className="axis-field"
-              label={t("Tip scatter%")}
-              value={percent(dual.scatter)}
-              min={0}
-              max={500}
-              onCommit={(v) => set({ scatter: v / 100 })}
-            />
-            <NumberField
-              className="axis-field"
-              label={t("Tip angle°")}
-              value={dual.angleJitter}
-              min={0}
-              max={180}
-              onCommit={(angleJitter) => set({ angleJitter })}
-            />
-            <NumberField
-              className="axis-field"
-              label={t("Tip size jitter%")}
-              value={percent(dual.sizeJitter)}
-              min={0}
-              max={100}
-              onCommit={(v) => set({ sizeJitter: v / 100 })}
-            />
-          </div>
+          <NumberField
+            className="axis-field"
+            label={t("Tip size%")}
+            value={percent(dual.size)}
+            min={5}
+            max={500}
+            onCommit={(v) => set({ size: v / 100 })}
+          />
+          <NumberField
+            className="axis-field"
+            label={t("Tip spacing%")}
+            value={dual.spacing}
+            min={1}
+            max={1000}
+            onCommit={(spacing) => set({ spacing })}
+          />
+          <NumberField
+            className="axis-field"
+            label={t("Tip scatter%")}
+            value={percent(dual.scatter)}
+            min={0}
+            max={500}
+            onCommit={(v) => set({ scatter: v / 100 })}
+          />
+          <NumberField
+            className="axis-field"
+            label={t("Tip angle°")}
+            value={dual.angleJitter}
+            min={0}
+            max={180}
+            onCommit={(angleJitter) => set({ angleJitter })}
+          />
+          <NumberField
+            className="axis-field"
+            label={t("Tip size jitter%")}
+            value={percent(dual.sizeJitter)}
+            min={0}
+            max={100}
+            onCommit={(v) => set({ sizeJitter: v / 100 })}
+          />
         </>
       )}
-    </div>
+    </BrushCard>
   );
 }
 
@@ -836,28 +862,16 @@ function WetFields({
 }) {
   const set = (patch: Partial<BrushWet>) => wet && onChange({ ...wet, ...patch });
   return (
-    <div className="brush-wet">
-      <label
-        className="check-row"
-        title={t(
-          "Paint Brush on raster layers picks up the colors under it and mixes them into its paint. Brushed lines ignore it",
-        )}
-      >
-        <input
-          type="checkbox"
-          checked={wet !== undefined}
-          onChange={(e) => onChange(e.target.checked ? DEFAULT_WET : undefined)}
-        />
-        {t("Wet paint (Paint Brush)")}
-      </label>
+    <BrushCard
+      title={t("Wet paint (Paint Brush)")}
+      hint={t(
+        "Paint Brush on raster layers picks up the colors under it and mixes them into its paint. Brushed lines ignore it",
+      )}
+      on={wet !== undefined}
+      onToggle={(on) => onChange(on ? DEFAULT_WET : undefined)}
+    >
       {wet && (
-        <div
-          className="prop-row"
-          title={t(
-            "Mix: how much of the color under the brush is picked up. Water: thins the paint. Lasts: how many brush widths the paint goes before it runs out (0: never)",
-          )}
-        >
-          <span className="prop-label" />
+        <>
           <NumberField
             className="axis-field"
             label={t("Mix%")}
@@ -874,16 +888,23 @@ function WetFields({
             max={100}
             onCommit={(v) => set({ dilution: v / 100 })}
           />
-          <NumberField
-            className="axis-field"
-            label={t("Lasts ×")}
-            value={wet.charge}
-            min={0}
-            max={1000}
-            onCommit={(charge) => set({ charge })}
-          />
-        </div>
+          <div
+            className="full"
+            title={t(
+              "Mix: how much of the color under the brush is picked up. Water: thins the paint. Lasts: how many brush widths the paint goes before it runs out (0: never)",
+            )}
+          >
+            <NumberField
+              className="axis-field"
+              label={t("Lasts ×")}
+              value={wet.charge}
+              min={0}
+              max={1000}
+              onCommit={(charge) => set({ charge })}
+            />
+          </div>
+        </>
       )}
-    </div>
+    </BrushCard>
   );
 }
