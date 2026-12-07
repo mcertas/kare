@@ -8,8 +8,9 @@ import {
 } from "@kare/core";
 import {
   createBrushImages,
+  createGrainImages,
+  drawBrushStamps,
   createScratchCanvas,
-  drawStamps,
   scratchContext,
   scratchToPng,
   type ScratchContext,
@@ -70,6 +71,11 @@ export async function stampBrushStroke(ctx: ScratchContext, stroke: RasterStroke
   }
   const bitmap = brush.src ? await loadBitmap(brush.src).catch(() => null) : null;
   const images = createBrushImages((id) => (id === brush.id ? bitmap : null));
+  // Fırça dokusu (v2.26): dokümanın dokusuysa görüntüsü yüklenir; yerleşikler üretilir.
+  const grainBitmap = brush.grainSrc ? await loadBitmap(brush.grainSrc).catch(() => null) : null;
+  const grains = createGrainImages((id) =>
+    id === brush.settings.grain?.textureId ? grainBitmap : null,
+  );
   const image =
     brush.settings.tint || stroke.erase
       ? images.tinted(brush.id, stroke.erase ? "#000000" : stroke.color)
@@ -82,9 +88,10 @@ export async function stampBrushStroke(ctx: ScratchContext, stroke: RasterStroke
   const stamps = polylineStamps(points, stroke.size, brush.settings, brush.seed);
   ctx.save();
   ctx.globalCompositeOperation = stroke.erase ? "destination-out" : "source-over";
-  drawStamps(ctx, stamps, image, 1);
+  drawBrushStamps(ctx, stamps, image, 1, brush.settings.grain, grains);
   ctx.restore();
   bitmap?.close();
+  grainBitmap?.close();
 }
 
 /** İzi yuvarlak damgalarla basar; ardışık örnekler arasında çap yumuşakça değişir. */

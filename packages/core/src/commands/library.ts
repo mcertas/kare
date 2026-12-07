@@ -72,8 +72,12 @@ export function packageLayer(doc: KareDocument, layerId: Id): KareDocument | nul
     shapes: new Set(shapes.map((s) => s.id)),
   };
   const brushIds = new Set(shapes.flatMap((s) => (s.style.brush ? [s.style.brush.id] : [])));
+  // Dolgu dokuları ve fırça dokuları (v2.26) birlikte taşınır.
   const textureIds = new Set(
-    shapes.flatMap((s) => (s.style.fillTexture ? [s.style.fillTexture.textureId] : [])),
+    shapes.flatMap((s) => [
+      ...(s.style.fillTexture ? [s.style.fillTexture.textureId] : []),
+      ...(s.style.brush?.settings.grain ? [s.style.brush.settings.grain.textureId] : []),
+    ]),
   );
   const actions = doc.actions.flatMap((action): Action[] => {
     const animation = pickAnimation(action.animation, ids);

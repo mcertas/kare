@@ -11,3 +11,4 @@ export {
   type WebGPURenderer,
   type WebGPURendererOptions,
 } from "./webgpu/renderer";
+export * from "./grain";

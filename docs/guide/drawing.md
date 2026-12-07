@@ -321,6 +321,13 @@ instead, for a hand-drawn look. The fill does not change.
    - **Tint with stroke color**: paints the brush in the stroke color.
    - **Same on every frame**: when off, the random variation changes on every frame, giving
      a "boiling" hand-drawn line.
+   - **Grain**: masks the stroke with a texture, so paper, canvas or a rough surface shows
+     through. Pick a **Texture** (Paper, Canvas, Noise, Rough, or **Load…** an image of your
+     own; it tiles), and how the **Grain** moves: **On the paper** keeps the texture still under
+     the strokes (it moves with the layer), **With each stamp** makes every stamp carry it.
+     **Scale%** sizes the texture, **Depth%** sets how much paint the light parts take away, and
+     **Invert texture** lets the dark parts take it instead. Grain works on brushed lines and
+     with **Paint Brush** on raster layers.
 4. Click **Apply** (one undo step), **Cancel** (or Esc) to discard, or **Reset** to go back
    to the brush's own settings.
 

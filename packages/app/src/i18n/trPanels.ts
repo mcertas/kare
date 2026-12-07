@@ -712,6 +712,29 @@ export const trPanels: Catalog = {
   Jitter: "Rastgelelik",
   "Random variation for every stamp": "Her damga için rastgele değişim",
   "Scatter%": "Saçılma%",
+  // Fırça dokusu (v2.26).
+  "Mask the stroke with a texture: light parts of the texture take paint away, like paper or canvas showing through":
+    "Çizgiyi bir dokuyla maskele: dokunun açık yerleri boyayı alır, altından kâğıt ya da tuval görünür gibi",
+  Grain: "Doku (grain)",
+  "Grain texture": "Fırça dokusu",
+  "Missing texture": "Eksik doku",
+  "Use an image as the grain texture (it tiles); light parts take paint away":
+    "Bir resmi fırça dokusu olarak kullan (döşenir); açık yerler boyayı alır",
+  "Load…": "Yükle…",
+  "Grain moves": "Doku",
+  "How the grain moves": "Dokunun nasıl hareket ettiği",
+  "On the paper: the texture stays put and strokes pass over it. With each stamp: every stamp carries the texture":
+    "Kâğıtta: doku yerinde durur, çizgiler üstünden geçer. Her damgayla: her damga dokuyu kendisi taşır",
+  "On the paper": "Kâğıtta sabit",
+  "With each stamp": "Her damgayla",
+  "Scale%": "Ölçek%",
+  "Depth%": "Derinlik%",
+  "Dark parts of the texture take paint away instead":
+    "Bunun yerine dokunun koyu yerleri boyayı alır",
+  "Invert texture": "Dokuyu ters çevir",
+  Paper: "Kâğıt",
+  Canvas: "Tuval",
+  Rough: "Pürüzlü",
   "Size%": "Boyut%",
   Taper: "İncelme",
   "Thin ends of open strokes, as % of the stroke length":

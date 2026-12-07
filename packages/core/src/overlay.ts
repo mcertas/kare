@@ -73,6 +73,8 @@ export interface OverlayPaintStroke {
     readonly src?: string;
     readonly seed: string;
     readonly scales: readonly number[];
+    /** Fırça dokusu dokümanın dokusuysa onun görüntüsü (v2.26). */
+    readonly grainSrc?: string;
   };
 }
 

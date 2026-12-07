@@ -92,11 +92,15 @@ export function createRasterBrushTool(kind: Kind): Tool {
   const brushOf = (ctx: ToolContext, layerId: string): RasterStroke["brush"] => {
     const brush = kind === "paint" ? ctx.currentStyle().brush : undefined;
     if (!brush) return undefined;
-    const src = ctx.doc().brushes.find((b) => b.id === brush.id)?.src;
+    const doc = ctx.doc();
+    const src = doc.brushes.find((b) => b.id === brush.id)?.src;
+    const grainId = brush.settings.grain?.textureId;
+    const grainSrc = grainId && (doc.textures ?? []).find((t) => t.id === grainId)?.src;
     return {
       id: brush.id,
       settings: brush.settings,
       ...(src ? { src } : {}),
+      ...(grainSrc ? { grainSrc } : {}),
       seed: `${layerId}#${strokeCount++}`,
     };
   };

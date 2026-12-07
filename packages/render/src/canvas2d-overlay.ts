@@ -15,7 +15,8 @@ import {
 } from "@kare/core";
 import type { Cubic, Segment, Vec2 } from "@kare/geometry";
 
-import { createBrushImages, drawStamps, type BrushImage } from "./brushes";
+import { createBrushImages, type BrushImage } from "./brushes";
+import { createGrainImages, drawBrushStamps } from "./grain";
 import { worldToScreen, type Viewport } from "./viewport";
 import { type Context2D, type Canvas2DTheme, DEFAULT_CANVAS_THEME } from "./canvas2d-theme";
 
@@ -26,8 +27,11 @@ import { type Context2D, type Canvas2DTheme, DEFAULT_CANVAS_THEME } from "./canv
  */
 const overlaySources = new Map<string, string>();
 const overlayBitmaps = new Map<string, ImageBitmap | "loading" | "failed">();
-const overlayBrushes = createBrushImages((id) => {
-  const src = overlaySources.get(id);
+const overlayBrushes = createBrushImages((id) => overlayBitmap(overlaySources.get(id)));
+const overlayGrains = createGrainImages((id) => overlayBitmap(overlaySources.get(id)));
+
+/** Görüntüyü arkada yükler; hazırsa bitmap. */
+function overlayBitmap(src: string | undefined): ImageBitmap | null {
   if (!src) return null;
   const hit = overlayBitmaps.get(src);
   if (hit === undefined) {
@@ -41,7 +45,7 @@ const overlayBrushes = createBrushImages((id) => {
       );
   }
   return hit instanceof ImageBitmap ? hit : null;
-});
+}
 
 /** Fırçalı izi bırakınca basılacak damgalarla çizer; görüntü hazır değilse `false`. */
 function drawBrushedPaint(
@@ -57,6 +61,8 @@ function drawBrushedPaint(
     if (overlaySources.get(brush.id) !== brush.src) overlayBrushes.forget(brush.id);
     overlaySources.set(brush.id, brush.src);
   }
+  const grainId = brush.settings.grain?.textureId;
+  if (grainId && brush.grainSrc) overlaySources.set(grainId, brush.grainSrc);
   const color = paint.erase ? "#ffffff" : paint.color;
   const image: BrushImage | null = brush.settings.tint
     ? overlayBrushes.tinted(brush.id, color)
@@ -69,7 +75,7 @@ function drawBrushedPaint(
   const stamps = polylineStamps(points, paint.width * zoom, brush.settings, brush.seed);
   ctx.save();
   if (paint.erase) ctx.globalAlpha = 0.75;
-  drawStamps(ctx, stamps, image, ctx.globalAlpha);
+  drawBrushStamps(ctx, stamps, image, ctx.globalAlpha, brush.settings.grain, overlayGrains);
   ctx.restore();
   return true;
 }

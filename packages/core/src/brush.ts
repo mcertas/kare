@@ -1,5 +1,5 @@
 import { cubicAt, cubicLength, type Vec2 } from "@kare/geometry";
-import type { BrushSettings, Contour, StrokeBrush } from "./document";
+import type { BrushGrain, BrushSettings, Contour, StrokeBrush } from "./document";
 import { contourCubics } from "./path";
 import { hasVariableWidth, pointWidth, widthAt } from "./stroke";
 
@@ -79,6 +79,29 @@ export const BUILTIN_BRUSHES: readonly BrushDefinition[] = [
   builtin("dots", "Dots", { spacing: 180, sizeJitter: 0.1 }),
 ];
 for (const brush of BUILTIN_BRUSHES) registerBrush(brush);
+
+/** Yerleşik fırça dokusu (v2.26): görüntüsünü `@kare/render` üretir (döşenebilir). */
+export interface GrainDefinition {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** Yerleşik fırça dokuları, listedeki sırayla. */
+export const BUILTIN_GRAINS: readonly GrainDefinition[] = [
+  { id: "builtin:paper", name: "Paper" },
+  { id: "builtin:canvas", name: "Canvas" },
+  { id: "builtin:noise", name: "Noise" },
+  { id: "builtin:rough", name: "Rough" },
+];
+
+/** Doku seçilince başlanan ayarlar. */
+export const DEFAULT_GRAIN: BrushGrain = {
+  textureId: "builtin:paper",
+  mode: "paper",
+  scale: 1,
+  depth: 0.6,
+  invert: false,
+};
 
 /** Bir damga: merkez (katman koordinatında), boyut (çap), açı (radyan), saydamlık (0–1). */
 export interface BrushStamp {

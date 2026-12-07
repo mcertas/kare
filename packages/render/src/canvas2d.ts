@@ -29,7 +29,8 @@ import type { Vec2 } from "@kare/geometry";
 import { IMAGE_CACHE_LIMIT, staleKeys } from "./image-cache";
 import { drawImageMesh } from "./image-mesh";
 import { createScratchCanvas, scratchContext, type ScratchCanvas } from "./scratch-canvas";
-import { createBrushImages, drawStamps, shapeStamps, type BrushImages } from "./brushes";
+import { createBrushImages, shapeStamps, type BrushImages } from "./brushes";
+import { createGrainImages, drawBrushStamps, type GrainImages } from "./grain";
 import { splitSceneAt, type Renderer } from "./renderer";
 import { viewMatrix, type Viewport } from "./viewport";
 import { drawGrid, drawOverlay } from "./canvas2d-overlay";
@@ -120,6 +121,7 @@ function drawScene(
   input: ResolvedScene,
   images: ImageSource,
   brushes: BrushImages,
+  grains: GrainImages,
   clip: boolean,
   tint?: Tint,
   canvases: ScratchPool = createScratchPool(),
@@ -190,7 +192,14 @@ function drawScene(
         const image =
           brush.settings.tint || tint ? brushes.tinted(brush.id, color) : brushes.tip(brush.id);
         if (image) {
-          drawStamps(ctx, shapeStamps(shape, scene.frame), image, ctx.globalAlpha);
+          drawBrushStamps(
+            ctx,
+            shapeStamps(shape, scene.frame),
+            image,
+            ctx.globalAlpha,
+            brush.settings.grain,
+            grains,
+          );
           continue;
         }
       }
@@ -695,6 +704,12 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
     const src = brushSources.get(id);
     return src ? images(src) : null;
   });
+  // Fırça dokuları (v2.26): dokümanın dokuları da resimlerle aynı önbellekten.
+  let textureSources: ReadonlyMap<string, string> = new Map();
+  const grains = createGrainImages((id) => {
+    const src = textureSources.get(id);
+    return src ? images(src) : null;
+  });
 
   const load = (src: string): Promise<void> => {
     const pending = fetch(src)
@@ -727,6 +742,7 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
   return {
     render(scene, viewport, overlay = EMPTY_OVERLAY, ghosts = []) {
       brushSources = scene.brushes;
+      textureSources = scene.textures;
       const dpr = viewport.pixelRatio;
       const view = viewMatrix(viewport);
 
@@ -757,11 +773,11 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
       // (v2.23; önce sahnenin en altındaydı ve opak bir arka plan onları örtüyordu).
       const under = ghosts.find((g) => g.under !== undefined)?.under;
       const [below, above] = under ? splitSceneAt(scene, under) : [null, scene];
-      if (below) drawScene(ctx, below, images, brushes, output, undefined, canvases);
+      if (below) drawScene(ctx, below, images, brushes, grains, output, undefined, canvases);
       for (const ghost of ghosts) {
-        drawScene(ctx, ghost.scene, images, brushes, output, ghost, canvases);
+        drawScene(ctx, ghost.scene, images, brushes, grains, output, ghost, canvases);
       }
-      drawScene(ctx, above, images, brushes, output, undefined, canvases);
+      drawScene(ctx, above, images, brushes, grains, output, undefined, canvases);
 
       if (!output) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

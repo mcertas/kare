@@ -1,6 +1,10 @@
 // @vitest-environment happy-dom
 import {
+  addTexture,
   createDocument,
+  createDocumentTexture,
+  DEFAULT_GRAIN,
+  strokeBrush,
   createDocumentStore,
   createParticleLayer,
   createShape,
@@ -14,6 +18,7 @@ import {
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useSyncExternalStore } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { BrushDialog } from "../src/components/BrushDialog";
 import { NumberField } from "../src/components/NumberField";
 import { ParticlePanel } from "../src/components/ParticlePanel";
 import { askVideoImport } from "../src/components/VideoImportDialog";
@@ -155,5 +160,47 @@ describe("Parçacık paneli", () => {
     fireEvent.change(shapeSelect(), { target: { value: "dot" } });
     expect(sprite()).toBeUndefined();
     expect(store.getState().past.length).toBe(3);
+  });
+});
+
+describe("Fırça penceresi: doku (v2.26)", () => {
+  it("doku açılır, dokusu ve derinliği seçilir, Apply ile uygulanır; kapatınca alan kalkar", () => {
+    const base = createDocument();
+    const texture = createDocumentTexture("Linen", "data:image/png;base64,AA==", 4, 4);
+    const store = createDocumentStore(addTexture(base, texture).apply(base));
+    const pencil = strokeBrush("builtin:pencil");
+    if (!pencil) throw new Error("pencil yok");
+    const onApply = vi.fn();
+    const props = {
+      doc: store.getState().doc,
+      store,
+      brush: pencil,
+      color: "#000000",
+      width: 8,
+      onApply,
+      onSelect: () => undefined,
+      onClose: () => undefined,
+    };
+    const view = render(<BrushDialog {...props} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Grain" }));
+    // Projenin dokuları da listede.
+    fireEvent.change(screen.getByRole("combobox", { name: "Grain texture" }), {
+      target: { value: texture.id },
+    });
+    const depth = screen.getByRole("spinbutton", { name: "Depth%" });
+    fireEvent.change(depth, { target: { value: "30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onApply.mock.calls[0]?.[0].settings.grain).toEqual({
+      ...DEFAULT_GRAIN,
+      textureId: texture.id,
+      depth: 0.3,
+    });
+
+    view.unmount();
+    const grained = { ...pencil, settings: { ...pencil.settings, grain: DEFAULT_GRAIN } };
+    render(<BrushDialog {...props} brush={grained} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Grain" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(onApply.mock.calls[1]?.[0].settings).not.toHaveProperty("grain");
   });
 });

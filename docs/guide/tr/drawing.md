@@ -338,6 +338,13 @@ için bunun yerine çizgi boyunca bir fırça görüntüsü basar. Dolgu değiş
    - **Tint with stroke color**: fırçayı çizgi renginde boyar.
    - **Same on every frame**: kapalıyken rastgele değişim her karede değişir ve "kaynayan",
      elle çizilmiş bir çizgi verir.
+   - **Grain**: çizgiyi bir dokuyla maskeler; altından kâğıt, tuval ya da pürüzlü bir yüzey
+     görünür. Bir **Texture** seçin (Paper, Canvas, Noise, Rough ya da **Load…** ile kendi
+     resminiz; döşenir) ve dokunun nasıl hareket ettiğini seçin: **On the paper** dokuyu
+     çizgilerin altında sabit tutar (katmanla birlikte taşınır), **With each stamp** her damganın
+     dokuyu kendisinin taşımasını sağlar. **Scale%** dokunun boyutunu, **Depth%** açık yerlerin ne
+     kadar boya alacağını ayarlar; **Invert texture** ile boyayı koyu yerler alır. Doku fırçalı
+     çizgilerde ve raster katmanlarda **Paint Brush** ile çalışır.
 4. **Apply**'a (tek geri alma adımı), vazgeçmek için **Cancel**'a (ya da Esc) ya da fırçanın
    kendi ayarlarına dönmek için **Reset**'e tıklayın.
 

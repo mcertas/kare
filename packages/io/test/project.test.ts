@@ -157,6 +157,28 @@ describe("JSON proje", () => {
     expect(readJson(JSON.stringify(broken)).ok).toBe(false);
   });
 
+  it("fırça dokusu (v2.26) gidip gelir; eski dosya dokusuz açılır; bozuk değer reddedilir", () => {
+    const base = createDocument();
+    const layerId = base.layers[0]?.id ?? "";
+    const pencil = strokeBrush("builtin:pencil");
+    if (!pencil) throw new Error("pencil yok");
+    const shape = createShape([createPoint(0, 0, "g1"), createPoint(50, 0, "g2")], {
+      stroke: "#000000",
+      brush: {
+        ...pencil,
+        settings: {
+          ...pencil.settings,
+          grain: { textureId: "builtin:canvas", mode: "stamp", scale: 2, depth: 0.5, invert: true },
+        },
+      },
+    });
+    const doc = addShape(base, layerId, shape).apply(base);
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    const broken = serializeJson(doc).replace('"depth": 0.5', '"depth": 3');
+    expect(broken).not.toBe(serializeJson(doc));
+    expect(readJson(broken).ok).toBe(false);
+  });
+
   it("görünürlük anahtarları (v2.23) gidip gelir; bilinmeyen değer reddedilir", () => {
     const a = { ...createVectorLayer("A"), id: "a" };
     const base = createDocument();

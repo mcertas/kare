@@ -294,6 +294,32 @@ export interface BrushSettings {
    * değerler her karede değişir (kaynayan çizgi).
    */
   readonly stable: boolean;
+  /** Fırça dokusu (v2.26, isteğe bağlı): yoksa dokusuz. */
+  readonly grain?: BrushGrain;
+}
+
+/**
+ * Fırça dokusu (grain, v2.26): çizgi bir doku resmiyle maskelenir; resmin açık yerleri boyayı
+ * `depth` oranında alır (koyu yerler kalır), kâğıt ya da tuval hissi verir. Eski sürümler bu
+ * alanı yok sayar (dokusuz çizer) ve korur.
+ */
+export interface BrushGrain {
+  /** Yerleşik doku (`builtin:paper` …) ya da dokümanın dokusu (`textures`). */
+  readonly textureId: string;
+  /**
+   * `paper`: doku katmana sabittir (kâğıt; çizgi üstünden geçer). `stamp`: doku her damgayla
+   * birlikte taşınır (fırçanın ucundaki doku).
+   */
+  readonly mode: "paper" | "stamp";
+  /**
+   * `paper`: bir doku pikseli kaç katman birimi. `stamp`: bir döşeme fırça görüntüsünün uzun
+   * kenarının kaç katı.
+   */
+  readonly scale: number;
+  /** 0–1: dokunun etkisi (0 hiç, 1 açık yerlerde boya tamamen kalkar). */
+  readonly depth: number;
+  /** Dokuyu ters çevirir: koyu yerler boyayı alır. */
+  readonly invert: boolean;
 }
 
 /**

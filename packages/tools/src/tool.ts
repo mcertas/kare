@@ -359,6 +359,8 @@ export interface RasterStroke {
     readonly settings: BrushSettings;
     readonly src?: string;
     readonly seed: string;
+    /** Fırça dokusu dokümanın dokusuysa onun görüntüsü (v2.26). */
+    readonly grainSrc?: string;
   };
 }
 

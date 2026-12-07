@@ -775,13 +775,16 @@ Photoshop ve Procreate fırçalarını içe aktarabilmek; önce kare'nin fırça
    **Yapıldı (7 Aralık 2026, `feat/raster-brush-tips`):** `polylineStamps` (vektörle aynı damga
    hesabı), önizleme de fırçayla; silgi yuvarlak kaldı.
 2. Fırça dokusu (grain): vektör ve raster; kağıda sabit ya da çizgiyle kayan, ölçek, yoğunluk.
+   **Yapıldı (7 Aralık 2026, `feat/brush-grain`, ADR 0071):** isteğe bağlı `grain` alanı (format
+   10 kaldı); yerleşik Paper/Canvas/Noise/Rough ya da resim; kâğıt ve damga kipi. WebGPU'da
+   dokulu sahne Canvas2D'ye düşüyor (sonra yapılacak).
 3. İkili fırça (dual brush): ikinci uç ana çizgiyi oyar; vektör ve raster.
 4. Islak boya / renk karışımı: yalnızca raster (vektörde her karede yeniden çizildiği için
    kıpırdar); ayrıca parmakla yayma (Smudge) aracı.
 5. Photoshop `.abr` içe aktarma (uçlar, ayarlar, doku ve ikili fırça).
 6. Procreate `.brush` / `.brushset` içe aktarma.
 7. İnternetten ücretsiz fırçalarla deneme (her dosya için kullanıcıya ad, kaynak, boyut sorulur).
-2–4 dosya formatını 11'e çıkarır.
+2. adımda format artmadı (eski sürümler yok sayıyor); 3–4 için de önce bu yol denenecek.
 
 **Arayüz**
 - Üst çubuktaki geri al / yinele düğmeleri sağ uçta fark edilmiyor: menülerin hemen sağına,

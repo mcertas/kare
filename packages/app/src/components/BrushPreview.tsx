@@ -1,6 +1,6 @@
 import { createPoint, type KareDocument, type ResolvedShape, type StrokeBrush } from "@kare/core";
 import { msg, t } from "../i18n";
-import { createBrushImages, drawStamps, shapeStamps } from "@kare/render";
+import { createBrushImages, createGrainImages, drawBrushStamps, shapeStamps } from "@kare/render";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 interface BrushPreviewProps {
@@ -64,29 +64,31 @@ export function BrushPreview({
   const canvas = useRef<HTMLCanvasElement>(null);
   const [loaded, setLoaded] = useState(0);
   const sources = useMemo(() => new Map(doc.brushes.map((b) => [b.id, b.src])), [doc.brushes]);
-  // İçe aktarılmış fırçaların görüntüleri yüklenince yeniden çizilir.
-  const bitmaps = useRef(new Map<string, ImageBitmap | "loading">());
-  const images = useMemo(
-    () =>
-      createBrushImages((id) => {
-        const src = sources.get(id);
-        if (!src) return null;
-        const cached = bitmaps.current.get(src);
-        if (cached instanceof ImageBitmap) return cached;
-        if (!cached) {
-          bitmaps.current.set(src, "loading");
-          void fetch(src)
-            .then((r) => r.blob())
-            .then((b) => createImageBitmap(b))
-            .then((bitmap) => {
-              bitmaps.current.set(src, bitmap);
-              setLoaded((n) => n + 1);
-            });
-        }
-        return null;
-      }),
-    [sources],
+  // Fırça dokusu dokümanın dokusu olabilir (v2.26).
+  const textures = useMemo(
+    () => new Map((doc.textures ?? []).map((t) => [t.id, t.src])),
+    [doc.textures],
   );
+  // İçe aktarılmış fırçaların ve dokuların görüntüleri yüklenince yeniden çizilir.
+  const bitmaps = useRef(new Map<string, ImageBitmap | "loading">());
+  const bitmapOf = (src: string | undefined): ImageBitmap | null => {
+    if (!src) return null;
+    const cached = bitmaps.current.get(src);
+    if (cached instanceof ImageBitmap) return cached;
+    if (!cached) {
+      bitmaps.current.set(src, "loading");
+      void fetch(src)
+        .then((r) => r.blob())
+        .then((b) => createImageBitmap(b))
+        .then((bitmap) => {
+          bitmaps.current.set(src, bitmap);
+          setLoaded((n) => n + 1);
+        });
+    }
+    return null;
+  };
+  const images = useMemo(() => createBrushImages((id) => bitmapOf(sources.get(id))), [sources]);
+  const grains = useMemo(() => createGrainImages((id) => bitmapOf(textures.get(id))), [textures]);
 
   useEffect(() => {
     const ctx = canvas.current?.getContext("2d");
@@ -115,8 +117,10 @@ export function BrushPreview({
         brush,
       },
     };
-    if (image) drawStamps(ctx, shapeStamps(shape, 0), image, 1);
-  }, [brush, color, width, images, loaded, W, H, contours, maxStroke, mode]);
+    if (image) {
+      drawBrushStamps(ctx, shapeStamps(shape, 0), image, 1, brush.settings.grain, grains);
+    }
+  }, [brush, color, width, images, grains, loaded, W, H, contours, maxStroke, mode]);
 
   return (
     <canvas

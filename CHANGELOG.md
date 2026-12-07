@@ -7,6 +7,14 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Brush grain:** the brush settings window has a **Grain** section that masks the stroke with a
+  texture, so paper or canvas shows through: built-in Paper, Canvas, Noise and Rough textures or
+  any image you load (it tiles). **On the paper** keeps the texture still under strokes, **With
+  each stamp** makes every stamp carry it; **Scale%**, **Depth%** and **Invert texture** adjust
+  it. It works on brushed lines and with Paint Brush. Scenes with grain draw with Canvas2D for
+  now, even when WebGPU drawing is on. Older versions open these files and draw the strokes
+  without grain ([ADR 0071](docs/adr/0071-brush-grain.md)).
+
 - **Paint Brush uses brushes:** on raster layers, **Paint Brush** now paints with the brush
   chosen in the options bar (Soft Round, Pencil, Ink, Chalk, Dots or your own image brushes),
   with the same spacing, jitter, scatter, taper and tint settings as brushed lines. The stroke

@@ -1,10 +1,14 @@
 import {
   addBrush,
+  addTexture,
+  BUILTIN_GRAINS,
   createId,
+  DEFAULT_GRAIN,
   deleteBrush,
   findBrush,
   listBrushes,
   updateBrush,
+  type BrushGrain,
   type BrushSettings,
   type DocumentStore,
   type KareDocument,
@@ -12,7 +16,7 @@ import {
 } from "@kare/core";
 import { useRef, useState } from "react";
 import { useFocusOnOpen } from "./focusOnOpen";
-import { readBrushFile } from "../brushImport";
+import { readBrushFile, readTextureFile } from "../brushImport";
 import { BrushPreview, SWATCH_SIZE, swatchInk } from "./BrushPreview";
 import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
@@ -38,6 +42,14 @@ interface BrushDialogProps {
 }
 
 const percent = (n: number) => Math.round(n * 100);
+
+/** Ayarlara dokuyu koyar ya da (`undefined`) alanı tamamen kaldırır. */
+function withGrain(settings: BrushSettings, grain: BrushGrain | undefined): BrushSettings {
+  const next: { -readonly [K in keyof BrushSettings]: BrushSettings[K] } = { ...settings };
+  if (grain) next.grain = grain;
+  else delete next.grain;
+  return next;
+}
 
 /**
  * Fırça ayarları penceresi (Width hariç; o Color bölümündedir). Değişiklikler önce önizlemede
@@ -341,6 +353,12 @@ function BrushSettingsForm({
           onCommit={(v) => set({ taperEnd: v / 100 })}
         />
       </div>
+      <GrainFields
+        doc={doc}
+        store={store}
+        grain={settings.grain}
+        onChange={(grain) => setSettings(withGrain(settings, grain))}
+      />
       <label className="check-row" title={t("Turn each stamp along the stroke")}>
         <input
           type="checkbox"
@@ -398,5 +416,142 @@ function BrushSettingsForm({
         </button>
       </div>
     </>
+  );
+}
+
+interface GrainFieldsProps {
+  doc: KareDocument;
+  store: DocumentStore;
+  grain: BrushGrain | undefined;
+  onChange: (grain: BrushGrain | undefined) => void;
+}
+
+/**
+ * Fırça dokusu (v2.26): çizgi bir doku resmiyle maskelenir. Yerleşik dokular ya da projenin
+ * dokuları (dolgu dokularıyla ortak; resimden yüklenebilir).
+ */
+function GrainFields({ doc, store, grain, onChange }: GrainFieldsProps) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const set = (patch: Partial<BrushGrain>) => grain && onChange({ ...grain, ...patch });
+
+  const importTexture = async (file: File) => {
+    setError(null);
+    try {
+      const texture = await readTextureFile(file);
+      store.execute(addTexture(store.getState().doc, texture));
+      set({ textureId: texture.id });
+    } catch {
+      setError(t("Couldn't read {file} as an image.", { file: file.name }));
+    }
+  };
+
+  return (
+    <div className="brush-grain">
+      <label
+        className="check-row"
+        title={t(
+          "Mask the stroke with a texture: light parts of the texture take paint away, like paper or canvas showing through",
+        )}
+      >
+        <input
+          type="checkbox"
+          checked={grain !== undefined}
+          onChange={(e) => onChange(e.target.checked ? DEFAULT_GRAIN : undefined)}
+        />
+        {t("Grain")}
+      </label>
+      {grain && (
+        <>
+          <div className="prop-row">
+            <span className="prop-label">{t("Texture")}</span>
+            <select
+              aria-label={t("Grain texture")}
+              value={grain.textureId}
+              onChange={(e) => set({ textureId: e.target.value })}
+            >
+              {BUILTIN_GRAINS.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {t(g.name)}
+                </option>
+              ))}
+              {(doc.textures ?? []).map((texture) => (
+                <option key={texture.id} value={texture.id}>
+                  {texture.name}
+                </option>
+              ))}
+              {/* Silinmiş ya da bilinmeyen doku: seçim boş görünmesin. */}
+              {!BUILTIN_GRAINS.some((g) => g.id === grain.textureId) &&
+                !(doc.textures ?? []).some((x) => x.id === grain.textureId) && (
+                  <option value={grain.textureId}>{t("Missing texture")}</option>
+                )}
+            </select>
+            <button
+              type="button"
+              title={t("Use an image as the grain texture (it tiles); light parts take paint away")}
+              onClick={() => fileInput.current?.click()}
+            >
+              {t("Load…")}
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/png,image/webp,image/gif,image/jpeg"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void importTexture(file);
+              }}
+            />
+          </div>
+          <div className="prop-row">
+            <span className="prop-label">{t("Grain moves")}</span>
+            <select
+              aria-label={t("How the grain moves")}
+              value={grain.mode}
+              title={t(
+                "On the paper: the texture stays put and strokes pass over it. With each stamp: every stamp carries the texture",
+              )}
+              onChange={(e) => set({ mode: e.target.value === "stamp" ? "stamp" : "paper" })}
+            >
+              <option value="paper">{t("On the paper")}</option>
+              <option value="stamp">{t("With each stamp")}</option>
+            </select>
+          </div>
+          <div className="prop-row">
+            <span className="prop-label" />
+            <NumberField
+              className="axis-field"
+              label={t("Scale%")}
+              value={Math.round(grain.scale * 100)}
+              min={5}
+              max={1000}
+              onCommit={(v) => set({ scale: v / 100 })}
+            />
+            <NumberField
+              className="axis-field"
+              label={t("Depth%")}
+              value={percent(grain.depth)}
+              min={0}
+              max={100}
+              onCommit={(v) => set({ depth: v / 100 })}
+            />
+          </div>
+          <label
+            className="check-row"
+            title={t("Dark parts of the texture take paint away instead")}
+          >
+            <input
+              type="checkbox"
+              checked={grain.invert}
+              onChange={(e) => set({ invert: e.target.checked })}
+            />
+            {t("Invert texture")}
+          </label>
+          {error && <p className="hint warn">{error}</p>}
+        </>
+      )}
+    </div>
   );
 }

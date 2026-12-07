@@ -45,6 +45,16 @@ const brushSettings = z.looseObject({
   taperEnd: z.number().min(0).max(0.5),
   tint: z.boolean(),
   stable: z.boolean(),
+  // Fırça dokusu (v2.26, isteğe bağlı): eski sürümler yok sayar ve korur.
+  grain: z
+    .looseObject({
+      textureId: z.string(),
+      mode: z.enum(["paper", "stamp"]),
+      scale: z.number().positive(),
+      depth: z.number().min(0).max(1),
+      invert: z.boolean(),
+    })
+    .optional(),
 });
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Expected #rrggbb");

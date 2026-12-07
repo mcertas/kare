@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   addTexture,
+  DEFAULT_BRUSH_SETTINGS,
+  packageLayer,
   createDocument,
   createDocumentTexture,
   createPoint,
@@ -63,5 +65,22 @@ describe("gradyan ve doku", () => {
     });
     expect(command.revert(command.apply(doc)).textures).toBeUndefined();
     expect(createDocument().textures).toBeUndefined();
+  });
+
+  it("katman paketi fırça dokusunun resmini de taşır (v2.26)", () => {
+    const { doc, layerId } = docWithShapes(rect);
+    const texture = createDocumentTexture("Canvas", "data:image/png;base64,AA==", 4, 4);
+    let next = addTexture(doc, texture).apply(doc);
+    next = setShapeStyle(next, layerId, new Set([rect.id]), {
+      stroke: "#000000",
+      brush: {
+        id: "builtin:ink",
+        settings: {
+          ...DEFAULT_BRUSH_SETTINGS,
+          grain: { textureId: texture.id, mode: "paper", scale: 1, depth: 1, invert: false },
+        },
+      },
+    }).apply(next);
+    expect(packageLayer(next, layerId)?.textures).toEqual([texture]);
   });
 });

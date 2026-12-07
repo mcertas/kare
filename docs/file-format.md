@@ -98,6 +98,15 @@ format 9:
   shapes exist, the paths are rebuilt on every frame from the shapes as they are on that frame,
   mapped from the source layer's stored transform to the particle layer's; otherwise `paths`
   is used.
+- Optional brush `grain` (kare 2.26, still format 10) in brush settings (a shape's
+  `style.brush.settings` and a brush's `defaults`): `{ "textureId", "mode": "paper" | "stamp",
+"scale" > 0, "depth" 0–1, "invert" }`. `textureId` is a built-in grain (`builtin:paper`,
+  `builtin:canvas`, `builtin:noise`, `builtin:rough`) or the id of one of the document's
+  `textures`. The stroke's stamps are masked by the texture: its light parts (transparent counts
+  as light) remove `depth` of the paint, reversed with `invert`. In `paper` mode the texture is
+  tiled in layer coordinates, one texture pixel being `scale` units; in `stamp` mode every stamp
+  carries it, one tile being `scale` times the brush image's longer side. Older versions ignore
+  it and draw the stroke without grain.
 
 ## formatVersion 9
 
