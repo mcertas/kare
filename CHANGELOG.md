@@ -5,26 +5,7 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Changed
-
-- **Stretching bones works as in Moho:** the new **Scale Bone** tool (**0**) makes a bone longer or
-  shorter by dragging it along its length, and its child bones follow its tip. The drawing bound to it stretches only when **Squash &
-  stretch** is on in the bone's settings, as with Moho's Squash and stretch scaling. **Manipulate
-  Bones** no longer shows a handle at the bone's tip and **Alt+drag** no longer changes the length:
-  it only turns, moves and pulls bones (IK) ([ADR 0079](docs/adr/0079-scale-bone-tool.md)).
-
-### Documentation
-
-- **A more detailed user guide:** the guide is now made of short topic pages in sections (Get
-  started, Workspace, Drawing…), each with numbered steps, screenshots with numbered callouts
-  and links to related topics, like the help of other animation programs. New: a step-by-step
-  first animation, a page per example project, and a page for each part of the workspace.
-
-### Removed
-
-- **Turkish interface and guide:** kare is English only for now; other languages will be added
-  later. The View → Language menu items are gone until there is a second language, and a
-  saved Turkish choice opens kare in English ([ADR 0078](docs/adr/0078-english-only.md)).
+## [2.26.0] — 2026-12-08 · Brush engine, color palette, perspective guide, detailed guide
 
 ### Added
 
@@ -108,6 +89,11 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Stretching bones works as in Moho:** the new **Scale Bone** tool (**0**) makes a bone longer or
+  shorter by dragging it along its length, and its child bones follow its tip. The drawing bound to it stretches only when **Squash &
+  stretch** is on in the bone's settings, as with Moho's Squash and stretch scaling. **Manipulate
+  Bones** no longer shows a handle at the bone's tip and **Alt+drag** no longer changes the length:
+  it only turns, moves and pulls bones (IK) ([ADR 0079](docs/adr/0079-scale-bone-tool.md)).
 - **Brushes panel:** the brush settings are now a floating **Brushes** panel instead of a window
   with Apply and Cancel. It stays open while you draw, and every change applies right away (a
   field edit is one undo step), like the rest of kare. Open it with the **Brushes…** button
@@ -144,6 +130,19 @@ follows [Semantic Versioning](https://semver.org/).
 - **Faster wet paint preview:** long wet paint and Smudge strokes no longer redraw the whole
   stroke on every move; only the new part is painted (about 100 times faster on a 600-stamp
   Smudge stroke). Strokes with taper, paper grain or a dual brush still redraw in full.
+
+### Removed
+
+- **Turkish interface and guide:** kare is English only for now; other languages will be added
+  later. The View → Language menu items are gone until there is a second language, and a
+  saved Turkish choice opens kare in English ([ADR 0078](docs/adr/0078-english-only.md)).
+
+### Documentation
+
+- **A more detailed user guide:** the guide is now made of short topic pages in sections (Get
+  started, Workspace, Drawing…), each with numbered steps, screenshots with numbered callouts
+  and links to related topics, like the help of other animation programs. New: a step-by-step
+  first animation, a page per example project, and a page for each part of the workspace.
 
 ## [2.25.1] — 2026-12-07 · Desktop installers build again
 

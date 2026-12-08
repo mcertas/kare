@@ -611,6 +611,12 @@ Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Ara
   güncelleme (kurulum dosyaları imzasız), çizim parçacıklar ve canlı şekil yayıcı, kod sağlığı
   (büyük dosyalar bölündü, arayüz testleri, CI'da Firefox).
 
+#### v2.26 — Fırça motoru, renk paleti, perspektif, ayrıntılı kılavuz (yayımlandı 8 Aralık 2026)
+- 7–8 Aralık'ta yapılanlar bu sürümde toplandı: beta/kararlı yayın kanalları, fırça motoru
+  (doku, ikili fırça, ıslak boya, Smudge), Photoshop .abr ve Procreate fırça içe aktarma, fırça
+  kütüphanesi, renk paleti, UI/UX inceleme listesi, perspektif kılavuzu, Moho gibi Scale Bone
+  aracı; Türkçe arayüz şimdilik kaldırıldı, kılavuz Adobe yardımı gibi konu sayfalarına bölündü.
+
 ### Bekleyen istekler (sürümü henüz belirlenmedi)
 
 Kullanıcının biriktirdiği istekler (26 Kasım 2026). Kullanıcı "başlayalım" deyince birlikte
