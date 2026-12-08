@@ -5,6 +5,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+
+- **A README that shows kare:** an animated preview, download links for each system, why kare,
+  an up-to-date feature list and screenshots of the example projects. `pnpm manual` now makes
+  them again too (`docs/media`).
+
 ## [2.26.0] — 2026-12-08 · Brush engine, color palette, perspective guide, detailed guide
 
 ### Added

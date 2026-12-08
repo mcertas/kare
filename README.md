@@ -1,30 +1,80 @@
-# kare
+<h1 align="center">
+  <img src="logo.png" width="96" alt=""><br>
+  kare
+</h1>
 
-kare is a 2D vector and bone animation program that runs in your browser, a bit like a small
-Moho. Draw with points, curves and brushes, rig characters with bones, bend drawings with
-Smart Warp, drive poses with smart-bone dials, and export your animation as a video, GIF or
-PNG sequence. Everything stays on your computer: there is no account, no server and no
-tracking.
+<p align="center">
+  <strong>Free, open-source 2D vector and bone animation for Windows, macOS and Linux.</strong><br>
+  Draw, rig characters with bones and animate them, a bit like a small Moho. It also runs in the browser.
+</p>
+
+<p align="center">
+  <a href="https://github.com/mcertas/kare/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/mcertas/kare?label=download&color=2f6feb"></a>
+  <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-green"></a>
+  <a href="docs/guide/README.md"><img alt="User guide" src="https://img.shields.io/badge/user%20guide-read-orange"></a>
+</p>
+
+<p align="center">
+  <img src="docs/media/kare-demo.gif" width="900" alt="kare playing the Waving Arm example: an arm rigged with three bones waves while the playhead moves along the timeline">
+</p>
+
+## Download
+
+| System  | File                                                                       |
+| ------- | -------------------------------------------------------------------------- |
+| Windows | `kare_…_x64-setup.exe` or `.msi`                                           |
+| macOS   | `kare_…_universal.dmg` (Intel and Apple Silicon)                           |
+| Linux   | `.AppImage` (any distribution), `.deb` (Debian, Ubuntu) or `.rpm` (Fedora) |
+
+Get them from the **[latest release](https://github.com/mcertas/kare/releases/latest)**. kare is
+free, needs no account and updates itself. The installers are not signed yet, so the first start
+shows a warning: see [Desktop app](#desktop-app) for the one click that gets past it.
+
+## Why kare
+
+- **Free and open source** (MIT): no subscription, no watermark, no limits.
+- **Private:** there is no account, no server and no tracking. Your work stays on your computer.
+- **Familiar to Moho users:** bones with a setup pose on frame 0, smart bones, switch layers,
+  Smart Warp, and the same tool behavior where it matters.
+- **Learn as you go:** a step-by-step [user guide](docs/guide/README.md) with screenshots,
+  example projects in the Help menu and a first-run tour.
 
 ## Features
 
-- **Vector drawing:** points and Bezier curves, pencil, rectangle and ellipse, fill and
-  stroke, holes, and brushes (built-in or made from your own image).
-- **Layers:** vector, group, image, bone, switch and warp layers, with move, scale, rotate,
-  opacity, visibility and lock.
-- **Keyframe animation:** automatic keys, nine interpolation types (from Linear and Step to
-  Bounce, Elastic and Bezier), a curve editor, ripple and key scaling, onion skin and markers.
+- **Vector drawing:** points and Bezier curves, pencil, shapes, fill and stroke, gradients,
+  holes, line width, Blob brush, Liquify, a perspective guide and a color palette with color sets.
+- **Painting:** raster layers with brushes that have paper grain, dual tips and wet paint, a
+  Smudge tool, and import of Photoshop (`.abr`) and Procreate (`.brush`, `.brushset`) brushes.
+- **Layers:** vector, raster, image, group, bone, switch, warp, text, particle and note layers,
+  masks, color effects, symbols and layer comps.
+- **Keyframe animation:** automatic keys, nine interpolation types, a curve editor, a speed
+  graph, motion paths, onion skin, an exposure sheet (X-sheet), markers and a camera.
 - **Bones:** skeletons with rigid or flexible binding, bone strength, weight painting, angle
-  limits, follow constraints and IK. Frame 0 is the setup pose, as in Moho.
-- **Actions and dials:** short poses (a blink, a head turn) played by turning a smart bone.
-- **Smart Warp:** a bendable mesh that smoothly deforms drawings and images, with soft
-  selection.
-- **Frame by frame and audio:** switch layers for hand-drawn frames and mouth shapes, audio
-  tracks with waveforms, and lip sync from markers or from the audio's loudness.
-- **Files and export:** `.kare` and `.json` project files, autosave in the browser, export to
-  MP4, WebM, GIF and PNG, a standalone player, and an installable app that works offline.
-- **Comfort:** a command palette, customizable shortcuts, an undo history panel, light and dark
-  themes, a first-run tour and example projects in the Help menu.
+  limits, IK, physics, squash and stretch, and actions driven by smart-bone dials.
+- **Smart Warp:** a bendable mesh that smoothly deforms drawings and images.
+- **Frame by frame and audio:** switch layers for hand-drawn frames and mouth shapes, a light
+  table, image sequences and video import, auto-color, audio tracks and lip sync.
+- **Files and export:** `.kare` project files with autosave, Photoshop (`.psd`) and SVG import,
+  and export to MP4, WebM, GIF, PNG sequences, Lottie, sprite sheets and a web page that plays.
+
+<table>
+  <tr>
+    <td><img src="docs/media/showcase-bones.png" alt="The Cat Tail example: a tail rigged with a chain of bones"></td>
+    <td><img src="docs/media/showcase-actions.png" alt="The Head Turn example: a smart-bone dial turns the head"></td>
+  </tr>
+  <tr>
+    <td align="center">Bones</td>
+    <td align="center">Smart-bone dials (dark theme)</td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/showcase-frame-by-frame.png" alt="The Candle Flame example: a flame drawn frame by frame in a switch layer"></td>
+    <td><img src="docs/media/showcase-switch.png" alt="The Dress Up example: skins pick a hat and a shirt"></td>
+  </tr>
+  <tr>
+    <td align="center">Frame by frame</td>
+    <td align="center">Switch layers and skins</td>
+  </tr>
+</table>
 
 ## Running kare
 
