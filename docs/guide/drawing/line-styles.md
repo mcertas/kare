@@ -37,7 +37,7 @@ Select shapes to see the **Shape** section in the side panel.
 ### Change the stacking order
 
 **To front**, **Forward**, **Backward** and **To back** change which shape is drawn on top of the
-others on the same layer. (To change the order of whole layers, see [Layers](../layers.md).)
+others on the same layer. (To change the order of whole layers, see [Layers basics](../layers/layers-basics.md).)
 
 ### Cut holes and combine shapes
 

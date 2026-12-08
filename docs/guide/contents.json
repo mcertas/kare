@@ -46,7 +46,17 @@
     {
       "title": "Layers",
       "summary": "Organize drawings in layers and transform them.",
-      "pages": ["layers.md"]
+      "pages": [
+        "layers/layers-basics.md",
+        "layers/visibility-and-comps.md",
+        "layers/transform-layers.md",
+        "layers/groups-masks-patches.md",
+        "layers/text-and-notes.md",
+        "layers/symbols.md",
+        "layers/layer-time-and-paths.md",
+        "layers/particles.md",
+        "layers/blend-and-effects.md"
+      ]
     },
     {
       "title": "Animation",

@@ -52,7 +52,7 @@ Toggle Side Panel**. See [Layout and themes](layout-and-themes.md).
 
 ## Related
 
-- [Layers](../layers.md)
+- [Layers basics](../layers/layers-basics.md)
 - [Layout and themes](layout-and-themes.md)
 
 <!-- nav -->

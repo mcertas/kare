@@ -192,7 +192,7 @@ Choose **File → Export…** (Ctrl+E) and pick a format:
 1. Choose a format.
 2. For images and video, choose a **Size**: 100%, 50% or 25% of the document size. The dialog
    shows the resulting size, the number of frames and the length. If the project has
-   [layer comps](layers.md#layer-comps), **Layers** chooses which layers are rendered: the
+   [layer comps](layers/visibility-and-comps.md), **Layers** chooses which layers are rendered: the
    visible layers, or a comp's layers (its name is added to the file name). With two or more
    comps, **Each comp (one file each)** exports them one after another, a file per comp.
    If a character has [skins](switch-and-audio.md#skins), **Skins** renders it in the skin you

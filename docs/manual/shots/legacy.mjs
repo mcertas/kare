@@ -14,25 +14,6 @@ import {
 } from "../lib.mjs";
 
 export default {
-  async layers(browser) {
-    const page = await openApp(browser);
-    await example(page, "Camera Pan");
-    await page.getByRole("button", { name: "More layer types" }).click();
-    await page.waitForTimeout(150);
-    await shotAround(page, "layers-add", [
-      page.locator(".layer-list"),
-      page.locator(".layer-actions"),
-      page.locator(".side-panel .menu-popup"),
-    ]);
-    await page.keyboard.press("Escape");
-    // Katman taşıma tutamakları.
-    await page.locator(".layer-row").nth(1).click();
-    await tool(page, "Transform Layer");
-    await page.waitForTimeout(150);
-    await shot(page, "transform-layer", page.locator(".canvas-area"));
-    await page.context().close();
-  },
-
   async animation(browser) {
     const page = await openApp(browser);
     await example(page, "Bouncing Ball");

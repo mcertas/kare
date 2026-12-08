@@ -60,7 +60,7 @@ pasted into a layer of the same skeleton keep their bone bindings.
 ## Related
 
 - [Points and curves](points-and-curves.md)
-- [Transform a layer](../layers.md)
+- [Transform layers](../layers/transform-layers.md)
 
 <!-- nav -->
 

@@ -56,7 +56,7 @@ item shows a small picture of its frame 0.
 ## Related
 
 - [Menus and the top bar](menus-and-top-bar.md)
-- [Layers](../layers.md)
+- [Layers basics](../layers/layers-basics.md)
 
 <!-- nav -->
 

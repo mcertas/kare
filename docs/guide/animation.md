@@ -309,6 +309,6 @@ child's own Parallax replaces its group's). It changes nothing while the camera 
 
 ---
 
-[← Layers](layers.md) · [Contents](README.md) · [Bones →](bones.md)
+[← Blend modes and effects](layers/blend-and-effects.md) · [Contents](README.md) · [Bones →](bones.md)
 
 <!-- /nav -->

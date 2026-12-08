@@ -59,7 +59,15 @@ Draw with points, curves, shapes, brushes and raster paint.
 
 Organize drawings in layers and transform them.
 
-- [Layers](layers.md)
+- [Layers basics](layers/layers-basics.md)
+- [Visibility, lock and layer comps](layers/visibility-and-comps.md)
+- [Transform layers](layers/transform-layers.md)
+- [Groups, masks and patches](layers/groups-masks-patches.md)
+- [Text, notes and guide layers](layers/text-and-notes.md)
+- [Symbols](layers/symbols.md)
+- [Layer time and following a path](layers/layer-time-and-paths.md)
+- [Particles](layers/particles.md)
+- [Blend modes and effects](layers/blend-and-effects.md)
 
 ### Animation
 

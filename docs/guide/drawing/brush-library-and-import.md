@@ -69,6 +69,6 @@ it. Lines that used a deleted brush become plain lines again (you can undo this)
 
 ---
 
-[← Brushes](brushes.md) · [Contents](../README.md) · [Layers →](../layers.md)
+[← Brushes](brushes.md) · [Contents](../README.md) · [Layers basics →](../layers/layers-basics.md)
 
 <!-- /nav -->
