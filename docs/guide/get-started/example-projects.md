@@ -29,7 +29,7 @@ interpolation and the **Curves** view of the timeline. Select the **Ball** layer
 
 A flickering flame drawn frame by frame: a switch layer with 12 drawings, a new one every 2
 frames. Select a drawing inside **Flame** and turn on onion skin (**Shift+O**) to see how the
-drawings follow each other. See [Switch layers and audio](../switch-and-audio.md).
+drawings follow each other. See [Switch layers](../frame-by-frame/switch-layers.md).
 
 <img src="../images/example-candle-flame.png" alt="The Candle Flame example" width="1012">
 
@@ -52,7 +52,7 @@ bone chooses between them. See [Actions and dials](../rigging/actions-and-dials.
 
 A face that says a sentence. Its **Mouth** switch layer holds 10 mouth shapes, keyed from text
 with **From text…** in the layer's **Switch** section. See
-[Switch layers and audio](../switch-and-audio.md).
+[Switch layers](../frame-by-frame/switch-layers.md).
 
 <img src="../images/example-talking-head.png" alt="The Talking Head example" width="1012">
 

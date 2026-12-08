@@ -81,6 +81,6 @@ the mesh's keys (also those in actions) are removed, so kare asks first.
 
 ---
 
-[← Actions and dials](actions-and-dials.md) · [Contents](../README.md) · [Switch layers and audio →](../switch-and-audio.md)
+[← Actions and dials](actions-and-dials.md) · [Contents](../README.md) · [Switch layers →](../frame-by-frame/switch-layers.md)
 
 <!-- /nav -->

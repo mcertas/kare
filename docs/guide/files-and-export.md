@@ -195,7 +195,7 @@ Choose **File → Export…** (Ctrl+E) and pick a format:
    [layer comps](layers/visibility-and-comps.md), **Layers** chooses which layers are rendered: the
    visible layers, or a comp's layers (its name is added to the file name). With two or more
    comps, **Each comp (one file each)** exports them one after another, a file per comp.
-   If a character has [skins](switch-and-audio.md#skins), **Skins** renders it in the skin you
+   If a character has [skins](frame-by-frame/switch-layers.md), **Skins** renders it in the skin you
    choose (its name is added to the file name), or **Each skin (one file each)** exports a file
    per skin.
    If the project has more than one [scene](animation/scenes.md), **Scenes** chooses **This
@@ -276,6 +276,6 @@ In **Chrome** or **Edge** you can install kare so it runs in its own window and 
 
 ---
 
-[← Switch layers and audio](switch-and-audio.md) · [Contents](README.md) · [Troubleshooting →](troubleshooting.md)
+[← Lip sync](frame-by-frame/lip-sync.md) · [Contents](README.md) · [Troubleshooting →](troubleshooting.md)
 
 <!-- /nav -->

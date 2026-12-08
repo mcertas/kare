@@ -49,7 +49,7 @@ print window to make a PDF for the team.
 
 ## Related
 
-- [Switch layers and audio](../switch-and-audio.md)
+- [Switch layers](../frame-by-frame/switch-layers.md)
 - [Keys and frames](keys-and-frames.md)
 
 <!-- nav -->

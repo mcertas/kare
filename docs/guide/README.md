@@ -100,7 +100,11 @@ Skeletons, binding, actions, smart bones and Smart Warp.
 
 Switch layers, frame-by-frame drawing, mouth shapes and audio.
 
-- [Switch layers and audio](switch-and-audio.md)
+- [Switch layers](frame-by-frame/switch-layers.md)
+- [Skins](frame-by-frame/skins.md)
+- [Draw frame by frame](frame-by-frame/frame-by-frame-drawing.md)
+- [Sound](frame-by-frame/audio.md)
+- [Lip sync](frame-by-frame/lip-sync.md)
 
 ### Files and export
 

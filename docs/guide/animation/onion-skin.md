@@ -39,7 +39,7 @@ The two sheet buttons next to the onion skin settings jump to the previous and n
 
 ## Related
 
-- [Switch layers and audio](../switch-and-audio.md)
+- [Switch layers](../frame-by-frame/switch-layers.md)
 - [Raster painting](../drawing/raster-painting.md)
 
 <!-- nav -->

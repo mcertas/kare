@@ -71,7 +71,7 @@ each one starts; move, copy and delete those keys like any others. Turn on onion
 ## Related
 
 - [Brushes](brushes.md)
-- [Switch layers and audio](../switch-and-audio.md)
+- [Switch layers](../frame-by-frame/switch-layers.md)
 
 <!-- nav -->
 
