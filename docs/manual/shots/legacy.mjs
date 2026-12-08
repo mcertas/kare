@@ -14,25 +14,6 @@ import {
 } from "../lib.mjs";
 
 export default {
-  async drawing(browser) {
-    const page = await openApp(browser);
-    await tool(page, "Rectangle");
-    await drag(page, await canvasPoint(page, -260, -120), await canvasPoint(page, -60, 80));
-    await tool(page, "Ellipse");
-    await drag(page, await canvasPoint(page, 0, -110), await canvasPoint(page, 200, 90));
-    await tool(page, "Select");
-    await page.keyboard.press("Control+a");
-    await page.waitForTimeout(150);
-    await shot(page, "drawing-select", page.locator(".canvas-area"));
-    // Fırça ayarları.
-    await page.getByRole("button", { name: "Brushes…" }).click();
-    // Bir fırça seçilince ayarları da görünür (panel canlı: seçili şekle hemen uygulanır).
-    await page.getByRole("group", { name: "Built-in brushes" }).getByRole("button").nth(1).click();
-    await page.waitForTimeout(200);
-    await shot(page, "brush-dialog", page.locator(".floating-panel-brushes"), 0);
-    await page.context().close();
-  },
-
   async layers(browser) {
     const page = await openApp(browser);
     await example(page, "Camera Pan");

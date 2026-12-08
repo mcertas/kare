@@ -42,7 +42,18 @@ The parts of the kare window and how to find, arrange and customize them.
 
 Draw with points, curves, shapes, brushes and raster paint.
 
-- [Drawing](drawing.md)
+- [Drawing basics](drawing/drawing-basics.md)
+- [Draw freehand](drawing/pencil-blob-erase.md)
+- [Select and move](drawing/select-and-move.md)
+- [Points and curves](drawing/points-and-curves.md)
+- [Fill and stroke](drawing/fill-and-stroke.md)
+- [Color palette](drawing/color-palette.md)
+- [Gradients and textures](drawing/gradients-and-textures.md)
+- [Line styles](drawing/line-styles.md)
+- [Grid and perspective guide](drawing/grid-and-perspective.md)
+- [Raster painting](drawing/raster-painting.md)
+- [Brushes](drawing/brushes.md)
+- [Brush library and import](drawing/brush-library-and-import.md)
 
 ### Layers
 

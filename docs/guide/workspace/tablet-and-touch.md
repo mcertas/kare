@@ -36,7 +36,7 @@ Your choice is remembered in the browser.
 
 Pens are recognized automatically. Pen pressure makes lines thicker or thinner, and tilting the
 pen can make them wider. Once you have used a pen, fingers no longer draw: one finger pans the
-canvas, so you can rest your hand on the screen. See [Drawing](../drawing.md) for the pen
+canvas, so you can rest your hand on the screen. See [Draw freehand](../drawing/pencil-blob-erase.md) for the pen
 settings, and [Navigate the canvas](canvas-navigation.md) for the touch gestures.
 
 ## Related
@@ -48,6 +48,6 @@ settings, and [Navigate the canvas](canvas-navigation.md) for the touch gestures
 
 ---
 
-[← Layout and themes](layout-and-themes.md) · [Contents](../README.md) · [Drawing →](../drawing.md)
+[← Layout and themes](layout-and-themes.md) · [Contents](../README.md) · [Drawing basics →](../drawing/drawing-basics.md)
 
 <!-- /nav -->

@@ -86,7 +86,7 @@ animation.
    - **Frame rate** — frames per second (FPS). Keys stay on their frame numbers, so a higher
      frame rate plays the same animation faster.
    - **Duration** — the number of frames.
-   - **Grid** — the spacing of the grid (see [View → Toggle Grid](../drawing.md)).
+   - **Grid** — the spacing of the grid (see [Grid and perspective guide](../drawing/grid-and-perspective.md)).
 3. Click **Apply**.
 
 <img src="../images/ws-document-settings.png" alt="The Document settings window" width="440">

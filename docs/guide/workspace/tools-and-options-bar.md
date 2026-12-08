@@ -24,7 +24,7 @@ groups. On short screens its buttons get a little smaller so every tool fits.
 | Scene            | **Camera** (4), **Perspective** (9)                                                                                                     | Move the camera and place a perspective guide                                           |
 | Bones            | **Add Bone** (N), **Manipulate Bones** (M), **Bone Strength** (S), **Paint Weights** (W)                                                | Build skeletons, pose them and control how they bend drawings                           |
 
-Every tool is explained on the page where you use it, for example [Drawing](../drawing.md) and
+Every tool is explained on the page where you use it, for example [Drawing basics](../drawing/drawing-basics.md) and
 [Bones](../bones.md). The full list of tool hints is in [Keyboard shortcuts](../../shortcuts.md).
 
 ## Use the options bar
@@ -67,7 +67,7 @@ fitting layer: click one to make it active.
 
 - [The workspace at a glance](workspace-overview.md)
 - [Commands and keyboard shortcuts](commands-and-shortcuts.md)
-- [Drawing](../drawing.md)
+- [Drawing basics](../drawing/drawing-basics.md)
 
 <!-- nav -->
 

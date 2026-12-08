@@ -28,7 +28,20 @@
     {
       "title": "Drawing",
       "summary": "Draw with points, curves, shapes, brushes and raster paint.",
-      "pages": ["drawing.md"]
+      "pages": [
+        "drawing/drawing-basics.md",
+        "drawing/pencil-blob-erase.md",
+        "drawing/select-and-move.md",
+        "drawing/points-and-curves.md",
+        "drawing/fill-and-stroke.md",
+        "drawing/color-palette.md",
+        "drawing/gradients-and-textures.md",
+        "drawing/line-styles.md",
+        "drawing/grid-and-perspective.md",
+        "drawing/raster-painting.md",
+        "drawing/brushes.md",
+        "drawing/brush-library-and-import.md"
+      ]
     },
     {
       "title": "Layers",
