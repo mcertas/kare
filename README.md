@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="https://mcertas.github.io/kare/"><img alt="Try it in your browser" src="https://img.shields.io/badge/try%20it-in%20your%20browser-e8590c"></a>
   <a href="https://github.com/mcertas/kare/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/mcertas/kare?label=download&color=2f6feb"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-green"></a>
   <a href="docs/guide/README.md"><img alt="User guide" src="https://img.shields.io/badge/user%20guide-read-orange"></a>
@@ -17,6 +18,13 @@
 <p align="center">
   <img src="docs/media/kare-demo.gif" width="900" alt="kare playing the Waving Arm example: an arm rigged with three bones waves while the playhead moves along the timeline">
 </p>
+
+## Try it in your browser
+
+Open **[mcertas.github.io/kare](https://mcertas.github.io/kare/)** in Chrome, Edge, Firefox or
+Safari: nothing to install, no account. It is the same kare as the desktop app. Your work is
+autosaved in the browser and stays on your computer; use **File → Save** to keep a `.kare` file.
+After the first visit it also works offline, and Chrome and Edge can install it as an app.
 
 ## Download
 
@@ -77,6 +85,9 @@ shows a warning: see [Desktop app](#desktop-app) for the one click that gets pas
 </table>
 
 ## Running kare
+
+The quickest way is the [browser version](https://mcertas.github.io/kare/). It is updated
+whenever a new version is released. The ways below install kare or run it from this folder.
 
 ### Desktop app
 

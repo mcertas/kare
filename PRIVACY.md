@@ -22,6 +22,13 @@ kare runs entirely in your browser. It has no account, no server of its own and 
 - It does not use cookies or third-party services, and it loads no code or fonts from other
   sites. The only exception is the desktop app's update check, below.
 
+## The browser version on GitHub Pages
+
+The browser version at `https://mcertas.github.io/kare/` is served by GitHub Pages. GitHub only
+delivers kare's program files: your projects, autosave and settings never leave your browser.
+Like any website, GitHub sees your IP address and the usual request headers when the files are
+downloaded (see GitHub's privacy statement). kare itself adds no cookies or analytics there.
+
 ## Update check (desktop app only)
 
 Once a day at most, the desktop app asks GitHub which kare version is the latest: it reads

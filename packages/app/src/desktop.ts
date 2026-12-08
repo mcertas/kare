@@ -13,7 +13,8 @@ let previewCount = 0;
  */
 export async function openPreviewWindow(projectName: string): Promise<void> {
   if (!isDesktopApp()) {
-    window.open("/player.html", "_blank", "noopener");
+    // Site bir alt adreste olabilir (GitHub Pages: /kare/).
+    window.open(`${import.meta.env.BASE_URL}player.html`, "_blank", "noopener");
     return;
   }
   const { WebviewWindow } = await import("@tauri-apps/api/webviewWindow");

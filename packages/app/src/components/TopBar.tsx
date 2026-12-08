@@ -46,7 +46,7 @@ export function TopBar({ store, state, saveStatus, fileName, dirty, menus }: Top
   return (
     <header className="topbar">
       <span className="logo">
-        <img src="/icon-192.png" alt="" width={24} height={24} />
+        <img src={`${import.meta.env.BASE_URL}icon-192.png`} alt="" width={24} height={24} />
         kare
       </span>
       <MenuBar menus={menus} />

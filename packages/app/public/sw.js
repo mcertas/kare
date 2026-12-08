@@ -23,7 +23,9 @@ self.addEventListener("fetch", (event) => {
   // Yalnızca kendi sitemizin GET istekleri; geliştirme sunucusunun canlı yenileme
   // bağlantıları ve başka sitelere giden istekler olduğu gibi geçer.
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/@vite/client") || url.search.includes("token=")) return;
+  if (url.pathname.includes("/@vite/client") || url.search.includes("token=")) return;
+  // Uygulamanın kök sayfası: site bir alt adreste olabilir (GitHub Pages: /kare/).
+  const root = new URL(self.registration.scope).pathname;
 
   event.respondWith(
     fetch(request)
@@ -35,7 +37,7 @@ self.addEventListener("fetch", (event) => {
         return response;
       })
       .catch(async () => {
-        const cached = await caches.match(request, { ignoreSearch: url.pathname === "/" });
+        const cached = await caches.match(request, { ignoreSearch: url.pathname === root });
         return cached ?? Response.error();
       }),
   );

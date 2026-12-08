@@ -5,6 +5,14 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **kare in the browser, online:** [mcertas.github.io/kare](https://mcertas.github.io/kare/) runs
+  kare without installing anything. GitHub Pages publishes it from `main` whenever a new version
+  is released (`.github/workflows/pages.yml`); projects still stay in your browser
+  ([ADR 0080](docs/adr/0080-web-version-on-github-pages.md)). kare also works from a sub-address
+  now: `KARE_BASE=/path/ pnpm build`.
+
 ### Documentation
 
 - **A README that shows kare:** an animated preview, download links for each system, why kare,

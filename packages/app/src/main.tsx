@@ -16,7 +16,8 @@ if (!root) throw new Error("#root not found");
 const desktop = isDesktopApp();
 if ("serviceWorker" in navigator && !desktop) {
   if (import.meta.env.PROD) {
-    navigator.serviceWorker.register("/sw.js").catch(() => {
+    // Kapsam (scope) sw.js'nin klasörüdür: GitHub Pages'te /kare/.
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
       // Service worker olmadan da uygulama normal çalışır.
     });
   } else {

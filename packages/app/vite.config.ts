@@ -64,6 +64,9 @@ function playerBundle(): Plugin {
 }
 
 export default defineConfig({
+  // Sitenin adresteki yeri: kendi sunucusunda ve masaüstünde "/", GitHub Pages'te "/kare/"
+  // (.github/workflows/pages.yml KARE_BASE verir). Göreli yollar import.meta.env.BASE_URL kullanır.
+  base: process.env.KARE_BASE ?? "/",
   plugins: [react(), playerBundle(), contentSecurityPolicy()],
   // Hata raporu sürümü yazar.
   define: { __APP_VERSION__: JSON.stringify(version) },
