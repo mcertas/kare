@@ -158,6 +158,7 @@ export function createPencilTool(): Tool {
     label: "Pencil",
     shortcut: "p",
     cursor: "crosshair",
+    perspectiveSnap: true,
     hint: "Drag to draw freehand; on release it becomes a smooth curve. Return to where you started to close and fill the shape. Esc: cancel drawing.",
 
     pointerDown(e, ctx) {

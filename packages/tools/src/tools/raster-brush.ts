@@ -133,6 +133,8 @@ export function createRasterBrushTool(kind: Kind): Tool {
     shortcut: spec.shortcut,
     cursor: "crosshair",
     showsPoints: false,
+    // Smudge yaymak içindir, düz kılavuz çizgisi gerekmez.
+    perspectiveSnap: kind !== "smudge",
     hint: spec.hint,
 
     pointerDown(e, ctx) {

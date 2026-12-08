@@ -7,6 +7,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Perspective guide:** the new **Perspective** tool (**9**) places a 1, 2 or 3-point
+  perspective guide on the scene: drag the vanishing points and the horizon. With **Snap lines**
+  (**View → Snap to Perspective**), Pencil, Paint Brush and Raster Eraser lines run straight
+  toward a vanishing point, along the horizon or up and down, whichever is closest to where you
+  start drawing (Alt: freely). Each scene has its own guide, saved in the file; it only shows in
+  the editor ([ADR 0077](docs/adr/0077-perspective-guide.md)).
+
 - **Color palette:** **Window → Color Palette…** keeps named colors (Skin, Shadow…). Shapes
   that use a palette color change when you edit it, in every scene and symbol, and **color
   sets** (Day, Night…) recolor them all at once. Palette colors are also at the top of the Fill

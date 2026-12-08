@@ -140,6 +140,25 @@ from the center). Arrow keys always nudge by 1 unit. **View → Toggle Snap to G
 off too. Set the grid spacing in **File → Document Settings… → Grid**; it is saved in this
 browser, not in the project file.
 
+## Perspective guide
+
+For streets, rooms and buildings, place a perspective guide with the **Perspective** tool
+(**9**, next to Camera):
+
+- Choose **1 Point**, **2 Points** or **3 Points** in the options bar, or click the page to add a
+  one-point guide where you click.
+- Drag a vanishing point to move it, or drag the horizon to move it up or down. **Shift** moves a
+  point only across or only up and down. A point outside the view shows as an arrow at its edge;
+  zoom out to drag it.
+- **Remove** deletes the guide. Every scene has its own guide, saved in the project file.
+
+Turn on **Snap lines** in the options bar (or **View → Snap to Perspective**) to make
+**Pencil**, **Paint Brush** and **Raster Eraser** lines straight along the guide. Start drawing
+toward a vanishing point, along the horizon or up and down: after a few pixels kare picks the
+guide line closest to your direction and the rest of the line follows it. Hold **Alt** when you
+start to draw freely. **View → Show Perspective** hides the guide; the guide is never shown in
+exports or the player.
+
 ## Points and curves
 
 Every point has two handles that control how the curve bends through it.

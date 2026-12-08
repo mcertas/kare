@@ -13,6 +13,8 @@ export type ToggleId =
   | "onion"
   | "grid"
   | "snap"
+  | "perspective"
+  | "perspectiveSnap"
   | "motionPath"
   | "allPoints"
   | "perfStats"
@@ -104,6 +106,10 @@ export interface ActionContext {
     /** Izgarayı göster/gizle; snap da onunla açılıp kapanır. */
     toggleGrid(): void;
     toggleSnap(): void;
+    /** Perspektif kılavuzunu göster/gizle (v2.26). */
+    togglePerspective(): void;
+    /** Çizgiler perspektif kılavuzuna yapışsın (v2.26). */
+    togglePerspectiveSnap(): void;
     /** Etkin katmanın bütün noktalarını göster/gizle (v2.23; kapalıyken seçili şekilde). */
     toggleAllPoints(): void;
     /** Etkin katmanın (ya da seçili kemiğin) hareket yolunu göster/gizle. */
@@ -691,6 +697,22 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       checked: () => ctx.isOn("snap"),
     },
     {
+      id: "view.perspective",
+      label: "Show Perspective",
+      category: "View",
+      shortcuts: [],
+      run: ctx.view.togglePerspective,
+      checked: () => ctx.isOn("perspective"),
+    },
+    {
+      id: "view.perspectiveSnap",
+      label: "Snap to Perspective",
+      category: "View",
+      shortcuts: [],
+      run: ctx.view.togglePerspectiveSnap,
+      checked: () => ctx.isOn("perspectiveSnap"),
+    },
+    {
       id: "view.motionPath",
       label: "Toggle Motion Path",
       category: "View",
@@ -945,6 +967,8 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "view.grid",
     "view.snap",
+    "view.perspective",
+    "view.perspectiveSnap",
     "view.motionPath",
     "view.allPoints",
     "-",

@@ -237,6 +237,13 @@ const ICONS: Record<string, IconDef> = {
     soft(circle(6, 5, 2.6), 0.55),
     soft(circle(12, 5, 2.6), 0.55),
   ],
+  // Perspektif (v2.26): ufuk, kaçış noktası ve ona koşan çizgiler.
+  perspective: [
+    s("M2 8.5H22", { width: 1.6 }),
+    s("M12 8.5L3 21.5M12 8.5L21 21.5"),
+    s("M12 8.5L8 21.5M12 8.5L16 21.5", { width: 1.4, opacity: 0.55 }),
+    f(circle(12, 8.5, 2.4)),
+  ],
   // Kemik ekle: kemik ve artı.
   "add-bone": [...bone(), s("M19 13.5v7.5M15.2 17.2h7.6", { width: 2.2 })],
   // Kemikleri oynat: kemik ve döndürme oku.

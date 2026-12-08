@@ -19,7 +19,7 @@ describe("araç çubuğu düzeni", () => {
       ["rectangle", "ellipse", "triangle", "polygon", "text", ""],
       ["paint-brush", "raster-eraser", "smudge", ""],
       ["transform-layer", "pivot", "warp-mesh", ""],
-      ["camera", ""],
+      ["camera", "perspective"],
       ["add-bone", "manipulate-bones", "bone-strength", "paint-weights"],
     ]);
   });

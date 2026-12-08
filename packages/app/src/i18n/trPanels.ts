@@ -1505,4 +1505,17 @@ export const trPanels: Catalog = {
   "More about this": "Bununla ilgili daha fazla bilgi",
   "A color set gives every palette color another value (Day, Night, a costume…). Switching the set recolors every shape linked to the palette. New set copies the current one.":
     "Renk takımı her palet rengine başka bir değer verir (Gündüz, Gece, bir kostüm…). Takımı değiştirmek palete bağlı bütün şekillerin rengini değiştirir. Yeni takım geçerli takımı kopyalar.",
+  "1 Point": "1 Nokta",
+  "2 Points": "2 Nokta",
+  "3 Points": "3 Nokta",
+  "One vanishing point: straight-on views such as a road or a corridor":
+    "Tek kaçış noktası: yol ya da koridor gibi karşıdan görünüşler",
+  "Two vanishing points on the horizon: a corner of a building or a room":
+    "Ufukta iki kaçış noktası: bir binanın ya da odanın köşesi",
+  "A third point above or below: looking up at or down from a tall building":
+    "Üstte ya da altta üçüncü nokta: yüksek bir binaya aşağıdan ya da yukarıdan bakış",
+  "Vanishing points": "Kaçış noktaları",
+  "Snap lines": "Çizgileri yapıştır",
+  "The guide belongs to the scene and is saved with it; it is only shown in the editor, never in exports. With Snap lines on, Pencil, Paint Brush and Raster Eraser lines follow the guide line nearest to the direction you start drawing in; hold Alt to draw freely. Points outside the view show as arrows at its edge: zoom out to drag them.":
+    "Kılavuz sahneye aittir ve onunla kaydedilir; yalnızca editörde görünür, dışa aktarmaya hiç girmez. Çizgileri yapıştır açıkken Kalem, Boya Fırçası ve Raster Silgi çizgileri, çizmeye başladığın yöne en yakın kılavuz doğrusunu izler; serbest çizmek için Alt'a basılı tut. Görünümün dışındaki noktalar kenarda ok olarak görünür: sürüklemek için uzaklaştır.",
 };

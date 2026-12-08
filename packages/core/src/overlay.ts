@@ -114,6 +114,21 @@ export interface OverlayMotionPath {
 }
 
 /**
+ * Perspektif kılavuzu (v2.26): ufuk, kaçış noktalarından ışınlar (sayfaya kırpılarak çizilir),
+ * kaçış noktaları. `editable` iken (Perspective aracı) noktalar tutamaç olarak çizilir.
+ */
+export interface OverlayPerspective {
+  readonly horizon: Segment;
+  readonly rays: readonly Segment[];
+  readonly vanishing: readonly Vec2[];
+  readonly editable: boolean;
+  /** Üzerine gelinen ya da sürüklenen kaçış noktasının sırası; ufuk için -1. */
+  readonly hot: number | null;
+  /** Çizim sırasında yapışılan doğru (uçları sayfanın ötesine uzanır). */
+  readonly lock: Segment | null;
+}
+
+/**
  * Editörün sahnenin üstüne çizdiği yardımcılar (nokta tutamaçları, vurgular, seçim kutusu).
  * Dokümana ait değildir, dışa aktarmada çizilmez. Koordinatlar dünya koordinatıdır;
  * renderer bunları zoom'dan bağımsız sabit piksel boyutunda çizer.
@@ -142,6 +157,8 @@ export interface Overlay {
   readonly motionPath?: OverlayMotionPath | null;
   /** Raster fırçasının izi (v2.0). */
   readonly paintStroke?: OverlayPaintStroke | null;
+  /** Perspektif kılavuzu (v2.26). */
+  readonly perspective?: OverlayPerspective | null;
 }
 
 export const EMPTY_OVERLAY: Overlay = {

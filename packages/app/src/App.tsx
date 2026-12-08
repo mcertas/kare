@@ -18,9 +18,11 @@ import {
   createEditor,
   DEFAULT_GRID,
   DEFAULT_PEN,
+  DEFAULT_PERSPECTIVE,
   type FillGap,
   type GridSettings,
   type PenSettings,
+  type PerspectiveSettings,
   RASTER_BRUSH_TOOLS,
   type RasterBrushToolId,
 } from "@kare/tools";
@@ -246,6 +248,19 @@ export function App({
     [editor],
   );
   useEffect(() => writePreference("pen", editorState.pen), [editorState.pen]);
+  // Perspektif kılavuzunun görünürlüğü ve yapışma (v2.26).
+  useEffect(
+    () =>
+      editor.setPerspectiveSettings({
+        ...DEFAULT_PERSPECTIVE,
+        ...readPreference<Partial<PerspectiveSettings>>("perspective", {}),
+      }),
+    [editor],
+  );
+  useEffect(
+    () => writePreference("perspective", editorState.perspective),
+    [editorState.perspective],
+  );
   // Raster araçlarının fırça boyları da tercih olarak hatırlanır.
   useEffect(() => {
     const sizes = readPreference<Partial<Record<RasterBrushToolId, number>>>("rasterSizes", {});

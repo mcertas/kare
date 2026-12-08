@@ -45,6 +45,7 @@ on macOS, <kbd>Ctrl</kbd> means <kbd>Cmd</kbd>. Every command is also in the com
 | Paint Weights | <kbd>W</kbd> | On a layer inside a bone layer: paint to make the selected bone move these points more (Alt: less). Red = follows the bone fully, blue = not at all. Ctrl+click a bone to pick it; [ and ] change the brush size. |
 | Warp Mesh | <kbd>G</kbd> | Select a warp layer, then drag its mesh points to bend everything inside it. Shift+click adds to the selection; drag on empty space to box-select. ] turns on soft selection (nearby points follow less) and grows it, [ shrinks or turns it off. Edit an action to drive the bend with a dial. |
 | Camera | <kbd>4</kbd> | Drag: move the camera (the scene follows the mouse). Alt+drag up/down: zoom in/out. Ctrl+drag: turn the camera around the page center (Shift: 15° steps). Makes keys on frames after 0, like layers. |
+| Perspective | <kbd>9</kbd> | Drag a vanishing point or the horizon to place the perspective guide; click to add a guide if there is none. Choose 1, 2 or 3 points in the options bar. Shift: move straight across or up and down. With View → Snap to Perspective, Pencil, Paint Brush and Raster Eraser lines follow the guide (Alt: draw freely). |
 
 Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 
@@ -145,6 +146,8 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Language: Türkçe | — |
 | Toggle Grid | <kbd>'</kbd> |
 | Toggle Snap to Grid | <kbd>Shift+'</kbd> |
+| Show Perspective | — |
+| Snap to Perspective | — |
 | Toggle Motion Path | <kbd>Shift+P</kbd> |
 | Show All Points | — |
 | Show Performance Stats | — |

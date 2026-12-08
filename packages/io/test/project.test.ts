@@ -23,6 +23,8 @@ import {
   createTextLayer,
   createNoteLayer,
   setCameraValues,
+  setPerspective,
+  defaultPerspective,
   createDocumentBrush,
   createDocumentTexture,
   createGroupLayer,
@@ -1065,6 +1067,20 @@ describe("v2.0: birden çok sahne", () => {
   it("etkin sahne tam olarak bir tane olmalı", () => {
     const doc = twoScenes();
     const bad = { ...doc, scenes: doc.scenes?.map((s) => ({ id: s.id, name: s.name })) };
+    expect(readJson(JSON.stringify(bad)).ok).toBe(false);
+  });
+});
+
+describe("v2.26: perspektif kılavuzu", () => {
+  it("kılavuz sahneleriyle kaydedilip aynen açılır; geçersiz tür reddedilir", () => {
+    let doc = createDocument();
+    doc = setPerspective(doc, defaultPerspective(2, doc.meta)).apply(doc);
+    doc = addScene(doc).command.apply(doc);
+    doc = setPerspective(doc, defaultPerspective(3, doc.meta)).apply(doc);
+    expect(doc.scenes?.[0]?.content?.perspective?.kind).toBe(2);
+    expect(readKare(writeKare(doc))).toEqual({ ok: true, doc });
+    expect(readJson(serializeJson(doc))).toEqual({ ok: true, doc });
+    const bad = { ...doc, perspective: { ...doc.perspective, kind: 4 } };
     expect(readJson(JSON.stringify(bad)).ok).toBe(false);
   });
 });

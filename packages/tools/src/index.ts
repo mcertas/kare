@@ -20,6 +20,7 @@ import { createLiquifyTool } from "./tools/liquify";
 import { createTransformLayerTool } from "./tools/transform-layer";
 import { createWarpMeshTool } from "./tools/warp-mesh";
 import { createCameraTool } from "./tools/camera";
+import { createPerspectiveTool } from "./tools/perspective";
 import {
   createPaintBrushTool,
   createRasterEraserTool,
@@ -36,6 +37,8 @@ export * from "./points";
 export * from "./bones";
 export { NEW_TEXT } from "./tools/text";
 export { createLiquifyTool, liquifyFalloff, liquifyStep } from "./tools/liquify";
+export { createPerspectiveTool, dragPerspective, perspectivePartAt } from "./tools/perspective";
+export { PERSPECTIVE_LOCK_PX } from "./editor-perspective";
 export {
   createAddBoneTool,
   createAddPointTool,
@@ -113,5 +116,6 @@ export function createDefaultTools(): ToolRegistry {
     createPaintWeightsTool(),
     createWarpMeshTool(),
     createCameraTool(),
+    createPerspectiveTool(),
   ]);
 }

@@ -40,7 +40,7 @@ const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
     ["transform-layer", "pivot"],
     ["warp-mesh", ""],
   ],
-  [["camera", ""]],
+  [["camera", "perspective"]],
   [
     ["add-bone", "manipulate-bones"],
     ["bone-strength", "paint-weights"],

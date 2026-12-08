@@ -86,6 +86,8 @@ export const tr: Catalog = {
   "Toggle Grid": "Izgarayı Aç/Kapat",
   "Toggle Snap to Grid": "Izgaraya Yapışmayı Aç/Kapat",
   "Toggle Motion Path": "Hareket Yolunu Aç/Kapat",
+  "Show Perspective": "Perspektifi Göster",
+  "Snap to Perspective": "Perspektife Yapış",
   "Show All Points": "Bütün Noktaları Göster",
   "Show Performance Stats": "Performans Bilgisini Göster",
   "Toggle GPU Drawing (WebGPU)": "GPU ile Çizimi Aç/Kapat (WebGPU)",
@@ -135,6 +137,7 @@ export const tr: Catalog = {
   Smudge: "Parmakla Yay",
   "Warp Mesh": "Bükme Ağı",
   Camera: "Kamera",
+  Perspective: "Perspektif",
 
   // Araç ipuçları
   "Click: select a point. Click a fill: select the whole shape. Click a text or note: select it, drag to move it. Shift: add to/remove from selection. Drag on empty space: box select. Drag the selection: move it.":
@@ -210,6 +213,8 @@ export const tr: Catalog = {
     "Bükme katmanı seç, sonra ağ noktalarını sürükleyerek içindeki her şeyi bük. Shift+tık seçime ekler; boş yerde sürükleyerek kutuyla seç. ] yumuşak seçimi açar (yakındaki noktalar daha az izler) ve büyütür, [ küçültür ya da kapatır. Bükmeyi bir kadranla yönetmek için bir eylemi düzenle.",
   "Drag: move the camera (the scene follows the mouse). Alt+drag up/down: zoom in/out. Ctrl+drag: turn the camera around the page center (Shift: 15° steps). Makes keys on frames after 0, like layers.":
     "Sürükle: kamerayı taşı (sahne fareyi izler). Alt+yukarı/aşağı sürükle: yakınlaştır/uzaklaştır. Ctrl+sürükle: kamerayı sayfa merkezinin çevresinde döndür (Shift: 15° adımlar). Katmanlar gibi 0'dan sonraki karelerde anahtar oluşturur.",
+  "Drag a vanishing point or the horizon to place the perspective guide; click to add a guide if there is none. Choose 1, 2 or 3 points in the options bar. Shift: move straight across or up and down. With View → Snap to Perspective, Pencil, Paint Brush and Raster Eraser lines follow the guide (Alt: draw freely).":
+    "Perspektif kılavuzunu yerleştirmek için bir kaçış noktasını ya da ufku sürükle; kılavuz yoksa tıklayınca eklenir. Seçenek çubuğundan 1, 2 ya da 3 nokta seç. Shift: yalnızca yatay ya da dikey taşı. Görünüm → Perspektife Yapış açıkken Kalem, Boya Fırçası ve Raster Silgi çizgileri kılavuzu izler (Alt: serbest çiz).",
 
   // ── Araç iletileri ve uyarılar (tools, core) ────────────────────────────
   "Choose a fill color first.": "Önce bir dolgu rengi seç.",
@@ -345,6 +350,10 @@ export const tr: Catalog = {
   "Move bone in list": "Kemiği listede taşı",
   "Move bone": "Kemiği taşı",
   "Move camera": "Kamerayı taşı",
+  "Add perspective": "Perspektif ekle",
+  "Edit perspective": "Perspektifi düzenle",
+  "Change perspective": "Perspektifi değiştir",
+  "Remove perspective": "Perspektifi kaldır",
   "Move keys": "Anahtarları taşı",
   "Move layer": "Katmanı taşı",
   "Move mesh points": "Ağ noktalarını taşı",
@@ -480,6 +489,15 @@ export const tr: Catalog = {
   "Grid hidden.": "Izgara gizlendi.",
   "Snap to grid on.": "Izgaraya yapışma açık.",
   "Snap to grid off.": "Izgaraya yapışma kapalı.",
+  "Perspective guide hidden.": "Perspektif kılavuzu gizlendi.",
+  "Perspective guide shown.": "Perspektif kılavuzu gösteriliyor.",
+  "This scene has no perspective guide yet: add one with the Perspective tool.":
+    "Bu sahnede henüz perspektif kılavuzu yok: Perspektif aracıyla ekle.",
+  "Pencil, Paint Brush and Raster Eraser lines follow the perspective guide (Alt: draw freely).":
+    "Kalem, Boya Fırçası ve Raster Silgi çizgileri perspektif kılavuzunu izliyor (Alt: serbest çiz).",
+  "Snap to perspective off.": "Perspektife yapışma kapalı.",
+  "The perspective guide belongs to the scene: leave the symbol to edit it.":
+    "Perspektif kılavuzu sahneye aittir: düzenlemek için sembolden çık.",
   "All points of the active layer are shown.": "Etkin katmanın bütün noktaları gösteriliyor.",
   "Points show only on the selected shape and the one under the pointer.":
     "Noktalar yalnızca seçili şekilde ve imlecin altındaki şekilde görünür.",

@@ -682,6 +682,13 @@ const baseDocument = z.looseObject({
       rotation: z.number(),
     })
     .optional(),
+  // Perspektif kılavuzu (v2.26, isteğe bağlı; format 10 kaldı).
+  perspective: z
+    .looseObject({
+      kind: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+      vanishing: z.tuple([vec2, vec2, vec2]),
+    })
+    .optional(),
   markers: z
     .array(
       z.looseObject({
@@ -725,6 +732,7 @@ export const documentSchema = baseDocument.extend({
             clips: sceneFields.clips,
             comps: sceneFields.comps,
             camera: sceneFields.camera,
+            perspective: sceneFields.perspective,
           })
           .optional(),
       }),

@@ -15,6 +15,7 @@ export * from "./onion";
 export * from "./curves";
 export * from "./hit-test";
 export * from "./overlay";
+export * from "./perspective";
 export * from "./commands/document";
 export * from "./commands/vector";
 export * from "./commands/palette";

@@ -53,6 +53,17 @@ export interface GridSettings {
 
 export const DEFAULT_GRID: GridSettings = { size: 20, show: false, snap: false };
 
+/**
+ * Perspektif kılavuzu (v2.26): görünür mü, çizgiler kılavuz doğrularına yapışır mı (arayüz
+ * tercihi; kılavuzun kendisi dokümandadır).
+ */
+export interface PerspectiveSettings {
+  readonly show: boolean;
+  readonly snap: boolean;
+}
+
+export const DEFAULT_PERSPECTIVE: PerspectiveSettings = { show: true, snap: false };
+
 /** Dokümana ait olmayan, kaydedilmeyen editör durumu. */
 export interface EditorState {
   readonly toolId: string;
@@ -81,6 +92,8 @@ export interface EditorState {
   readonly symbolId: Id | null;
   /** Izgara ve snap (arayüz tercihi olarak saklanır, dosyaya yazılmaz). */
   readonly grid: GridSettings;
+  /** Perspektif kılavuzunun görünürlüğü ve yapışma (v2.26; arayüz tercihi). */
+  readonly perspective: PerspectiveSettings;
   /** Polygon aracının köşe sayısı (3–32). */
   readonly polygonSides: number;
   /** Lasso aracının seçim biçimi (v2.5): serbest, dikdörtgen, elips ya da çokgen. */
@@ -176,6 +189,8 @@ export interface Editor {
   setFrame(frame: number): void;
   setInterpolation(id: string): void;
   setGrid(grid: GridSettings): void;
+  /** Perspektif kılavuzunun görünürlüğü ve yapışma (v2.26). */
+  setPerspectiveSettings(settings: PerspectiveSettings): void;
   /** Polygon aracının köşe sayısı; 3–32 arasına yuvarlanır. */
   setPolygonSides(sides: number): void;
   /** Lasso aracının seçim biçimi. */

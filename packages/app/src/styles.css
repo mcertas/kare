@@ -3288,6 +3288,20 @@ kbd {
   outline: 1px solid var(--accent);
 }
 
+/* Perspective aracı (v2.26): kaçış noktası sayısı, Remove, Snap lines tek satırda. */
+.options-bar .perspective-options {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.options-bar .perspective-kinds {
+  display: inline-flex;
+  gap: 2px;
+}
+.options-bar .perspective-options .check-row {
+  margin: 0;
+}
+
 /* ---------- Tablet düzeni (v2.10) ----------
    Tuval önde: araç çubuğu yerine kenar şeridi (etkin araç → seçici, çekmece, kalınlık, geri al),
    yan panel açılır çekmece, zaman çizelgesi katlanır, dokunma hedefleri büyür. Solaklarda şerit

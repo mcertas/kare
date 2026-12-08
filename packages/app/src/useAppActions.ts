@@ -335,6 +335,36 @@ export function useAppActions(env: AppActionsEnv) {
               text: snap ? t("Snap to grid on.") : t("Snap to grid off."),
             });
           },
+          togglePerspective: () => {
+            const current = editor.getState().perspective;
+            const show = !current.show;
+            editor.setPerspectiveSettings({ ...current, show });
+            const doc = store.getState().doc;
+            setNotice({
+              kind: "info",
+              text: !show
+                ? t("Perspective guide hidden.")
+                : doc.perspective
+                  ? t("Perspective guide shown.")
+                  : t(
+                      "This scene has no perspective guide yet: add one with the Perspective tool.",
+                    ),
+            });
+          },
+          togglePerspectiveSnap: () => {
+            const current = editor.getState().perspective;
+            const snap = !current.snap;
+            // Görünmeyen kılavuza yapışmak şaşırtır: yapışma açılınca kılavuz da görünür.
+            editor.setPerspectiveSettings({ show: snap ? true : current.show, snap });
+            setNotice({
+              kind: "info",
+              text: snap
+                ? t(
+                    "Pencil, Paint Brush and Raster Eraser lines follow the perspective guide (Alt: draw freely).",
+                  )
+                : t("Snap to perspective off."),
+            });
+          },
           toggleAllPoints: () => {
             const show = !allPointsRef.current;
             setAllPoints(show);
@@ -450,6 +480,10 @@ export function useAppActions(env: AppActionsEnv) {
               return gridRef.current.show;
             case "snap":
               return gridRef.current.snap;
+            case "perspective":
+              return editor.getState().perspective.show;
+            case "perspectiveSnap":
+              return editor.getState().perspective.snap;
             case "motionPath":
               return motionPathRef.current;
             case "allPoints":

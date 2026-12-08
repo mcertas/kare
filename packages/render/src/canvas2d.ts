@@ -34,6 +34,7 @@ import { createGrainImages, drawBrushStamps, type GrainImages } from "./grain";
 import { splitSceneAt, type Renderer } from "./renderer";
 import { viewMatrix, type Viewport } from "./viewport";
 import { drawGrid, drawOverlay } from "./canvas2d-overlay";
+import { drawPerspective } from "./perspective-overlay";
 import { type Context2D, type Canvas2DTheme, DEFAULT_CANVAS_THEME } from "./canvas2d-theme";
 export { DEFAULT_CANVAS_THEME } from "./canvas2d-theme";
 export type { Canvas2DTheme } from "./canvas2d-theme";
@@ -785,6 +786,9 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
       if (!output) {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         if (overlay.grid) drawGrid(ctx, overlay.grid, scene, viewport, theme);
+        if (overlay.perspective) {
+          drawPerspective(ctx, overlay.perspective, scene, viewport, theme);
+        }
         drawOverlay(ctx, overlay, viewport, theme);
       }
       // Raster boyamada her darbe yeni bir resimdir: kullanılmayanlar bırakılır.

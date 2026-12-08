@@ -145,6 +145,25 @@ Grid** (**Shift+'**) ızgarayı gösterirken yapışmayı kapatır; ızgarayı g
 kapatır. Izgara aralığını **File → Document Settings… → Grid** bölümünde ayarlayın; bu ayar
 proje dosyasında değil, bu tarayıcıda saklanır.
 
+## Perspektif kılavuzu
+
+Sokak, oda ve bina çizerken **Perspective** aracıyla (**9**, Camera'nın yanında) bir perspektif
+kılavuzu yerleştirin:
+
+- Seçenek çubuğundan **1 Point**, **2 Points** ya da **3 Points**'i seçin ya da sayfaya tıklayarak
+  tıkladığınız yerde tek noktalı bir kılavuz ekleyin.
+- Bir kaçış noktasını taşımak için sürükleyin; ufku yukarı ya da aşağı taşımak için ufku
+  sürükleyin. **Shift** noktayı yalnızca yatay ya da yalnızca dikey taşır. Görünümün dışındaki
+  nokta kenarda bir ok olarak görünür; sürüklemek için uzaklaştırın.
+- **Remove** kılavuzu siler. Her sahnenin kendi kılavuzu vardır ve proje dosyasına kaydedilir.
+
+**Pencil**, **Paint Brush** ve **Raster Eraser** çizgilerini kılavuz boyunca düz yapmak için
+seçenek çubuğunda **Snap lines**'ı (ya da **View → Snap to Perspective**'i) açın. Bir kaçış
+noktasına doğru, ufuk boyunca ya da yukarı aşağı çizmeye başlayın: birkaç piksel sonra kare
+yönünüze en yakın kılavuz doğrusunu seçer ve çizginin kalanı onu izler. Serbest çizmek için
+başlarken **Alt**'a basılı tutun. **View → Show Perspective** kılavuzu gizler; kılavuz dışa
+aktarmada ve oynatıcıda hiç görünmez.
+
 ## Noktalar ve eğriler
 
 Her noktanın, eğrinin o noktadan nasıl büküleceğini belirleyen iki tutamağı vardır.

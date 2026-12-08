@@ -1255,6 +1255,8 @@ export interface KareDocument {
   readonly comps?: readonly LayerComp[];
   /** Sahne kamerasının kayıtlı değerleri (v1.10, isteğe bağlı); yoksa `DEFAULT_CAMERA`. */
   readonly camera?: CameraSettings;
+  /** Etkin sahnenin perspektif kılavuzu (v2.26, isteğe bağlı; yalnızca editörde görünür). */
+  readonly perspective?: PerspectiveGuide;
   /** Bağlı semboller (v2.0, isteğe bağlı), eklenme sırasıyla. */
   readonly symbols?: readonly SymbolDefinition[];
   /**
@@ -1277,6 +1279,20 @@ export interface SceneContent {
   readonly clips?: readonly ActionClip[];
   readonly comps?: readonly LayerComp[];
   readonly camera?: CameraSettings;
+  readonly perspective?: PerspectiveGuide;
+}
+
+/** Perspektif kılavuzunun kaçış noktası sayısı. */
+export type PerspectiveKind = 1 | 2 | 3;
+
+/**
+ * Perspektif kılavuzu (v2.26, ADR 0077): kaçış noktaları dünya (sahne) koordinatında. Türüne
+ * göre ilk 1, 2 ya da 3 nokta kullanılır; diğerleri tür değişince yerinde kalsın diye saklanır.
+ * Ufuk tek noktalıda ilk noktadan geçen yatay, diğerlerinde ilk iki noktadan geçen doğrudur.
+ */
+export interface PerspectiveGuide {
+  readonly kind: PerspectiveKind;
+  readonly vanishing: readonly [Vec2, Vec2, Vec2];
 }
 
 /** Sahne listesinin bir kaydı; etkin sahnede `content` yoktur. */

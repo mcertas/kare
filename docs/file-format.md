@@ -131,6 +131,13 @@ format 9:
   spacing, adjusted for other spacings); the stamp's opacity is multiplied by `1 − dilution`
   and, with `charge` > 0, fades to nothing over `charge` × the brush size of travel. Older
   versions ignore it.
+- Optional document `perspective` (kare 2.26, still format 10), also in a scene's `content`:
+  `{ "kind": 1 | 2 | 3, "vanishing": [{ "x", "y" }, { "x", "y" }, { "x", "y" }] }`. The scene's
+  perspective guide for the editor ([ADR 0077](adr/0077-perspective-guide.md)): `kind` vanishing
+  points are used (the first one, two or all three), in world coordinates; the others are kept for
+  when the kind changes. The horizon is the horizontal line through the first point (kind 1) or
+  the line through the first two. It is never drawn in exports or the player; older versions
+  ignore it.
 
 ## formatVersion 9
 

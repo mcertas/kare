@@ -32,6 +32,7 @@ import { ScenesMenu } from "./ScenesMenu";
 import { TransformFields, type TransformFieldGroup } from "./TransformFields";
 import { StyleFields, selectedStyleShapes } from "./StyleFields";
 import { BrushFields } from "./BrushFields";
+import { PerspectiveOptions } from "./PerspectiveOptions";
 import type { FloatingPanelId } from "./LayerPanels";
 import { msg, t, translate } from "../i18n";
 
@@ -309,6 +310,14 @@ export function OptionsBar({
               </button>
             ))}
           </div>
+        )}
+        {tool.id === "perspective" && (
+          <PerspectiveOptions
+            mainDoc={mainDoc}
+            mainStore={mainStore}
+            editor={editor}
+            editorState={editorState}
+          />
         )}
         {tool.id === "polygon" && (
           <div className="tool-options">

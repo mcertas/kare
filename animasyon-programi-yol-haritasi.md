@@ -810,8 +810,10 @@ Photoshop ve Procreate fırçalarını içe aktarabilmek; önce kare'nin fırça
 
 **Animatör önerileri (7 Aralık 2026)**
 - Renk paleti (renk modelleri, takımlar). **Yapıldı (7 Aralık 2026, `feat/color-palette`, ADR 0076).**
-- Ara poz yardımcısı (breakdown kaydırıcısı), simetri ve perspektif kılavuzları, storyboard /
-  animatik modu, kare kare otomatik ara çizim: önerildi, başlatılmadı.
+- Ara poz yardımcısı (breakdown kaydırıcısı), simetri kılavuzu, storyboard / animatik modu,
+  kare kare otomatik ara çizim: önerildi, başlatılmadı.
+- Perspektif kılavuzu: **Yapıldı (8 Aralık 2026, `feat/perspective`, ADR 0077).** Perspective
+  aracı (9), 1/2/3 nokta, Kalem/Boya Fırçası/Raster Silgi çizgileri kılavuza yapışır.
 - İnceleme (drawover, yorum): **yapılmayacak (8 Aralık 2026, kullanıcı kararı).** Moho'daki gibi
   notlar ayrı bir katmana çizilir; katman dışa aktarmada gizlenir.
 

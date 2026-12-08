@@ -1,5 +1,6 @@
 import {
   actionView,
+  setPerspective,
   commitActionView,
   findAction,
   withAutoPivot,
@@ -70,6 +71,7 @@ import {
   HIT_RADIUS_PX,
   DEFAULT_CURRENT_STYLE,
   DEFAULT_GRID,
+  DEFAULT_PERSPECTIVE,
   type EditorState,
   FILL_GAPS,
   FILL_GAP_PX,
@@ -81,6 +83,7 @@ import {
 } from "./editor-types";
 import { createOverlays } from "./editor-overlays";
 import { createMotionPath } from "./editor-motion-path";
+import { createPerspective } from "./editor-perspective";
 import { createSelectionOps } from "./editor-selection";
 export {
   HIT_RADIUS_PX,
@@ -88,6 +91,7 @@ export {
   NUDGE_LARGE,
   DEFAULT_CURRENT_STYLE,
   DEFAULT_GRID,
+  DEFAULT_PERSPECTIVE,
   FILL_GAPS,
   FILL_GAP_PX,
   MIN_POLYGON_SIDES,
@@ -96,6 +100,7 @@ export {
 } from "./editor-types";
 export type {
   GridSettings,
+  PerspectiveSettings,
   EditorState,
   FillGap,
   EditorAction,
@@ -145,6 +150,7 @@ export function createEditor(
     actionId: null,
     symbolId: null,
     grid: DEFAULT_GRID,
+    perspective: DEFAULT_PERSPECTIVE,
     polygonSides: 5,
     lassoShape: "freehand",
     liquifyMode: "push",
@@ -461,6 +467,12 @@ export function createEditor(
     notify: (text) => {
       for (const listener of noticeListeners) listener(text);
     },
+    perspective: () =>
+      state.symbolId === null ? (store.getState().doc.perspective ?? null) : undefined,
+    setPerspective: (guide, label, transaction) => {
+      if (state.symbolId !== null) return;
+      store.execute(setPerspective(store.getState().doc, guide, label), transaction);
+    },
     paintRaster: (layerId, edit) => {
       const notify = (text: string) => {
         for (const listener of noticeListeners) listener(text);
@@ -581,6 +593,12 @@ export function createEditor(
     getState,
     viewDoc,
     run,
+  });
+  const perspective = createPerspective({
+    getState,
+    mainDoc: () => store.getState().doc,
+    page: () => scene(),
+    activeTool,
   });
 
   /** Seçili noktaları ekranda (dx, dy) kadar kaydırır; katman dönük/ölçekli olsa da. */
@@ -770,6 +788,14 @@ export function createEditor(
       }
     },
 
+    setPerspectiveSettings(settings) {
+      const p = state.perspective;
+      if (settings.show !== p.show || settings.snap !== p.snap) {
+        setState({ ...state, perspective: settings });
+        invalidate();
+      }
+    },
+
     setShowMotionPath(show) {
       if (show !== state.showMotionPath) setState({ ...state, showMotionPath: show });
     },
@@ -833,6 +859,7 @@ export function createEditor(
 
     pointerDown(worldEvent) {
       viewPixelSize = worldEvent.pixelSize;
+      perspective.begin(worldEvent);
       const e = localize(worldEvent);
       pointerDown = true;
       dragCancelled = false;
@@ -853,14 +880,16 @@ export function createEditor(
         pathDrag(worldEvent.point);
         return;
       }
-      const e = localize(worldEvent);
+      const constrained = pointerDown ? perspective.move(worldEvent) : worldEvent;
+      if (!constrained) return;
+      const e = localize(constrained);
       activeTool().pointerMove?.(e, ctx);
       if (!pointerDown) setHover(ctx.hitTest(e));
     },
 
     pointerUp(worldEvent) {
       // Sürükleme sırasında katman dönüşmüş olabilir; olay bırakma anındaki matrisle çevrilir.
-      const e = localize(worldEvent);
+      const e = localize(perspective.end(worldEvent));
       pointerDown = false;
       dragStart = null;
       if (pathDrag) {
@@ -896,7 +925,11 @@ export function createEditor(
       const overlay = toolOverlayWithPoints();
       const withGrid = state.grid.show ? { ...overlay, grid: state.grid.size } : overlay;
       const path = state.showMotionPath ? motionPathOverlay() : null;
-      return path ? { ...withGrid, motionPath: path } : withGrid;
+      const withPath = path ? { ...withGrid, motionPath: path } : withGrid;
+      const tool = activeTool();
+      const hot = tool.editsPerspective ? (tool.overlay?.(ctx).perspectiveHot ?? null) : null;
+      const guide = perspective.overlay(hot);
+      return guide ? { ...withPath, perspective: guide } : withPath;
     },
 
     dispose() {

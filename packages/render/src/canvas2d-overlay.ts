@@ -20,6 +20,7 @@ import { createBrushImages, type BrushImage } from "./brushes";
 import { createGrainImages, drawBrushStamps } from "./grain";
 import { createScratchCanvas, scratchContext, type ScratchCanvas } from "./scratch-canvas";
 import { viewMatrix, worldToScreen, type Viewport } from "./viewport";
+import { drawPerspective } from "./perspective-overlay";
 import { startWetProgress, stampWetStroke, type WetOptions, type WetProgress } from "./wet";
 import { type Context2D, type Canvas2DTheme, DEFAULT_CANVAS_THEME } from "./canvas2d-theme";
 
@@ -706,5 +707,6 @@ export function drawEditorOverlay(
   ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.setTransform(viewport.pixelRatio, 0, 0, viewport.pixelRatio, 0, 0);
   if (overlay.grid) drawGrid(ctx, overlay.grid, scene, viewport, theme);
+  if (overlay.perspective) drawPerspective(ctx, overlay.perspective, scene, viewport, theme);
   drawOverlay(ctx, overlay, viewport, theme);
 }

@@ -11,6 +11,7 @@ import type {
   OverlayPaintStroke,
   OverlayHandle,
   OverlayLayerBox,
+  PerspectiveGuide,
   ResolvedBoneLayer,
   ResolvedLayer,
   ResolvedScene,
@@ -326,6 +327,16 @@ export interface ToolContext {
   /** Kullanıcıya kısa bir ileti gösterir (arayüz bildirim olarak). */
   notify(text: string): void;
   /**
+   * Etkin sahnenin perspektif kılavuzu (v2.26); yoksa `null`. Sembol düzenlenirken (başka
+   * koordinat) `undefined`: kılavuz düzenlenemez.
+   */
+  perspective(): PerspectiveGuide | null | undefined;
+  /**
+   * Kılavuzu ana dokümana yazar (aksiyon düzenlenirken de; kılavuz canlandırılmaz). Sembol
+   * düzenlenirken bir şey yapmaz.
+   */
+  setPerspective(guide: PerspectiveGuide | null, label: string, transaction?: string): void;
+  /**
    * Raster fırça izini (v2.0) ya da boya kovası dolgusunu (v2.24) katmanın o karede görünen çizimine uygular. Pikselleri arayüzün
    * verdiği `RasterPainter` hesaplar (eşzamansız); sonuç tek bir komut olur.
    */
@@ -369,6 +380,8 @@ export interface ToolOverlay {
   readonly paintStroke?: OverlayPaintStroke;
   /** Üzerine gelinen warp ızgarası noktası (vurgulanır). */
   readonly hoverMeshPointId?: Id | null;
+  /** Perspective aracında üzerine gelinen kaçış noktası (sırası; ufuk -1) (v2.26). */
+  readonly perspectiveHot?: number | null;
 }
 
 export interface Tool {
@@ -382,6 +395,13 @@ export interface Tool {
   readonly hint: string;
   /** `false` ise etkin katmanın nokta tutamaçları gösterilmez (varsayılan: gösterilir). */
   readonly showsPoints?: boolean;
+  /**
+   * Çizgisi perspektif kılavuzuna yapışabilir (v2.26): editör olayları kılavuz doğrusuna
+   * izdüşürerek verir (View → Snap to Perspective açıksa).
+   */
+  readonly perspectiveSnap?: boolean;
+  /** Perspektif kılavuzunu düzenler (v2.26): kılavuz gizliyken de görünür, tutamaçlarıyla. */
+  readonly editsPerspective?: boolean;
   pointerDown?(e: ToolPointerEvent, ctx: ToolContext): void;
   /** Hem sürüklerken hem de üzerinde gezinirken çağrılır. */
   pointerMove?(e: ToolPointerEvent, ctx: ToolContext): void;

@@ -41,15 +41,17 @@ export function currentSceneContent(doc: KareDocument): SceneContent {
     ...(doc.clips ? { clips: doc.clips } : {}),
     ...(doc.comps ? { comps: doc.comps } : {}),
     ...(doc.camera ? { camera: doc.camera } : {}),
+    ...(doc.perspective ? { perspective: doc.perspective } : {}),
   };
 }
 
 /** İçeriği dokümanın üst düzeyine koyar (sahne listesine dokunmaz). */
 function withContent(doc: KareDocument, content: SceneContent): KareDocument {
-  const { clips: _c, comps: _o, camera: _a, ...rest } = doc;
+  const { clips: _c, comps: _o, camera: _a, perspective: _p, ...rest } = doc;
   void _c;
   void _o;
   void _a;
+  void _p;
   return {
     ...rest,
     meta: { ...doc.meta, duration: content.duration },
@@ -61,6 +63,7 @@ function withContent(doc: KareDocument, content: SceneContent): KareDocument {
     ...(content.clips ? { clips: content.clips } : {}),
     ...(content.comps ? { comps: content.comps } : {}),
     ...(content.camera ? { camera: content.camera } : {}),
+    ...(content.perspective ? { perspective: content.perspective } : {}),
   };
 }
 

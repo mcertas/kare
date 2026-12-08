@@ -46,6 +46,7 @@ paletinde de vardır.
 | Paint Weights    | <kbd>W</kbd> | Kemik katmanının içindeki bir katmanda: seçili kemiğin bu noktaları daha çok oynatması için boyayın (Alt: daha az). Kırmızı = kemiği tamamen izler, mavi = hiç izlemez. Kemiği seçmek için Ctrl+tıklayın; [ ve ] fırça boyutunu değiştirir.                                                                                                                              |
 | Warp Mesh        | <kbd>G</kbd> | Bir warp katmanı seçin, sonra içindeki her şeyi bükmek için ızgara noktalarını sürükleyin. Shift+tıklama seçime ekler; kutuyla seçmek için boş alanda sürükleyin. ] yumuşak seçimi açar (yakındaki noktalar daha az izler) ve büyütür, [ küçültür ya da kapatır. Bükülmeyi bir kadranla yönetmek için bir aksiyon düzenleyin.                                            |
 | Camera           | <kbd>4</kbd> | Sürükleme: kamerayı taşır (sahne fareyi izler). Alt+yukarı/aşağı sürükleme: yakınlaştırır/uzaklaştırır. Ctrl+sürükleme: kamerayı sayfa merkezi çevresinde döndürür (Shift: 15°'lik adımlar). Katmanlardaki gibi 0'dan sonraki karelerde anahtar oluşturur.                                                                                                               |
+| Perspective      | <kbd>9</kbd> | Perspektif kılavuzunu yerleştirmek için bir kaçış noktasını ya da ufku sürükleyin; kılavuz yoksa tıklayınca eklenir. Seçenek çubuğundan 1, 2 ya da 3 nokta seçin. Shift: yalnızca yatay ya da dikey taşır. View → Snap to Perspective açıkken Kalem, Boya Fırçası ve Raster Silgi çizgileri kılavuzu izler (Alt: serbest çizim).                                         |
 
 Ok tuşları seçili noktaları 1 birim kaydırır (<kbd>Shift</kbd>: 10).
 
@@ -146,6 +147,8 @@ Ok tuşları seçili noktaları 1 birim kaydırır (<kbd>Shift</kbd>: 10).
 | Language: Türkçe            | —                     |
 | Toggle Grid                 | <kbd>'</kbd>          |
 | Toggle Snap to Grid         | <kbd>Shift+'</kbd>    |
+| Show Perspective            | —                     |
+| Snap to Perspective         | —                     |
 | Toggle Motion Path          | <kbd>Shift+P</kbd>    |
 | Show All Points             | —                     |
 | Show Performance Stats      | —                     |
