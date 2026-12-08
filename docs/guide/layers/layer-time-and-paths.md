@@ -43,7 +43,7 @@ nested groups add up.
 
 - [Transform layers](transform-layers.md)
 - [Symbols](symbols.md)
-- [Animation](../animation.md)
+- [Keys and frames](../animation/keys-and-frames.md)
 
 <!-- nav -->
 

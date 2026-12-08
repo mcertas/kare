@@ -14,36 +14,6 @@ import {
 } from "../lib.mjs";
 
 export default {
-  async animation(browser) {
-    const page = await openApp(browser);
-    await example(page, "Bouncing Ball");
-    await frame(page, 8);
-    await page.keyboard.press("Shift+O");
-    await page.waitForTimeout(200);
-    await shot(page, "onion-skin", page.locator(".canvas-area"));
-    await page.keyboard.press("Shift+O");
-    await page.getByRole("button", { name: "Curves", exact: true }).click();
-    await page.waitForTimeout(200);
-    await shot(page, "curves", ".timeline-area");
-    await page.getByRole("button", { name: "Keys", exact: true }).click();
-    // Sahneler.
-    await page.locator("button.scenes-button, .scenes-menu > button").first().click();
-    await page.waitForTimeout(150);
-    await shotAround(page, "scenes", [
-      page.locator(".scenes-popover"),
-      page.locator(".scenes-menu"),
-    ]);
-    await page.context().close();
-  },
-
-  async camera(browser) {
-    const page = await openApp(browser);
-    await example(page, "Camera Pan");
-    await frame(page, 30);
-    await shot(page, "camera");
-    await page.context().close();
-  },
-
   async bones(browser) {
     const page = await openApp(browser);
     await example(page, "Waving Arm");

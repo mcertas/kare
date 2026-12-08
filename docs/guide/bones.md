@@ -299,6 +299,6 @@ drawings inside the inner skeleton follow both.
 
 ---
 
-[← Animation](animation.md) · [Contents](README.md) · [Actions and dials →](actions.md)
+[← Camera and parallax](animation/camera-and-parallax.md) · [Contents](README.md) · [Actions and dials →](actions.md)
 
 <!-- /nav -->

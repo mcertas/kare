@@ -61,7 +61,17 @@
     {
       "title": "Animation",
       "summary": "Keys, interpolation, curves, onion skin, scenes and the camera.",
-      "pages": ["animation.md"]
+      "pages": [
+        "animation/keys-and-frames.md",
+        "animation/interpolation.md",
+        "animation/curve-editor.md",
+        "animation/motion-path.md",
+        "animation/shape-tween.md",
+        "animation/onion-skin.md",
+        "animation/markers-and-exposure-sheet.md",
+        "animation/scenes.md",
+        "animation/camera-and-parallax.md"
+      ]
     },
     {
       "title": "Bones and rigging",

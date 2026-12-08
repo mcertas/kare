@@ -73,7 +73,15 @@ Organize drawings in layers and transform them.
 
 Keys, interpolation, curves, onion skin, scenes and the camera.
 
-- [Animation](animation.md)
+- [Keys and frames](animation/keys-and-frames.md)
+- [Interpolation](animation/interpolation.md)
+- [The curve editor](animation/curve-editor.md)
+- [Motion path](animation/motion-path.md)
+- [Shape tween](animation/shape-tween.md)
+- [Onion skin](animation/onion-skin.md)
+- [Markers and the exposure sheet](animation/markers-and-exposure-sheet.md)
+- [Scenes](animation/scenes.md)
+- [Camera and parallax](animation/camera-and-parallax.md)
 
 ### Bones and rigging
 

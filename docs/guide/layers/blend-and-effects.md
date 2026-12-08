@@ -71,6 +71,6 @@ colors of the tint and glow are not animated.
 
 ---
 
-[← Particles](particles.md) · [Contents](../README.md) · [Animation →](../animation.md)
+[← Particles](particles.md) · [Contents](../README.md) · [Keys and frames →](../animation/keys-and-frames.md)
 
 <!-- /nav -->

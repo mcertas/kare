@@ -37,7 +37,7 @@ to bottom. You play the animation, move between frames and edit keys here.
 - **Copy and paste:** select keys, press **Ctrl+C**, go to another frame and press **Ctrl+V**.
 - **Delete:** select keys and press **Delete**.
 
-Keys are explained in detail in [Animation](../animation.md).
+Keys are explained in detail in [Keys and frames](../animation/keys-and-frames.md).
 
 ## Resize and hide the timeline
 
@@ -48,7 +48,7 @@ the timeline, choose **Window → Toggle Timeline**.
 ## Related
 
 - [Make your first animation](../get-started/first-animation.md)
-- [Animation](../animation.md)
+- [Keys and frames](../animation/keys-and-frames.md)
 
 <!-- nav -->
 

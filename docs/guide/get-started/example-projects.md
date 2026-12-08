@@ -73,7 +73,7 @@ turned on, and only the skeleton layer is keyed.
 ### Camera Pan
 
 The camera moves and zooms over a landscape. Far hills move less than the trees and the grass
-(parallax), and the title stays fixed on the screen. See [Animation](../animation.md).
+(parallax), and the title stays fixed on the screen. See [Camera and parallax](../animation/camera-and-parallax.md).
 
 <img src="../images/example-camera-pan.png" alt="The Camera Pan example" width="1012">
 

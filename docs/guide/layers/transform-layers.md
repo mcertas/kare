@@ -47,7 +47,7 @@ drawing again.
 ## Related
 
 - [Layers basics](layers-basics.md)
-- [Animation](../animation.md)
+- [Keys and frames](../animation/keys-and-frames.md)
 
 <!-- nav -->
 

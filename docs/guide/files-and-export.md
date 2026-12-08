@@ -198,7 +198,7 @@ Choose **File → Export…** (Ctrl+E) and pick a format:
    If a character has [skins](switch-and-audio.md#skins), **Skins** renders it in the skin you
    choose (its name is added to the file name), or **Each skin (one file each)** exports a file
    per skin.
-   If the project has more than one [scene](animation.md#scenes), **Scenes** chooses **This
+   If the project has more than one [scene](animation/scenes.md), **Scenes** chooses **This
    scene** or **All scenes (one file)**: every scene in order in one PNG sequence, GIF or
    video, with each scene's sound in its place (the file name ends in `-all-scenes`).
 3. **Frames**: **All**, or **Range** with **From** and **To** (both included, counted from 0)
@@ -239,7 +239,7 @@ Godot, Unity and Defold importers read. Both come in one .zip.
   pixels, so for long animations choose a smaller size or a frame range.
 - Markers set as a **Clip start** become the animations (`frameTags`); a clip that doesn't
   loop plays once. **Events** and each clip's loop and next clip are under `meta.kare`
-  (`clips`, `events`, `fps`), which other readers ignore. See [Markers](animation.md#markers).
+  (`clips`, `events`, `fps`), which other readers ignore. See [Markers](animation/markers-and-exposure-sheet.md).
 - Frame numbers in the .json count from the first frame on the sheet, so with a frame range
   the clips and events are shifted to match.
 - **Skins** and **Layers** (comps) work as for other formats: export a sheet per skin.

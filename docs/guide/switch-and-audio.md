@@ -66,7 +66,7 @@ Open **Help → Open Example: Candle Flame** to see a finished one: the Flame sw
 5. Turn on onion skin with **Shift+O** to see the neighboring drawings faintly: earlier frames
    in green, later ones in gray. The **±2 ▾** button next to the onion button in the timeline
    sets how many; choose **Drawings** there to count drawings instead of frames (see
-   [Onion skin](animation.md#onion-skin)).
+   [Onion skin](animation/onion-skin.md)).
 6. Flip between drawings like on a light table: **Shift+,** goes to the previous drawing and
    **Shift+.** to the next one (**Animation → Previous Drawing / Next Drawing**, or the two
    sheet buttons next to the onion skin settings). Hold the key or button to look at that

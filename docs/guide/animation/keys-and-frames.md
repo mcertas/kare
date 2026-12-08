@@ -1,0 +1,80 @@
+# Keys and frames
+
+kare animates with **keys**. A key stores a value — a position, an angle, a point's place, a color
+— on one frame. Between two keys, kare fills in the frames for you. There is no separate record
+mode: you make keys simply by changing things on the frame you want.
+
+> **Tip:** Open **Help → Open Example: Bouncing Ball** and select the **Ball** layer to see a
+> finished keyed animation.
+
+## Move between frames
+
+- Click or drag on the frame ruler of the timeline to go to a frame.
+- Press **,** and **.** to step one frame back and forward. If the project has sound, you hear
+  that frame's sound on each step.
+- Press **Home** and **End** to jump to the first and last frame.
+- Press **Space** (or **Enter**) to play and pause. **Loop** repeats the animation.
+
+**Duration** in the timeline sets the length in frames; frames are counted from 0, so a duration
+of 48 gives frames 0 to 47. The frame rate is in **File → Document Settings**.
+
+## How keys are made
+
+- **On frame 0**, changing something that has no keys yet simply changes the drawing. No key is
+  made.
+- **On any other frame**, changing something makes a key on that frame. If it wasn't animated
+  before, kare also keys its old value on frame 0, so the change animates from there.
+- Once something is animated, every change writes a key on the current frame (frame 0 included).
+
+This works for a layer's position, angle, scale and opacity; the positions of points, bones and
+warp mesh points; switch layers; and a shape's **fill color**, **line color** and **line width**.
+Colors blend smoothly between keys; setting a color to **None** turns the fill or line off from
+that key on.
+
+You can also key on purpose: **◆ Add key** keys the active layer's current values on this frame.
+
+## See the keys
+
+The timeline lists every layer as a tree. Click a row to make that layer active. Click **▸** /
+**▾** to show or hide a layer's rows for each animated property (position, angle, points, bones,
+colors…) and the layers inside groups. A closed row sums up all the keys beneath it.
+
+## Select and move keys
+
+1. Click a key to select it; **Shift**+click selects more. To select many at once, drag a box
+   around them on an empty part of the rows (1).
+2. Drag the selected keys left or right to move them in time.
+
+<img src="../images/anim-select-keys.png" alt="Three selected keys; Ripple and Scale % in the timeline controls" width="1072">
+
+- With **Ripple** (2) on, moving a key also moves the later keys of the same properties, so the
+  timing after it stays the same.
+- **Scale %** (3) stretches or squeezes the time between the selected keys, measured from the
+  first selected key: `200` makes that part twice as slow, `50` twice as fast.
+
+## Copy, paste and delete keys
+
+- Right-click a key for its menu: the interpolation types (see [Interpolation](interpolation.md)),
+  **Copy keys**, **Paste keys** and **Delete keys**.
+- Right-click an empty part of a row to go to that frame and paste there.
+- With keys selected, **Ctrl+C** copies them, **Ctrl+V** pastes them at the current frame and
+  **Delete** removes them.
+- **Delete key** in the timeline removes the selected keys, or the active layer's keys on this
+  frame if none are selected.
+
+> **Tip:** To hold a pose for a while, copy its key and paste it a few frames later, or use the
+> **Step** interpolation.
+
+## Related
+
+- [Interpolation](interpolation.md)
+- [The curve editor](curve-editor.md)
+- [The timeline](../workspace/timeline-overview.md)
+
+<!-- nav -->
+
+---
+
+[← Blend modes and effects](../layers/blend-and-effects.md) · [Contents](../README.md) · [Interpolation →](interpolation.md)
+
+<!-- /nav -->
