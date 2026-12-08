@@ -246,9 +246,6 @@ export const BONE_MAX_WIDTH = 9;
 
 export const BONE_ORIGIN_RADIUS = 3.5;
 
-/** Seçili kemiğin uç tutamağının yarıçapı (v2.6), ekran pikseli. */
-export const BONE_TIP_RADIUS = 4.5;
-
 /**
  * Kemik: başlangıçta küçük bir daire, oradan uca incelen baklava. Seçili kemik vurgu
  * rengiyle, üzerine gelinen kalın kenarla, önizleme kesik çizgiyle çizilir.
@@ -298,16 +295,6 @@ export function drawBone(
   ctx.fillStyle = theme.handleFill;
   ctx.fill();
   ctx.stroke();
-  // Uç tutamağı (v2.6): sürükleyince uç imleci izler (açı ve boy).
-  if (bone.tipHandle) {
-    ctx.beginPath();
-    ctx.arc(t.x, t.y, BONE_TIP_RADIUS, 0, 2 * Math.PI);
-    ctx.fillStyle = theme.handleFill;
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = theme.accent;
-    ctx.stroke();
-  }
   ctx.restore();
 }
 

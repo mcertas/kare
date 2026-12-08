@@ -7,15 +7,7 @@ import {
   type BoneValues,
   type Id,
 } from "@kare/core";
-import {
-  IDENTITY,
-  distance,
-  invert,
-  multiply,
-  transformPoint,
-  type Mat2D,
-  type Vec2,
-} from "@kare/geometry";
+import { IDENTITY, invert, multiply, transformPoint, type Mat2D, type Vec2 } from "@kare/geometry";
 import { angleOf, hitBone, nearestAngle, toBoneLayer, worldBones, type BoneHit } from "../bones";
 import type { Tool, ToolContext } from "../tool";
 
@@ -27,8 +19,6 @@ interface Drag {
   readonly boneId: Id;
   readonly layerId: Id;
   readonly part: BoneHit["part"];
-  /** Alt: döndürmek yerine boyunu değiştir. */
-  readonly stretch: boolean;
   /** Ctrl: ucu sürükle, ebeveyn de dönsün (ters kinematik). */
   readonly ik: boolean;
   readonly transaction: string;
@@ -48,7 +38,8 @@ interface Drag {
 /**
  * Kemikleri seçer ve hareket ettirir (ileri kinematik: çocuklar birlikte döner). Kemiğe
  * tıkla: seç. Gövdesinden sürükle: başlangıç noktası etrafında döndür (Shift: 15°).
- * Alt+sürükle: boyunu değiştir. Ctrl+sürükle: ucu imlece uzanır, ebeveyni de döner (IK).
+ * Ctrl+sürükle: ucu imlece uzanır, ebeveyni de döner (IK). Boyu Moho'daki gibi ayrı araç
+ * değiştirir (Scale Bone, ADR 0079).
  * Başlangıç noktasından sürükle: kemiği taşı. Değerler geçerli kareye yazılır (otomatik
  * anahtar); kısıtların (takip, sınır) katkısı yazılan değere eklenmez.
  */
@@ -107,12 +98,12 @@ export function createManipulateBonesTool(): Tool {
     shortcut: "m",
     cursor: "default",
     showsPoints: false,
-    hint: "Click a bone to select it. Drag it to rotate (Shift: 15° steps), with Squash & stretch on, drag the handle at its tip to turn and stretch it together with the drawing, Ctrl+drag to pull its tip with the parent bone following (IK), Alt+drag to change only its length, drag its round end to move it. Child bones follow.",
+    hint: "Click a bone to select it. Drag it to rotate (Shift: 15° steps), Ctrl+drag to pull its tip with the parent bone following (IK), drag its round end to move it. Child bones follow. To make a bone longer or shorter, use Scale Bone (0).",
 
     pointerDown(e, ctx) {
       const layer = ctx.resolvedBoneLayer();
       if (!layer) return;
-      const hit = hitBone(ctx, e, undefined, true);
+      const hit = hitBone(ctx, e);
       ctx.setSelectedBone(hit?.boneId ?? null);
       if (!hit) return;
       const target = worldBones(ctx).find((wb) => wb.bone.id === hit.boneId);
@@ -125,7 +116,6 @@ export function createManipulateBonesTool(): Tool {
         boneId: hit.boneId,
         layerId: layer.id,
         part: hit.part,
-        stretch: e.altKey,
         ik: e.modKey && hit.part === "body",
         transaction: ctx.beginTransaction(),
         start: target.bone.values,
@@ -144,7 +134,7 @@ export function createManipulateBonesTool(): Tool {
 
     pointerMove(e, ctx) {
       if (!drag) {
-        setHover(ctx, hitBone(ctx, e, undefined, true)?.boneId ?? null);
+        setHover(ctx, hitBone(ctx, e)?.boneId ?? null);
         return;
       }
       const p = e.worldPoint;
@@ -152,33 +142,9 @@ export function createManipulateBonesTool(): Tool {
         reach(ctx, drag, p);
         return;
       }
-      // Uç tutamağı (v2.6): uç imleci izler; açı ve boy birlikte (Shift: açı 15°'lik adımlar).
-      // Yalnızca Squash & stretch açık kemikte (v2.10.1): bağlı çizim de uzar ya da kısalır.
-      if (drag.part === "tip") {
-        let angle = nearestAngle(
-          angleOf(drag.origin, p) - matrixAngle(drag.parentWorld),
-          drag.start.angle,
-        );
-        if (e.shiftKey) angle = Math.round(angle / ANGLE_SNAP_DEG) * ANGLE_SNAP_DEG;
-        const scale = Math.hypot(drag.parentWorld[0], drag.parentWorld[1]) * drag.start.scale;
-        const length = scale > 0 ? distance(drag.origin, p) / scale : drag.start.length;
-        apply(ctx, drag, {
-          angle: angle - drag.offset.angle,
-          length: Math.max(1, length) - drag.offset.length,
-        });
-        return;
-      }
       if (drag.part === "origin") {
         const local = transformPoint(drag.parentInverse, p);
         apply(ctx, drag, { x: local.x - drag.offset.x, y: local.y - drag.offset.y });
-        return;
-      }
-      if (drag.stretch) {
-        // Kemik matrisi ebeveynin ve kendi ölçeğini içerir; boy ölçeksiz birimde.
-        const scale = Math.hypot(drag.parentWorld[0], drag.parentWorld[1]) * drag.start.scale;
-        if (scale > 0) {
-          apply(ctx, drag, { length: distance(drag.origin, p) / scale - drag.offset.length });
-        }
         return;
       }
       let angle = nearestAngle(
@@ -198,7 +164,7 @@ export function createManipulateBonesTool(): Tool {
     },
 
     overlay() {
-      return { hoverBoneId: drag ? null : hover, boneTipHandle: true };
+      return { hoverBoneId: drag ? null : hover };
     },
 
     deactivate() {

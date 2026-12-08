@@ -85,6 +85,30 @@ export default {
     await page.context().close();
   },
 
+  async scaleBone(browser) {
+    const page = await openApp(browser);
+    await example(page, "Waving Arm");
+    await layerRow(page, "Skeleton").click();
+    await boneRow(page, "Forearm").click();
+    await page.getByRole("checkbox", { name: /Squash & stretch/ }).check();
+    await frame(page, 12);
+    await tool(page, "Scale Bone");
+    // Önkolun dirsek ve bilek noktaları (tuval alanında, CSS pikseli).
+    const area = await page.locator(".canvas-area").boundingBox();
+    const o = { x: area.x + 527.5, y: area.y + 307.5 };
+    const v = { x: -26, y: -70 };
+    const at = (t) => ({ x: o.x + v.x * t, y: o.y + v.y * t });
+    await drag(page, at(0.5), at(0.85), 10);
+    await page.waitForTimeout(200);
+    await shotMarked(page, "rig-scale-bone", [{ point: at(0.95), n: 1, at: "right" }], null, 0, {
+      x: 0,
+      y: 44,
+      width: 1100,
+      height: 620,
+    });
+    await page.context().close();
+  },
+
   async binding(browser) {
     const page = await openApp(browser);
     await example(page, "Waving Arm");

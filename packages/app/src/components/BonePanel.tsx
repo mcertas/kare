@@ -522,7 +522,7 @@ export function BonePanel({
               <label
                 className="check-row"
                 title={t(
-                  "When the bone is longer or shorter than in the setup pose, the drawing bound to it stretches or squashes along the bone. Drag the handle at the bone's tip with Manipulate Bones (M) on a frame after 0.",
+                  "When the bone is longer or shorter than in the setup pose, the drawing bound to it stretches or squashes along the bone. Change its length with Scale Bone (0) on a frame after 0. When this is off, the drawing doesn't stretch, as in Moho.",
                 )}
               >
                 <input
@@ -574,9 +574,7 @@ export function BonePanel({
               )}
               {bone.squash && (
                 <p className="hint">
-                  {t(
-                    "To stretch, drag the round handle at the bone's tip with Manipulate Bones (M) on a frame after 0.",
-                  )}
+                  {t("To stretch, drag the bone with Scale Bone (0) on a frame after 0.")}
                 </p>
               )}
             </>

@@ -43,7 +43,8 @@ const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
   [["camera", "perspective"]],
   [
     ["add-bone", "manipulate-bones"],
-    ["bone-strength", "paint-weights"],
+    ["scale-bone", "bone-strength"],
+    ["paint-weights", ""],
   ],
 ];
 

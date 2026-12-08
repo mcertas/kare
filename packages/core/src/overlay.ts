@@ -34,8 +34,6 @@ export interface OverlayBone {
   readonly state: OverlayBoneState;
   /** Pin kemik: iğne başı olarak çizilir (v1.7). */
   readonly pin?: boolean;
-  /** Ucunda sürüklenebilir tutamak (v2.6, Manipulate Bones'ta seçili kemik). */
-  readonly tipHandle?: boolean;
 }
 
 /** Kemiğin esnek bağlamadaki etki alanı: kemik parçasının çevresinde yarıçaplı kapsül. */

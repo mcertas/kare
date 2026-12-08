@@ -99,15 +99,15 @@ describe("Manipulate Bones aracı", () => {
     expect(h.editor.getState().selectedBoneId).toBe(root?.id);
   });
 
-  it("Alt+sürükleme boyu, başlangıç noktası sürükleme konumu değiştirir", () => {
+  it("başlangıç noktasını sürüklemek konumu değiştirir; Alt+sürükleme artık boyu değiştirmez", () => {
     const h = arm();
     h.drag([190, 100], [250, 100], { altKey: true });
-    close(h.bones()[0]?.length, 150);
+    close(h.bones()[0]?.length, 100);
     h.drag([100, 100], [120, 80]);
     expect(h.bones()[0]).toMatchObject({ x: 120, y: 80 });
   });
 
-  /** Kök kemikte Squash & stretch açık (uç tutamağı yalnızca onda, v2.10.1). */
+  /** Kök kemikte Squash & stretch açık. */
   function squashArm() {
     const h = arm();
     const root = h.bones()[0];
@@ -119,11 +119,9 @@ describe("Manipulate Bones aracı", () => {
     return h;
   }
 
-  it("uç tutamağı yalnızca Squash & stretch açık kemikte (v2.10.1)", () => {
-    const h = arm();
+  it("uç tutamağı yok (ADR 0079): seçili kemiğin ucu çocuğun başlangıcını taşır", () => {
+    const h = squashArm();
     h.click(150, 100);
-    expect(h.editor.getOverlay().bones.some((b) => b.tipHandle)).toBe(false);
-    // Tutamak yoksa uçtaki nokta çocuk kemiğin başlangıcıdır: onu taşır, kök kemik değişmez.
     const child = h.bones()[1];
     h.drag([200, 100], [220, 130]);
     expect(h.editor.getState().selectedBoneId).toBe(child?.id);
@@ -131,36 +129,34 @@ describe("Manipulate Bones aracı", () => {
     close(h.bones()[0]?.angle, 0);
   });
 
-  it("uç tutamağı (v2.6): uç imleci izler, açı ve boy birlikte; tek undo adımı", () => {
-    const h = squashArm();
-    // Kök kemiği seç: ucu çocuğun başlangıç noktasıyla aynı yerde, tutamak önceliklidir.
-    h.click(150, 100);
-    const root = h.bones()[0];
-    expect(h.editor.getState().selectedBoneId).toBe(root?.id);
-    expect(h.editor.getOverlay().bones.find((b) => b.tipHandle)?.tip).toMatchObject({
-      x: 200,
-      y: 100,
-    });
+  it("Scale Bone (ADR 0079): boy tutulan noktanın uzaklığıyla orantılı; çocuk ucu izler", () => {
+    const h = arm();
+    h.editor.setTool("scale-bone");
     const steps = h.undoSteps();
-    h.drag([200, 100], [100, 250]);
-    close(h.bones()[0]?.angle, 90);
+    // Kökü ortasından tut (başlangıca 50): 75'e çekince boy 100 → 150.
+    h.drag([150, 100], [175, 100]);
     close(h.bones()[0]?.length, 150);
-    expect(h.editor.getState().selectedBoneId).toBe(root?.id);
+    close(h.bones()[0]?.angle, 0);
     expect(h.undoSteps()).toBe(steps + 1);
-    // Shift: açı 15 derecelik adımlarla.
-    h.drag([100, 250], [140, 240], { shiftKey: true });
-    const angle = h.bones()[0]?.angle ?? 0;
-    close(Math.round(angle / 15) * 15, angle);
+    // Uçtaki çocuk ucu izler (Moho'daki gibi).
+    const resolved = h.editor.getScene().layers.find((l) => l.kind === "bone");
+    const child = resolved?.kind === "bone" ? resolved.bones[1] : undefined;
+    close(child?.matrix[4], 250);
+    // Kısaltma; en az 1.
+    h.drag([150, 100], [-50, 100]);
+    close(h.bones()[0]?.length, 1);
   });
 
-  it("uç tutamağı yalnızca seçili kemikte; başka kemiğin ucu döndürür", () => {
+  it("Scale Bone 0 dışındaki karede anahtar yazar; Squash & stretch çizimi uzatmayı belirler", () => {
     const h = squashArm();
-    h.click(150, 100);
-    // Çocuğun ucu (300,100): çocuk seçili değil, gövdeden tutulur ve döndürülür (boy aynı).
-    h.drag([300, 100], [200, 200]);
-    const child = h.bones()[1];
-    close(child?.length, 100);
-    close(child?.angle, 90);
+    h.editor.setTool("scale-bone");
+    h.editor.setFrame(10);
+    h.drag([150, 100], [200, 100]);
+    const root = h.bones()[0];
+    close(root?.length, 100);
+    const keys = h.store.getState().doc.animation.bones[root?.id ?? ""]?.length?.keys;
+    expect(keys?.map((k) => k.frame)).toEqual([0, 10]);
+    close(keys?.[1]?.value, 200);
   });
 
   it("0 dışındaki karede anahtar oluşturur, kayıtlı değer değişmez", () => {

@@ -13,7 +13,6 @@ Make the bone layer active and pick **Manipulate Bones** (**M**).
 - **Drag** a bone to rotate it around its start. Hold **Shift** for 15° steps. Child bones follow.
 - **Ctrl+drag** pulls the bone's tip toward the pointer, and the parent bone turns too (simple
   IK).
-- **Alt+drag** changes only the bone's length.
 - Drag a bone's round end to move it.
 
 Every animated bone gets its own row in the timeline. **◆ Add key** keys the selected bone, or all
@@ -33,12 +32,18 @@ can be moved on their own — eyebrows, cheeks, the corners of a mouth.
 
 ## Squash and stretch
 
+Bones get longer and shorter with the **Scale Bone** tool (**0**), as in Moho.
+
 1. Select a bone and turn on **Squash & stretch** in its settings.
 2. Go to a frame after 0.
-3. With **Manipulate Bones**, drag the round handle at the bone's tip away from the bone or back
-   toward it (or **Alt+drag** the bone, or type its **Length**).
+3. Pick **Scale Bone** and drag the bone along its length: away from its start to make it longer,
+   toward it to make it shorter. You can also type its **Length**.
 
-The drawing bound to the bone stretches along it by the same ratio. **Volume** decides how much it
+<img src="../images/rig-scale-bone.png" alt="The forearm stretched with Scale Bone; the hand follows its tip" width="1100">
+
+The drawing bound to the bone stretches along it by the same ratio (1), and child bones follow its
+tip. With **Squash & stretch** off,
+changing a bone's length doesn't stretch the drawing, as in Moho. **Volume** decides how much it
 gets thinner as it stretches and fatter as it squashes: 100% keeps its area (a bouncing ball, a
 rubber arm), 0% only stretches.
 

@@ -22,7 +22,7 @@ groups. On short screens its buttons get a little smaller so every tool fits.
 | Raster           | **Paint Brush** (5), **Raster Eraser** (6), **Smudge** (8)                                                                              | Paint and erase pixels on a raster layer                                                |
 | Layers           | **Transform Layer** (L), **Pivot** (1), **Warp Mesh** (G)                                                                               | Move, scale and turn whole layers, and bend them with a mesh                            |
 | Scene            | **Camera** (4), **Perspective** (9)                                                                                                     | Move the camera and place a perspective guide                                           |
-| Bones            | **Add Bone** (N), **Manipulate Bones** (M), **Bone Strength** (S), **Paint Weights** (W)                                                | Build skeletons, pose them and control how they bend drawings                           |
+| Bones            | **Add Bone** (N), **Manipulate Bones** (M), **Scale Bone** (0), **Bone Strength** (S), **Paint Weights** (W)                            | Build skeletons, pose and stretch them, and control how they bend drawings              |
 
 Every tool is explained on the page where you use it, for example [Drawing basics](../drawing/drawing-basics.md) and
 [Bones](../rigging/bones-basics.md). The full list of tool hints is in [Keyboard shortcuts](../../shortcuts.md).

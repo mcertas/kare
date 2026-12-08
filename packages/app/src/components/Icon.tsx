@@ -246,6 +246,13 @@ const ICONS: Record<string, IconDef> = {
   ],
   // Kemik ekle: kemik ve artı.
   "add-bone": [...bone(), s("M19 13.5v7.5M15.2 17.2h7.6", { width: 2.2 })],
+  // Kemiği ölçekle (ADR 0079): kemik ve boyuna çift yönlü ok.
+  "scale-bone": [
+    ...bone(),
+    s("M13 21.5h9M13 21.5l2.5-2.4M13 21.5l2.5 2.4M22 21.5l-2.5-2.4M22 21.5l-2.5 2.4", {
+      width: 1.8,
+    }),
+  ],
   // Kemikleri oynat: kemik ve döndürme oku.
   "manipulate-bones": [
     ...bone(),

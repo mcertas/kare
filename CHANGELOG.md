@@ -5,6 +5,14 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Stretching bones works as in Moho:** the new **Scale Bone** tool (**0**) makes a bone longer or
+  shorter by dragging it along its length, and its child bones follow its tip. The drawing bound to it stretches only when **Squash &
+  stretch** is on in the bone's settings, as with Moho's Squash and stretch scaling. **Manipulate
+  Bones** no longer shows a handle at the bone's tip and **Alt+drag** no longer changes the length:
+  it only turns, moves and pulls bones (IK) ([ADR 0079](docs/adr/0079-scale-bone-tool.md)).
+
 ### Documentation
 
 - **A more detailed user guide:** the guide is now made of short topic pages in sections (Get

@@ -945,11 +945,7 @@ export function createEditor(
     const tool = activeTool();
     const toolOverlay = activeNode() ? (tool.overlay?.(ctx) ?? {}) : {};
     const layerBox = toolOverlay.layerBox ?? null;
-    const bones = boneOverlay(
-      toolOverlay.hoverBoneId ?? null,
-      toolOverlay.previewBone,
-      toolOverlay.boneTipHandle === true,
-    );
+    const bones = boneOverlay(toolOverlay.hoverBoneId ?? null, toolOverlay.previewBone);
     const boneRegions = regionOverlay(toolOverlay.boneRegions);
     const boneLinks = linkOverlay();
     const brush = toolOverlay.brush ?? null;
