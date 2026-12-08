@@ -60,7 +60,7 @@ drawn again without their lines, so the seam disappears while the outer outline 
 ## Related
 
 - [Layers basics](layers-basics.md)
-- [Bones](../bones.md)
+- [Bones](../rigging/bones-basics.md)
 
 <!-- nav -->
 

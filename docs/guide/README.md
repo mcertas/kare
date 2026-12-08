@@ -87,9 +87,14 @@ Keys, interpolation, curves, onion skin, scenes and the camera.
 
 Skeletons, binding, actions, smart bones and Smart Warp.
 
-- [Bones](bones.md)
-- [Actions and dials](actions.md)
-- [Smart Warp](warp.md)
+- [Bones basics](rigging/bones-basics.md)
+- [Pose and animate bones](rigging/pose-bones.md)
+- [Bind drawings to bones](rigging/bind-drawings.md)
+- [Bone strength and weights](rigging/strength-and-weights.md)
+- [Constraints and IK](rigging/constraints-and-ik.md)
+- [Physics, follow-through and poses](rigging/physics-and-poses.md)
+- [Actions and dials](rigging/actions-and-dials.md)
+- [Smart Warp](rigging/smart-warp.md)
 
 ### Frame by frame and sound
 

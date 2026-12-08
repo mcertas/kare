@@ -61,6 +61,6 @@ child's own parallax replaces its group's. It changes nothing while the camera i
 
 ---
 
-[← Scenes](scenes.md) · [Contents](../README.md) · [Bones →](../bones.md)
+[← Scenes](scenes.md) · [Contents](../README.md) · [Bones basics →](../rigging/bones-basics.md)
 
 <!-- /nav -->

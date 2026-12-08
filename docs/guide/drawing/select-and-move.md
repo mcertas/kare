@@ -31,7 +31,7 @@ the options bar (1):
 <img src="../images/draw-lasso.png" alt="Lasso with the rectangular shape, two shapes partly selected" width="1100">
 
 Hold **Shift** to add to the selection and **Alt** to remove from it. On a drawing inside a bone
-layer, Lasso is also how you bind points to bones (see [Bones](../bones.md)).
+layer, Lasso is also how you bind points to bones (see [Bind drawings to bones](../rigging/bind-drawings.md)).
 
 ## Move, rotate and nudge
 

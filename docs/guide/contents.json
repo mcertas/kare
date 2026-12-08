@@ -76,7 +76,16 @@
     {
       "title": "Bones and rigging",
       "summary": "Skeletons, binding, actions, smart bones and Smart Warp.",
-      "pages": ["bones.md", "actions.md", "warp.md"]
+      "pages": [
+        "rigging/bones-basics.md",
+        "rigging/pose-bones.md",
+        "rigging/bind-drawings.md",
+        "rigging/strength-and-weights.md",
+        "rigging/constraints-and-ik.md",
+        "rigging/physics-and-poses.md",
+        "rigging/actions-and-dials.md",
+        "rigging/smart-warp.md"
+      ]
     },
     {
       "title": "Frame by frame and sound",

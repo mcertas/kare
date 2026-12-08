@@ -103,7 +103,7 @@ another.
 
 - Squash the ball when it hits the ground: on frame 12, scale the layer a little with the
   corner handles of **Transform Layer**. See [Transform layers](../layers/transform-layers.md).
-- Draw a character and give it bones: see [Bones](../bones.md).
+- Draw a character and give it bones: see [Bones](../rigging/bones-basics.md).
 - Open the **Bouncing Ball** example in the **Help** menu to see a finished version with squash
   and stretch.
 

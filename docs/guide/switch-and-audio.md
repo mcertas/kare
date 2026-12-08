@@ -176,6 +176,6 @@ kept. It follows loudness, not actual syllables, so for exact mouth shapes use m
 
 ---
 
-[← Smart Warp](warp.md) · [Contents](README.md) · [Files and export →](files-and-export.md)
+[← Smart Warp](rigging/smart-warp.md) · [Contents](README.md) · [Files and export →](files-and-export.md)
 
 <!-- /nav -->

@@ -14,65 +14,6 @@ import {
 } from "../lib.mjs";
 
 export default {
-  async bones(browser) {
-    const page = await openApp(browser);
-    await example(page, "Waving Arm");
-    await frame(page, 10);
-    await layerRow(page, "Skeleton").click();
-    await tool(page, "Manipulate Bones");
-    await page.waitForTimeout(150);
-    await shot(page, "bones", page.locator(".canvas-area"));
-    // Lasso ile nokta seçip bağlama.
-    await page.keyboard.press("Home");
-    await tool(page, "Lasso");
-    // Seçenek çubuğundaki düğme iskeletin içindeki çizimi seçer.
-    await page.locator(".options-bar").getByRole("button", { name: "Arm", exact: true }).click();
-    // Elin çevresi.
-    const a = await canvasPoint(page, -30, -115);
-    const pts = [
-      [70, -115],
-      [70, -30],
-      [-30, -30],
-    ];
-    await page.mouse.move(a.x, a.y);
-    await page.mouse.down();
-    for (const [dx, dy] of pts) {
-      const p = await canvasPoint(page, dx, dy);
-      await page.mouse.move(p.x, p.y, { steps: 6 });
-    }
-    await page.mouse.move(a.x, a.y, { steps: 6 });
-    await page.mouse.up();
-    await page.getByRole("combobox", { name: "Bone", exact: true }).selectOption({ label: "Hand" });
-    await page.waitForTimeout(150);
-    await shot(page, "bind-bar", page.locator("body"), 0, {
-      x: 0,
-      y: 40,
-      width: 1400,
-      height: 620,
-    });
-    await page.context().close();
-  },
-
-  async actions(browser) {
-    const page = await openApp(browser);
-    await example(page, "Head Turn");
-    await frame(page, 30);
-    await menu(page, "Animation", /^Actions/);
-    await page.waitForTimeout(200);
-    await shot(page, "actions");
-    await page.context().close();
-  },
-
-  async warp(browser) {
-    const page = await openApp(browser);
-    await example(page, "Head Turn");
-    await layerRow(page, "Head").click();
-    await tool(page, "Warp Mesh");
-    await page.waitForTimeout(150);
-    await shot(page, "warp", page.locator(".canvas-area"));
-    await page.context().close();
-  },
-
   async exportDialog(browser) {
     const page = await openApp(browser);
     await example(page, "Bouncing Ball");

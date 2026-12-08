@@ -18,17 +18,17 @@ active layer, shapes, points or bones.
 
 Click a section's heading to collapse or expand it. kare remembers which sections you closed.
 
-| Section                   | When it appears                                                           |
-| ------------------------- | ------------------------------------------------------------------------- |
-| **Layers**                | Always: the layer list                                                    |
-| **_name_ Settings**       | When a layer is active: opacity, guide, patch, mask                       |
-| **Dials**                 | When the project has smart bones (see [Actions and dials](../actions.md)) |
-| **Bones · _skeleton_**    | When the active layer is inside a bone layer: binding and weights         |
-| **Bones**                 | When the active layer is a bone layer: the bone list                      |
-| **Switch · _name_**       | When the active layer is a switch layer or inside one                     |
-| **Warp · _name_**         | When the active layer is a warp layer                                     |
-| **Shape**                 | When shapes are selected: stacking order, fill rule, combining, wobble    |
-| **Points · _n_ selected** | When points are selected: **Smooth**, **Sharpen**                         |
+| Section                   | When it appears                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------- |
+| **Layers**                | Always: the layer list                                                                      |
+| **_name_ Settings**       | When a layer is active: opacity, guide, patch, mask                                         |
+| **Dials**                 | When the project has smart bones (see [Actions and dials](../rigging/actions-and-dials.md)) |
+| **Bones · _skeleton_**    | When the active layer is inside a bone layer: binding and weights                           |
+| **Bones**                 | When the active layer is a bone layer: the bone list                                        |
+| **Switch · _name_**       | When the active layer is a switch layer or inside one                                       |
+| **Warp · _name_**         | When the active layer is a warp layer                                                       |
+| **Shape**                 | When shapes are selected: stacking order, fill rule, combining, wobble                      |
+| **Points · _n_ selected** | When points are selected: **Smooth**, **Sharpen**                                           |
 
 ## Floating panels
 

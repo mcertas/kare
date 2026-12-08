@@ -37,14 +37,14 @@ drawings follow each other. See [Switch layers and audio](../switch-and-audio.md
 
 An arm made of three bones that waves. The drawing is bound to the bones with flexible binding,
 so it bends smoothly at the elbow. Select the **Skeleton** layer and turn the bones with
-**Manipulate Bones** (**M**) on a frame after 0. See [Bones](../bones.md).
+**Manipulate Bones** (**M**) on a frame after 0. See [Bones](../rigging/bones-basics.md).
 
 <img src="../images/example-waving-arm.png" alt="The Waving Arm example" width="1012">
 
 ### Head Turn
 
 One dial turns a face left and right. Two actions bend the face with a warp mesh, and a smart
-bone chooses between them. See [Actions and dials](../actions.md) and [Smart Warp](../warp.md).
+bone chooses between them. See [Actions and dials](../rigging/actions-and-dials.md) and [Smart Warp](../rigging/smart-warp.md).
 
 <img src="../images/example-head-turn.png" alt="The Head Turn example" width="1012">
 
