@@ -8,7 +8,7 @@ import {
 import { useState } from "react";
 import type { SaveStatus } from "../appState";
 import { MenuBar, type Menu } from "./MenuBar";
-import { getLanguage, t, translate } from "../i18n";
+import { t, translate } from "../i18n";
 
 interface TopBarProps {
   store: DocumentStore;
@@ -26,7 +26,7 @@ function statusText(status: SaveStatus): string {
   // Geri yüklenen çalışma için yazı gösterilmez (kullanıcı isteği).
   if (!status || status.kind === "restored") return "";
   if (status.kind === "error") return t("Couldn't save to the browser");
-  const time = status.at.toLocaleTimeString(getLanguage() === "tr" ? "tr-TR" : "en-GB", {
+  const time = status.at.toLocaleTimeString("en-GB", {
     hour: "2-digit",
     minute: "2-digit",
   });

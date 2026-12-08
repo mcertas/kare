@@ -5,7 +5,6 @@ import { createAppActions, type ActionContext } from "../src/actions/appActions"
 import { shortcutsMarkdown } from "../src/actions/shortcutDocs";
 import { createClipboard } from "../src/clipboard";
 import committed from "../../../docs/shortcuts.md?raw";
-import committedTr from "../../../docs/guide/tr/shortcuts.md?raw";
 
 // Testler Node'da çalışır; belgeyi güncellemek için yalnızca gereken Node API'si.
 declare const process: {
@@ -25,17 +24,6 @@ function actions() {
   return { list: createAppActions(ctx), tools: createDefaultTools().list() };
 }
 
-/** Tablo satırlarının ad ve kısayol hücreleri (açıklamalar çeviride farklıdır). */
-function shortcutCells(markdown: string): string[] {
-  return markdown
-    .split(/\r?\n/)
-    .filter((line) => /^\|[^|]+\|\s*(<kbd>|—)/.test(line))
-    .map((line) => {
-      const [, name = "", keys = ""] = line.split("|").map((cell) => cell.trim());
-      return `${name} | ${keys.replace(/ ya da /g, " or ")}`;
-    });
-}
-
 describe("kısayol belgesi", () => {
   it("docs/shortcuts.md eylemlerden ve araçlardan üretilenle aynı", () => {
     const { list, tools } = actions();
@@ -48,12 +36,6 @@ describe("kısayol belgesi", () => {
     }
     // Uyuşmazsa: pnpm --filter @kare/app test:docs
     expect(committed.replace(/\r\n/g, "\n")).toBe(expected);
-  });
-
-  it("Türkçe çeviri (docs/guide/tr/shortcuts.md) aynı araçları ve kısayolları listeler", () => {
-    // Uyuşmazsa çeviriyi İngilizce listeye göre güncelleyin.
-    expect(shortcutCells(committedTr)).toEqual(shortcutCells(committed));
-    expect(shortcutCells(committed).length).toBeGreaterThan(40);
   });
 
   it("her araç ve kısayolu olan her eylem listede", () => {

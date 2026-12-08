@@ -31,7 +31,7 @@ async function openApp(browser, { tour = false } = {}) {
     viewport: VIEWPORT,
     deviceScaleFactor: 2,
     colorScheme: "light",
-    // Kılavuz İngilizce arayüzü gösterir; Türkçe sistemde kare Türkçe açılırdı (v2.23).
+    // Kılavuz İngilizce arayüzü ve tarih/saat biçimini gösterir.
     locale: "en-US",
   });
   const page = await context.newPage();

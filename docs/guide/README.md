@@ -34,8 +34,7 @@ closing it stops kare.
 - [Troubleshooting](troubleshooting.md) — the error report, privacy, browser differences
 
 The whole guide is also available as one printable PDF with screenshots:
-[kare-user-manual.pdf](../kare-user-manual.pdf). A Turkish translation is in
-[tr/](tr/README.md) ([PDF](../kare-kullanim-kilavuzu.pdf)).
+[kare-user-manual.pdf](../kare-user-manual.pdf).
 
 All keyboard shortcuts are listed in [Keyboard shortcuts](../shortcuts.md). You can change
 them in **Help → Keyboard Shortcuts…** (Ctrl+/).

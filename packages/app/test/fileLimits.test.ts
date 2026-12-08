@@ -1,21 +1,17 @@
 import { writePsd } from "ag-psd";
 import { describe, expect, it } from "vitest";
 import { largeFileMessage } from "../src/fileLimits";
-import { setLanguage } from "../src/i18n";
 import { psdCanvasSize, readPsdFile } from "../src/import/psd";
 
 // Dosya boyutu sınırları (v2.24).
 
 describe("dosya sınırları", () => {
-  it("büyük dosya okunmadan bildirilir; ileti çevrilir", () => {
+  it("büyük dosya okunmadan bildirilir", () => {
     expect(largeFileMessage({ size: 1000 })).toBeNull();
     const big = { size: 600 * 1024 * 1024 };
     expect(largeFileMessage(big)).toBe(
       "The file is too large to open (600 MB; the limit is 512 MB).",
     );
-    setLanguage("tr");
-    expect(largeFileMessage(big)).toBe("Dosya açılamayacak kadar büyük (600 MB; sınır 512 MB).");
-    setLanguage("en");
   });
 
   it("PSD başlığındaki tuval boyutu okunur; çok büyük tuval reddedilir", () => {

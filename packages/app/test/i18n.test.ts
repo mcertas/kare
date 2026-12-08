@@ -1,6 +1,15 @@
 import { createDefaultTools } from "@kare/tools";
 import { afterEach, describe, expect, it } from "vitest";
-import { catalogOf, getLanguage, msg, setLanguage, t, translate } from "../src/i18n";
+import {
+  catalogOf,
+  getLanguage,
+  LANGUAGES,
+  msg,
+  setLanguage,
+  t,
+  translate,
+  translateWith,
+} from "../src/i18n";
 
 // Testler Node'da çalışır; kaynak dosyaları taramak için yalnızca gereken Node API'si.
 declare const process: {
@@ -70,59 +79,53 @@ function sourceKeys(): Map<string, string> {
 
 afterEach(() => setLanguage("en"));
 
+/** İngilizce dışındaki diller (şimdilik yok, ADR 0078); eklenince testler onları da denetler. */
+const translations = LANGUAGES.filter((language) => language.id !== "en");
+
 describe("i18n", () => {
   it("returns English when no translation exists", () => {
-    setLanguage("en");
+    expect(getLanguage()).toBe("en");
     expect(t("Save")).toBe("Save");
     expect(t("Saved {file}.", { file: "a.kare" })).toBe("Saved a.kare.");
-  });
-
-  it("translates and fills placeholders", () => {
-    setLanguage("tr");
-    expect(getLanguage()).toBe("tr");
-    expect(t("Undo")).toBe("Geri al");
-    expect(t("Saved {file}.", { file: "a.kare" })).toBe("a.kare kaydedildi.");
-    // Sözlükte olmayan metin olduğu gibi kalır.
-    expect(t("No such text")).toBe("No such text");
     expect(msg("Push")).toBe("Push");
+    expect(translate("Add layer")).toBe("Add layer");
   });
 
-  it("translates finished text from other packages by pattern", () => {
-    setLanguage("tr");
-    expect(translate("Add layer")).toBe("Katman ekle");
-    expect(translate('Apply pose "Wave"')).toBe('"Wave" pozunu uygula');
-    expect(translate("Language: English")).toBe("Dil: English");
-    expect(translate("Something unknown")).toBe("Something unknown");
+  it("translates finished text from other packages exactly or by pattern", () => {
+    const catalog = {
+      "Add layer": "Ebene hinzufügen",
+      'Apply pose "{name}"': 'Pose "{name}" anwenden',
+    };
+    expect(translateWith(catalog, "Add layer")).toBe("Ebene hinzufügen");
+    expect(translateWith(catalog, 'Apply pose "Wave"')).toBe('Pose "Wave" anwenden');
+    expect(translateWith(catalog, "Something unknown")).toBe("Something unknown");
   });
 
   it("finds keys in calls", () => {
     expect(
       extractKeys('t("A"); x.t("B"); msg(\'C\'); t(n === 1 ? "D" : "E", { n }); t(`F`)'),
     ).toEqual(["A", "C", "D", "E", "F"]);
+    expect(sourceKeys().size).toBeGreaterThan(500);
   });
 
-  it("has a Turkish translation for every key in the source", () => {
-    const tr = catalogOf("tr");
-    const missing = [...sourceKeys()]
-      .filter(([key]) => !(key in tr))
-      .map(([key, file]) => `${file}: ${key}`);
-    expect(missing).toEqual([]);
-  });
-
-  it("has a Turkish translation for every tool name and hint", () => {
-    const tr = catalogOf("tr");
-    const missing = createDefaultTools()
+  it("every translation has every key in the source, tool names and hints", () => {
+    const tools = createDefaultTools()
       .list()
-      .flatMap((tool) => [tool.label, tool.hint])
-      .filter((text) => !(text in tr));
-    expect(missing).toEqual([]);
+      .flatMap((tool) => [tool.label, tool.hint]);
+    for (const language of translations) {
+      const catalog = catalogOf(language.id);
+      const missing = [...sourceKeys().keys(), ...tools].filter((key) => !(key in catalog));
+      expect(missing, language.name).toEqual([]);
+    }
   });
 
-  it("keeps placeholders in translations", () => {
+  it("translations keep the placeholders", () => {
     const names = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
-    const broken = Object.entries(catalogOf("tr")).filter(
-      ([source, target]) => names(source).join() !== names(target).join(),
-    );
-    expect(broken).toEqual([]);
+    for (const language of translations) {
+      const broken = Object.entries(catalogOf(language.id)).filter(
+        ([source, target]) => names(source).join() !== names(target).join(),
+      );
+      expect(broken, language.name).toEqual([]);
+    }
   });
 });

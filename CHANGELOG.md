@@ -5,6 +5,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Removed
+
+- **Turkish interface and guide:** kare is English only for now; other languages will be added
+  later. The View → Language menu items are gone until there is a second language, and a
+  saved Turkish choice opens kare in English ([ADR 0078](docs/adr/0078-english-only.md)).
+
 ### Added
 
 - **Perspective guide:** the new **Perspective** tool (**9**) places a 1, 2 or 3-point

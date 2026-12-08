@@ -107,8 +107,9 @@ for (const [page, heading, image, alt] of PLACES) {
 }
 for (const [page, lines] of pages) writeFileSync(`${GUIDE}${page}`, lines.join("\n"));
 
-// Çeviriler (docs/guide/tr) görüntüleri elle yerleştirir; yalnızca genişlikleri güncellenir.
-const TRANSLATIONS = ["tr/"];
+// Çeviriler (docs/guide/<dil>/) görüntüleri elle yerleştirir; yalnızca genişlikleri güncellenir.
+// Şimdilik çeviri yok (ADR 0078).
+const TRANSLATIONS = [];
 for (const dir of TRANSLATIONS) {
   for (const name of readdirSync(`${GUIDE}${dir}`).filter((n) => n.endsWith(".md"))) {
     const file = `${GUIDE}${dir}${name}`;

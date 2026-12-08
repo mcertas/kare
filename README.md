@@ -107,8 +107,6 @@ their autosaves in the browser are separate too.
 - [User guide](docs/guide/README.md): start here, including "your first animation in 5
   minutes". The same guide as one printable PDF with screenshots:
   [kare-user-manual.pdf](docs/kare-user-manual.pdf)
-- [Kullanım kılavuzu (Türkçe)](docs/guide/tr/README.md), also as a PDF:
-  [kare-kullanim-kilavuzu.pdf](docs/kare-kullanim-kilavuzu.pdf)
 - [Keyboard shortcuts](docs/shortcuts.md)
 - [Browser support](docs/browser-support.md)
 - [File format](docs/file-format.md)

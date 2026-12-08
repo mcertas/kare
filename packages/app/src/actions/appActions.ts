@@ -672,7 +672,8 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: ctx.view.useSystemTheme,
     },
     // Arayüz dili (v2.23); dil adı kendi dilinde yazılır.
-    ...LANGUAGES.map((language): AppAction => ({
+    // Tek dil varken dil seçimi gösterilmez (ADR 0078).
+    ...(LANGUAGES.length > 1 ? LANGUAGES : []).map((language): AppAction => ({
       id: `view.language.${language.id}`,
       label: `Language: ${language.name}`,
       category: "View",
@@ -963,7 +964,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "view.toggleTheme",
     "view.systemTheme",
-    ...LANGUAGES.map((language) => `view.language.${language.id}`),
+    ...(LANGUAGES.length > 1 ? LANGUAGES : []).map((language) => `view.language.${language.id}`),
     "-",
     "view.grid",
     "view.snap",

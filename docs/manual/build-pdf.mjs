@@ -1,8 +1,10 @@
 // Kullanım kılavuzu PDF'i: docs/guide sayfalarını (görüntüleriyle) ve kısayol listesini tek
 // bir HTML belgesinde birleştirir, Chromium ile basar.
 //
-//   node docs/manual/build-pdf.mjs        → docs/kare-user-manual.pdf (İngilizce)
-//   node docs/manual/build-pdf.mjs tr     → docs/kare-kullanim-kilavuzu.pdf (docs/guide/tr)
+//   node docs/manual/build-pdf.mjs        → docs/kare-user-manual.pdf
+//
+// Yeni bir dilin kılavuzu LANGUAGES'a eklenir (çeviri klasörü ve sabit metinler); şimdilik
+// yalnızca İngilizce (ADR 0078).
 //
 // Ekran görüntüleri önceden alınmış olmalı (docs/manual/screenshots.mjs).
 import { chromium } from "@playwright/test";
@@ -26,21 +28,10 @@ const LANGUAGES = {
     footer: "User Manual",
     versionLabel: "Version",
   },
-  tr: {
-    guide: "guide/tr/",
-    shortcuts: "guide/tr/shortcuts.md",
-    pdf: "kare-kullanim-kilavuzu.pdf",
-    pagesHeading: "Sayfalar",
-    title: "kare Kullanım Kılavuzu",
-    subtitle: "Kullanım Kılavuzu · Tarayıcıda 2B vektör ve kemik animasyonu",
-    contents: "İçindekiler",
-    footer: "Kullanım Kılavuzu",
-    versionLabel: "Sürüm",
-  },
 };
 const LANG = process.argv[2] ?? "en";
 const L = LANGUAGES[LANG];
-if (!L) throw new Error(`Unknown language: ${LANG} (en, tr)`);
+if (!L) throw new Error(`Unknown language: ${LANG} (en)`);
 const OUT_PDF = `${DOCS}${L.pdf}`;
 const OUT_HTML = fileURLToPath(new URL(`./manual-${LANG}.html`, import.meta.url));
 

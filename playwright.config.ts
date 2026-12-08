@@ -13,7 +13,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 1400, height: 900 },
-    // Testler İngilizce arayüzü bekler; Türkçe sistemde kare Türkçe açılırdı (v2.23).
+    // Testler İngilizce arayüzü ve tarih/saat biçimini bekler.
     locale: "en-US",
   },
   projects: [

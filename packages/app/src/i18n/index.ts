@@ -1,7 +1,5 @@
 import { useSyncExternalStore } from "react";
 import { readPreference, writePreference } from "../preferences";
-import { tr } from "./tr";
-import { trPanels } from "./trPanels";
 
 /**
  * Arayüz dili (v2.23). kare'nin evrensel dili İngilizcedir: kaynak koddaki İngilizce metin
@@ -11,29 +9,29 @@ import { trPanels } from "./trPanels";
  * Çekirdekten (`core`, `tools`) gelen hazır İngilizce metinler (geri alma geçmişindeki işlem
  * adları, araç adları) DOM'suz paketlerde çevrilmez; ekrana basılırken `translate` ile çevrilir.
  * Değişken parçalı metinler sözlükte `{name}` yer tutucusuyla yazılır ve kalıp olarak eşlenir.
+ *
+ * Şimdilik yalnızca İngilizce var (ADR 0078): Türkçe sözlük kaldırıldı, altyapı yeni diller
+ * için duruyor. Dil eklemek: docs/i18n.md.
  */
 
-export type Language = "en" | "tr";
+export type Language = "en";
 
 /** Dil seçenekleri; adlar her zaman kendi dillerinde yazılır, çevrilmez. */
 export const LANGUAGES: readonly { readonly id: Language; readonly name: string }[] = [
   { id: "en", name: "English" },
-  { id: "tr", name: "Türkçe" },
 ];
 
 export type Catalog = Readonly<Record<string, string>>;
 
-const CATALOGS: Readonly<Record<Language, Catalog>> = { en: {}, tr: { ...trPanels, ...tr } };
+const CATALOGS: Readonly<Record<Language, Catalog>> = { en: {} };
 
 type Params = Readonly<Record<string, string | number>>;
 
 function detectLanguage(): Language {
   const saved = readPreference<Language | null>("language", null);
+  // Kaldırılmış bir dil kayıtlıysa (ör. "tr") İngilizce açılır.
   if (saved && saved in CATALOGS) return saved;
-  // Yalnızca tarayıcıda: Node testleri makinenin diline göre değişmesin.
-  const system =
-    typeof document === "undefined" || typeof navigator === "undefined" ? "" : navigator.language;
-  return system.toLowerCase().startsWith("tr") ? "tr" : "en";
+  return "en";
 }
 
 let current: Language = detectLanguage();
@@ -133,7 +131,11 @@ function patternsOf(catalog: Catalog): readonly Pattern[] {
  * kalıplarla (ör. `Apply pose "{name}"`). Eşleşme yoksa metin olduğu gibi döner.
  */
 export function translate(text: string): string {
-  const catalog = CATALOGS[current];
+  return translateWith(CATALOGS[current], text);
+}
+
+/** `translate`in sözlüğü verilen biçimi (testler ve yeni diller için). */
+export function translateWith(catalog: Catalog, text: string): string {
   const exact = catalog[text];
   if (exact !== undefined) return exact;
   for (const pattern of patternsOf(catalog)) {
