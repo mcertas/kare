@@ -101,12 +101,18 @@
     {
       "title": "Files and export",
       "summary": "Save, import, export and share your work.",
-      "pages": ["files-and-export.md"]
+      "pages": [
+        "files/save-and-open.md",
+        "files/import-artwork.md",
+        "files/import-psd.md",
+        "files/export.md",
+        "files/preview-and-player.md"
+      ]
     },
     {
       "title": "Help",
       "summary": "Fix problems and look up shortcuts.",
-      "pages": ["troubleshooting.md"]
+      "pages": ["help/troubleshooting.md"]
     }
   ]
 }

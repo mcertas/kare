@@ -29,12 +29,12 @@ Each scene keeps its own **Duration**, set in the timeline while you are in that
 - **File → Preview** plays all scenes one after another; the player's counter shows which scene is
   on.
 - To make one video of all scenes, export with **Scenes → All scenes (one file)**. See
-  [Files and export](../files-and-export.md#export).
+  [Files and export](../files/export.md).
 
 ## Related
 
 - [Camera and parallax](camera-and-parallax.md)
-- [Files and export](../files-and-export.md)
+- [Files and export](../files/save-and-open.md)
 
 <!-- nav -->
 

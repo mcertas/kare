@@ -1,57 +1,8 @@
-// Eski bölüm sayfalarının görüntüleri (yeni konu sayfalarına taşındıkça buradan çıkar).
+// Kılavuz görüntüleri için örnek PSD (etiketli karakter).
 import { writePsd } from "ag-psd";
-import {
-  canvasPoint,
-  drag,
-  example,
-  frame,
-  layerRow,
-  menu,
-  openApp,
-  shot,
-  shotAround,
-  tool,
-} from "../lib.mjs";
-
-export default {
-  async exportDialog(browser) {
-    const page = await openApp(browser);
-    await example(page, "Bouncing Ball");
-    await page.keyboard.press("Control+e");
-    const dialog = page.getByRole("dialog", { name: "Export" });
-    await dialog.waitFor();
-    await shot(page, "export", dialog, 0);
-    await page.context().close();
-  },
-
-  async psd(browser) {
-    const page = await openApp(browser);
-    const choosing = page.waitForEvent("filechooser");
-    await menu(page, "File", /^Import PSD…/);
-    await (
-      await choosing
-    ).setFiles({
-      name: "hero.psd",
-      mimeType: "image/vnd.adobe.photoshop",
-      buffer: Buffer.from(taggedPsd()),
-    });
-    const dialog = page.getByRole("dialog", { name: "Import hero.psd" });
-    await dialog.waitFor();
-    await shot(page, "psd-import", dialog, 0);
-    await dialog.getByRole("button", { name: "Import" }).click();
-    await page.locator(".notice").getByRole("button", { name: "Close" }).click();
-    await tool(page, "Manipulate Bones");
-    await page.waitForTimeout(150);
-    await shotAround(page, "psd-rig", [
-      page.locator(".canvas-area"),
-      page.locator(".side-panel .layer-list"),
-    ]);
-    await page.context().close();
-  },
-};
 
 /** Etiketli örnek PSD: gövde, kafa, iki kemikli kol, ağız switch'i, yok sayılan eskiz. */
-function taggedPsd() {
+export function taggedPsd() {
   const rect = (w, h, rgba) => {
     const data = new Uint8ClampedArray(w * h * 4);
     for (let i = 0; i < w * h; i++) data.set(rgba, i * 4);

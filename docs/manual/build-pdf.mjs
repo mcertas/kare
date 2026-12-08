@@ -142,7 +142,7 @@ body { font-family: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-ser
 .cover .shot { width: 100%; border: 1px solid #d6d9e0; border-radius: 6px; }
 .cover .meta { color: #6b7080; margin-top: 18px; }
 .toc { page-break-after: always; }
-.toc ol { padding-left: 1.2em; }
+.toc ol { padding-left: 2em; }
 .toc > ol > li { margin: 6px 0; font-weight: 600; }
 .toc ul { font-weight: 400; columns: 2; column-gap: 24px; padding-left: 1em; margin: 2px 0 8px; font-size: 9.5pt; }
 .toc a { color: inherit; text-decoration: none; }

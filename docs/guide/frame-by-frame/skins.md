@@ -44,7 +44,7 @@ file per skin.
 ## Related
 
 - [Switch layers](switch-layers.md)
-- [Files and export](../files-and-export.md)
+- [Files and export](../files/save-and-open.md)
 
 <!-- nav -->
 

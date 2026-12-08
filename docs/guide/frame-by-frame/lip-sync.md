@@ -67,6 +67,6 @@ another mouth shape in the Switch section on a frame.
 
 ---
 
-[← Sound](audio.md) · [Contents](../README.md) · [Files and export →](../files-and-export.md)
+[← Sound](audio.md) · [Contents](../README.md) · [Save and open projects →](../files/save-and-open.md)
 
 <!-- /nav -->

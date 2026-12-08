@@ -68,7 +68,7 @@ replay the tour any time with **Help → Show Tour**.
 kare keeps your work safe while you draw: it saves it in the browser (or in the desktop app)
 all the time, so after a crash or when you close the window by mistake, your work is back the
 next time you start kare. This is not the same as saving a file. See
-[Save and open projects](../files-and-export.md).
+[Save and open projects](../files/save-and-open.md).
 
 ## Related
 

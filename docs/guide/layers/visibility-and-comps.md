@@ -56,7 +56,7 @@ added to the file name. Your layers' visibility doesn't change.
 ## Related
 
 - [Layers basics](layers-basics.md)
-- [Files and export](../files-and-export.md)
+- [Files and export](../files/save-and-open.md)
 
 <!-- nav -->
 

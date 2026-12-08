@@ -110,13 +110,17 @@ Switch layers, frame-by-frame drawing, mouth shapes and audio.
 
 Save, import, export and share your work.
 
-- [Files and export](files-and-export.md)
+- [Save and open projects](files/save-and-open.md)
+- [Import artwork](files/import-artwork.md)
+- [Import PSD files](files/import-psd.md)
+- [Export](files/export.md)
+- [Preview and the player](files/preview-and-player.md)
 
 ### Help
 
 Fix problems and look up shortcuts.
 
-- [Troubleshooting](troubleshooting.md)
+- [Troubleshooting](help/troubleshooting.md)
 
 <!-- /contents -->
 

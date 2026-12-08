@@ -22,6 +22,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm format:check
+      - run: node docs/manual/guide-nav.mjs --check
       - run: pnpm test
       - run: pnpm build
 

@@ -6,18 +6,18 @@ glass stacked on top of each other.
 
 ## Kinds of layers
 
-| Kind          | What it holds                                                                                         |
-| ------------- | ----------------------------------------------------------------------------------------------------- |
-| **Vector**    | Shapes. All the vector drawing tools work here.                                                       |
-| **Group**     | Other layers, to move and organize them together. Groups can be nested.                               |
-| **Image**     | A PNG or JPG picture, for backgrounds or reference.                                                   |
-| **Raster**    | Pixels you paint. See [Raster painting](../drawing/raster-painting.md).                               |
-| **Text**      | A line or paragraph of text. See [Text, notes and guide layers](text-and-notes.md).                   |
-| **Symbol**    | An instance of a reusable symbol. See [Symbols](symbols.md).                                          |
-| **Bone**      | A skeleton; layers inside it follow its bones. See [Bones](../rigging/bones-basics.md).               |
+| Kind          | What it holds                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------- |
+| **Vector**    | Shapes. All the vector drawing tools work here.                                             |
+| **Group**     | Other layers, to move and organize them together. Groups can be nested.                     |
+| **Image**     | A PNG or JPG picture, for backgrounds or reference.                                         |
+| **Raster**    | Pixels you paint. See [Raster painting](../drawing/raster-painting.md).                     |
+| **Text**      | A line or paragraph of text. See [Text, notes and guide layers](text-and-notes.md).         |
+| **Symbol**    | An instance of a reusable symbol. See [Symbols](symbols.md).                                |
+| **Bone**      | A skeleton; layers inside it follow its bones. See [Bones](../rigging/bones-basics.md).     |
 | **Switch**    | Shows one of its layers at a time. See [Switch layers](../frame-by-frame/switch-layers.md). |
-| **Warp**      | A bendable mesh around other layers. See [Smart Warp](../rigging/smart-warp.md).                      |
-| **Particles** | Rain, snow, dust, sparks, fire or smoke. See [Particles](particles.md).                               |
+| **Warp**      | A bendable mesh around other layers. See [Smart Warp](../rigging/smart-warp.md).            |
+| **Particles** | Rain, snow, dust, sparks, fire or smoke. See [Particles](particles.md).                     |
 
 ## The layer list
 

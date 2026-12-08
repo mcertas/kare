@@ -19,6 +19,10 @@ pnpm 9 global olarak kurulu (`npm install -g pnpm@9`); kök betikler iç içe `p
 - `pnpm manual` — kılavuz ekran görüntüleri (`docs/guide/images`) + PDF
   (`docs/kare-user-manual.pdf`); arayüz değişince yeniden çalıştır. Şimdilik yalnızca İngilizce
   (ADR 0078); çeviri altyapısı (`t()`, `msg()`) yeni diller için kullanılmaya devam eder.
+- Kılavuz (`docs/guide`) Adobe yardımı gibi bölüm klasörlerinde konu sayfalarıdır; sıra
+  `docs/guide/contents.json`'da. Yeni sayfa oraya eklenir; `pnpm guide` içindekileri ve sayfa
+  sonu gezinmesini üretir, kırık bağlantıyı ve eksik görüntüyü yakalar (CI'da `--check`).
+  Ekran görüntüleri `docs/manual/shots/*.mjs` modüllerinde, numaralı işaretler `lib.mjs` `mark`.
 
 ## Paketler
 

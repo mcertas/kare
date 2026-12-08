@@ -21,7 +21,7 @@ team.
 ### Markers for games
 
 **In games** in the Marker window prepares the
-[sprite sheet export](../files-and-export.md#sprite-sheets-for-games):
+[sprite sheet export](../files/export.md#sprite-sheets-for-games):
 
 - A **Clip start** begins a named animation (the marker's label) that runs until the next clip
   start, with **Loop** and **Then play** (the clip a game plays next, such as jump → idle).

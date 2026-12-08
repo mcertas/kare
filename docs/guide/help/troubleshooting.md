@@ -12,21 +12,21 @@ blank page.
 - **Reload** reloads kare. Your autosaved work is restored.
 
 Nothing is sent anywhere. If you want to report the problem, paste the report into your bug
-report yourself. See [PRIVACY.md](../../PRIVACY.md) for everything kare keeps and does not
+report yourself. See [PRIVACY.md](../../../PRIVACY.md) for everything kare keeps and does not
 keep.
 
 ## Common questions
 
 **Moving bones does nothing to my drawing.** You are probably on frame 0, the setup pose (as
 in Moho). Go to frame 1 or later. Also check that the drawing layer is inside the bone layer
-and bound in the **Bones · _skeleton_** section. See [Bones](rigging/bones-basics.md).
+and bound in the **Bones · _skeleton_** section. See [Bind drawings to bones](../rigging/bind-drawings.md).
 
 **A tool does nothing on the canvas.** The drawing tools work on vector layers only; the side
 panel says so when another layer type is active. To move a whole layer, use **Transform
 Layer** (L). Also check that the layer (or its group) is not hidden or locked.
 
 **My action's pose doesn't change.** Frame 0 of an action is its rest pose and is locked. Go to
-frame 1 or later while editing. See [Actions and dials](rigging/actions-and-dials.md).
+frame 1 or later while editing. See [Actions and dials](../rigging/actions-and-dials.md).
 
 **The top bar says "Couldn't save to the browser".** Autosave failed, for example because the
 browser's storage is full or blocked (some private windows do this). Save your project to a
@@ -63,12 +63,12 @@ kare runs in current desktop browsers, but some features depend on what the brow
 - **Autosave** belongs to the browser and the address you use. Another browser, or the
   installed app, has its own separate autosave.
 
-For details per browser, see [Browser support](../browser-support.md).
+For details per browser, see [Browser support](../../browser-support.md).
 
 <!-- nav -->
 
 ---
 
-[← Files and export](files-and-export.md) · [Contents](README.md)
+[← Preview and the player](../files/preview-and-player.md) · [Contents](../README.md)
 
 <!-- /nav -->
