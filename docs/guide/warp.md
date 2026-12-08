@@ -74,3 +74,11 @@ kept, but the mesh's keys (also those in actions) are removed, so kare asks firs
 - The warp moves the points of shapes, as in Moho. A shape with only a few points (a simple
   rectangle, for example) bends less from points in the middle of the mesh. Detailed drawings
   and images bend smoothly.
+
+<!-- nav -->
+
+---
+
+[← Actions and dials](actions.md) · [Contents](README.md) · [Switch layers and audio →](switch-and-audio.md)
+
+<!-- /nav -->

@@ -84,3 +84,11 @@ Clips play in the player and in exports. Deleting an action deletes its clips.
   bone with opposite ranges, as in the Head Turn example.
 - If a pose does not show while you edit, check that you are not on frame 0: frame 0 of an
   action is always the rest pose.
+
+<!-- nav -->
+
+---
+
+[← Bones](bones.md) · [Contents](README.md) · [Smart Warp →](warp.md)
+
+<!-- /nav -->

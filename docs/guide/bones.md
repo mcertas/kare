@@ -294,3 +294,11 @@ constraints, for game export and programs that do not know them.
 To attach one skeleton to a bone of another (a hat rig on a head bone, for example), drag the
 inner bone layer into the outer bone layer and choose the bone in its **Layer** list. Flexible
 drawings inside the inner skeleton follow both.
+
+<!-- nav -->
+
+---
+
+[← Animation](animation.md) · [Contents](README.md) · [Actions and dials →](actions.md)
+
+<!-- /nav -->

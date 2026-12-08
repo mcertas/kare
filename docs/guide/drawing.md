@@ -456,3 +456,11 @@ mixing. Brushes that use one of Procreate's own shapes, which aren't in the file
 round tip. A combined brush (two brushes painting together) comes in as two brushes, one for
 each part. Photoshop's texture modes and texture brightness and contrast come in as the grain's
 **Brightness%** and **Contrast%**. Brush size is not imported: set it with **Width**.
+
+<!-- nav -->
+
+---
+
+[← Tablet and touch](workspace/tablet-and-touch.md) · [Contents](README.md) · [Layers →](layers.md)
+
+<!-- /nav -->

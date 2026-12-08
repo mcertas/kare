@@ -5,6 +5,13 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+
+- **A more detailed user guide:** the guide is now made of short topic pages in sections (Get
+  started, Workspace, Drawing…), each with numbered steps, screenshots with numbered callouts
+  and links to related topics, like the help of other animation programs. New: a step-by-step
+  first animation, a page per example project, and a page for each part of the workspace.
+
 ### Removed
 
 - **Turkish interface and guide:** kare is English only for now; other languages will be added

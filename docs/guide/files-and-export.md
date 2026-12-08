@@ -271,3 +271,11 @@ In **Chrome** or **Edge** you can install kare so it runs in its own window and 
 2. Click the **Install** icon in the address bar.
 3. The installed kare opens in its own window. Double-clicking a `.kare` file opens it in kare,
    and it keeps working when the server is off.
+
+<!-- nav -->
+
+---
+
+[← Switch layers and audio](switch-and-audio.md) · [Contents](README.md) · [Troubleshooting →](troubleshooting.md)
+
+<!-- /nav -->

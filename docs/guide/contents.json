@@ -1,0 +1,64 @@
+{
+  "sections": [
+    {
+      "title": "Get started",
+      "summary": "Start kare, make your first animation and open the example projects.",
+      "pages": [
+        "get-started/start-kare.md",
+        "get-started/first-animation.md",
+        "get-started/example-projects.md"
+      ]
+    },
+    {
+      "title": "Workspace",
+      "summary": "The parts of the kare window and how to find, arrange and customize them.",
+      "pages": [
+        "workspace/workspace-overview.md",
+        "workspace/menus-and-top-bar.md",
+        "workspace/tools-and-options-bar.md",
+        "workspace/canvas-navigation.md",
+        "workspace/side-panel-and-floating-panels.md",
+        "workspace/timeline-overview.md",
+        "workspace/commands-and-shortcuts.md",
+        "workspace/history-and-library.md",
+        "workspace/layout-and-themes.md",
+        "workspace/tablet-and-touch.md"
+      ]
+    },
+    {
+      "title": "Drawing",
+      "summary": "Draw with points, curves, shapes, brushes and raster paint.",
+      "pages": ["drawing.md"]
+    },
+    {
+      "title": "Layers",
+      "summary": "Organize drawings in layers and transform them.",
+      "pages": ["layers.md"]
+    },
+    {
+      "title": "Animation",
+      "summary": "Keys, interpolation, curves, onion skin, scenes and the camera.",
+      "pages": ["animation.md"]
+    },
+    {
+      "title": "Bones and rigging",
+      "summary": "Skeletons, binding, actions, smart bones and Smart Warp.",
+      "pages": ["bones.md", "actions.md", "warp.md"]
+    },
+    {
+      "title": "Frame by frame and sound",
+      "summary": "Switch layers, frame-by-frame drawing, mouth shapes and audio.",
+      "pages": ["switch-and-audio.md"]
+    },
+    {
+      "title": "Files and export",
+      "summary": "Save, import, export and share your work.",
+      "pages": ["files-and-export.md"]
+    },
+    {
+      "title": "Help",
+      "summary": "Fix problems and look up shortcuts.",
+      "pages": ["troubleshooting.md"]
+    }
+  ]
+}

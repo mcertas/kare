@@ -304,3 +304,11 @@ child's own Parallax replaces its group's). It changes nothing while the camera 
   use **Step**.
 - Keys of an action are edited on the same timeline; see [Actions and dials](actions.md).
 - For bones, remember that frame 0 is the setup pose; see [Bones](bones.md).
+
+<!-- nav -->
+
+---
+
+[← Layers](layers.md) · [Contents](README.md) · [Bones →](bones.md)
+
+<!-- /nav -->

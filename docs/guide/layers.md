@@ -418,3 +418,11 @@ Shadow, blur and motion blur are not animated. Onion skin shows layers without e
   too, so the same applies to them.
 - Effects are drawn into an extra image the size of the view; many effect layers make drawing
   slower.
+
+<!-- nav -->
+
+---
+
+[← Drawing](drawing.md) · [Contents](README.md) · [Animation →](animation.md)
+
+<!-- /nav -->

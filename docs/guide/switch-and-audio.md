@@ -171,3 +171,11 @@ The text and file ways replace the switch's keys only between their first and la
 
 Lip-sync from audio replaces the switch's keys only where the audio plays; keys outside it are
 kept. It follows loudness, not actual syllables, so for exact mouth shapes use markers.
+
+<!-- nav -->
+
+---
+
+[← Smart Warp](warp.md) · [Contents](README.md) · [Files and export →](files-and-export.md)
+
+<!-- /nav -->

@@ -64,3 +64,11 @@ kare runs in current desktop browsers, but some features depend on what the brow
   installed app, has its own separate autosave.
 
 For details per browser, see [Browser support](../browser-support.md).
+
+<!-- nav -->
+
+---
+
+[← Files and export](files-and-export.md) · [Contents](README.md)
+
+<!-- /nav -->

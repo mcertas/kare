@@ -10,6 +10,7 @@
 import { chromium } from "@playwright/test";
 import { Marked } from "marked";
 import { readFileSync, writeFileSync } from "node:fs";
+import { posix } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DOCS = fileURLToPath(new URL("../", import.meta.url));
@@ -21,7 +22,6 @@ const LANGUAGES = {
     guide: "guide/",
     shortcuts: "shortcuts.md",
     pdf: "kare-user-manual.pdf",
-    pagesHeading: "Pages",
     title: "kare User Manual",
     subtitle: "User Manual · 2D vector and bone animation in your browser",
     contents: "Contents",
@@ -35,24 +35,23 @@ if (!L) throw new Error(`Unknown language: ${LANG} (en)`);
 const OUT_PDF = `${DOCS}${L.pdf}`;
 const OUT_HTML = fileURLToPath(new URL(`./manual-${LANG}.html`, import.meta.url));
 
-/** Bölümler, sırayla: [dosya (docs/ altında), kimlik]. */
+/**
+ * Sayfalar, sırayla (docs/guide/contents.json): giriş (README), bölümlerin sayfaları, kısayollar.
+ * Kimlik: yolun ".md"siz, "/" yerine "--" ile hâli.
+ */
+const CONTENTS = JSON.parse(readFileSync(`${DOCS}${L.guide}contents.json`, "utf8"));
+const pageId = (path) => path.replace(/\.md$/, "").replace(/\//g, "--");
 const CHAPTERS = [
-  ...[
-    "README",
-    "interface",
-    "drawing",
-    "layers",
-    "animation",
-    "bones",
-    "actions",
-    "warp",
-    "switch-and-audio",
-    "files-and-export",
-    "troubleshooting",
-  ].map((id) => [`${L.guide}${id}.md`, id]),
+  [`${L.guide}README.md`, "README"],
+  ...CONTENTS.sections.flatMap((section) =>
+    section.pages.map((page) => [`${L.guide}${page}`, pageId(page)]),
+  ),
   [L.shortcuts, "shortcuts"],
 ];
-const CHAPTER_IDS = new Set(CHAPTERS.map(([, id]) => id));
+/** docs/ altındaki yol → sayfa kimliği. */
+const CHAPTER_OF = new Map(CHAPTERS);
+/** Bölüm başlıkları: bölümün ilk sayfasından önce. */
+const PART_BEFORE = new Map(CONTENTS.sections.map((s) => [pageId(s.pages[0]), s]));
 
 /** GitHub'ın başlık bağlantısı: küçük harf, noktalama yok, boşluk → "-". */
 function slug(text) {
@@ -66,23 +65,23 @@ function slug(text) {
 }
 
 /** Sayfalar arası bağlantı → belge içi bağlantı; belge dışındakiler düz metin. */
-function rewriteLink(rawHref, chapter) {
+function rewriteLink(rawHref, chapter, file) {
   if (/^[a-z]+:/i.test(rawHref)) return rawHref;
   // marked ASCII dışı harfleri (ı, ş…) %-kodlar; başlık kimlikleri kodlanmamış.
   const href = decodeURIComponent(rawHref);
   if (href.startsWith("#")) return `#${chapter}-${href.slice(1)}`;
-  const match = /^(?:\.\.\/)?([\w-]+)\.md(?:#(.*))?$/.exec(href);
-  if (match && CHAPTER_IDS.has(match[1])) {
-    return match[2] ? `#${match[1]}-${match[2]}` : `#${match[1]}`;
-  }
-  return null;
+  const [path, anchor] = href.split("#");
+  const target = CHAPTER_OF.get(posix.normalize(posix.join(posix.dirname(file), path)));
+  if (target === undefined) return null;
+  return anchor ? `#${target}-${anchor}` : `#${target}`;
 }
 
 function renderChapter(file, id) {
-  let markdown = readFileSync(`${DOCS}${file}`, "utf8").replace(/<!--[\s\S]*?-->/g, "");
-  // Giriş sayfasındaki sayfa listesinin yerini içindekiler alır.
-  if (id === "README")
-    markdown = markdown.replace(new RegExp(`## ${L.pagesHeading}\\n[\\s\\S]*?(?=\\n## )`), "");
+  const markdown = readFileSync(`${DOCS}${file}`, "utf8")
+    // Sayfa sonundaki gezinme ve girişteki içindekiler PDF'e girmez (yerini PDF'in
+    // içindekiler sayfası alır).
+    .replace(/<!-- (nav|contents) -->[\s\S]*?<!-- \/\1 -->/g, "")
+    .replace(/<!--[\s\S]*?-->/g, "");
   const marked = new Marked({
     renderer: {
       heading({ tokens, depth }) {
@@ -92,7 +91,7 @@ function renderChapter(file, id) {
       },
       link({ href, tokens }) {
         const text = this.parser.parseInline(tokens);
-        const target = rewriteLink(href, id);
+        const target = rewriteLink(href, id, file);
         return target === null ? text : `<a href="${target}">${text}</a>`;
       },
     },
@@ -108,18 +107,26 @@ function renderChapter(file, id) {
       (_, src, alt, width) =>
         `<figure><img src="${src}" alt="${alt}" style="width:${Math.min(Number(width), 680)}px"><figcaption>${alt}</figcaption></figure>`,
     );
-  return `<section class="chapter" id="chapter-${id}">${html}</section>`;
+  const part = PART_BEFORE.get(id);
+  const intro = part
+    ? `<section class="part"><h1 class="part-title" id="part-${id}">${part.title}</h1><p>${part.summary}</p></section>`
+    : "";
+  return `${intro}<section class="chapter" id="chapter-${id}">${html}</section>`;
 }
 
-/** İçindekiler: bölümler ve ikinci düzey başlıkları. */
-function tableOfContents(chapters) {
-  const items = chapters.map((html) => {
-    const h1 = /<h1 id="([^"]+)">(.*?)<\/h1>/.exec(html);
-    const h2s = [...html.matchAll(/<h2 id="([^"]+)">(.*?)<\/h2>/g)];
-    const subs = h2s.map(([, a, t]) => `<li><a href="#${a}">${t}</a></li>`).join("");
-    return `<li><a href="#${h1[1]}">${h1[2]}</a><ul>${subs}</ul></li>`;
+/** İçindekiler: bölümler ve sayfaları (giriş ve kısayollar bölüm dışında). */
+function tableOfContents() {
+  const pageLink = (id, file) => {
+    const title = /^# (.*)$/m.exec(readFileSync(`${DOCS}${file}`, "utf8"))?.[1] ?? id;
+    return `<li><a href="#${id}">${title}</a></li>`;
+  };
+  const parts = CONTENTS.sections.map((section) => {
+    const items = section.pages.map((p) => pageLink(pageId(p), `${L.guide}${p}`)).join("");
+    return `<li><a href="#part-${pageId(section.pages[0])}">${section.title}</a><ul>${items}</ul></li>`;
   });
-  return `<nav class="toc"><h1>${L.contents}</h1><ol>${items.join("")}</ol></nav>`;
+  const intro = pageLink("README", `${L.guide}README.md`);
+  const shortcuts = pageLink("shortcuts", L.shortcuts);
+  return `<nav class="toc"><h1>${L.contents}</h1><ol>${intro}${parts.join("")}${shortcuts}</ol></nav>`;
 }
 
 const STYLE = `
@@ -140,6 +147,10 @@ body { font-family: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-ser
 .toc ul { font-weight: 400; columns: 2; column-gap: 24px; padding-left: 1em; margin: 2px 0 8px; font-size: 9.5pt; }
 .toc a { color: inherit; text-decoration: none; }
 .chapter { page-break-before: always; }
+.part + .chapter { page-break-before: avoid; }
+.part { page-break-before: always; padding-top: 70mm; }
+.part h1.part-title { font-size: 30pt; border-bottom: 3px solid #2f6bff; }
+.part p { font-size: 13pt; color: #4b5060; page-break-after: always; }
 h1 { font-size: 22pt; margin: 0 0 12px; padding-bottom: 6px; border-bottom: 2px solid #2f6bff; }
 h2 { font-size: 15pt; margin: 22px 0 8px; color: #23365e; page-break-after: avoid; }
 h3 { font-size: 12pt; margin: 16px 0 6px; page-break-after: avoid; }
@@ -174,7 +185,7 @@ const html = `<!doctype html>
   <img class="shot" src="${overview}" alt="">
   <p class="meta">${L.versionLabel} ${version} · ${date}</p>
 </section>
-${tableOfContents(chapters)}
+${tableOfContents()}
 ${chapters.join("\n")}
 </body></html>`;
 const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]));
