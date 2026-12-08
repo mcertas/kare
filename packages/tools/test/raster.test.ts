@@ -13,6 +13,7 @@ import { describe, expect, it } from "vitest";
 import {
   createDefaultTools,
   createEditor,
+  rasterBrushOf,
   type EditorPointerEvent,
   type RasterEdit,
   type RasterPainter,
@@ -252,6 +253,46 @@ describe("Paint Bucket Alt+tık raster katmanda (v2.25)", () => {
     await flush();
     expect(strokes[2]?.erase).toBe(true);
     expect(strokes[2]?.brush?.id).toBe("builtin:pencil");
+  });
+
+  it("Silgi ve Smudge kendi fırçalarını seçebilir; seçmedilerse Boya Fırçası'nınki (v2.26)", async () => {
+    const strokes: RasterStroke[] = [];
+    const painter: RasterPainter = (src, _w, _h, stroke) => {
+      if (!("kind" in stroke)) strokes.push(stroke);
+      return Promise.resolve(src + "|x");
+    };
+    const h = setup(painter);
+    const pencil = { id: "builtin:pencil", settings: DEFAULT_BRUSH_SETTINGS };
+    const chalk = { id: "builtin:chalk", settings: DEFAULT_BRUSH_SETTINGS };
+    h.editor.perform({ type: "style", patch: { brush: pencil } });
+    h.editor.setRasterBrush("raster-eraser", chalk);
+    h.editor.setRasterBrush("smudge", null);
+    expect(h.editor.getState().rasterBrushes).toEqual({ "raster-eraser": chalk, smudge: null });
+
+    for (const tool of ["paint-brush", "raster-eraser", "smudge"] as const) {
+      h.editor.setTool(tool);
+      h.drag([
+        [10, 10],
+        [20, 10],
+      ]);
+      await flush();
+    }
+    expect(strokes.map((s) => s.brush?.id)).toEqual([
+      "builtin:pencil",
+      "builtin:chalk",
+      // Smudge düz uçta yumuşak yuvarlakla yayar.
+      "builtin:soft-round",
+    ]);
+    // Seçim kalkınca yeniden Boya Fırçası'nınki.
+    h.editor.setRasterBrush("raster-eraser", undefined);
+    expect(h.editor.getState().rasterBrushes).toEqual({ smudge: null });
+    h.editor.setTool("raster-eraser");
+    h.drag([[40, 40]]);
+    await flush();
+    expect(strokes[3]?.brush?.id).toBe("builtin:pencil");
+    expect(rasterBrushOf("paint-brush", pencil, chalk)).toBe(pencil);
+    expect(rasterBrushOf("smudge", pencil, undefined)).toBe(pencil);
+    expect(rasterBrushOf("smudge", pencil, null)).toBeUndefined();
   });
 
   it("içe aktarılmış fırçanın görüntüsü de gider", async () => {

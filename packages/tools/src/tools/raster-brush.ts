@@ -10,6 +10,8 @@ import {
   type ToolContext,
   type RasterBrushToolId,
   type ToolPointerEvent,
+  hasOwnBrush,
+  rasterBrushOf,
 } from "../tool";
 
 // Raster fırçası ve silgisi (v2.0). İz katman pikseli cinsinden toplanır; bırakınca arayüzün
@@ -37,13 +39,13 @@ const SPECS: Record<
     id: "smudge",
     label: "Smudge",
     shortcut: "8",
-    hint: "Smudge pixels on a raster layer: drag the colors under the brush along (pen pressure makes it thinner). Uses the brush chosen for Paint Brush; Strength sets how far the color is carried. Size (or [ and ]) sets the size.",
+    hint: "Smudge pixels on a raster layer: drag the colors under the brush along (pen pressure makes it thinner). Uses the Paint Brush brush unless you pick one for Smudge in the Brushes panel; Strength sets how far the color is carried. Size (or [ and ]) sets the size.",
   },
   erase: {
     id: "raster-eraser",
     label: "Raster Eraser",
     shortcut: "6",
-    hint: "Erase pixels on a raster layer with the brush chosen for Paint Brush (round with Plain line). Size (or [ and ]) sets the eraser size.",
+    hint: "Erase pixels on a raster layer (round with Plain line). Uses the Paint Brush brush unless you pick one for the eraser in the Brushes panel. Size (or [ and ]) sets the eraser size.",
   },
 };
 
@@ -98,12 +100,11 @@ export function createRasterBrushTool(kind: Kind): Tool {
   const brushOf = (ctx: ToolContext, layerId: string): RasterStroke["brush"] => {
     // Smudge düz çizgide yumuşak yuvarlak uçla yayar (v2.26). Silgi de seçili fırçanın biçimiyle
     // siler (v2.26); düz çizgide yuvarlak.
-    const brush =
-      kind === "paint" || kind === "erase"
-        ? ctx.currentStyle().brush
-        : kind === "smudge"
-          ? (ctx.currentStyle().brush ?? strokeBrush("builtin:soft-round"))
-          : undefined;
+    // Silgi ve Smudge kendi fırçalarını seçebilir (v2.26); seçmedilerse Paint Brush'ınki.
+    const own = hasOwnBrush(spec.id) ? ctx.rasterBrush(spec.id) : undefined;
+    const chosen = rasterBrushOf(spec.id, ctx.currentStyle().brush, own);
+    // Smudge düz çizgide yumuşak yuvarlak uçla yayar.
+    const brush = kind === "smudge" ? (chosen ?? strokeBrush("builtin:soft-round")) : chosen;
     if (!brush) return undefined;
     const doc = ctx.doc();
     const src = doc.brushes.find((b) => b.id === brush.id)?.src;

@@ -29,6 +29,10 @@ interface ColorSwatchProps {
   fill?: FillOptions;
   /** Renk paleti (v2.26): seçicide örnekler; kutucuk bağlıysa işaretli. */
   palette?: PaletteChoice | undefined;
+  /** Seçicide "None" düğmesi (varsayılan var; palet örneğinde yok). */
+  allowNone?: boolean;
+  /** Etiket kutucuğun yanında yazılsın mı (palet satırında ad zaten yanda). */
+  showLabel?: boolean;
 }
 
 export interface ColorPickerProps {
@@ -45,7 +49,15 @@ export interface ColorPickerProps {
  * Renk kutucuğu; tıklayınca renk seçici açılır. Seçici: doygunluk/parlaklık alanı, ton
  * çubuğu ve en altta hex kodu ile "Yok" düğmesi. Sürüklerken renk canlı uygulanır.
  */
-export function ColorSwatch({ label, value, onChange, fill, palette }: ColorSwatchProps) {
+export function ColorSwatch({
+  label,
+  value,
+  onChange,
+  fill,
+  palette,
+  allowNone = true,
+  showLabel = true,
+}: ColorSwatchProps) {
   const linked = palette?.entries.find((e) => e.id === palette.linked);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -78,7 +90,7 @@ export function ColorSwatch({ label, value, onChange, fill, palette }: ColorSwat
 
   return (
     <div className="color-swatch-field" ref={rootRef}>
-      <span>{label}</span>
+      {showLabel && <span>{label}</span>}
       <button
         type="button"
         className={`color-swatch ${value === null ? "none" : ""} ${linked ? "linked" : ""}`}
@@ -107,7 +119,13 @@ export function ColorSwatch({ label, value, onChange, fill, palette }: ColorSwat
             role="dialog"
             aria-label={t("{name} color", { name: label })}
           >
-            <ColorPicker label={label} value={value} onChange={onChange} palette={palette} />
+            <ColorPicker
+              label={label}
+              value={value}
+              onChange={onChange}
+              palette={palette}
+              allowNone={allowNone}
+            />
           </div>
         ))}
     </div>
@@ -158,6 +176,7 @@ export function ColorPicker({
   };
 
   const dropper = typeof window !== "undefined" && "EyeDropper" in window;
+  const linkedName = palette?.entries.find((e) => e.id === palette.linked)?.name;
 
   const pickFromArea = (clientX: number, clientY: number) => {
     const rect = areaRef.current?.getBoundingClientRect();
@@ -219,14 +238,17 @@ export function ColorPicker({
         }}
         onChange={(e) => apply({ ...hsv, h: Number(e.target.value) })}
       />
+      {palette && linkedName && (
+        <p className="palette-linked">{t("Palette color: {name}", { name: linkedName })}</p>
+      )}
       {palette && (
         <div className="palette-colors" role="group" aria-label={t("Palette")}>
+          {/* Örnekler adlarıyla (v2.26): renk körlüğünde yalnızca renk yetmez. */}
           {palette.entries.map((entry) => (
             <button
               key={entry.id}
               type="button"
-              className="recent-color palette-color"
-              style={{ background: entry.color }}
+              className="palette-color"
               aria-pressed={palette.linked === entry.id}
               aria-label={t("Use palette color {name}", { name: entry.name })}
               title={t("{name}: shapes using it change when you edit it in the Palette", {
@@ -236,7 +258,10 @@ export function ColorPicker({
                 setHsv(hexToHsv(entry.color));
                 palette.onPick(entry);
               }}
-            />
+            >
+              <span className="palette-color-dot" style={{ background: entry.color }} />
+              <span className="palette-color-name">{entry.name}</span>
+            </button>
           ))}
           <button
             type="button"

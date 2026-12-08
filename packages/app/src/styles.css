@@ -1986,15 +1986,49 @@ button.primary {
 /* Renk paleti (v2.26): seçicide örnekler, bağlı kutucuk ve palet paneli. */
 .palette-colors {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  max-height: 132px;
+  overflow-y: auto;
   padding-bottom: 6px;
   border-bottom: 1px solid var(--border);
 }
 
+/* Palet örneği seçicide adıyla (v2.26). */
+.palette-color {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 22px;
+  padding: 0 4px;
+  font-size: 11px;
+  text-align: left;
+}
+
+.palette-color-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1px solid var(--swatch-border);
+  border-radius: 3px;
+}
+
+.palette-color-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .palette-color[aria-pressed="true"] {
   outline: 2px solid var(--accent);
-  outline-offset: 1px;
+  outline-offset: -1px;
+}
+
+.palette-linked {
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-muted);
 }
 
 .palette-add {
@@ -2031,8 +2065,24 @@ button.primary {
   min-width: 0;
 }
 
-.palette-panel .palette-sets .axis-field > span {
-  width: 70px;
+.palette-panel .palette-set-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.palette-panel .palette-set-row > select,
+.palette-panel .palette-set-row > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.palette-panel .palette-set-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  color: var(--text-muted);
 }
 
 .palette-panel .palette-set-actions {
@@ -2041,9 +2091,8 @@ button.primary {
   align-items: center;
 }
 
-.palette-panel .palette-set-actions input {
-  flex: 1;
-  min-width: 0;
+.palette-panel .palette-set-actions {
+  justify-content: flex-end;
 }
 
 .palette-panel .palette-list {
@@ -2065,13 +2114,39 @@ button.primary {
   min-width: 0;
 }
 
-.palette-panel .palette-color-input {
+/* Palet satırında kare'nin renk seçicisi (önceden işletim sisteminin seçicisiydi). */
+/* Seçici satırın altında açılır (panel kaydırıldığı için üstte açılan seçici kesilirdi). */
+.palette-panel .palette-row {
+  flex-wrap: wrap;
+}
+
+.palette-panel .palette-row .color-swatch-field {
+  display: contents;
+}
+
+.palette-panel .palette-row .color-picker {
+  position: static;
+  order: 10;
+  flex-basis: 100%;
+  width: auto;
+  box-shadow: none;
+}
+
+.palette-panel .palette-row .color-swatch {
+  flex: none;
   width: 32px;
   height: 26px;
-  padding: 0;
-  border: 1px solid var(--border);
+}
+
+/* Seçili şeklin bağlı olduğu renk (v2.26). */
+.palette-panel .palette-row.in-use {
   border-radius: 4px;
-  background: none;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.palette-panel .palette-row button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .recent-color {
@@ -2707,6 +2782,11 @@ kbd {
 }
 
 /* Fırçalar paneli: ayar ızgarası iki sütun sığsın diye geniş ve uzun. */
+/* Palet paneli: renk kutusu, ad, Fill/Stroke ve silme tek satıra sığsın. */
+.floating-panel.floating-panel-palette {
+  width: min(360px, calc(100vw - 24px));
+}
+
 .floating-panel.floating-panel-brushes {
   width: min(400px, calc(100vw - 24px));
   max-height: min(85vh, 820px);
@@ -3635,4 +3715,70 @@ kbd {
 .info-row > :first-child {
   flex: 1;
   min-width: 0;
+}
+
+/* Fırçalar paneline dosya sürüklenirken (v2.26) */
+.brush-panel.dropping {
+  outline: 2px dashed var(--accent);
+  outline-offset: -4px;
+}
+
+/* Fırça kartları (v2.26): kütüphane ve projenin fırçaları çizgi önizlemesi ve adla. */
+.brush-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 4px;
+}
+
+.brush-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 3px;
+  border: 1px solid var(--border, transparent);
+  border-radius: 5px;
+  background: transparent;
+  font-size: 11px;
+}
+
+.brush-tile .brush-preview {
+  margin: 0;
+  background: transparent;
+  pointer-events: none;
+}
+
+.brush-tile[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.brush-tile-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.brush-tile-note {
+  color: var(--text-muted);
+  font-size: 10px;
+}
+
+.brush-search {
+  width: 100%;
+  margin: 8px 0 2px;
+}
+
+.brush-helpers,
+.brush-presets {
+  margin-top: 8px;
+}
+
+.brush-presets > summary,
+.brush-helpers > summary {
+  cursor: pointer;
+  font-size: 12px;
+  margin-bottom: 4px;
 }

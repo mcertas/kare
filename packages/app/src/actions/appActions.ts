@@ -46,6 +46,8 @@ export interface ActionContext {
     importSequence(): void;
     /** Video içe aktarma (v2.25). */
     importVideo(): void;
+    /** Fırça seti ya da görüntüden fırça içe aktarma (v2.26). */
+    importBrushes(): void;
     /** Daha önce içe aktarılmış PSD katmanını güncel dosyadan günceller (v2.3). */
     reimportPsd(): void;
     /** Yeniden içe aktarılacak bir katman var mı (etkin katman bir kapsayıcının içinde)? */
@@ -219,6 +221,13 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       category: "File",
       shortcuts: [],
       run: ctx.file.importVideo,
+    },
+    {
+      id: "file.importBrushes",
+      label: "Import Brushes…",
+      category: "File",
+      shortcuts: [],
+      run: ctx.file.importBrushes,
     },
     {
       id: "file.reimportPsd",
@@ -856,6 +865,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "file.importSequence",
     "file.importVideo",
     "file.importAudio",
+    "file.importBrushes",
     "file.export",
     "file.preview",
   ],

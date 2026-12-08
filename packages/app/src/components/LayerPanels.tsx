@@ -37,7 +37,7 @@ export const FLOATING_PANEL_TITLES: Readonly<Record<FloatingPanelId, string>> = 
 };
 
 /** Varsayılandan geniş paneller (styles.css .floating-panel-<id>). */
-const PANEL_WIDTHS: Partial<Record<FloatingPanelId, number>> = { brushes: 400 };
+const PANEL_WIDTHS: Partial<Record<FloatingPanelId, number>> = { brushes: 400, palette: 360 };
 
 interface LayerPanelsProps {
   /** Açık paneller; sonuncusu en üstte. */
@@ -130,7 +130,13 @@ function PanelContent({
     case "palette":
       // Palet ana dokümana aittir (aksiyon ya da sembol düzenlenirken de).
       return (
-        <PalettePanel doc={mainDoc} store={mainStore} editor={editor} editorState={editorState} />
+        <PalettePanel
+          doc={mainDoc}
+          store={mainStore}
+          editDoc={doc}
+          editor={editor}
+          editorState={editorState}
+        />
       );
     case "brushes":
       // Fırçalar ana dokümana aittir; seçili şekiller düzenlenen dokümanda.

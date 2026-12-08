@@ -45,6 +45,7 @@ export const tr: Catalog = {
   "Delete Layer": "Katmanı Sil",
   "Convert to Symbol…": "Sembole Dönüştür…",
   "Import Video…": "Video İçe Aktar…",
+  "Import Brushes…": "Fırça İçe Aktar…",
   "Check for Updates…": "Güncellemeleri Denetle…",
   "Toggle Automatic Update Check": "Kendiliğinden Güncelleme Denetimini Aç/Kapat",
   "Toggle Beta Updates": "Beta Güncellemelerini Aç/Kapat",
@@ -196,10 +197,10 @@ export const tr: Catalog = {
     "Kemik katmanının içindeki bir katmanda: boyayarak seçili kemiğin bu noktaları daha çok taşımasını sağla (Alt: daha az). Kırmızı = kemiği tam izler, mavi = hiç izlemez. Ctrl+tık ile kemik seç; [ ve ] fırça boyutunu değiştirir.",
   "Paint pixels on a raster layer with the line color (pen pressure makes it thinner, tilting the pen makes it wider). Size (or [ and ]) sets the brush size.":
     "Raster katmanda çizgi rengiyle piksel boya (kalem basıncı inceltir, kalemi yatırmak genişletir). Boyut (ya da [ ve ]) fırça boyutunu ayarlar.",
-  "Erase pixels on a raster layer with the brush chosen for Paint Brush (round with Plain line). Size (or [ and ]) sets the eraser size.":
-    "Raster katmanda Boya Fırçası için seçilen fırçayla piksel sil (Düz çizgide yuvarlak). Boyut (ya da [ ve ]) silgi boyutunu ayarlar.",
-  "Smudge pixels on a raster layer: drag the colors under the brush along (pen pressure makes it thinner). Uses the brush chosen for Paint Brush; Strength sets how far the color is carried. Size (or [ and ]) sets the size.":
-    "Raster katmanda pikselleri yay: fırçanın altındaki renkleri sürükle (kalem basıncı inceltir). Boya Fırçası için seçilen fırçayı kullanır; Güç rengin ne kadar uzağa taşınacağını ayarlar. Boyut (ya da [ ve ]) boyutu ayarlar.",
+  "Erase pixels on a raster layer (round with Plain line). Uses the Paint Brush brush unless you pick one for the eraser in the Brushes panel. Size (or [ and ]) sets the eraser size.":
+    "Raster katmanda piksel sil (Düz çizgide yuvarlak). Fırçalar panelinde silgiye ayrı bir fırça seçmezsen Boya Fırçası’nın fırçasını kullanır. Boyut (ya da [ ve ]) silgi boyutunu ayarlar.",
+  "Smudge pixels on a raster layer: drag the colors under the brush along (pen pressure makes it thinner). Uses the Paint Brush brush unless you pick one for Smudge in the Brushes panel; Strength sets how far the color is carried. Size (or [ and ]) sets the size.":
+    "Raster katmanda pikselleri yay: fırçanın altındaki renkleri sürükle (kalem basıncı inceltir). Fırçalar panelinde ayrı bir fırça seçmezsen Boya Fırçası’nın fırçasını kullanır; Güç rengin ne kadar uzağa taşınacağını ayarlar. Boyut (ya da [ ve ]) boyutu ayarlar.",
   "How far the smudged color is carried: low leaves a short smear, high a long one":
     "Yayılan rengin ne kadar taşınacağı: düşük kısa, yüksek uzun bir iz bırakır",
   "Strength%": "Güç%",

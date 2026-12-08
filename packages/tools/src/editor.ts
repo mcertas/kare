@@ -38,6 +38,7 @@ import {
   type ResolvedScene,
   type ResolvedVectorLayer,
   type ResolvedImageLayer,
+  type StrokeBrush,
   type VectorLayer,
 } from "@kare/core";
 import {
@@ -62,6 +63,7 @@ import {
   MAX_RASTER_SIZE,
   MIN_RASTER_SIZE,
   PRESSURE_CURVES,
+  type OwnBrushToolId,
   type RasterBrushToolId,
 } from "./tool";
 import {
@@ -150,6 +152,7 @@ export function createEditor(
     fillGap: "small",
     smudgeStrength: 0.6,
     rasterSizes: DEFAULT_RASTER_SIZES,
+    rasterBrushes: {},
     showMotionPath: false,
     showAllPoints: false,
     pen: DEFAULT_PEN,
@@ -227,6 +230,14 @@ export function createEditor(
     const next = clamped < 10 ? Math.round(clamped * 2) / 2 : Math.round(clamped);
     if (next === state.rasterSizes[tool]) return;
     setState({ ...state, rasterSizes: { ...state.rasterSizes, [tool]: next } });
+  };
+
+  const setRasterBrush = (tool: OwnBrushToolId, brush: StrokeBrush | null | undefined) => {
+    const rest = Object.entries(state.rasterBrushes).filter(([key]) => key !== tool);
+    const rasterBrushes = Object.fromEntries(
+      brush === undefined ? rest : [...rest, [tool, brush]],
+    ) as EditorState["rasterBrushes"];
+    setState({ ...state, rasterBrushes });
   };
 
   const editText = (id: Id | null) => {
@@ -444,6 +455,7 @@ export function createEditor(
     fillGap: () => FILL_GAP_PX[state.fillGap],
     smudgeStrength: () => state.smudgeStrength,
     rasterSize: (tool) => state.rasterSizes[tool],
+    rasterBrush: (tool) => state.rasterBrushes[tool],
     setRasterSize,
     pen: () => state.pen,
     notify: (text) => {
@@ -773,6 +785,7 @@ export function createEditor(
     },
 
     setRasterSize,
+    setRasterBrush,
 
     setSmudgeStrength(strength) {
       if (!Number.isFinite(strength)) return;

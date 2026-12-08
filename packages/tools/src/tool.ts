@@ -17,6 +17,7 @@ import type {
   ResolvedVectorLayer,
   ResolvedWarpLayer,
   ShapeStyle,
+  StrokeBrush,
   VectorLayer,
   WarpLayer,
 } from "@kare/core";
@@ -101,6 +102,29 @@ export const DEFAULT_RASTER_SIZES: Readonly<Record<RasterBrushToolId, number>> =
 
 export function isRasterBrushTool(id: string): id is RasterBrushToolId {
   return (RASTER_BRUSH_TOOLS as readonly string[]).includes(id);
+}
+
+/**
+ * Kendi fırçasını seçebilen raster araçları (v2.26): Raster Eraser ve Smudge. Paint Brush çizim
+ * stilinin fırçasını kullanır.
+ */
+export type OwnBrushToolId = Exclude<RasterBrushToolId, "paint-brush">;
+
+export function hasOwnBrush(id: string): id is OwnBrushToolId {
+  return id === "raster-eraser" || id === "smudge";
+}
+
+/**
+ * Raster aracının fırçası: Paint Brush için stilin fırçası; Eraser ve Smudge için kendi seçtiği
+ * fırça (`null`: düz yuvarlak uç) ya da seçmediyse Paint Brush'ınki.
+ */
+export function rasterBrushOf(
+  tool: RasterBrushToolId,
+  styleBrush: StrokeBrush | undefined,
+  own: StrokeBrush | null | undefined,
+): StrokeBrush | undefined {
+  if (!hasOwnBrush(tool) || own === undefined) return styleBrush;
+  return own ?? undefined;
 }
 
 /** Dengeleyicinin en uzun ip boyu, ekran pikseli. */
@@ -292,6 +316,11 @@ export interface ToolContext {
   /** Raster aracının fırça boyu (katman pikseli) ve değiştirilmesi ([ ve ] tuşları). */
   rasterSize(tool: RasterBrushToolId): number;
   setRasterSize(tool: RasterBrushToolId, size: number): void;
+  /**
+   * Raster Eraser ve Smudge'ın kendi fırçası (v2.26): `undefined` Paint Brush'ınkini kullanır,
+   * `null` düz yuvarlak uç.
+   */
+  rasterBrush(tool: OwnBrushToolId): StrokeBrush | null | undefined;
   /** Kalem ayarları (v2.9): araçlar çizgi dengeleyicisini (Smoothing) buradan okur. */
   pen(): PenSettings;
   /** Kullanıcıya kısa bir ileti gösterir (arayüz bildirim olarak). */

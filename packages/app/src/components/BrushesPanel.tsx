@@ -1,5 +1,4 @@
 import {
-  addBrush,
   addTexture,
   BUILTIN_GRAINS,
   createId,
@@ -14,23 +13,41 @@ import {
   type BrushGrain,
   type BrushSettings,
   type BrushWet,
+  type DocumentBrush,
   type DocumentStore,
   type KareDocument,
   type StrokeBrush,
 } from "@kare/core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { BRUSH_PRESETS, presetBrush } from "../brushPresets";
 import { addLibraryBrush, LIBRARY_URL, loadLibrary, type LibraryBrush } from "../brushLibrary";
-import { decodePng, readBrushFile, readTextureFile } from "../brushImport";
-import { largeFileMessage } from "../fileLimits";
-import { addConvertedBrushes } from "../import/brushSet";
-import type { ConvertedBrush } from "../import/brushTips";
-import { askBrushSet } from "./BrushSetDialog";
+import {
+  libraryBrushInProject,
+  libraryPreviewDoc,
+  libraryPreviewId,
+  matchesBrush,
+  splitHelperBrushes,
+} from "../brushList";
+import { readTextureFile } from "../brushImport";
+import {
+  BRUSH_IMAGE_ACCEPT,
+  BRUSH_SET_ACCEPT,
+  importBrushFile,
+  importBrushImage,
+  importBrushSet,
+} from "../brushImportFlow";
 import { BrushPreview, SWATCH_SIZE, swatchInk } from "./BrushPreview";
 import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
 import { InfoTip } from "./InfoTip";
 import { selectedStyleShapes } from "./StyleFields";
-import { isRasterBrushTool, type Editor, type EditorState } from "@kare/tools";
+import {
+  hasOwnBrush,
+  isRasterBrushTool,
+  rasterBrushOf,
+  type Editor,
+  type EditorState,
+} from "@kare/tools";
 
 import { t } from "../i18n";
 interface BrushesPanelProps {
@@ -44,6 +61,10 @@ interface BrushesPanelProps {
 }
 
 const percent = (n: number) => Math.round(n * 100);
+/** Fırça kartındaki çizgi önizlemesinin boyutu. */
+const TILE_SIZE = { width: 80, height: 26 };
+/** Bu kadar fırçadan sonra arama kutusu çıkar. */
+const SEARCH_FROM = 12;
 
 /** Ayarlara dokuyu koyar ya da (`undefined`) alanı tamamen kaldırır. */
 function withGrain(settings: BrushSettings, grain: BrushGrain | undefined): BrushSettings {
@@ -78,21 +99,44 @@ function withDual(settings: BrushSettings, dual: BrushDual | undefined): BrushSe
 export function BrushesPanel({ doc, store, editDoc, editor, editorState }: BrushesPanelProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
-  const shapes = selectedStyleShapes(editDoc, editorState);
+  // Raster Eraser ve Smudge kendi fırçalarını seçebilir (v2.26); o araçlarda panel onu gösterir.
+  const ownTool = hasOwnBrush(editorState.toolId) ? editorState.toolId : null;
+  const own = ownTool ? editorState.rasterBrushes[ownTool] : undefined;
+  const separate = ownTool !== null && own !== undefined;
+  const shapes = ownTool ? [] : selectedStyleShapes(editDoc, editorState);
   const style = (shapes.length === 1 ? shapes[0]?.style : undefined) ?? editorState.style;
-  const brush = style.brush;
+  const brush = ownTool ? rasterBrushOf(ownTool, style.brush, own) : style.brush;
   const color = style.stroke;
   // Raster araçlarında önizleme fırça boyuyla (çizgi kalınlığı orada etkisiz).
   const rasterTool = isRasterBrushTool(editorState.toolId) ? editorState.toolId : null;
   const width = rasterTool ? editorState.rasterSizes[rasterTool] : style.strokeWidth;
-  const onSelect = (next: StrokeBrush | undefined, transaction?: string) =>
-    editor.perform({ type: "style", patch: { brush: next }, transaction });
-  const target =
-    shapes.length === 0
+  const onSelect = (next: StrokeBrush | undefined, transaction?: string) => {
+    if (ownTool && separate) editor.setRasterBrush(ownTool, next ?? null);
+    else editor.perform({ type: "style", patch: { brush: next }, transaction });
+  };
+  const toolName = ownTool ? (ownTool === "smudge" ? t("Smudge") : t("Raster Eraser")) : "";
+  const target = ownTool
+    ? separate
+      ? t("Brush of the {tool}", { tool: toolName })
+      : t("Brush of the {tool} (the same as Paint Brush)", { tool: toolName })
+    : shapes.length === 0
       ? t("Brush for new strokes")
       : shapes.length === 1
         ? t("Brush of the selected shape")
         : t("Brush of the {n} selected shapes", { n: shapes.length });
+  const sameAsPaint = ownTool && (
+    <label className="check-row brush-same">
+      <input
+        type="checkbox"
+        checked={!separate}
+        onChange={(e) =>
+          // Ayrılırken o anki fırçayla başlar; birleşince Paint Brush'ınkini yeniden kullanır.
+          editor.setRasterBrush(ownTool, e.target.checked ? undefined : (brush ?? null))
+        }
+      />
+      {t("Same brush as Paint Brush")}
+    </label>
+  );
 
   const setInput = useRef<HTMLInputElement>(null);
   // Fırça kütüphanesi (v2.26): kare ile gelen telifsiz fırçalar.
@@ -115,61 +159,28 @@ export function BrushesPanel({ doc, store, editDoc, editor, editorState }: Brush
   const [message, setMessage] = useState<string | null>(null);
 
   /**
-   * Fırça seti (v2.26): Photoshop (.abr) ya da Procreate (.brush, .brushset); fırçalar seçilip
-   * projeye eklenir.
+   * Fırça dosyası (v2.26): Photoshop (.abr), Procreate (.brush, .brushset) ya da görüntü; eklenen
+   * ilk fırça seçilir. Panelin düğmeleri ve üstüne bırakılan dosyalar bu yolu kullanır.
    */
-  const importSet = async (file: File) => {
+  const importFile = async (file: File, as: "set" | "image" | "any" = "any") => {
     setError(null);
     setMessage(null);
-    const tooLarge = largeFileMessage(file);
-    if (tooLarge) {
-      setError(tooLarge);
+    const result =
+      as === "set"
+        ? await importBrushSet(store, file)
+        : as === "image"
+          ? await importBrushImage(store, file)
+          : await importBrushFile(store, file);
+    if (!result) return;
+    if (!result.ok) {
+      setError(result.error);
       return;
     }
-    let brushes: ConvertedBrush[];
-    try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      if (/\.abr$/i.test(file.name)) {
-        // Okuyucu (ag-psd) yalnızca gerekince yüklenir.
-        const { readAbrBrushes } = await import("../import/abr");
-        brushes = readAbrBrushes(bytes);
-      } else {
-        const { readProcreateBrushes } = await import("../import/procreate");
-        brushes = await readProcreateBrushes(bytes, decodePng);
-      }
-    } catch {
-      setError(t("Couldn't read {file} as Photoshop or Procreate brushes.", { file: file.name }));
-      return;
-    }
-    if (brushes.length === 0) {
-      setError(t("{file} has no brushes kare can use.", { file: file.name }));
-      return;
-    }
-    const chosen = brushes.length === 1 ? [0] : await askBrushSet(file.name, brushes);
-    if (!chosen || chosen.length === 0) return;
-    const added = addConvertedBrushes(
-      store,
-      chosen.flatMap((i) => brushes[i] ?? []),
-    );
-    const first = added[0];
+    const first = result.brushes[0];
     if (first) onSelect(first);
-    setMessage(
-      added.length === 1
-        ? t("Added 1 brush.")
-        : t("Added {count} brushes.", { count: added.length }),
-    );
+    if (result.brushes.length > 1) setMessage(result.text);
   };
-
-  const importFile = async (file: File) => {
-    setError(null);
-    try {
-      const imported = await readBrushFile(file);
-      store.execute(addBrush(store.getState().doc, imported));
-      onSelect({ id: imported.id, settings: imported.defaults });
-    } catch {
-      setError(t("Couldn't read {file} as an image.", { file: file.name }));
-    }
-  };
+  const [dropping, setDropping] = useState(false);
 
   // Bütün fırçalar ikon olarak: düz çizgi, yerleşikler ve bu projeye yüklenenler.
   const ink = swatchInk();
@@ -194,6 +205,47 @@ export function BrushesPanel({ doc, store, editDoc, editor, editorState }: Brush
       />
     </button>
   );
+  // Kütüphane ve projenin fırçaları kart olarak: çizgi önizlemesi ve ad (v2.26).
+  const tile = (
+    key: string,
+    name: string,
+    preview: StrokeBrush,
+    previewDoc: KareDocument,
+    pressed: boolean,
+    onClick: () => void,
+    extra?: { note?: string; title?: string },
+  ) => (
+    <button
+      key={key}
+      type="button"
+      className="brush-tile"
+      aria-pressed={pressed}
+      title={extra?.title ?? name}
+      onClick={onClick}
+    >
+      <BrushPreview
+        doc={previewDoc}
+        brush={preview}
+        color={ink}
+        width={8}
+        size={TILE_SIZE}
+        label={name}
+      />
+      <span className="brush-tile-name">{name}</span>
+      {extra?.note && <span className="brush-tile-note">{extra.note}</span>}
+    </button>
+  );
+  const libraryDoc = useMemo(() => libraryPreviewDoc(doc, shipped, LIBRARY_URL), [doc, shipped]);
+  const [query, setQuery] = useState("");
+  const { main: ownBrushes, helpers } = splitHelperBrushes(doc.brushes);
+  const searchable = shipped.length + doc.brushes.length > SEARCH_FROM;
+  const shownLibrary = shipped.filter((e) => matchesBrush(e.name, query));
+  const shownOwn = ownBrushes.filter((b) => matchesBrush(b.name, query));
+  const shownHelpers = helpers.filter((b) => matchesBrush(b.name, query));
+  const ownTile = (b: DocumentBrush) =>
+    tile(b.id, b.name, { id: b.id, settings: b.defaults }, doc, brush?.id === b.id, () =>
+      onSelect({ id: b.id, settings: b.defaults }),
+    );
   const library = (
     <div className="brush-library">
       <div className="brush-buttons" role="group" aria-label={t("Built-in brushes")}>
@@ -209,46 +261,103 @@ export function BrushesPanel({ doc, store, editDoc, editor, editorState }: Brush
         </button>
         {listBrushes().map((b) => swatch(b.id, b.name, b.defaults))}
       </div>
-      {shipped.length > 0 && (
-        <>
-          <h3 className="brush-library-title">{t("Brush library")}</h3>
-          <div
-            className="brush-buttons"
-            role="group"
-            aria-label={t("Brush library")}
-            title={t(
-              "Free brushes that come with kare (public domain, CC0): by Catherine (Cat's Basics) and Kenney. Picking one adds it to this project.",
+      <details className="brush-presets">
+        <summary>
+          {t("Presets")}
+          <InfoTip
+            text={t(
+              "Ready-made settings to start from: a built-in tip with texture, a second tip or wet paint. Change anything afterwards. Wet paint (Watercolor, Oil paint) mixes colors only with Paint Brush on a raster layer.",
             )}
-          >
-            {shipped.map((entry) => (
-              <button
-                key={entry.id}
-                type="button"
-                className="icon-button brush-button"
-                aria-label={entry.name}
-                title={t("{name} (adds it to this project)", { name: entry.name })}
-                onClick={() => void pickShipped(entry)}
-              >
-                <img
-                  className="brush-set-tip"
-                  src={`${LIBRARY_URL}${entry.tip}`}
-                  alt=""
-                  width={26}
-                  height={26}
-                />
-              </button>
-            ))}
+          />
+        </summary>
+        <div className="brush-tiles" role="group" aria-label={t("Presets")}>
+          {BRUSH_PRESETS.map((preset) =>
+            tile(
+              preset.id,
+              t(preset.name),
+              presetBrush(preset),
+              doc,
+              false,
+              () => onSelect(presetBrush(preset)),
+              { title: t(preset.description) },
+            ),
+          )}
+        </div>
+      </details>
+      {searchable && (
+        <input
+          type="search"
+          className="brush-search"
+          placeholder={t("Find a brush")}
+          aria-label={t("Find a brush")}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+      )}
+      {shownLibrary.length > 0 && (
+        <>
+          <h3 className="brush-library-title">
+            {t("Brush library")}
+            <InfoTip
+              text={t(
+                "Free brushes that come with kare (public domain, CC0): by Catherine (Cat's Basics) and Kenney. Picking one adds it to this project.",
+              )}
+            />
+          </h3>
+          <div className="brush-tiles" role="group" aria-label={t("Brush library")}>
+            {shownLibrary.map((entry) => {
+              const inProject = libraryBrushInProject(doc, entry);
+              return tile(
+                entry.id,
+                entry.name,
+                {
+                  id: libraryPreviewId(entry),
+                  settings:
+                    libraryDoc.brushes.find((b) => b.id === libraryPreviewId(entry))?.defaults ??
+                    entry.settings,
+                },
+                libraryDoc,
+                inProject !== undefined && brush?.id === inProject.id,
+                () => void pickShipped(entry),
+                inProject
+                  ? {
+                      note: t("In project"),
+                      title: t("{name} (already in this project)", { name: entry.name }),
+                    }
+                  : { title: t("{name} (adds it to this project)", { name: entry.name }) },
+              );
+            })}
           </div>
         </>
       )}
-      {doc.brushes.length > 0 && (
+      {shownOwn.length > 0 && (
         <>
           <h3 className="brush-library-title">{t("Loaded brushes")}</h3>
-          <div className="brush-buttons" role="group" aria-label={t("Loaded brushes")}>
-            {doc.brushes.map((b) => swatch(b.id, b.name, b.defaults))}
+          <div className="brush-tiles" role="group" aria-label={t("Loaded brushes")}>
+            {shownOwn.map(ownTile)}
           </div>
         </>
       )}
+      {shownHelpers.length > 0 && (
+        <details className="brush-helpers">
+          <summary>
+            {t("Second tips ({n})", { n: shownHelpers.length })}
+            <InfoTip
+              text={t(
+                "Tips that other brushes use as their second tip (dual brush, or the second part of a Procreate brush). You rarely pick them on their own.",
+              )}
+            />
+          </summary>
+          <div className="brush-tiles" role="group" aria-label={t("Second tips")}>
+            {shownHelpers.map(ownTile)}
+          </div>
+        </details>
+      )}
+      {searchable &&
+        query.trim() !== "" &&
+        shownLibrary.length + shownOwn.length + shownHelpers.length === 0 && (
+          <p className="hint">{t("No brush matches “{query}”.", { query: query.trim() })}</p>
+        )}
     </div>
   );
 
@@ -267,32 +376,32 @@ export function BrushesPanel({ doc, store, editDoc, editor, editorState }: Brush
         <input
           ref={fileInput}
           type="file"
-          accept="image/png,image/webp,image/gif,image/jpeg"
+          accept={BRUSH_IMAGE_ACCEPT}
           hidden
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
-            if (file) void importFile(file);
+            if (file) void importFile(file, "image");
           }}
         />
         <button
           type="button"
           title={t(
-            "Add brushes from Photoshop (.abr) or Procreate (.brush, .brushset) files: tips, spacing, jitter, scatter, texture, dual brush and wet mixing come along",
+            "Add brushes from Photoshop (.abr) or Procreate (.brush, .brushset) files: tips, spacing, jitter, scatter, texture, dual brush and wet mixing come along. You can also drop the files on kare.",
           )}
           onClick={() => setInput.current?.click()}
         >
-          {t("Import brushes (.abr, .brushset)…")}
+          {t("Import brushes (.abr, .brush, .brushset)…")}
         </button>
         <input
           ref={setInput}
           type="file"
-          accept=".abr,.brush,.brushset"
+          accept={BRUSH_SET_ACCEPT}
           hidden
           onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = "";
-            if (file) void importSet(file);
+            if (file) void importFile(file, "set");
           }}
         />
       </div>
@@ -302,8 +411,29 @@ export function BrushesPanel({ doc, store, editDoc, editor, editorState }: Brush
   );
 
   return (
-    <div className="brush-dialog brush-panel">
+    <div
+      className={dropping ? "brush-dialog brush-panel dropping" : "brush-dialog brush-panel"}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+        setDropping(true);
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+      }}
+      onDrop={(e) => {
+        const file = e.dataTransfer.files[0];
+        setDropping(false);
+        if (!file) return;
+        // Pencerenin genel bırakma işleyicisi bunu ikinci kez almasın.
+        e.preventDefault();
+        e.stopPropagation();
+        void importFile(file);
+      }}
+    >
       <p className="floating-panel-layer">{target}</p>
+      {sameAsPaint}
       {library}
       {brush ? (
         <BrushSettingsForm

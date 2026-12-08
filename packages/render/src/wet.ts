@@ -161,12 +161,50 @@ export interface WetOptions extends BrushStampOptions {
   readonly smudge?: number;
 }
 
+/**
+ * Islak izin sürmekte olan durumu (v2.26, önizleme hızı): fırçanın taşıdığı boya, gidilen yol,
+ * son damga ve ıslak boyanın okuduğu izden önceki resim. Önizleme her harekette bütün izi
+ * yeniden basmak yerine yalnızca yeni damgaları bu durumdan devam ettirerek basar.
+ */
+export interface WetProgress {
+  brush: Paint | null;
+  travelled: number;
+  previous: BrushStamp | null;
+  /** Islak boyada izden önceki resim (Smudge o anki resmi okur: `null`). */
+  before: ImageData | null;
+  beforeX: number;
+  beforeY: number;
+}
+
+/** İzin başındaki durum; ıslak boyada `ctx`'in (0, 0, width, height) kısmı saklanır. */
+export function startWetProgress(
+  ctx: ScratchContext,
+  options: WetOptions,
+  width: number,
+  height: number,
+): WetProgress {
+  const smudge = options.smudge !== undefined;
+  // Renk ayrı bir tuvalde okunur: parseColor tuvalin bir pikselini siler.
+  const probe = createScratchCanvas(1, 1);
+  const probeCtx = probe && scratchContext(probe);
+  const [r, g, b] = probeCtx ? parseColor(probeCtx, options.color) : [0, 0, 0];
+  return {
+    brush: smudge ? null : { r, g, b, a: 1 },
+    travelled: 0,
+    previous: null,
+    before: smudge || width <= 0 || height <= 0 ? null : ctx.getImageData(0, 0, width, height),
+    beforeX: 0,
+    beforeY: 0,
+  };
+}
+
 /** Maskesiz ıslak iz: damgalar sırayla okunur, karışır ve basılır. */
 function stampUnmasked(
   ctx: ScratchContext,
   stamps: readonly BrushStamp[],
   shape: BrushImage,
   options: WetOptions,
+  progress?: WetProgress,
 ) {
   const largest = Math.max(1, ...stamps.map((s) => s.size));
   const side = Math.ceil(largest * 1.5) + 2;
@@ -176,30 +214,38 @@ function stampUnmasked(
   const smudge = options.smudge;
   const pickup =
     smudge !== undefined ? 1 - smudge : wetPickup(options.wet?.mix ?? 0, options.spacing);
-  const [r, g, b] = parseColor(scratch, options.color);
-  let brush: Paint | null = smudge !== undefined ? null : { r, g, b, a: 1 };
   const dilution = options.wet?.dilution ?? 0;
   const charge = options.wet?.charge ?? 0;
-  let travelled = 0;
-  let previous: BrushStamp | null = null;
   // Islak boya izden önceki resmi okur (damgalar üst üste binince kendi boyasını okumasın);
   // Smudge ise o anki resmi okur, böylece sürüklenen renk de sürüklenir.
-  const box = smudge === undefined ? stampBox(ctx, stamps, 1) : null;
-  const before = box ? ctx.getImageData(box.x0, box.y0, box.w, box.h) : null;
+  let state = progress;
+  if (!state) {
+    const [r, g, b] = parseColor(scratch, options.color);
+    const box = smudge === undefined ? stampBox(ctx, stamps, 1) : null;
+    state = {
+      brush: smudge !== undefined ? null : { r, g, b, a: 1 },
+      travelled: 0,
+      previous: null,
+      before: box ? ctx.getImageData(box.x0, box.y0, box.w, box.h) : null,
+      beforeX: box?.x0 ?? 0,
+      beforeY: box?.y0 ?? 0,
+    };
+  }
+  let { brush, travelled, previous } = state;
+  const { before, beforeX, beforeY } = state;
   for (const stamp of stamps) {
     if (previous) travelled += Math.hypot(stamp.x - previous.x, stamp.y - previous.y);
     previous = stamp;
     const half = Math.max(1, Math.min(16, stamp.size * 0.3));
-    const under =
-      before && box
-        ? averagePaint(
-            before,
-            stamp.x - half - box.x0,
-            stamp.y - half - box.y0,
-            stamp.x + half - box.x0,
-            stamp.y + half - box.y0,
-          )
-        : sampleUnder(ctx, stamp.x, stamp.y, stamp.size);
+    const under = before
+      ? averagePaint(
+          before,
+          stamp.x - half - beforeX,
+          stamp.y - half - beforeY,
+          stamp.x + half - beforeX,
+          stamp.y + half - beforeY,
+        )
+      : sampleUnder(ctx, stamp.x, stamp.y, stamp.size);
     let alpha: number;
     if (smudge !== undefined) {
       brush = brush ? mixPaint(brush, under, pickup, true) : under;
@@ -211,6 +257,9 @@ function stampUnmasked(
     }
     if (alpha > 0.002) depositStamp(ctx, stamp, shape, brush, alpha, scratch);
   }
+  state.brush = brush;
+  state.travelled = travelled;
+  state.previous = previous;
 }
 
 /**
@@ -223,6 +272,11 @@ export function stampWetStroke(
   stamps: readonly BrushStamp[],
   shape: BrushImage,
   options: WetOptions,
+  /**
+   * Verilirse iz bu durumdan devam eder ve durum güncellenir (önizlemede yalnızca yeni damgalar).
+   * Kâğıt dokusu ve ikili fırça bütün izi maskelediği için onlarda kullanılmaz.
+   */
+  progress?: WetProgress,
 ): void {
   if (stamps.length === 0) return;
   const { grain, grains = null, dual = null } = options;
@@ -234,7 +288,7 @@ export function stampWetStroke(
   const paper = grain && grainMask && grain.mode === "paper" ? grainMask : null;
   const useDual = dual !== null && dual.stamps.length > 0;
   if (!paper && !useDual) {
-    stampUnmasked(ctx, stamps, tip, options);
+    stampUnmasked(ctx, stamps, tip, options, progress);
     return;
   }
   const box = stampBox(ctx, stamps, 0.75);

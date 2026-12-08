@@ -69,6 +69,7 @@ export interface AppActionsEnv {
   readonly importArt: (kind: "svg" | "psd") => Promise<void>;
   readonly importSequence: () => Promise<void>;
   readonly importVideo: () => Promise<void>;
+  readonly importBrushes: (dropped?: File) => Promise<boolean>;
   readonly reimportPsd: () => Promise<void>;
   readonly reimportTarget: () => Layer | null;
   readonly stopPlayback: () => void;
@@ -132,6 +133,7 @@ export function useAppActions(env: AppActionsEnv) {
     importArt,
     importSequence,
     importVideo,
+    importBrushes,
     reimportPsd,
     reimportTarget,
     stopPlayback,
@@ -196,6 +198,7 @@ export function useAppActions(env: AppActionsEnv) {
           importPsd: () => void importArt("psd"),
           importSequence: () => void importSequence(),
           importVideo: () => void importVideo(),
+          importBrushes: () => void importBrushes().then((added) => added && openPanel("brushes")),
           reimportPsd: () => void reimportPsd(),
           canReimportPsd: () => reimportTarget() !== null,
           export: () => {
@@ -466,7 +469,7 @@ export function useAppActions(env: AppActionsEnv) {
             case "history":
               return panel && layout.showHistory;
             case "library":
-              return panel && layout.showLibrary;
+              return panel && layout.showLibrary === true;
             case "autoUpdates":
               return autoCheckEnabled();
             case "betaUpdates":
@@ -482,6 +485,7 @@ export function useAppActions(env: AppActionsEnv) {
       flip,
       importSequence,
       importVideo,
+      importBrushes,
       layerStep,
       openPanel,
       editor,

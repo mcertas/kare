@@ -11,6 +11,7 @@ import {
   type Overlay,
   type ResolvedScene,
   type ShapeStyle,
+  type StrokeBrush,
 } from "@kare/core";
 
 import type { ToolRegistry } from "./registry";
@@ -23,7 +24,12 @@ import type {
   ToolKeyEvent,
   LassoShape,
 } from "./tool";
-import { type LiquifyMode, type PenSettings, type RasterBrushToolId } from "./tool";
+import {
+  type LiquifyMode,
+  type OwnBrushToolId,
+  type PenSettings,
+  type RasterBrushToolId,
+} from "./tool";
 
 /** Tıklama toleransı, ekran pikseli cinsinden (zoom'dan bağımsız). */
 export const HIT_RADIUS_PX = 6;
@@ -90,6 +96,11 @@ export interface EditorState {
    * görünmüyordu; seçenek çubuğu Size alanında gösterir). Her aracın kendi boyu.
    */
   readonly rasterSizes: Readonly<Record<RasterBrushToolId, number>>;
+  /**
+   * Raster Eraser ve Smudge'ın kendi fırçası (v2.26; önceden Paint Brush'ınkini paylaşıyorlardı).
+   * Anahtar yoksa Paint Brush'ınki kullanılır; `null` düz yuvarlak uç.
+   */
+  readonly rasterBrushes: Readonly<Partial<Record<OwnBrushToolId, StrokeBrush | null>>>;
   /** Hareket yolu gösterilsin mi (View → Motion Path; arayüz tercihi). */
   readonly showMotionPath: boolean;
   /**
@@ -179,6 +190,11 @@ export interface Editor {
   setSmudgeStrength(strength: number): void;
   /** Raster aracının fırça boyu (1–500, katman pikseli). */
   setRasterSize(tool: RasterBrushToolId, size: number): void;
+  /**
+   * Raster Eraser ya da Smudge'ın kendi fırçası (v2.26); `undefined` yeniden Paint Brush'ınkini
+   * kullandırır, `null` düz yuvarlak uç.
+   */
+  setRasterBrush(tool: OwnBrushToolId, brush: StrokeBrush | null | undefined): void;
   /** Kalem ayarları (v2.9). */
   setPen(pen: PenSettings): void;
   /** Araçların kullanıcıya kısa iletisi (ör. "No closed area here"). */

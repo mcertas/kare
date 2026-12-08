@@ -20,7 +20,7 @@ import { createBrushImages, type BrushImage } from "./brushes";
 import { createGrainImages, drawBrushStamps } from "./grain";
 import { createScratchCanvas, scratchContext, type ScratchCanvas } from "./scratch-canvas";
 import { viewMatrix, worldToScreen, type Viewport } from "./viewport";
-import { stampWetStroke } from "./wet";
+import { startWetProgress, stampWetStroke, type WetOptions, type WetProgress } from "./wet";
 import { type Context2D, type Canvas2DTheme, DEFAULT_CANVAS_THEME } from "./canvas2d-theme";
 
 /**
@@ -100,6 +100,15 @@ function drawBrushedPaint(
 /** Islak boya önizlemesinin çalışma tuvali (çizimin kopyası; gerekince büyür). */
 let wetCanvas: ScratchCanvas | null = null;
 
+/** Önizlemesi sürmekte olan ıslak iz: kaç damgası basıldı ve karışımın durumu. */
+let wetSession: {
+  key: string;
+  count: number;
+  lastX: number;
+  lastY: number;
+  progress: WetProgress;
+} | null = null;
+
 /**
  * Islak boya ve Smudge önizlemesi (v2.26): görünen çizimin kopyasına iz, bırakınca basılacağı
  * hesapla basılır ve izin kapladığı kısım katmanın yerine çizilir. Çizimin resmi ya da fırça
@@ -133,12 +142,9 @@ function drawWetPreview(ctx: Context2D, paint: OverlayPaintStroke, viewport: Vie
   work.setTransform(1, 0, 0, 1, 0, 0);
   work.globalCompositeOperation = "source-over";
   work.globalAlpha = 1;
-  work.clearRect(0, 0, wet.width, wet.height);
-  if (drawing) work.drawImage(drawing, 0, 0, wet.width, wet.height);
   const stamps = polylineStamps(wet.points, wet.size, settings, brush.seed);
-  if (stamps.length === 0) return true;
   const dualImage = dual ? overlayBrushes.tinted(dual.brushId, "#000000") : null;
-  stampWetStroke(work, stamps, shape, {
+  const options: WetOptions = {
     color: paint.color,
     spacing: settings.spacing,
     size: wet.size,
@@ -154,7 +160,53 @@ function drawWetPreview(ctx: Context2D, paint: OverlayPaintStroke, viewport: Vie
             mode: dual.mode,
           }
         : null,
-  });
+  };
+  // Uzun izde her harekette bütün izi yeniden basmak yavaştı (600 damga ~1 sn): aynı izin önceki
+  // damgaları değişmediyse yalnızca yenileri basılır. İncelme (taper) bütün izin uzunluğuna,
+  // kâğıt dokusu ve ikili fırça bütün izin maskesine bağlı olduğu için onlarda baştan basılır.
+  const key = JSON.stringify([
+    wet.src ?? "",
+    wet.width,
+    wet.height,
+    wet.size,
+    wet.smudge ?? null,
+    paint.color,
+    brush.id,
+    brush.seed,
+    settings,
+  ]);
+  const incremental =
+    settings.taperStart === 0 &&
+    settings.taperEnd === 0 &&
+    !(settings.grain && settings.grain.mode === "paper") &&
+    !dual;
+  const session = wetSession;
+  const last = session && session.count > 0 ? stamps[session.count - 1] : undefined;
+  const resume =
+    incremental &&
+    session !== null &&
+    session.key === key &&
+    session.count <= stamps.length &&
+    (session.count === 0 ||
+      (last !== undefined && last.x === session.lastX && last.y === session.lastY));
+  if (resume) {
+    stampWetStroke(work, stamps.slice(session.count), shape, options, session.progress);
+  } else {
+    work.clearRect(0, 0, wet.width, wet.height);
+    if (drawing) work.drawImage(drawing, 0, 0, wet.width, wet.height);
+    const progress = incremental
+      ? startWetProgress(work, options, wet.width, wet.height)
+      : undefined;
+    stampWetStroke(work, stamps, shape, options, progress);
+    wetSession = progress ? { key, count: 0, lastX: 0, lastY: 0, progress } : null;
+  }
+  const end = stamps[stamps.length - 1];
+  if (wetSession && end) {
+    wetSession.count = stamps.length;
+    wetSession.lastX = end.x;
+    wetSession.lastY = end.y;
+  }
+  if (stamps.length === 0) return true;
   // İzin kapladığı kısım (katman pikseli), katmanın dünyadaki yerine.
   let minX = Infinity;
   let minY = Infinity;

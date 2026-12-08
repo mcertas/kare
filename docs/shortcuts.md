@@ -29,8 +29,8 @@ on macOS, <kbd>Ctrl</kbd> means <kbd>Cmd</kbd>. Every command is also in the com
 | Blob | <kbd>O</kbd> | Drag to paint a filled shape with the fill color. Strokes that touch a shape of the same color without a line merge into it. [ and ] change the brush size. |
 | Erase | <kbd>X</kbd> | Drag over shapes to erase: filled areas are cut away and lines split where you erase. [ and ] change the eraser size. |
 | Paint Brush | <kbd>5</kbd> | Paint pixels on a raster layer with the line color (pen pressure makes it thinner, tilting the pen makes it wider). Size (or [ and ]) sets the brush size. |
-| Raster Eraser | <kbd>6</kbd> | Erase pixels on a raster layer with the brush chosen for Paint Brush (round with Plain line). Size (or [ and ]) sets the eraser size. |
-| Smudge | <kbd>8</kbd> | Smudge pixels on a raster layer: drag the colors under the brush along (pen pressure makes it thinner). Uses the brush chosen for Paint Brush; Strength sets how far the color is carried. Size (or [ and ]) sets the size. |
+| Raster Eraser | <kbd>6</kbd> | Erase pixels on a raster layer (round with Plain line). Uses the Paint Brush brush unless you pick one for the eraser in the Brushes panel. Size (or [ and ]) sets the eraser size. |
+| Smudge | <kbd>8</kbd> | Smudge pixels on a raster layer: drag the colors under the brush along (pen pressure makes it thinner). Uses the Paint Brush brush unless you pick one for Smudge in the Brushes panel; Strength sets how far the color is carried. Size (or [ and ]) sets the size. |
 | Line Width | <kbd>I</kbd> | Drag a point right to thicken the line there, left to thin it. Selected points change together. ] turns on soft selection (nearby points change less) and grows it, [ shrinks or turns it off. A pen's pressure sets the width while drawing with Pencil. |
 | Hide Edge | <kbd>H</kbd> | Click a line between two points to hide it; the fill stays. Click a hidden line again to show it. The line under the pointer is highlighted. |
 | Delete Edge | <kbd>D</kbd> | Click a line between two points to delete it. A closed shape opens there and loses its fill; an open line splits in two. To keep the fill and only hide the line, use Hide Edge (H). |
@@ -61,6 +61,7 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Import PSD… | — |
 | Import Image Sequence… | — |
 | Import Video… | — |
+| Import Brushes… | — |
 | Reimport PSD… | — |
 | Import Audio… | — |
 | Export… | <kbd>Ctrl+E</kbd> |

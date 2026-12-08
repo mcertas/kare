@@ -217,13 +217,16 @@ birden değiştirebilirsiniz.
    satırında değiştirin.
 2. Bir palet rengini kullanmak için satırındaki **Fill** ya da **Stroke**'a tıklayın (seçili
    şekillere ve yeni şekillere uygulanır) ya da **Fill** veya **Stroke** renk seçicisinin üstünde
-   seçin. Oradaki **+** geçerli rengi palete ekler. Palet rengi kullanan renk kutucuğunda küçük
-   bir nokta görünür.
-3. Bir palet rengini kendi renk kutusuyla değiştirin: onu kullanan bütün şekiller, bütün
-   sahnelerde ve sembollerde değişir.
+   seçin. Oradaki palet renkleri adlarıyla görünür ve seçici kutucuğun hangi palet rengini
+   kullandığını yazar. Oradaki **+** geçerli rengi palete ekler. Palet rengi kullanan renk
+   kutucuğunda küçük bir nokta görünür. Panelde seçili şekillerin (ya da yeni şekillerin)
+   kullandığı rengin satırı vurgulanır; **Fill** ya da **Stroke** basılı görünür.
+3. Bir palet rengini kendi renk kutusuyla değiştirin (kare'nin renk seçicisi: son renkler,
+   damlalık ve hex kodu): onu kullanan bütün şekiller, bütün sahnelerde ve sembollerde değişir.
 4. **Color set** (renk takımı) aynı renklerin başka sürümlerini tutar: **New set** geçerli
    takımı kopyalar (gece, bir kostüm…). **Color set**'te takım değiştirmek paleti kullanan bütün
-   şekilleri yeniden boyar. Bir palet rengini silmek şekillerin rengini korur.
+   şekilleri yeniden boyar; **Rename** orada görünen takımın adını değiştirir. Bir palet rengini
+   silmek şekillerin rengini korur.
 
 Bir rengi doğrudan (paletten değil) seçmek o şeklin dolgu ya da çizgi bağlantısını kaldırır.
 Anahtarlarla canlandırılmış renkler anahtarlarını korur. Boya kovası, kalem ve şekil araçları,
@@ -313,12 +316,16 @@ da geleneksel kare kare animasyon.
    sert bastıkça daha kalın boyar (bkz. [Kalemle çizim](#kalemle-çizim)). Seçenek çubuğundaki
    **Brush** düğmeleri burada da çalışır: Pencil, Soft Round, Chalk ya da kendi resminizden
    yaptığınız bir fırçayla boya o fırçanın görüntüsü ve ayarlarıyla (aralık, titreme, saçılma,
-   incelme) basılır, fırçalı çizgi gibi. **Raster Eraser** (6) aynı fırçayla siler (**Plain line** ile yuvarlak).
+   incelme) basılır, fırçalı çizgi gibi. **Raster Eraser** (6) aynı fırçayla siler
+   (**Plain line** ile yuvarlak); kendi fırçasını seçmediyseniz (aşağıya bakın).
    Seçenek çubuğundaki **Size** her aracın boyutunu ayarlar (her biri kendi boyutunu hatırlar);
    `[` ve `]` de değiştirir.
    **Smudge** (8) fırçanın altındaki renkleri, ıslak boyada parmak gibi sürükler; Boya Fırçası
    için seçilen fırçayı kullanır (**Plain line** ile Soft Round), seçenek çubuğundaki
    **Strength%** rengin ne kadar uzağa taşınacağını ayarlar.
+   **Raster Eraser**'a ya da **Smudge**'a ayrı bir fırça vermek için aracı seçin, **Brushes**
+   panelini açın ve **Same brush as Paint Brush** işaretini kaldırın; bundan sonra seçtiğiniz
+   fırça yalnızca o aracındır. Yeniden işaretlerseniz Boya Fırçası'nın fırçasına döner.
    Fırça ayarlarında **Wet paint** açıkken Boya Fırçası üzerinden geçtiği renkleri alır ve
    boyasına karıştırır (bkz. [Fırçalar](#fırçalar)); karışımı boyarken görürsünüz.
 3. Alanları **Paint Bucket** (B) ile boyayın: çizgilerle çevrili bir alanın içine tıklayın,
@@ -357,7 +364,11 @@ için bunun yerine çizgi boyunca bir fırça görüntüsü basar. Dolgu değiş
    panelini açar. Panel tuvalin üstünde yüzer ve siz çizerken açık kalır. Her fırçayı bir düğme
    olarak gösterir: yerleşik olanlar (**Chalk** ve **Dots** de) ve **Loaded brushes** altında bu
    projeye yüklenenler. Başka bir fırça kullanılıyorsa düğmede onun adı yazar. Kullanmak için
-   bir fırçaya tıklayın; ayarları altta görünür. Her değişiklik hemen seçili şekillere (ya da
+   bir fırçaya tıklayın; ayarları altta görünür. **Presets** (hazır ayarlar) hazır
+   başlangıç noktalarıdır (Pencil on paper, Charcoal, Dry brush, Watercolor, Oil paint): dokulu,
+   ikinci uçlu ya da ıslak boyalı yerleşik bir uç; sonra değiştirebilirsiniz. Fırça çoksa
+   **Find a brush** adlarına göre süzer; başka fırçaların kullandığı ikinci uçlar (ikili fırçanın
+   ikinci ucu, birleşik Procreate fırçasının parçaları) **Second tips** altında ayrı durur. Her değişiklik hemen seçili şekillere (ya da
    yeni çizgilere) uygulanır, önizleme şeridi sonucu gösterir. Bir ayarın ne yaptığını okumak
    için yanındaki **?**'ye dokunun; kalemle ya da parmakla da çalışır:
    - **Spacing**: baskılar arasındaki boşluk, çizgi kalınlığının yüzdesi olarak.
@@ -415,14 +426,18 @@ alabilirsiniz).
 **Brushes** panelinde bir de **Brush library** (fırça kütüphanesi) var: kare ile gelen 10
 ücretsiz fırça. **Basic Sketch**, **Fuzzy Ink**, **Teardrop Ink**, **Velvet** ve **Graphite Ink**
 Catherine'in mürekkep ve eskiz fırçaları; **Cloud**, **Charcoal**, **Scratch**, **Sparkle** ve
-**Splatter** Kenney'in parçacık resimlerinden yapıldı. Birine tıklayınca projeye eklenir (dokusu
-varsa onunla) ve seçilir; sonra **Loaded brushes** altında görünür ve proje dosyasına kaydedilir.
+**Splatter** Kenney'in parçacık resimlerinden yapıldı. Her biri adını ve kendisiyle çizilmiş kısa
+bir çizgiyi gösterir. Birine tıklayınca projeye eklenir (dokusu varsa onunla) ve seçilir; sonra
+**Loaded brushes** altında görünür, proje dosyasına kaydedilir ve kütüphanede **In project**
+işareti alır.
 Hepsi kamu malıdır (CC0); onlarla yaptıklarınızı dilediğiniz gibi kullanabilirsiniz.
 
 ### Photoshop ve Procreate fırçalarını içe aktarma
 
-1. **Brushes** panelinde **Import brushes (.abr, .brushset)…**'a tıklayın ve bir Photoshop
-   fırça dosyası (`.abr`) ya da Procreate fırçası (`.brush`) veya fırça seti (`.brushset`) seçin.
+1. **File → Import Brushes…**'ı seçin (ya da **Brushes** panelinde **Import brushes (.abr, .brush,
+   .brushset)…**'a tıklayın) ve bir Photoshop fırça dosyası (`.abr`) ya da Procreate fırçası
+   (`.brush`) veya fırça seti (`.brushset`) seçin. Dosyayı kare'nin herhangi bir yerine
+   bırakabilirsiniz de; bir resmi **Brushes** paneline bırakırsanız ondan fırça yapılır.
 2. Dosyada birden çok fırça varsa her fırçanın ucuyla bir liste açılır. İstemediklerinizin
    işaretini kaldırıp **Import**'a tıklayın.
 3. Fırçalar **Loaded brushes** altına eklenir (projeye kaydedilir) ve ilki seçilir.

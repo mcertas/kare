@@ -92,6 +92,7 @@ import {
 } from "./updates";
 
 import { useImports } from "./useImports";
+import { isBrushSetFile } from "./brushImportFlow";
 import { useAppActions } from "./useAppActions";
 import {
   type SaveStatus,
@@ -529,8 +530,15 @@ export function App({
     [store, editor, stopPlayback],
   );
 
-  const { importAudio, reimportTarget, reimportPsd, importArt, importVideo, importSequence } =
-    useImports({ runFileTask, setNotice, store, editor });
+  const {
+    importAudio,
+    reimportTarget,
+    reimportPsd,
+    importArt,
+    importVideo,
+    importSequence,
+    importBrushes,
+  } = useImports({ runFileTask, setNotice, store, editor });
 
   /** Sonraki (1) veya önceki (-1) işaretçinin karesine git. */
   const jumpToMarker = useCallback(
@@ -587,6 +595,7 @@ export function App({
     importArt,
     importSequence,
     importVideo,
+    importBrushes,
     reimportPsd,
     reimportTarget,
     stopPlayback,
@@ -629,6 +638,40 @@ export function App({
     showUpdateOffer,
     clipboard,
   });
+
+  // Pencereye bırakılan fırça setleri (v2.26) içe aktarılır. Başka dosyalarda tarayıcı sayfadan
+  // çıkıp dosyayı açmasın (kaydedilmemiş çalışma kaybolurdu); ne yapılacağı söylenir.
+  useEffect(() => {
+    const hasFiles = (e: DragEvent) => e.dataTransfer?.types.includes("Files") === true;
+    const onDragOver = (e: DragEvent) => {
+      if (!hasFiles(e) || e.defaultPrevented) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+    };
+    const onDrop = (e: DragEvent) => {
+      if (!hasFiles(e) || e.defaultPrevented) return;
+      e.preventDefault();
+      const file = e.dataTransfer?.files[0];
+      if (!file) return;
+      if (isBrushSetFile(file.name)) {
+        void importBrushes(file).then((added) => added && openPanel("brushes"));
+        return;
+      }
+      setNotice({
+        kind: "error",
+        text: t(
+          "Dropping {file} does nothing: kare takes brush files (.abr, .brush, .brushset) here. Use the File menu to open or import other files.",
+          { file: file.name },
+        ),
+      });
+    };
+    window.addEventListener("dragover", onDragOver);
+    window.addEventListener("drop", onDrop);
+    return () => {
+      window.removeEventListener("dragover", onDragOver);
+      window.removeEventListener("drop", onDrop);
+    };
+  }, [importBrushes, openPanel, setNotice]);
 
   // Onion skin oynatma sırasında gösterilmez (hem dikkat dağıtır hem yavaşlatır).
   const ghosts = useMemo(() => {

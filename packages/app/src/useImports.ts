@@ -25,6 +25,7 @@ import { openVideo, readVideoFrames, videoFramePlan, videoName, videoSize } from
 import { fitToPage } from "./import/place";
 
 import { largeFileMessage } from "./fileLimits";
+import { BRUSH_IMAGE_ACCEPT, BRUSH_SET_ACCEPT, importBrushFile } from "./brushImportFlow";
 
 import { t, translate } from "./i18n";
 import { audioEngine } from "./audio/engine";
@@ -427,5 +428,39 @@ export function useImports(env: ImportsEnv) {
     [store, editor, runFileTask, setNotice],
   );
 
-  return { importAudio, reimportTarget, reimportPsd, importArt, importVideo, importSequence };
+  /**
+   * Fırça içe aktarma (v2.26, Dosya menüsü ve sürükle-bırak): dosya verilmezse seçtirir; eklenen
+   * ilk fırça çizim stiline geçer. Fırça eklendiyse `true` (Fırçalar paneli açılır).
+   */
+  const importBrushes = useCallback(
+    async (dropped?: File): Promise<boolean> => {
+      let added = false;
+      await runFileTask(async () => {
+        const file = dropped ?? (await pickFile(`${BRUSH_SET_ACCEPT},${BRUSH_IMAGE_ACCEPT}`));
+        if (!file) return;
+        const result = await importBrushFile(store, file);
+        if (!result) return;
+        if (!result.ok) {
+          setNotice({ kind: "error", text: result.error });
+          return;
+        }
+        const first = result.brushes[0];
+        if (first) editor.perform({ type: "style", patch: { brush: first } });
+        setNotice({ kind: "info", text: result.text });
+        added = true;
+      });
+      return added;
+    },
+    [store, editor, runFileTask, setNotice],
+  );
+
+  return {
+    importAudio,
+    reimportTarget,
+    reimportPsd,
+    importArt,
+    importVideo,
+    importSequence,
+    importBrushes,
+  };
 }

@@ -813,7 +813,7 @@ Photoshop ve Procreate fırçalarını içe aktarabilmek; önce kare'nin fırça
 - Ara poz yardımcısı (breakdown kaydırıcısı), simetri ve perspektif kılavuzları, storyboard /
   animatik modu, inceleme (drawover, yorum), kare kare otomatik ara çizim: önerildi, başlatılmadı.
 
-**UI/UX inceleme listesi (7 Aralık 2026; kullanıcı istedi; Y maddeleri yapıldı)**
+**UI/UX inceleme listesi (7 Aralık 2026; kullanıcı istedi; hepsi yapıldı ya da incelendi, 8 Aralık 2026)**
 Bu oturumda eklenen özellikler (fırça motoru, içe aktarma, kütüphane, ıslak boya, Smudge, palet,
 beta kanalı) bir animatörün gözüyle. Öncelik: Y yüksek, O orta, D düşük.
 - Y: Raster araçlarında (Boya Fırçası, Silgi, Smudge) boyut yalnızca [ ] ile değişiyor, hiçbir
@@ -831,27 +831,27 @@ beta kanalı) bir animatörün gözüyle. Öncelik: Y yüksek, O orta, D düşü
 - O: Aç/Kapat menü komutları (Beta güncellemeleri, kendiliğinden güncelleme denetimi, soğan
   kabuğu…) durumlarını göstermiyor; onay işareti göster. **Yapıldı (7 Aralık 2026, `feat/ui-review`).** Dil seçimi de.
 - O: Silgi ve Smudge, Boya Fırçası'nın fırçasını paylaşıyor; Silgide başka fırça isteyen sürpriz
-  yaşar. Her raster aracı kendi fırçasını hatırlasın (ya da açık bir "Boya Fırçasıyla aynı").
+  yaşar. Her raster aracı kendi fırçasını hatırlasın (ya da açık bir "Boya Fırçasıyla aynı"). **Yapıldı (8 Aralık 2026, `feat/ui-review-2`).** Fırçalar panelinde "Same brush as Paint Brush" kutusu.
 - O: Palet panelindeki renk kutusu işletim sisteminin renk seçicisi (input type=color);
-  kare'nin kendi seçicisinden (son renkler, damlalık, hex) farklı. kare'nin seçicisini kullan.
+  kare'nin kendi seçicisinden (son renkler, damlalık, hex) farklı. kare'nin seçicisini kullan. **Yapıldı (8 Aralık 2026, `feat/ui-review-2`).** Seçici satırın altında açılır.
 - O: Palet takımının ad kutusu, takım seçimiyle "Yeni takım" arasında; neyi düzenlediği belirsiz.
-  Takımlar için ayrı satırlar ya da "Yeniden adlandır" düğmesi.
+  Takımlar için ayrı satırlar ya da "Yeniden adlandır" düğmesi. **Yapıldı (8 Aralık 2026, `feat/ui-review-2`).** Rename düğmesi.
 - O: Seçili şeklin hangi palet rengine bağlı olduğu panelde vurgulanmıyor; seçicideki küçük
-  nokta tek işaret. Bağlı satırı panelde işaretle; seçicide bağlı örneğin adını yaz.
+  nokta tek işaret. Bağlı satırı panelde işaretle; seçicide bağlı örneğin adını yaz. **Yapıldı (8 Aralık 2026, `feat/ui-review-2`).**
 - O: Fırça kütüphanesinde yalnızca uç simgeleri var, ad ve çizgi önizlemesi yok (Sparkle, Cloud
-  ne çizer?). Simgenin altında ad ve küçük çizgi önizlemesi; projede zaten varsa işaret.
+  ne çizer?). Simgenin altında ad ve küçük çizgi önizlemesi; projede zaten varsa işaret. **Yapıldı (8 Aralık 2026, `feat/ui-review-2`).** Proje fırçaları da kart.
 - O: "Yüklenen fırçalar" ikili fırçaların yardımcı uçlarıyla ("X (dual tip)") ve birleşik
-  fırçaların parçalarıyla kalabalıklaşıyor. Yardımcı uçları gizle ya da grupla; çok fırçada arama.
+  fırçaların parçalarıyla kalabalıklaşıyor. Yardımcı uçları gizle ya da grupla; çok fırçada arama. **Yapıldı (8 Aralık 2026, `feat/ui-review-2`).** "Second tips" grubu; 12 fırçadan sonra arama.
 - O: Fırça ve doku dosyaları uygulamanın üstüne sürükle-bırak ile içe aktarılamıyor; menüde de
-  yok (yalnızca Fırçalar penceresinde). Dosya menüsünde "Fırça İçe Aktar…" ve sürükle-bırak.
-- O: Düğme etiketi "(.abr, .brushset)" diyor, .brush da açılıyor; etiket eksik.
+  yok (yalnızca Fırçalar penceresinde). Dosya menüsünde "Fırça İçe Aktar…" ve sürükle-bırak. **Yapıldı (8 Aralık 2026, `feat/ui-review-2`).** Başka dosya bırakılınca sayfa artık terk edilmiyor.
+- O: Düğme etiketi "(.abr, .brushset)" diyor, .brush da açılıyor; etiket eksik. **Yapıldı (8 Aralık 2026, `feat/ui-review-2`).**
 - D: Islak boya ve dokulu fırçalar için hazır ayarlar yok (Kuru fırça, Sulu boya, Kâğıtta kara
-  kalem); kullanıcı her şeyi baştan ayarlıyor.
-- D: Palet örnekleri seçicide yalnızca renk; renk körlüğünde ad önemli. Örnek adlarını göster.
+  kalem); kullanıcı her şeyi baştan ayarlıyor. **Yapıldı (8 Aralık 2026, `feat/ui-review-2`).** Beş hazır ayar.
+- D: Palet örnekleri seçicide yalnızca renk; renk körlüğünde ad önemli. Örnek adlarını göster. **Yapıldı (8 Aralık 2026, `feat/ui-review-2`).**
 - D: Seçenek çubuğu Kalem ve Boya Fırçası'nda kalabalık (basınç, yatıklık, yumuşatma, iki renk,
-  genişlik, fırça düğmeleri); dar ekranda ve tablette taşıyor. Grupla ya da katlanabilir yap.
+  genişlik, fırça düğmeleri); dar ekranda ve tablette taşıyor. Grupla ya da katlanabilir yap. **İncelendi (8 Aralık 2026):** taşmıyor, satırlara kırılıyor (768 px'de 4 satır). Grupları bir arada tutmak Sahne düğmesiyle çakıştı; geri alındı. Katlanabilir çubuk ileride.
 - D: Uzun ıslak boya vuruşlarında önizleme her harekette bütün izi yeniden basıyor; büyük
-  fırçada gecikebilir (ölç; gerekirse yalnızca son kısmı yeniden bas).
+  fırçada gecikebilir (ölç; gerekirse yalnızca son kısmı yeniden bas). **Yapıldı (8 Aralık 2026, `feat/ui-review-2`).** Ölçüldü: 600 damgalık Smudge izi her harekette ~400 ms; şimdi yalnızca yeni damgalar (~10 ms), pikseller aynı. İncelme, kâğıt dokusu ve ikili fırçada hâlâ bütün iz.
 
 - Üst çubuktaki geri al / yinele düğmeleri sağ uçta fark edilmiyor: menülerin hemen sağına,
   Help'ten sonraya taşınsın (kullanıcı ekran görüntüsüyle istedi, 26 Kasım 2026).

@@ -16,6 +16,8 @@ import {
   MIN_RASTER_SIZE,
   MIN_POLYGON_SIDES,
   PRESSURE_CURVES,
+  hasOwnBrush,
+  rasterBrushOf,
   type Editor,
   type EditorState,
   type FillGap,
@@ -334,16 +336,23 @@ export function OptionsBar({
             />
           </div>
         )}
-        {/* Silgi ve Smudge, Boya Fırçası'nın fırçasını kullanır (v2.26): yalnızca fırça satırı. */}
-        {(tool.id === "raster-eraser" || tool.id === "smudge") && layer?.type === "raster" && (
+        {/* Silgi ve Smudge kendi fırçalarını seçebilir; seçmedilerse Boya Fırçası'nınki (v2.26). */}
+        {hasOwnBrush(tool.id) && layer?.type === "raster" && (
           <div className="tool-options">
             <BrushFields
               doc={mainDoc}
-              brush={editorState.style.brush}
-              width={editorState.style.strokeWidth}
-              onChange={(patch, transaction) =>
-                editor.perform({ type: "style", patch, transaction })
-              }
+              brush={rasterBrushOf(
+                tool.id,
+                editorState.style.brush,
+                editorState.rasterBrushes[tool.id],
+              )}
+              width={editorState.rasterSizes[tool.id]}
+              onChange={(patch, transaction) => {
+                const own = hasOwnBrush(tool.id) ? tool.id : null;
+                if (own && editorState.rasterBrushes[own] !== undefined && "brush" in patch) {
+                  editor.setRasterBrush(own, patch.brush ?? null);
+                } else editor.perform({ type: "style", patch, transaction });
+              }}
               onOpenBrushes={onOpenPanel && (() => onOpenPanel("brushes"))}
             />
           </div>

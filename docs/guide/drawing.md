@@ -208,13 +208,16 @@ color everywhere at once.
    its row.
 2. To use a palette color, click **Fill** or **Stroke** in its row (it applies to the selected
    shapes and to new ones), or pick it at the top of the **Fill** or **Stroke** color picker.
-   The **+** there adds the current color to the palette. A color swatch that uses a palette
-   color shows a small dot.
-3. Change a palette color with its color box: every shape that uses it changes, in every scene
-   and symbol.
+   The palette colors there show their names, and the picker says which palette color the
+   swatch uses. The **+** there adds the current color to the palette. A color swatch that uses
+   a palette color shows a small dot. In the panel, the row of the color that the selected
+   shapes (or new shapes) use is highlighted, with **Fill** or **Stroke** pressed.
+3. Change a palette color with its color box (kare's color picker, with recent colors, the
+   eyedropper and hex codes): every shape that uses it changes, in every scene and symbol.
 4. **Color sets** keep other versions of the same colors: **New set** copies the current set
    (for night, a costume…). Switching the set in **Color set** recolors all shapes that use the
-   palette. Deleting a palette color keeps the shapes' colors.
+   palette; **Rename** renames the set shown there. Deleting a palette color keeps the shapes'
+   colors.
 
 Picking a color directly (not from the palette) unlinks that shape's fill or stroke. Colors that
 are animated with keys keep their keys. The paint bucket, pencil and shape tools link new shapes
@@ -299,12 +302,16 @@ traditional frame-by-frame animation.
    pen, pressing harder paints thicker (see [Drawing with a pen](#drawing-with-a-pen)). The
    **Brush** buttons in the options bar work here too: with Pencil, Soft Round, Chalk or a brush
    made from your own image, the paint is stamped with that brush and its settings (spacing,
-   jitter, scatter, taper), like a brushed line. **Raster Eraser** (6) erases with the same brush (round with **Plain line**).
+   jitter, scatter, taper), like a brushed line. **Raster Eraser** (6) erases with the same brush
+   (round with **Plain line**), unless you pick a brush of its own (see below).
    **Size** in the options bar sets the size of each tool (each one remembers its own); `[` and
    `]` change it too.
    **Smudge** (8) drags the colors under the brush along, like a finger in wet paint; it uses
    the brush chosen for Paint Brush (Soft Round with **Plain line**), and **Strength%** in the
    options bar sets how far the color is carried.
+   To give **Raster Eraser** or **Smudge** a brush of its own, pick the tool, open the
+   **Brushes** panel and untick **Same brush as Paint Brush**; the brush you pick then is only
+   for that tool. Tick it again to go back to Paint Brush's brush.
    With **Wet paint** on in the brush settings, Paint Brush picks up the colors it paints over
    and mixes them into its paint (see [Brushes](#brushes)); you see the mix while you paint.
 3. Color areas with **Paint Bucket** (B): click inside an area enclosed by lines, and its pixels
@@ -340,7 +347,11 @@ instead, for a hand-drawn look. The fill does not change.
    It floats over the canvas and stays open while you draw. It shows every brush as a button:
    the built-in ones (also **Chalk** and **Dots**) and, under **Loaded brushes**, the ones
    loaded into this project. When another brush is in use, the button shows its name. Click a
-   brush to use it; its settings appear below. Every change applies right away to the selected
+   brush to use it; its settings appear below. **Presets** are ready-made starting points
+   (Pencil on paper, Charcoal, Dry brush, Watercolor, Oil paint): a built-in tip with grain, a
+   second tip or wet paint, which you can then change. With many brushes, **Find a brush**
+   filters them by name, and second tips that other brushes use (a dual brush's second tip, the
+   parts of a combined Procreate brush) are kept apart under **Second tips**. Every change applies right away to the selected
    shapes (or new strokes) and the preview strip shows the result. Tap **?** next to a setting
    to read what it does; this works with a pen or a finger too:
    - **Spacing**: the gap between stamps, as a percentage of the stroke width.
@@ -396,15 +407,18 @@ strokes that used a deleted brush become plain lines again (you can undo this).
 The **Brushes** panel also has a **Brush library**: 10 free brushes that come with kare.
 **Basic Sketch**, **Fuzzy Ink**, **Teardrop Ink**, **Velvet** and **Graphite Ink** are
 Catherine's inking and sketching brushes; **Cloud**, **Charcoal**, **Scratch**, **Sparkle** and
-**Splatter** are made from Kenney's particle images. Click one to add it to the project (with
-its grain, if it has one) and select it; it then appears under **Loaded brushes** and is saved
-in the project file. All of them are public domain (CC0), so you can use what you make with them
+**Splatter** are made from Kenney's particle images. Each one shows its name and a short stroke
+drawn with it. Click one to add it to the project (with its grain, if it has one) and select
+it; it then appears under **Loaded brushes** and is saved in the project file, and the library
+marks it **In project**. All of them are public domain (CC0), so you can use what you make with them
 any way you like.
 
 ### Import Photoshop and Procreate brushes
 
-1. In the **Brushes** panel, click **Import brushes (.abr, .brushset)…** and choose a
-   Photoshop brush file (`.abr`) or a Procreate brush (`.brush`) or brush set (`.brushset`).
+1. Choose **File → Import Brushes…** (or click **Import brushes (.abr, .brush, .brushset)…** in
+   the **Brushes** panel) and choose a Photoshop brush file (`.abr`) or a Procreate brush
+   (`.brush`) or brush set (`.brushset`). You can also drop the file anywhere on kare; drop an
+   image on the **Brushes** panel to make a brush from it.
 2. If it has more than one brush, a list shows each brush's tip. Untick the ones you don't
    want and click **Import**.
 3. The brushes are added to **Loaded brushes** (saved in the project) and the first one is

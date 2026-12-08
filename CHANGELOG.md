@@ -94,6 +94,28 @@ follows [Semantic Versioning](https://semver.org/).
   finger too.
 - **Checkmarks in menus:** toggle commands (onion skin, grid, snap, motion path, panels, GPU
   drawing, tablet layout, beta updates…) and the interface language show whether they are on.
+- **Import brushes from the File menu and by dropping:** **File → Import Brushes…** imports
+  Photoshop and Procreate brushes (and images) without opening the Brushes panel, and you can
+  drop `.abr`, `.brush` and `.brushset` files anywhere on kare (images on the Brushes panel).
+  Dropping other files no longer leaves the page in the browser. The import button now names
+  `.brush` too.
+- **Brush cards:** the brush library and loaded brushes show each brush's name and a short
+  stroke drawn with it; library brushes already in the project are marked **In project**.
+  Second tips that other brushes use (dual brushes, combined Procreate brushes) are grouped under
+  **Second tips**, and **Find a brush** filters long lists by name.
+- **Brush presets:** **Presets** in the Brushes panel start from ready-made settings: Pencil on
+  paper, Charcoal, Dry brush, Watercolor and Oil paint.
+- **A brush for each raster tool:** Raster Eraser and Smudge can have a brush of their own:
+  untick **Same brush as Paint Brush** in the Brushes panel while the tool is active.
+- **Palette panel:** palette colors are edited with kare's color picker (recent colors,
+  eyedropper, hex) instead of the system one; the color set is renamed with a **Rename** button
+  instead of an always-open name box; the row of the color the selected shapes use is
+  highlighted, with **Fill** or **Stroke** pressed.
+- **Palette names in the color picker:** palette colors show their names (not only the color),
+  and the picker says which palette color the swatch is linked to.
+- **Faster wet paint preview:** long wet paint and Smudge strokes no longer redraw the whole
+  stroke on every move; only the new part is painted (about 100 times faster on a 600-stamp
+  Smudge stroke). Strokes with taper, paper grain or a dual brush still redraw in full.
 
 ## [2.25.1] — 2026-12-07 · Desktop installers build again
 

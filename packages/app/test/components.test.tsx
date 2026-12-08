@@ -23,7 +23,7 @@ import { useSyncExternalStore } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BrushesPanel } from "../src/components/BrushesPanel";
 import { PalettePanel } from "../src/components/PalettePanel";
-import { addPaletteSet as addSet } from "@kare/core";
+import { addPaletteSet as addSet, addSwatch } from "@kare/core";
 import { createDefaultTools, createEditor, type Editor, type EditorState } from "@kare/tools";
 import { BrushSetDialog } from "../src/components/BrushSetDialog";
 import { DEFAULT_BRUSH_SETTINGS } from "@kare/core";
@@ -283,9 +283,36 @@ describe("Fırçalar paneli: seçim ve bilgi düğmeleri", () => {
     if (!tip) throw new Error("bilgi düğmesi yok");
     fireEvent.click(tip);
     expect(tip.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("note").textContent).toContain("Spacing:");
+    expect(screen.getByRole("note").textContent).toContain("Ready-made settings");
     fireEvent.click(tip);
     expect(screen.queryByRole("note")).toBeNull();
+
+    // Hazır ayar: yerleşik uç ve birleşik ayarlar (doku, ıslak boya) birden seçilir.
+    fireEvent.click(screen.getByTitle(/^Watery paint/));
+    const preset = panel.editor.getState().style.brush;
+    expect(preset?.id).toBe("builtin:soft-round");
+    expect(preset?.settings.wet).toEqual({ mix: 0.35, dilution: 0.5, charge: 40 });
+    expect(preset?.settings.grain?.textureId).toBe("builtin:paper");
+  });
+
+  it("Silgide panel kendi fırçasını gösterir; Boya Fırçası'yla aynı kutusu ayırır", () => {
+    const store = createDocumentStore(createDocument());
+    const panel = brushesPanel(store);
+    const pencil = { id: "builtin:pencil", settings: DEFAULT_BRUSH_SETTINGS };
+    act(() => {
+      panel.editor.perform({ type: "style", patch: { brush: pencil } });
+      panel.editor.setTool("raster-eraser");
+    });
+    expect(screen.getByText("Brush of the Raster Eraser (the same as Paint Brush)")).toBeTruthy();
+    const same = screen.getByRole("checkbox", { name: "Same brush as Paint Brush" });
+    expect((same as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(same);
+    // Ayrılınca o anki fırçayla başlar; seçim yalnızca silginin fırçasını değiştirir.
+    expect(panel.editor.getState().rasterBrushes["raster-eraser"]).toEqual(pencil);
+    fireEvent.click(screen.getByRole("button", { name: "Plain line" }));
+    expect(panel.editor.getState().rasterBrushes["raster-eraser"]).toBeNull();
+    expect(panel.editor.getState().style.brush).toEqual(pencil);
+    expect(screen.getByText("Brush of the Raster Eraser")).toBeTruthy();
   });
 });
 
@@ -319,10 +346,20 @@ describe("Renk paleti paneli (v2.26)", () => {
     const editor = { perform } as unknown as Editor;
     const editorState = {
       style: { fill: "#ff8800", stroke: "#000000", strokeWidth: 2 },
+      activeLayerId: null,
+      selection: { points: [] },
     } as unknown as EditorState;
     const Panel = () => {
       const doc = useSyncExternalStore(store.subscribe, () => store.getState().doc);
-      return <PalettePanel doc={doc} store={store} editor={editor} editorState={editorState} />;
+      return (
+        <PalettePanel
+          doc={doc}
+          store={store}
+          editDoc={doc}
+          editor={editor}
+          editorState={editorState}
+        />
+      );
     };
     render(<Panel />);
     fireEvent.click(screen.getByRole("button", { name: "Add color" }));
@@ -343,5 +380,48 @@ describe("Renk paleti paneli (v2.26)", () => {
     expect((screen.getByRole("combobox", { name: "Color set" }) as HTMLSelectElement).value).toBe(
       "night",
     );
+
+    // Takım adı yalnızca Rename ile düzenlenir; Escape vazgeçer, Enter kaydeder.
+    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    const name = screen.getByRole("textbox", { name: "New name for the color set Night" });
+    fireEvent.change(name, { target: { value: "Moonlight" } });
+    fireEvent.keyDown(name, { key: "Enter" });
+    expect(store.getState().doc.palette?.sets[1]?.name).toBe("Moonlight");
+    expect(screen.getByRole("combobox", { name: "Color set" })).toBeTruthy();
+
+    // Örneğin rengi kare'nin seçicisiyle değişir (hex kodu).
+    fireEvent.click(screen.getByRole("button", { name: /^Color of Color 1/ }));
+    const hex = screen.getByRole("textbox", { name: "Hex code" });
+    fireEvent.change(hex, { target: { value: "#112233" } });
+    fireEvent.keyDown(hex, { key: "Enter" });
+    expect(store.getState().doc.palette?.sets[1]?.colors[id]).toBe("#112233");
+    // Palet örneğinin "None" düğmesi yok.
+    expect(screen.queryByRole("button", { name: "None" })).toBeNull();
+  });
+
+  it("seçili şeklin (ya da yeni şekillerin) bağlı olduğu rengi işaretler", () => {
+    const store = createDocumentStore(createDocument());
+    store.execute(addSwatch(store.getState().doc, "Skin", "#ffccaa"));
+    const id = store.getState().doc.palette?.swatches[0]?.id ?? "";
+    const editorState = {
+      style: { fill: "#ffccaa", stroke: null, strokeWidth: 2, fillSwatch: id },
+      activeLayerId: null,
+      selection: { points: [] },
+    } as unknown as EditorState;
+    const doc = store.getState().doc;
+    render(
+      <PalettePanel
+        doc={doc}
+        store={store}
+        editDoc={doc}
+        editor={{ perform: vi.fn() } as unknown as Editor}
+        editorState={editorState}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Fill" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Stroke" }).getAttribute("aria-pressed")).toBe(
+      "false",
+    );
+    expect(screen.getByRole("listitem").className).toContain("in-use");
   });
 });

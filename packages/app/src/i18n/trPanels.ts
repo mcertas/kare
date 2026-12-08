@@ -749,10 +749,47 @@ export const trPanels: Catalog = {
     "{file} Photoshop ya da Procreate fırçası olarak okunamadı.",
   "{file} has no brushes kare can use.": "{file} içinde kare'nin kullanabileceği fırça yok.",
   "Added 1 brush.": "1 fırça eklendi.",
+  "Find a brush": "Fırça ara",
+  Presets: "Hazır ayarlar",
+  "Ready-made settings to start from: a built-in tip with texture, a second tip or wet paint. Change anything afterwards. Wet paint (Watercolor, Oil paint) mixes colors only with Paint Brush on a raster layer.":
+    "Başlamak için hazır ayarlar: dokulu, ikinci uçlu ya da ıslak boyalı yerleşik bir uç. Sonra istediğini değiştir. Islak boya (Sulu boya, Yağlı boya) renkleri yalnızca raster katmanda Boya Fırçası ile karıştırır.",
+  "Pencil on paper": "Kâğıtta kara kalem",
+  "A pencil line that catches the paper grain.": "Kâğıdın dokusunu tutan kurşun kalem çizgisi.",
+  Charcoal: "Füzen",
+  "Rough, broken edges on a coarse grain.": "Kaba dokuda pürüzlü, kırık kenarlar.",
+  "Dry brush": "Kuru fırça",
+  "A brush running out of paint: a second tip breaks the stroke into streaks.":
+    "Boyası bitmek üzere olan fırça: ikinci uç çizgiyi şeritlere böler.",
+  Watercolor: "Sulu boya",
+  "Watery paint that blends with the colors under it and fades along the stroke (raster Paint Brush).":
+    "Altındaki renklerle karışan ve çizgi boyunca solan sulu boya (raster Boya Fırçası).",
+  "Oil paint": "Yağlı boya",
+  "Thick paint that pushes the colors under it around (raster Paint Brush).":
+    "Altındaki renkleri sürükleyen koyu boya (raster Boya Fırçası).",
+  "Palette color: {name}": "Palet rengi: {name}",
+  Rename: "Yeniden adlandır",
+  "New name for the color set {name}": "{name} renk takımının yeni adı",
+  "Rename the color set {name}": "{name} renk takımını yeniden adlandır",
+  "The fill is linked to this color": "Dolgu bu renge bağlı",
+  "The stroke is linked to this color": "Çizgi bu renge bağlı",
+  "Brush of the {tool}": "{tool} fırçası",
+  "Brush of the {tool} (the same as Paint Brush)": "{tool} fırçası (Boya Fırçası’nınkiyle aynı)",
+  "Same brush as Paint Brush": "Boya Fırçası’yla aynı fırça",
+  "In project": "Projede",
+  "{name} (already in this project)": "{name} (bu projede zaten var)",
+  "Second tips ({n})": "İkinci uçlar ({n})",
+  "Second tips": "İkinci uçlar",
+  "Tips that other brushes use as their second tip (dual brush, or the second part of a Procreate brush). You rarely pick them on their own.":
+    "Başka fırçaların ikinci uç olarak kullandığı uçlar (ikili fırça ya da bir Procreate fırçasının ikinci parçası). Tek başlarına seçmen pek gerekmez.",
+  "No brush matches “{query}”.": "“{query}” ile eşleşen fırça yok.",
   "Added {count} brushes.": "{count} fırça eklendi.",
-  "Add brushes from Photoshop (.abr) or Procreate (.brush, .brushset) files: tips, spacing, jitter, scatter, texture, dual brush and wet mixing come along":
-    "Photoshop (.abr) ya da Procreate (.brush, .brushset) dosyalarından fırça ekle: uçlar, aralık, titreme, saçılma, doku, ikili fırça ve ıslak karışım birlikte gelir",
-  "Import brushes (.abr, .brushset)…": "Fırça içe aktar (.abr, .brushset)…",
+  "Add brushes from Photoshop (.abr) or Procreate (.brush, .brushset) files: tips, spacing, jitter, scatter, texture, dual brush and wet mixing come along. You can also drop the files on kare.":
+    "Photoshop (.abr) ya da Procreate (.brush, .brushset) dosyalarından fırça ekle: uçlar, aralık, titreme, saçılma, doku, ikili fırça ve ıslak karışım birlikte gelir. Dosyaları kare'nin üstüne bırakabilirsin de.",
+  "Import brushes (.abr, .brush, .brushset)…": "Fırça içe aktar (.abr, .brush, .brushset)…",
+  "{file} isn't a brush file. kare imports .abr, .brush, .brushset and images.":
+    "{file} bir fırça dosyası değil. kare .abr, .brush, .brushset ve görüntü dosyalarını içe aktarır.",
+  "Dropping {file} does nothing: kare takes brush files (.abr, .brush, .brushset) here. Use the File menu to open or import other files.":
+    "{file} bırakıldı ama bir şey yapılmadı: buraya fırça dosyaları (.abr, .brush, .brushset) bırakılabilir. Başka dosyaları açmak ya da içe aktarmak için Dosya menüsünü kullan.",
   "Import brushes": "Fırçaları içe aktar",
   "{name} has {count} brushes. Pick the ones to add to this project; they are saved inside the project file.":
     "{name} içinde {count} fırça var. Bu projeye eklenecekleri seçin; proje dosyasının içine kaydedilirler.",
@@ -794,7 +831,6 @@ export const trPanels: Catalog = {
   "Copy this color set as a new one (for night, a costume…) and switch to it":
     "Bu renk takımını yeni bir takım olarak kopyala (gece, bir kostüm…) ve ona geç",
   "New set": "Yeni takım",
-  "Color set name": "Renk takımının adı",
   "Delete color set": "Renk takımını sil",
   "Delete this color set; shapes take the colors of the first remaining set":
     "Bu renk takımını sil; şekiller kalan ilk takımın renklerini alır",
