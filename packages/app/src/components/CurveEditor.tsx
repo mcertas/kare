@@ -20,6 +20,7 @@ import {
 import type { Vec2 } from "@kare/geometry";
 import { useRef, useState } from "react";
 import { t } from "../i18n";
+import { isAdditive } from "./timelineKeys";
 
 /** Eğri editöründe gösterilen eğri. */
 export interface CurveView {
@@ -199,7 +200,7 @@ export function CurveEditor({
   const dragKey = (e: React.PointerEvent<SVGElement>, view: CurveView, p: KeyPoint) => {
     if (e.button !== 0) return;
     const id = refId(p.ref);
-    const additive = e.shiftKey;
+    const additive = isAdditive(e);
     if (!selectedIds.has(id) || additive) onSelect([p.ref], additive);
     onFrame(p.key.frame);
     // Hız grafiğinde anahtar yalnızca seçilir; değeri değer eğrilerinde değişir.

@@ -55,3 +55,38 @@ export function rowKeysAt(doc: KareDocument, row: Row, frame: number, timeOf: Ti
     return key ? [{ channel, frame: key.frame }] : [];
   });
 }
+
+/**
+ * Seçime ekleme/çıkarma kipi: Shift, Ctrl veya (Mac) Cmd basılıyken tık ve kutu seçimi mevcut
+ * seçimi korur. Windows'ta çoklu seçimin yaygın alışkanlığı Ctrl+tık'tır (v2.26.1).
+ */
+export function isAdditive(e: {
+  readonly shiftKey: boolean;
+  readonly ctrlKey: boolean;
+  readonly metaKey: boolean;
+}): boolean {
+  return e.shiftKey || e.ctrlKey || e.metaKey;
+}
+
+/**
+ * Bir anahtar işaretine (bir veya birkaç anahtar) tıklanınca yeni seçim. Ekleme kipinde işaret
+ * seçiliyse çıkarılır, değilse eklenir; değilse seçili bir işarete tıklamak seçimi korur (birlikte
+ * sürüklemek için), seçili olmayana tıklamak yalnızca onu seçer.
+ */
+export function clickKeySelection(
+  selection: readonly KeyRef[],
+  refs: readonly KeyRef[],
+  additive: boolean,
+  idOf: (ref: KeyRef) => string,
+): Map<string, KeyRef> {
+  const next = new Map(selection.map((r) => [idOf(r), r]));
+  const allSelected = refs.every((r) => next.has(idOf(r)));
+  if (additive) {
+    for (const ref of refs) {
+      if (allSelected) next.delete(idOf(ref));
+      else next.set(idOf(ref), ref);
+    }
+    return next;
+  }
+  return allSelected ? next : new Map(refs.map((r) => [idOf(r), r]));
+}

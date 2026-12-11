@@ -41,8 +41,10 @@ colors…) and the layers inside groups. A closed row sums up all the keys benea
 
 ## Select and move keys
 
-1. Click a key to select it; **Shift**+click selects more. To select many at once, drag a box
-   around them on an empty part of the rows (1).
+1. Click a key to select it; **Shift**+click or **Ctrl**+click (**Cmd** on a Mac) adds more, and
+   clicking a selected key that way takes it out again. To select many at once, drag a box
+   around them on an empty part of the rows (1); hold **Shift** or **Ctrl** to add the box to
+   the selection.
 2. Drag the selected keys left or right to move them in time.
 
 <img src="../images/anim-select-keys.png" alt="Three selected keys; Ripple and Scale % in the timeline controls" width="1072">

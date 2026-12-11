@@ -19,6 +19,13 @@ follows [Semantic Versioning](https://semver.org/).
   an up-to-date feature list and screenshots of the example projects. `pnpm manual` now makes
   them again too (`docs/media`).
 
+### Fixed
+
+- **Selecting several keys with Ctrl:** in the timeline and the curve editor, **Ctrl**+click
+  (**Cmd** on a Mac) now adds a key to the selection or takes it out, like **Shift**+click.
+  Before, it selected only the clicked key, so selecting several keys seemed impossible. Ctrl
+  also adds a box selection to the keys already selected.
+
 ## [2.26.0] — 2026-12-08 · Brush engine, color palette, perspective guide, detailed guide
 
 ### Added

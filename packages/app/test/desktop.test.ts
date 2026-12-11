@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 // Masaüstü uygulamasının pencere işleri (v2.23): kapatırken soru ve önizleme penceresi.
 // Tauri'nin pencere API'si taklit edilir.
@@ -45,6 +45,15 @@ async function requestClose(): Promise<boolean> {
   return prevented;
 }
 
+// Modüller ilk kez yüklenirken (bütün paketler birlikte test edilirken) bekleme süreleri
+// aşılabiliyordu: önce bir kez yüklenir, beklemeler bolca süre tanır.
+const WAIT = { timeout: 10_000 };
+beforeAll(async () => {
+  await import("../src/desktop");
+  await import("@tauri-apps/api/window");
+  await import("@tauri-apps/api/webviewWindow");
+}, 30_000);
+
 afterEach(() => {
   vi.unstubAllGlobals();
   tauri.closeHandler = null;
@@ -52,13 +61,13 @@ afterEach(() => {
   tauri.created.length = 0;
 });
 
-describe("masaüstü pencereleri", () => {
+describe("masaüstü pencereleri", { timeout: 20_000 }, () => {
   it("kapatmayı yakalar; onay gelirse pencereyi kapatır, gelmezse açık bırakır", async () => {
     vi.stubGlobal("window", { __TAURI_INTERNALS__: {} });
     const { guardWindowClose } = await import("../src/desktop");
     let answer = false;
     const stop = guardWindowClose(() => Promise.resolve(answer));
-    await vi.waitFor(() => expect(tauri.closeHandler).not.toBeNull());
+    await vi.waitFor(() => expect(tauri.closeHandler).not.toBeNull(), WAIT);
 
     expect(await requestClose()).toBe(true);
     expect(tauri.destroyed).toBe(0);
@@ -75,7 +84,7 @@ describe("masaüstü pencereleri", () => {
     vi.stubGlobal("window", { __TAURI_INTERNALS__: {} });
     const { guardWindowClose } = await import("../src/desktop");
     guardWindowClose(() => Promise.reject(new Error("boom")));
-    await vi.waitFor(() => expect(tauri.closeHandler).not.toBeNull());
+    await vi.waitFor(() => expect(tauri.closeHandler).not.toBeNull(), WAIT);
     await requestClose();
     expect(tauri.destroyed).toBe(1);
   });

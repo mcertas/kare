@@ -46,7 +46,7 @@ import { curvesFor } from "./curves";
 import { useElementHeight } from "../useElementHeight";
 
 import { t, translate } from "../i18n";
-import { timeLookup, rowFrames, rowKeysAt } from "./timelineKeys";
+import { clickKeySelection, isAdditive, timeLookup, rowFrames, rowKeysAt } from "./timelineKeys";
 import { FlipButtons } from "./FlipButtons";
 
 const FRAME_WIDTH = 12;
@@ -150,7 +150,7 @@ export function Timeline({
   const scrub = (e: React.PointerEvent<HTMLElement>) => {
     if (e.button !== 0) return;
     playback.stop();
-    if (!e.shiftKey) setSelected(new Map());
+    if (!isAdditive(e)) setSelected(new Map());
     e.currentTarget.setPointerCapture(e.pointerId);
     editor.setFrame(frameAt(e.clientX));
   };
@@ -160,7 +160,7 @@ export function Timeline({
   };
 
   // Kutu seçimi (v2.23): satırların boş yerinde sürükleyince kutunun içindeki anahtarlar
-  // seçilir (Shift: eklenir). Sürüklemeden tıklamak o kareye gider. Kareler arasında sürükleyerek
+  // seçilir (Shift, Ctrl veya Cmd: eklenir). Sürüklemeden tıklamak o kareye gider. Kareler arasında sürükleyerek
   // gezinmek yalnızca cetveldedir.
   const [box, setBox] = useState<{
     left: number;
@@ -261,7 +261,7 @@ export function Timeline({
     const target = e.currentTarget;
     target.setPointerCapture(e.pointerId);
     const start = { x: e.clientX, y: e.clientY };
-    const base = e.shiftKey ? selection : [];
+    const base = isAdditive(e) ? selection : [];
     let dragging = false;
     const move = (ev: PointerEvent) => {
       if (!dragging && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return;
@@ -292,8 +292,8 @@ export function Timeline({
       target.removeEventListener("pointerup", up);
       setBox(null);
       if (dragging) return;
-      // Sürüklemeden tıklama: o kareye git (Shift'siz seçimi bırakır).
-      if (!ev.shiftKey) setSelected(new Map());
+      // Sürüklemeden tıklama: o kareye git (Shift/Ctrl'siz seçimi bırakır).
+      if (!isAdditive(ev)) setSelected(new Map());
       editor.setFrame(frameAt(ev.clientX));
     };
     target.addEventListener("pointermove", move);
@@ -304,22 +304,13 @@ export function Timeline({
     e.stopPropagation();
     if (e.button !== 0) return;
     playback.stop();
-    const ids = refs.map(refId);
-    const allSelected = ids.every((id) => selectedIds.has(id));
-    let next = new Map(selection.map((r) => [refId(r), r]));
-    if (e.shiftKey) {
-      for (const ref of refs) {
-        if (allSelected) next.delete(refId(ref));
-        else next.set(refId(ref), ref);
-      }
-    } else if (!allSelected) {
-      next = new Map(refs.map((r) => [refId(r), r]));
-    }
+    const additive = isAdditive(e);
+    const next = clickKeySelection(selection, refs, additive, refId);
     setSelected(next);
     const first = refs[0];
     const firstGlobal = first ? Math.round(timeOf(first.channel).toGlobal(first.frame)) : 0;
     if (first) editor.setFrame(firstGlobal);
-    if (e.shiftKey) return;
+    if (additive) return;
 
     // Sürükleyerek seçili anahtarları taşı; bırakınca tek komut (tek undo adımı).
     const target = e.currentTarget;
