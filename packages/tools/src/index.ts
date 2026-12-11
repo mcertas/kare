@@ -22,6 +22,7 @@ import { createWarpMeshTool } from "./tools/warp-mesh";
 import { createCameraTool } from "./tools/camera";
 import { createPerspectiveTool } from "./tools/perspective";
 import { createScaleBoneTool } from "./tools/scale-bone";
+import { createTranslateBoneTool } from "./tools/translate-bone";
 import {
   createPaintBrushTool,
   createRasterEraserTool,
@@ -113,6 +114,7 @@ export function createDefaultTools(): ToolRegistry {
     createTransformLayerTool(),
     createAddBoneTool(),
     createManipulateBonesTool(),
+    createTranslateBoneTool(),
     createScaleBoneTool(),
     createBoneStrengthTool(),
     createPaintWeightsTool(),

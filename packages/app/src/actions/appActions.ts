@@ -347,7 +347,8 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       id: `tool.${tool.id}`,
       label: tool.label,
       category: "Tools",
-      shortcuts: [tool.shortcut.toUpperCase()],
+      // Kısayolsuz araç (ör. Translate Bone): kullanıcı atayabilir.
+      shortcuts: tool.shortcut ? [tool.shortcut.toUpperCase()] : [],
       run: () => editor.setTool(tool.id),
     })),
 

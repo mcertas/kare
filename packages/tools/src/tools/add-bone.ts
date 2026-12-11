@@ -32,7 +32,7 @@ export function createAddBoneTool(): Tool {
     const parentId = ctx.selectedBone();
     const click = distance(start, end) < MIN_DRAG_PX * pixelSize;
     if (click && draft.pin) {
-      addPin(ctx, start, parentId);
+      addPin(ctx, start);
       return;
     }
     // Tıklama: ebeveyninin (yoksa sağa doğru) yönünde sabit boyda kemik.
@@ -68,26 +68,24 @@ export function createAddBoneTool(): Tool {
     ctx.setSelectedBone(bone.id);
   };
 
-  /** Boyu olmayan pin kemik; seçili kemiğin çocuğu olur ama yeni kemik seçilmez (pin zinciri olmaz). */
-  const addPin = (ctx: ToolContext, at: Vec2, parentId: string | null) => {
+  /**
+   * Boyu olmayan pin kemik. Moho'daki gibi bağımsızdır (kök kemik): seçili kemiğin çocuğu olmaz,
+   * böylece hemen IK hedefi olabilir; ebeveyn gerekirse Parent'tan seçilir. Seçim değişmez.
+   */
+  const addPin = (ctx: ToolContext, at: Vec2) => {
     const layer = ctx.activeBoneLayer();
-    const resolved = ctx.resolvedBoneLayer();
     const a = toBoneLayer(ctx, at);
-    if (!layer || !resolved || !a) return;
-    const parent = resolved.bones.find((bone) => bone.id === parentId);
-    const parentMatrix = parent?.matrix ?? IDENTITY;
-    const { x, y, angle } = localValuesFor(translation(a.x, a.y), parentMatrix);
-    const parentScale = Math.hypot(parentMatrix[0], parentMatrix[1]) || 1;
+    if (!layer || !a) return;
     const pins = layer.bones.filter((b) => b.pin).length;
     const bone = createBone({
       name: `Pin ${pins + 1}`,
-      parentId: parent ? parent.id : null,
-      x,
-      y,
-      angle,
+      parentId: null,
+      x: a.x,
+      y: a.y,
+      angle: 0,
       length: 0,
       pin: true,
-      strength: PIN_STRENGTH / parentScale,
+      strength: PIN_STRENGTH,
     });
     ctx.execute(addBone(ctx.doc(), layer.id, bone));
   };
@@ -98,7 +96,7 @@ export function createAddBoneTool(): Tool {
     shortcut: "n",
     cursor: "crosshair",
     showsPoints: false,
-    hint: "On a bone layer, drag to draw a bone. A new bone is attached to the selected bone; press Esc first to start a new chain. Alt+click: add a pin bone (no length) to hold and move points.",
+    hint: "On a bone layer, drag to draw a bone. A new bone is attached to the selected bone; press Esc first to start a new chain. Alt+click: add a pin bone (no length) on its own, not attached to a bone: use it to hold and move points or as an IK target.",
 
     pointerDown(e, ctx) {
       if (!ctx.activeBoneLayer()) return;

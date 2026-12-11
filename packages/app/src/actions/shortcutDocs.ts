@@ -26,7 +26,7 @@ export function shortcutsMarkdown(actions: readonly AppAction[], tools: readonly
     "| ---- | --- | ---------- |",
     ...tools.map(
       (tool) =>
-        `| ${escape(tool.label)} | <kbd>${tool.shortcut.toUpperCase()}</kbd> | ${escape(tool.hint)} |`,
+        `| ${escape(tool.label)} | ${tool.shortcut ? `<kbd>${tool.shortcut.toUpperCase()}</kbd>` : "—"} | ${escape(tool.hint)} |`,
     ),
     "",
     "Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).",

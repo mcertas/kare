@@ -12,15 +12,17 @@ follows [Semantic Versioning](https://semver.org/).
   is released (`.github/workflows/pages.yml`); projects still stay in your browser
   ([ADR 0080](docs/adr/0080-web-version-on-github-pages.md)). kare also works from a sub-address
   now: `KARE_BASE=/path/ pnpm build`.
-
-### Documentation
-
-- **A README that shows kare:** an animated preview, download links for each system, why kare,
-  an up-to-date feature list and screenshots of the example projects. `pnpm manual` now makes
-  them again too (`docs/media`).
+- **Translate Bone tool:** move a bone by dragging it anywhere along it, as in Moho; it keeps its
+  angle and length and its child bones go with it (**Shift**: only across or up and down). Use it
+  to move an IK target bone, for example to stretch a bone with **Stretch to reach** and **Squash &
+  stretch**. It has no shortcut by default (all keys are taken); assign one in **Help → Keyboard
+  Shortcuts** ([ADR 0081](docs/adr/0081-translate-bone-tool.md)).
 
 ### Changed
 
+- **Pin bones are independent:** a pin bone added with **Alt**+click (Add Bone) is no longer attached
+  to the selected bone, as in Moho, so it can be that bone's IK target right away. Choose a
+  **Parent** for it if it should follow a bone.
 - **New icons:** every icon in kare has been redrawn as a lighter line icon set (79 icons:
   tools, layer types, playback and the rest of the interface, undo and redo included). They
   follow the light and dark themes as before. The user guide and README screenshots show the
@@ -32,6 +34,12 @@ follows [Semantic Versioning](https://semver.org/).
   (**Cmd** on a Mac) now adds a key to the selection or takes it out, like **Shift**+click.
   Before, it selected only the clicked key, so selecting several keys seemed impossible. Ctrl
   also adds a box selection to the keys already selected.
+
+### Documentation
+
+- **A README that shows kare:** an animated preview, download links for each system, why kare,
+  an up-to-date feature list and screenshots of the example projects. `pnpm manual` now makes
+  them again too (`docs/media`).
 
 ## [2.26.0] — 2026-12-08 · Brush engine, color palette, perspective guide, detailed guide
 

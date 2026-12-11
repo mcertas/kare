@@ -124,7 +124,7 @@ export function createSelectionOps(env: SelectionEnv) {
       return true;
     }
     if (e.shiftKey || e.altKey) return false;
-    const tool = tools.list().find((t) => t.shortcut === e.key.toLowerCase());
+    const tool = tools.list().find((t) => t.shortcut !== "" && t.shortcut === e.key.toLowerCase());
     if (!tool) return false;
     setTool(tool.id);
     return true;

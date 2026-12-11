@@ -13,6 +13,7 @@ import {
   type Bone,
 } from "@kare/core";
 import { describe, expect, it } from "vitest";
+import { createDefaultTools } from "../src";
 import { createHarness, type Harness } from "./helpers";
 
 /** Kemik katmanı ekleyip etkin yapar (katman dönüşümü birim: dünya = katman koordinatı). */
@@ -260,5 +261,99 @@ describe("pin kemik", () => {
     h.editor.setTool("manipulate-bones");
     h.drag([40, 30], [60, 50]);
     expect(h.bones()[0]).toMatchObject({ x: 60, y: 50 });
+  });
+});
+
+describe("pin kemik bağımsız (Moho gibi)", () => {
+  it("seçili kemik varken Alt+tıklama pini kök kemik olarak ekler; seçim değişmez", () => {
+    const h = withBoneLayer();
+    h.editor.setTool("add-bone");
+    h.drag([100, 100], [200, 100]);
+    const bone = h.bones()[0];
+    expect(h.editor.getState().selectedBoneId).toBe(bone?.id);
+    h.click(200, 60, { altKey: true });
+    const pin = h.bones()[1];
+    expect(pin).toMatchObject({ pin: true, parentId: null, x: 200, y: 60, angle: 0 });
+    expect(h.editor.getState().selectedBoneId).toBe(bone?.id);
+  });
+
+  it("bağımsız pin kemiğin IK hedefi olur; esneme açıksa kemik ona uzanıp uzar", () => {
+    const h = withBoneLayer();
+    h.editor.setTool("add-bone");
+    h.drag([100, 100], [200, 100]);
+    h.click(200, 100, { altKey: true });
+    const [bone, pin] = h.bones();
+    if (!bone || !pin) throw new Error("kemik yok");
+    h.store.execute(
+      setBoneConstraints(h.store.getState().doc, h.layerId, bone.id, {
+        target: { boneId: pin.id, chain: 1, stretch: true },
+      }),
+    );
+    h.editor.setFrame(5);
+    h.editor.setTool("translate-bone");
+    h.drag([200, 100], [260, 100]);
+    const resolved = h.editor.getScene().layers.find((l) => l.kind === "bone");
+    const solved =
+      resolved?.kind === "bone" ? resolved.bones.find((b) => b.id === bone.id) : undefined;
+    close(solved?.values.length, 160);
+  });
+});
+
+describe("Translate Bone aracı (ADR 0081)", () => {
+  function arm() {
+    const h = withBoneLayer();
+    h.editor.setTool("add-bone");
+    h.drag([100, 100], [200, 100]);
+    h.drag([200, 100], [300, 100]);
+    h.editor.setTool("translate-bone");
+    return h;
+  }
+
+  it("gövdeden tutup taşır: açı ve boy aynı, çocuk birlikte gider, tek undo adımı", () => {
+    const h = arm();
+    const steps = h.undoSteps();
+    h.drag([150, 100], [170, 140]);
+    const [root, child] = h.bones();
+    expect(root).toMatchObject({ x: 120, y: 140 });
+    close(root?.angle, 0);
+    close(root?.length, 100);
+    const resolved = h.editor.getScene().layers.find((l) => l.kind === "bone");
+    const childWorld = resolved?.kind === "bone" ? resolved.bones[1]?.matrix : undefined;
+    close(childWorld?.[4], 220);
+    close(childWorld?.[5], 140);
+    close(child?.x, 100);
+    expect(h.undoSteps()).toBe(steps + 1);
+    expect(h.editor.getState().selectedBoneId).toBe(root?.id);
+  });
+
+  it("çocuk kemik ebeveyninden ayrılarak taşınır (ebeveyn koordinatında)", () => {
+    const h = arm();
+    h.drag([250, 100], [250, 130]);
+    const [root, child] = h.bones();
+    expect(root).toMatchObject({ x: 100, y: 100 });
+    close(child?.x, 100);
+    close(child?.y, 30);
+  });
+
+  it("Shift yalnızca yatay ya da dikey taşır", () => {
+    const h = arm();
+    h.drag([150, 100], [190, 110], { shiftKey: true });
+    expect(h.bones()[0]).toMatchObject({ x: 140, y: 100 });
+  });
+
+  it("0 dışındaki karede anahtar yazar, kurulum konumu değişmez", () => {
+    const h = arm();
+    h.editor.setFrame(8);
+    h.drag([150, 100], [150, 150]);
+    const root = h.bones()[0];
+    expect(root).toMatchObject({ x: 100, y: 100 });
+    const keys = h.store.getState().doc.animation.bones[root?.id ?? ""]?.y?.keys;
+    expect(keys?.map((k) => k.frame)).toEqual([0, 8]);
+    close(keys?.[1]?.value, 150);
+  });
+
+  it("kısayolu yok (bütün tuşlar dolu); kayıtlıdır", () => {
+    const tool = createDefaultTools().get("translate-bone");
+    expect(tool?.shortcut).toBe("");
   });
 });

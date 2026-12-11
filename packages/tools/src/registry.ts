@@ -13,7 +13,10 @@ export function createToolRegistry(tools: readonly Tool[] = []): ToolRegistry {
   const registry: ToolRegistry = {
     register(tool) {
       if (byId.has(tool.id)) throw new Error(`Tool already registered: ${tool.id}`);
-      const clash = [...byId.values()].find((t) => t.shortcut === tool.shortcut);
+      // Kısayolsuz araçlar ("") çakışmaz.
+      const clash = tool.shortcut
+        ? [...byId.values()].find((t) => t.shortcut === tool.shortcut)
+        : undefined;
       if (clash) throw new Error(`Shortcut "${tool.shortcut}" is already used by tool ${clash.id}`);
       byId.set(tool.id, tool);
     },

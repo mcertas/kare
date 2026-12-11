@@ -43,10 +43,16 @@ const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
   [["camera", "perspective"]],
   [
     ["add-bone", "manipulate-bones"],
-    ["scale-bone", "bone-strength"],
-    ["paint-weights", ""],
+    ["translate-bone", "scale-bone"],
+    ["bone-strength", "paint-weights"],
   ],
 ];
+
+/** Düğme ipucu: ad, varsa kısayol (kısayolsuz araçta parantez yok), nasıl kullanılır. */
+export function toolTitle(tool: Tool, shortcut: string | undefined): string {
+  const key = shortcut ?? tool.shortcut.toUpperCase();
+  return `${translate(tool.label)}${key ? ` (${key})` : ""}\n${translate(tool.hint)}`;
+}
 
 /** Araç çubuğunun hücreleri: araç, boş hücre (`null`) ya da gruplar arası çizgi. */
 export type ToolbarCell = Tool | null | "separator";
@@ -96,7 +102,7 @@ export function Toolbar({ tools, activeId, onSelect, shortcutFor }: ToolbarProps
             type="button"
             className="tool-button"
             aria-pressed={tool.id === activeId}
-            title={`${translate(tool.label)} (${shortcutFor?.(tool.id) ?? tool.shortcut.toUpperCase()})\n${translate(tool.hint)}`}
+            title={toolTitle(tool, shortcutFor?.(tool.id))}
             aria-label={translate(tool.label)}
             onClick={() => onSelect(tool.id)}
           >

@@ -22,7 +22,14 @@ describe("araç çubuğu düzeni", () => {
       ["paint-brush", "raster-eraser", "smudge", ""],
       ["transform-layer", "pivot", "warp-mesh", ""],
       ["camera", "perspective"],
-      ["add-bone", "manipulate-bones", "scale-bone", "bone-strength", "paint-weights", ""],
+      [
+        "add-bone",
+        "manipulate-bones",
+        "translate-bone",
+        "scale-bone",
+        "bone-strength",
+        "paint-weights",
+      ],
     ]);
   });
 
