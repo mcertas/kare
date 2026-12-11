@@ -233,6 +233,8 @@ const bone = z.looseObject({
           // v2.15: bükülme yönü ve esneme.
           bend: z.enum(["clockwise", "counterclockwise"]).optional(),
           stretch: z.boolean().optional(),
+          // v2.27: hedef yakınken kısalma (stretch ile).
+          squash: z.boolean().optional(),
         })
         .optional(),
       // Dönüşüm kısıtı (v2.15).

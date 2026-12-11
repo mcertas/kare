@@ -296,6 +296,19 @@ describe("pin kemik bağımsız (Moho gibi)", () => {
     const solved =
       resolved?.kind === "bone" ? resolved.bones.find((b) => b.id === bone.id) : undefined;
     close(solved?.values.length, 160);
+    // Basılma açıkken pini kemiğe yaklaştırmak kemiği kısaltır (top basılır).
+    h.store.execute(
+      setBoneConstraints(h.store.getState().doc, h.layerId, bone.id, {
+        target: { boneId: pin.id, chain: 1, stretch: true, squash: true },
+      }),
+    );
+    h.drag([260, 100], [160, 100]);
+    const squashedLayer = h.editor.getScene().layers.find((l) => l.kind === "bone");
+    const squashed =
+      squashedLayer?.kind === "bone"
+        ? squashedLayer.bones.find((b) => b.id === bone.id)
+        : undefined;
+    close(squashed?.values.length, 60);
   });
 });
 

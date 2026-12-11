@@ -96,6 +96,7 @@ export function reachToward(
     softness = 0,
     bend,
     stretch = false,
+    squash = false,
   } = typeof options === "number" ? { softness: options } : options;
   const out = new Map(values);
   const byId = new Map(bones.map((b) => [b.id, b]));
@@ -109,8 +110,9 @@ export function reachToward(
     return boneEnds(matrices.get(effectorBone.id) ?? IDENTITY, v?.length ?? 0).tip;
   };
   if (stretch) {
-    const ratio = stretchRatio(chain, matrices, tip(), target);
-    if (ratio > 1) {
+    const ratio = Math.max(MIN_SQUASH, stretchRatio(chain, matrices, tip(), target));
+    // Uzaksa uzar; `squash` açıksa yakınken kısalır (basılma).
+    if (ratio > 1 || (squash && ratio < 1)) {
       // Zincirin her kemiği boyunca uzar; zincirdeki çocuğun başlangıcı da aynı oranda kayar.
       for (const [i, id] of chain.entries()) {
         const v = out.get(id);
@@ -187,11 +189,16 @@ export function reachToward(
   return out;
 }
 
+/** Basılmada kemik boyunun en küçük oranı (kemik sıfıra inmesin). */
+const MIN_SQUASH = 0.01;
+
 /** IK çözümünün seçenekleri. */
 export interface IkOptions {
   readonly softness?: number;
   readonly bend?: IkBend;
   readonly stretch?: boolean;
+  /** `stretch` ile: hedef yakınsa kemikler kısalır (v2.27). */
+  readonly squash?: boolean;
 }
 
 /** Eklemler ve uçtan geçen noktalar: zincirin kökünden uca. */
@@ -295,6 +302,7 @@ export function poseBones(
       ...(target.softness ? { softness: target.softness } : {}),
       ...(target.bend ? { bend: target.bend } : {}),
       ...(target.stretch ? { stretch: true } : {}),
+      ...(target.stretch && target.squash ? { squash: true } : {}),
     });
     matrices = solve();
   }

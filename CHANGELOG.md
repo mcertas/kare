@@ -17,6 +17,11 @@ follows [Semantic Versioning](https://semver.org/).
   to move an IK target bone, for example to stretch a bone with **Stretch to reach** and **Squash &
   stretch**. It has no shortcut by default (all keys are taken); assign one in **Help → Keyboard
   Shortcuts** ([ADR 0081](docs/adr/0081-translate-bone-tool.md)).
+- **Squash when closer:** with an IK target and **Stretch to reach**, the new **Squash when closer**
+  option also makes the bones shorter when the target comes closer than their length, so a ball
+  with **Squash & stretch** squashes as you move its target down, not only stretches. Moho can't
+  do this without a workaround (a 1% bone scale and a very high IK stretching); leave it off for
+  legs and arms, which should bend instead.
 
 ### Changed
 

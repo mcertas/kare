@@ -360,7 +360,8 @@ the same.
   softly within this fraction of the chain length at its end; kare 2.15+: optional `bend`
   `"clockwise"` | `"counterclockwise"` fixes which way a two-bone chain bends, and
   `stretch: true` lengthens every bone of the chain by the same ratio, moving each chain
-  child's origin with it, when the target is beyond reach), `transform: { "boneId", "rotate",
+  child's origin with it, when the target is beyond reach; kare 2.27+: with `stretch`,
+  `squash: true` also shortens them by the same ratio, down to 1%, when the target is closer), `transform: { "boneId", "rotate",
 "translate", "scale", "offsetAngle", "offsetX", "offsetY", "offsetScale" }` (kare 2.15+: the
   bone takes the target bone's angle, origin and uniform scale in the bone layer, mixed by
   `rotate` / `translate` / `scale` in 0–1; the offsets are in the target bone's coordinates,

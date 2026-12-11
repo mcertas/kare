@@ -282,7 +282,13 @@ describe("JSON proje", () => {
     const foot = {
       ...createBone({ parentId: "hand", x: 50, length: 40 }, "foot"),
       constraints: {
-        target: { boneId: "sword", chain: 2, bend: "counterclockwise" as const, stretch: true },
+        target: {
+          boneId: "sword",
+          chain: 2,
+          bend: "counterclockwise" as const,
+          stretch: true,
+          squash: true,
+        },
         path: { layerId: "track", shapeId: "line", chain: 2, position: 0.25, rotate: 1 },
       },
     };

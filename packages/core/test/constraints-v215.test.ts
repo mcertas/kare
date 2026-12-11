@@ -132,6 +132,41 @@ describe("IK esneme", () => {
     expect(arm.tip.x).toBeCloseTo(0, 3);
     expect(arm.tip.y).toBeCloseTo(120, 3);
   });
+
+  /** Tek kemik (boy 100, aşağı doğru) ve hedefi "goal" (40 aşağıda). */
+  const ball = (squash: boolean, goalY = 40) =>
+    constrain(
+      docWith([
+        createBone({ angle: 90, length: 100 }, "ball"),
+        createBone({ x: 0, y: goalY, length: 10 }, "goal"),
+      ]),
+      "ball",
+      { target: { boneId: "goal", chain: 1, stretch: true, ...(squash ? { squash: true } : {}) } },
+    );
+
+  it("basılma (v2.27): hedef yakınsa kemik kısalır, uç hedefe değer", () => {
+    const squashed = boneAt(ball(true), 0, "ball");
+    expect(squashed.values.length).toBeCloseTo(40, 3);
+    expect(squashed.tip.y).toBeCloseTo(40, 3);
+    expect(squashed.ownValues.length).toBe(100);
+  });
+
+  it("basılma kapalıyken (Moho gibi) yakın hedef kemiği kısaltmaz", () => {
+    expect(boneAt(ball(false), 0, "ball").values.length).toBeCloseTo(100, 3);
+  });
+
+  it("basılma en az %1'e iner; esneme kapalıysa basılma yok sayılır", () => {
+    expect(boneAt(ball(true, 0.001), 0, "ball").values.length).toBeCloseTo(1, 3);
+    const noStretch = constrain(
+      docWith([
+        createBone({ angle: 90, length: 100 }, "ball"),
+        createBone({ x: 0, y: 40, length: 10 }, "goal"),
+      ]),
+      "ball",
+      { target: { boneId: "goal", chain: 1, squash: true } },
+    );
+    expect(boneAt(noStretch, 0, "ball").values.length).toBeCloseTo(100, 3);
+  });
 });
 
 describe("dönüşüm kısıtı", () => {

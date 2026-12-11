@@ -800,8 +800,10 @@ export function BonePanel({
                 checked={constraints.target.stretch === true}
                 onChange={(e) => {
                   if (!constraints.target) return;
-                  const { stretch: removed, ...rest } = constraints.target;
+                  // Esneme kapanınca basılma da kapanır (yalnızca esnemeyle anlamlı).
+                  const { stretch: removed, squash: removedSquash, ...rest } = constraints.target;
                   void removed;
+                  void removedSquash;
                   setConstraints(
                     { target: e.target.checked ? { ...rest, stretch: true } : rest },
                     "Set IK stretch",
@@ -810,6 +812,29 @@ export function BonePanel({
               />
 
               {t("Stretch to reach")}
+            </label>
+          )}
+          {constraints.target?.stretch && (
+            <label
+              className="check-row"
+              title={t(
+                "When the target comes closer than the chain's length, the bones get shorter so the tip still touches it; with Squash & stretch the drawing squashes. Leave it off for legs and arms, which should bend instead.",
+              )}
+            >
+              <input
+                type="checkbox"
+                checked={constraints.target.squash === true}
+                onChange={(e) => {
+                  if (!constraints.target) return;
+                  const { squash: removed, ...rest } = constraints.target;
+                  void removed;
+                  setConstraints(
+                    { target: e.target.checked ? { ...rest, squash: true } : rest },
+                    "Set IK squash",
+                  );
+                }}
+              />
+              {t("Squash when closer")}
             </label>
           )}
           <PathFields

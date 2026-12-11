@@ -732,6 +732,12 @@ export interface BoneConstraints {
      * hedefe ulaşır. Yoksa zincir hedefe doğru uzanır, kemikler uzamaz.
      */
     readonly stretch?: boolean;
+    /**
+     * Basılma (v2.27, `stretch` ile): hedef zincirin boyundan yakınsa kemikler aynı oranda kısalır
+     * (en az %1), uç yine hedefe değer; Squash & stretch'li çizim basılır. Moho'da yok: orada hedef
+     * kemiği sıkıştıramaz (kullanıcılar %1 ölçek + çok yüksek IK esnemesi hilesi kullanır).
+     */
+    readonly squash?: boolean;
   };
   /**
    * Dönüşüm kısıtı (v2.15): kemik, hedef kemiğin dünyadaki (kemik katmanındaki) açısını,
