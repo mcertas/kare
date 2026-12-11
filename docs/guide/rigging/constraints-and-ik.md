@@ -28,6 +28,10 @@ With an **IK target**:
   **Clockwise ↻** and **Counterclockwise ↺** never flip.
 - **Stretch to reach** — when the target is farther than the chain can reach, every bone of the
   chain grows so the tip still touches it.
+- **Squash when closer** (with Stretch to reach) — when the target comes closer than the chain's
+  length, the bones get shorter instead, so a drawing with **Squash & stretch** squashes. Use it for
+  a ball or a rubbery body; leave it off for legs and arms. See
+  [Stretch with a target bone](pose-bones.md#stretch-with-a-target-bone-as-in-moho).
 
 A dashed line connects the bone and its target.
 

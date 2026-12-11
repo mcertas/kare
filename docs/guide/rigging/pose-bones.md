@@ -1,7 +1,8 @@
 # Pose and animate bones
 
-Pose a skeleton by turning, moving and stretching its bones with the **Manipulate Bones** tool. On
-frames after 0, every change makes a key, so posing on different frames animates the character.
+Pose a skeleton by turning, moving and stretching its bones with **Manipulate Bones**, **Translate
+Bone** and **Scale Bone**. On frames after 0, every change makes a key, so posing on different
+frames animates the character.
 
 ## Pose with Manipulate Bones
 
@@ -18,6 +19,17 @@ Make the bone layer active and pick **Manipulate Bones** (**M**).
 Every animated bone gets its own row in the timeline. **◆ Add key** keys the selected bone, or all
 bones if none is selected.
 
+## Move bones with Translate Bone
+
+Pick **Translate Bone** (next to Scale Bone in the toolbar) and drag a bone anywhere along it to move
+it, as in Moho. Its angle and length stay the same, and its child bones go with it. Hold **Shift** to
+move it only across or only up and down.
+
+Translate Bone is the handy way to move a bone that other bones point at, such as an **IK target**
+(see [Stretch with a target bone](#stretch-with-a-target-bone-as-in-moho) below). It has no shortcut
+by default, because every letter and digit is already taken; give it one in **Help → Keyboard
+Shortcuts** (Moho uses **Z**).
+
 > **Tip:** Save poses you use again and again in the pose library. See
 > [Physics, follow-through and poses](physics-and-poses.md).
 
@@ -26,9 +38,12 @@ bones if none is selected.
 A **pin bone** has no length: it is drawn as a pin head and holds the points around it, so they
 can be moved on their own — eyebrows, cheeks, the corners of a mouth.
 
-- With **Add Bone** (**N**), **Alt+click** adds a pin. It is attached to the selected bone.
+- With **Add Bone** (**N**), **Alt+click** adds a pin. It is a bone of its own, not attached to the
+  selected bone, so it can be another bone's IK target straight away. To make it follow a bone (an
+  eyebrow that moves with the head), choose that bone in its **Parent**.
 - **Pin bone** in a bone's settings turns any bone into a pin and back.
-- Bind points to a pin like to any bone. Move it with **Manipulate Bones** by dragging it.
+- Bind points to a pin like to any bone. Move it with **Translate Bone**, or with **Manipulate
+  Bones** by dragging it.
 
 ## Squash and stretch
 
@@ -46,6 +61,48 @@ tip. With **Squash & stretch** off,
 changing a bone's length doesn't stretch the drawing, as in Moho. **Volume** decides how much it
 gets thinner as it stretches and fatter as it squashes: 100% keeps its area (a bouncing ball, a
 rubber arm), 0% only stretches.
+
+### Stretch with a target bone (as in Moho)
+
+Instead of scaling a bone, you can pull it with a second bone that isn't its child, as Moho users
+do: the bone always reaches for that **target** and stretches or squashes to touch it. This is the
+easiest way to animate a bouncing ball.
+
+1. Draw the ball on a vector layer. Add a bone layer (**More layer types → Bone layer**) and drag
+   the ball's layer into it.
+2. With **Add Bone** (**N**), draw **Bone 1** from the bottom of the ball to its top; the drawing
+   stretches away from where the bone starts. Then **Alt+click** at its tip to add a pin: this is
+   the target.
+3. Select the ball's layer and choose **Bone 1** in **Layer** (Bones section).
+4. Select **Bone 1** in the bone layer and set, in its settings:
+   - **Squash & stretch** on (1),
+   - **IK target**: the pin (3),
+   - **Stretch to reach** and **Squash when closer** on (4).
+5. Go to a frame after 0 and move the pin with **Translate Bone**: up, the ball stretches thinner;
+   down, toward the ball, it squashes wider.
+
+<img src="../images/rig-stretch-target.png" alt="The ball stretched by moving its target pin up with Translate Bone" width="1400">
+
+The pin (1) pulls Bone 1, and **Translate Bone** (2) moves it.
+
+<img src="../images/rig-stretch-settings.png" alt="Squash and stretch, Reset stretch, IK target and the stretch options in the bone settings" width="323">
+
+- **Stretch to reach** makes the bone longer when the target is farther than its length.
+  **Squash when closer** also makes it shorter when the target comes closer. In Moho a target can't
+  squash a bone without a workaround; leave **Squash when closer** off for legs and arms, which
+  should bend at the knee or elbow instead.
+- The bone points at the target, so moving the target sideways also tilts the ball.
+
+### Reset stretch
+
+**Reset stretch** (2) brings the selected bone back to its setup length on the current frame, so the
+drawing goes back to its first shape, for example at the top of a bounce. The bone keeps its angle
+and position. A length changed with Scale Bone is keyed back; if an IK target stretches the bone,
+the target moves to the bone's full length, so you can keep pulling it on later frames. Other frames
+don't change, and **Ctrl+Z** undoes it in one step.
+
+The same command is **Animation → Reset Bone Stretch**. The button is greyed out on frame 0, for a
+pin bone, and when the bone isn't stretched.
 
 ## Change a bone's parent over time
 

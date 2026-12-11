@@ -47,6 +47,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Documentation
 
+- **Stretching with a target bone:** the user guide's "Pose and animate bones" page shows how to
+  animate a squash-and-stretch ball as in Moho (a target pin, **Stretch to reach**, **Squash when
+  closer**, Translate Bone) and how **Reset stretch** works, with two new screenshots.
+
 - **A README that shows kare:** an animated preview, download links for each system, why kare,
   an up-to-date feature list and screenshots of the example projects. `pnpm manual` now makes
   them again too (`docs/media`).

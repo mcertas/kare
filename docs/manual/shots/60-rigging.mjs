@@ -109,6 +109,82 @@ export default {
     await page.context().close();
   },
 
+  // Moho gibi hedef kemikle esnetme (v2.27): yuvarlak Bone 1'e bağlı, bağımsız pin IK hedefi,
+  // Stretch to reach + Squash when closer + Squash & stretch; pin Translate Bone ile yukarıda.
+  async stretchTarget(browser) {
+    const page = await openApp(browser);
+    await tool(page, "Ellipse");
+    await drag(page, await canvasPoint(page, -55, -55), await canvasPoint(page, 55, 55));
+    await page.getByRole("button", { name: "More layer types" }).click();
+    await page.getByRole("menuitem", { name: /^Bone layer/ }).click();
+    await layerRow(page, "Layer 1").dragTo(layerRow(page, "Skeleton 1"));
+    await layerRow(page, "Skeleton 1").click();
+    await tool(page, "Add Bone");
+    const bottom = await canvasPoint(page, 0, 55);
+    const top = await canvasPoint(page, 0, -55);
+    await drag(page, bottom, top, 10);
+    await page.keyboard.down("Alt");
+    await page.mouse.click(top.x, top.y);
+    await page.keyboard.up("Alt");
+    await layerRow(page, "Layer 1").click();
+    await page
+      .locator("select")
+      .filter({ has: page.locator('option:text("Not bound")') })
+      .first()
+      .selectOption({ label: "Bone 1" });
+    await layerRow(page, "Skeleton 1").click();
+    await boneRow(page, "Bone 1").click();
+    await page.getByRole("checkbox", { name: /Squash & stretch/ }).check();
+    await page.getByLabel("IK target bone").selectOption({ label: "Pin 1" });
+    await page.getByLabel("Stretch to reach").check();
+    await page.getByLabel("Squash when closer").check();
+    await frame(page, 12);
+    await tool(page, "Translate Bone");
+    const raised = await canvasPoint(page, 0, -125);
+    await drag(page, top, raised, 10);
+    await page.waitForTimeout(200);
+    await closeNotice(page);
+    await shotMarked(
+      page,
+      "rig-stretch-target",
+      [
+        { point: raised, n: 1, at: "right" },
+        {
+          target: page.locator(".toolbar").getByRole("button", { name: "Translate Bone" }),
+          n: 2,
+          at: "right",
+        },
+      ],
+      null,
+      0,
+      // Translate Bone düğmesi araç çubuğunun altında: görüntü pencerenin dibine kadar.
+      { x: 0, y: 44, width: 1400, height: 816 },
+    );
+    // Kemik ayarları: Squash & stretch ve Reset stretch, IK hedefi ve esneme seçenekleri.
+    // Translate Bone pini seçti; Bone 1'in ayarları için onu yeniden seç.
+    await boneRow(page, "Bone 1").click();
+    const squash = page.getByRole("checkbox", { name: /Squash & stretch/ });
+    const reset = page.getByRole("button", { name: "Reset stretch" });
+    const target = page.getByLabel("IK target bone");
+    const targetLabel = page.locator(".prop-label", { hasText: "IK target" });
+    const closer = page.getByLabel("Squash when closer");
+    await closer.scrollIntoViewIfNeeded();
+    await shotMarked(
+      page,
+      "rig-stretch-settings",
+      [
+        { target: squash, n: 1, at: "left" },
+        { target: reset, n: 2, at: "right" },
+        { target: targetLabel, n: 3, at: "left" },
+        { target: closer, n: 4, at: "left" },
+      ],
+      null,
+      0,
+      await areaOf(page, [squash, target, closer], 40),
+    );
+    await page.context().close();
+  },
+
   async binding(browser) {
     const page = await openApp(browser);
     await example(page, "Waving Arm");
