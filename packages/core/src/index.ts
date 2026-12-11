@@ -68,4 +68,5 @@ export * from "./commands/skins";
 export * from "./physics";
 export * from "./commands/physics";
 export * from "./commands/constraints";
+export * from "./commands/reset-stretch";
 export * from "./game";

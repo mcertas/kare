@@ -110,6 +110,7 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Toggle Onion Skin | <kbd>Shift+O</kbd> |
 | Actions… | — |
 | Poses… | — |
+| Reset Bone Stretch | — |
 | Exposure Sheet… | — |
 
 ## Layer

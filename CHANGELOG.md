@@ -22,6 +22,11 @@ follows [Semantic Versioning](https://semver.org/).
   with **Squash & stretch** squashes as you move its target down, not only stretches. Moho can't
   do this without a workaround (a 1% bone scale and a very high IK stretching); leave it off for
   legs and arms, which should bend instead.
+- **Reset stretch:** the **Reset stretch** button in a bone's settings (and **Animation → Reset Bone
+  Stretch**) brings a stretched or squashed bone back to its setup length on the current frame, so
+  the drawing goes back to its first shape while the bone keeps its angle and position. A length
+  changed with Scale Bone is keyed back; if an IK target stretches the bone, the target moves to
+  the bone's full length, so you can keep pulling it on later frames. Other frames don't change.
 
 ### Changed
 

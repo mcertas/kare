@@ -35,6 +35,7 @@ import { ColorSwatch } from "./ColorPicker";
 import { PanelSection } from "./PanelSection";
 import { TreeGuides } from "./TreeGuides";
 import { NumberField } from "./NumberField";
+import { boneStretchReset } from "../boneStretch";
 import { Icon } from "./Icon";
 
 import { t } from "../i18n";
@@ -577,6 +578,23 @@ export function BonePanel({
                   {t("To stretch, drag the bone with Scale Bone (0) on a frame after 0.")}
                 </p>
               )}
+              {(() => {
+                // Esnemeyi sıfırla (v2.27): bu karede kemik kurulum boyuna döner.
+                const reset = boneStretchReset(editor, doc);
+                return (
+                  <button
+                    type="button"
+                    className="reset-stretch"
+                    disabled={reset === null}
+                    title={t(
+                      "Bring the bone back to its setup length on this frame, so the drawing goes back to its first shape; its angle and position stay. If an IK target stretches it, the target moves to the bone's full length. Adds keys; other frames don't change.",
+                    )}
+                    onClick={() => reset && store.execute(reset)}
+                  >
+                    {t("Reset stretch")}
+                  </button>
+                );
+              })()}
             </>
           )}
           <p className="hint constraint-heading">{t("Constraints")}</p>

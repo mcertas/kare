@@ -5,6 +5,7 @@ import type { Clipboard } from "../clipboard";
 import type { LayerOps } from "../layerOps";
 import type { Menu, MenuEntry } from "../components/MenuBar";
 import { EXAMPLES } from "../examples";
+import { boneStretchReset } from "../boneStretch";
 import { effectiveShortcuts, type AppAction, type ShortcutOverrides } from "./actions";
 import { LANGUAGES, getLanguage, setLanguage } from "../i18n";
 
@@ -490,6 +491,19 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: () => ctx.panels.open("poses"),
     },
     {
+      // Esnemeyi sıfırla (v2.27): seçili kemik bu karede kurulum boyuna döner.
+      id: "animation.resetStretch",
+      label: "Reset Bone Stretch",
+      category: "Animation",
+      shortcuts: [],
+      enabled: () => boneStretchReset(editor, store.getState().doc) !== null,
+      run: () => {
+        const command = boneStretchReset(editor, store.getState().doc);
+        if (command) store.execute(command);
+        else ctx.notify("Select a stretched or squashed bone on a frame after 0.");
+      },
+    },
+    {
       id: "animation.exposureSheet",
       label: "Exposure Sheet…",
       category: "Animation",
@@ -949,6 +963,7 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "animation.actions",
     "animation.poses",
+    "animation.resetStretch",
     "-",
     "animation.exposureSheet",
   ],
