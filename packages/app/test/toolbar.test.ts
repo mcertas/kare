@@ -1,4 +1,6 @@
-import { hasIcon } from "../src/components/Icon";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
+import { hasIcon, Icon, ICON_NAMES } from "../src/components/Icon";
 import { createDefaultTools } from "@kare/tools";
 import { describe, expect, it } from "vitest";
 import { arrangeTools } from "../src/components/Toolbar";
@@ -53,6 +55,17 @@ describe("araç ikonları", () => {
       "guide",
     ]) {
       expect(hasIcon(`layer-${kind}`), kind).toBe(true);
+    }
+  });
+
+  it("ikinci tasarım: geri al/yinele de sette; her ikon çizgi olarak çizilir ve boş değil", () => {
+    expect(hasIcon("undo")).toBe(true);
+    expect(hasIcon("redo")).toBe(true);
+    for (const name of ICON_NAMES) {
+      const svg = renderToStaticMarkup(createElement(Icon, { name }));
+      expect(svg, name).toMatch(/<path d="M[^"]+"/);
+      expect(svg, name).toContain('stroke="currentColor"');
+      expect(svg, name).toContain('fill="none"');
     }
   });
 });

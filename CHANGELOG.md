@@ -19,6 +19,13 @@ follows [Semantic Versioning](https://semver.org/).
   an up-to-date feature list and screenshots of the example projects. `pnpm manual` now makes
   them again too (`docs/media`).
 
+### Changed
+
+- **New icons:** every icon in kare has been redrawn as a lighter line icon set (79 icons:
+  tools, layer types, playback and the rest of the interface, undo and redo included). They
+  follow the light and dark themes as before. The user guide and README screenshots show the
+  new icons.
+
 ### Fixed
 
 - **Selecting several keys with Ctrl:** in the timeline and the curve editor, **Ctrl**+click
