@@ -96,15 +96,20 @@ describe("bağlı semboller (v2.0)", () => {
   });
 
   it("örneğin zamanı: kaydırma ve hız; döngü ya da son karede durma", () => {
+    // Sembolün kareleri 1..süre; 0 ve öncesi kurulum karesi (v2.27).
     expect(symbolFrame(12, 10, true)).toBe(2);
-    expect(symbolFrame(-1, 10, true)).toBe(9);
-    expect(symbolFrame(12, 10, false)).toBe(9);
+    expect(symbolFrame(10, 10, true)).toBe(10);
+    expect(symbolFrame(11, 10, true)).toBe(1);
+    expect(symbolFrame(-1, 10, true)).toBe(0);
+    expect(symbolFrame(12, 10, false)).toBe(10);
     const doc = docWithWheel();
     const { command, instanceId } = convertToSymbol(doc, "wheel");
     const next = command.apply(doc);
     const x = (d: KareDocument, frame: number) => vectorAt(d, frame)[0]?.matrix[4];
+    // Sembol 1..10 döner: 10. karede son kare (90), 11. karede yeniden 1. kare (10).
     expect(x(next, 19)).toBeCloseTo(90);
-    expect(x(next, 10)).toBeCloseTo(0);
+    expect(x(next, 10)).toBeCloseTo(90);
+    expect(x(next, 11)).toBeCloseTo(10);
     const once = setSymbolLoop(next, instanceId, false).apply(next);
     expect(x(once, 15)).toBeCloseTo(90);
     expect(setSymbolLoop(once, instanceId, true).apply(once).layers[0]).not.toHaveProperty("loop");

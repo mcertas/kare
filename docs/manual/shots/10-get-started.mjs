@@ -39,7 +39,7 @@ export default {
 
     // 1. Süre.
     const duration = page.getByRole("spinbutton", { name: "Duration" });
-    await duration.fill("25");
+    await duration.fill("24");
     await duration.press("Enter");
     await shotMarked(
       page,

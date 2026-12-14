@@ -200,7 +200,8 @@ export function actionView(doc: KareDocument, actionId: Id): KareDocument {
   const action = requireAction(doc, actionId);
   return {
     ...doc,
-    meta: { ...doc.meta, duration: action.duration + 1 },
+    // Aksiyonun kareleri 0..süre; görünümün son karesi aksiyonun süresi (v2.27).
+    meta: { ...doc.meta, duration: action.duration },
     animation: action.animation,
     actions: [],
     // Ses ve işaretçiler ana animasyona aittir; aksiyonda gösterilmez ve çalınmaz.
@@ -223,7 +224,7 @@ export function commitActionView(
   requireAction(doc, actionId);
   // Switch kanalları aksiyonda kullanılmaz.
   const animation = { ...view.animation, switches: EMPTY_ANIMATION.switches };
-  const duration = Math.max(1, view.meta.duration - 1);
+  const duration = Math.max(1, view.meta.duration);
   return patchDocument(doc, label, {
     ...(view.layers !== doc.layers ? { layers: view.layers } : {}),
     actions: withAction(doc, actionId, (a) => ({ ...a, animation, duration })),

@@ -99,9 +99,10 @@ export function candleFlameExample(): KareDocument {
   };
   const switchLayer = { ...createSwitchLayer("Flame"), transform: centeredTransform(base.meta) };
   let doc: KareDocument = { ...base, layers: [background, candle, switchLayer] };
-  // Çizimler kullanıcının Shift+N ile eklediği gibi eklenir: adları "Frame 0", "Frame 2"…
+  // Çizimler kullanıcının Shift+N ile eklediği gibi eklenir: adları "Frame 1", "Frame 3"… Animasyon
+  // 1. kareden başlar (0. kare kurulum karesi, v2.27); her çizim HOLD kare sürer.
   for (let i = 0; i < DRAWINGS; i++) {
-    const { command, layerId } = addDrawingAtFrame(doc, switchLayer.id, i * HOLD);
+    const { command, layerId } = addDrawingAtFrame(doc, switchLayer.id, 1 + i * HOLD);
     doc = command.apply(doc);
     const shapes = flame(i);
     doc = {

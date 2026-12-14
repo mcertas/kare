@@ -2,6 +2,7 @@ import type { KareDocument, Layer } from "./document";
 import type { Id } from "./ids";
 import { flattenLayers, locateLayer } from "./layers";
 import { activeRasterDrawing, evaluate, switchChildAt, type ResolvedScene } from "./scene";
+import { lastFrame } from "./frames";
 
 /** Onion skin'de gösterilen bir komşu kare. */
 export interface OnionFrame {
@@ -100,7 +101,7 @@ export function onionSkin(
 ): OnionFrame[] {
   const ids = onionLayerIds(doc, layerId);
   if (ids.size === 0 || count <= 0) return [];
-  const last = doc.meta.duration - 1;
+  const last = lastFrame(doc.meta);
   const drawing = mode === "drawings" ? drawingAt(doc, layerId) : null;
   const targets = drawing
     ? drawingNeighbors(last, frame, count, drawing)
@@ -133,7 +134,7 @@ export function neighborDrawingFrame(
 ): number | null {
   const drawing = drawingAt(doc, layerId);
   if (!drawing) return null;
-  const last = doc.meta.duration - 1;
+  const last = lastFrame(doc.meta);
   const current = drawing(frame);
   let f = frame + direction;
   while (f >= 0 && f <= last && drawing(f) === current) f += direction;

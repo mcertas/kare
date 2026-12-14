@@ -59,7 +59,8 @@ function armOutline(): PathPoint[] {
 }
 
 export function wavingArmExample(): KareDocument {
-  const base = createDocument({ name: "Waving Arm", duration: 48 });
+  // Süre son karedir (v2.27): 1..47 döner, son anahtar 47. karede.
+  const base = createDocument({ name: "Waving Arm", duration: 47 });
   const upper = createBone({
     name: SEGMENTS[0].name,
     x: SHOULDER.x,

@@ -12,10 +12,11 @@ kare shows a new, empty project when it starts. If you have been working on some
 ## 1. Set the length of the animation
 
 An animation is a series of pictures called **frames**. kare plays 24 frames per second by
-default, so 25 frames (numbered 0 to 24) are about one second.
+default, so 24 frames are one second. They are numbered 1 to 24; frame 0 before them is the setup
+frame, which holds the starting drawing but isn't played.
 
 1. In the timeline at the bottom of the window, click the **Duration** field.
-2. Type `25` and press **Enter**.
+2. Type `24` and press **Enter**.
 
 <img src="../images/first-duration.png" alt="The Duration field in the timeline controls" width="1072">
 

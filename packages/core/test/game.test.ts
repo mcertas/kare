@@ -25,7 +25,8 @@ describe("oyun klipleri ve olayları", () => {
     const d = doc([clip(30, "jump", false, "idle"), clip(0, "idle"), createMarker(10, "AI")]);
     expect(gameClips(d)).toEqual([
       { name: "idle", from: 0, to: 29, loop: true, next: null },
-      { name: "jump", from: 30, to: 59, loop: false, next: "idle" },
+      // Son klip son kareye (süre, v2.27) kadar.
+      { name: "jump", from: 30, to: 60, loop: false, next: "idle" },
     ]);
   });
 
@@ -34,7 +35,7 @@ describe("oyun klipleri ve olayları", () => {
     expect(gameClips(d).map((c) => [c.name, c.from, c.to, c.next])).toEqual([
       ["clip 1", 0, 9, null],
       ["run", 10, 19, null],
-      ["run-2", 20, 59, null],
+      ["run-2", 20, 60, null],
     ]);
   });
 

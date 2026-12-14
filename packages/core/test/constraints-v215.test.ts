@@ -269,7 +269,8 @@ describe("kısıtları pişirme", () => {
       boneId: "upper",
       property: "angle",
     });
-    expect(angle?.keys).toHaveLength(10);
+    // 0..10 (kurulum karesi ve 1..süre, v2.27).
+    expect(angle?.keys).toHaveLength(11);
     // Esneme olan karelerde boy da pişirilir.
     expect(
       getChannel(baked.animation, { kind: "bone", boneId: "lower", property: "length" }),

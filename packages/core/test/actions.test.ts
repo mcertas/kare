@@ -151,7 +151,8 @@ describe("aksiyon komutları", () => {
   it("görünümdeki düzenleme aksiyona yazılır ve geri alınabilir", () => {
     const { doc } = rigged();
     const view = actionView(doc, "buk");
-    expect(view.meta.duration).toBe(11);
+    // Görünümün son karesi aksiyonun süresi (0..süre, v2.27).
+    expect(view.meta.duration).toBe(10);
     expect(view.actions).toEqual([]);
     const edited = setBoneValues(view, "iskelet", "dirsek", { angle: 0 }, 4).apply(view);
     const command = commitActionView(doc, "buk", edited, "Bend");

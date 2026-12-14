@@ -1,4 +1,5 @@
 import type { KareDocument } from "./document";
+import { lastFrame } from "./frames";
 
 // Oyun motoru çıktısı (v2.14): işaretçilerden klipler (adlı kare aralıkları, döngü ve geçiş)
 // ve olaylar (adım sesi, efekt tetikleme). Sprite sheet JSON'u ve ileride başka çıktılar
@@ -29,7 +30,7 @@ export interface GameEvent {
  * "-2", "-3" ile ayrılır.
  */
 export function gameClips(doc: KareDocument): GameClip[] {
-  const last = Math.max(0, doc.meta.duration - 1);
+  const last = lastFrame(doc.meta);
   const starts = doc.markers
     .filter((m) => m.game?.kind === "clip" && m.frame <= last)
     .sort((a, b) => a.frame - b.frame)
@@ -58,7 +59,7 @@ export function gameClips(doc: KareDocument): GameClip[] {
 
 /** Olaylar, kare sırasıyla (dokümanın dışındakiler atılır). */
 export function gameEvents(doc: KareDocument): GameEvent[] {
-  const last = Math.max(0, doc.meta.duration - 1);
+  const last = lastFrame(doc.meta);
   return doc.markers
     .filter((m) => m.game?.kind === "event" && m.frame <= last)
     .sort((a, b) => a.frame - b.frame)

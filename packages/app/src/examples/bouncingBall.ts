@@ -29,7 +29,8 @@ function circle(cx: number, cy: number, r: number, n: number): PathPoint[] {
 }
 
 export function bouncingBallExample(): KareDocument {
-  const base = createDocument({ name: "Bouncing Ball", duration: 48 });
+  // Süre son karedir (v2.27): son anahtar 47. karede.
+  const base = createDocument({ name: "Bouncing Ball", duration: 47 });
   const ground = {
     ...createVectorLayer("Ground"),
     shapes: [

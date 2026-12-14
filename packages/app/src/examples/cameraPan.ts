@@ -58,7 +58,8 @@ function tree(x: number, base: number, size: number): Shape[] {
 }
 
 export function cameraPanExample(): KareDocument {
-  const base = createDocument({ name: "Camera Pan", duration: 96 });
+  // Süre son karedir (v2.27): kameranın son anahtarı 95. karede.
+  const base = createDocument({ name: "Camera Pan", duration: 95 });
   const sky = {
     ...createVectorLayer("Sky"),
     parallax: 0,

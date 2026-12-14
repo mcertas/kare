@@ -141,16 +141,18 @@ describe("sahne zinciri (v2.0.1)", () => {
       ["Scene 1", 0],
       ["Outro", 30],
     ]);
+    // Zincirde kurulum kareleri yok (v2.27): sahnenin 1. karesi zincirde `start`.
     expect(timeline.audio.map((t) => [t.id, t.startFrame])).toEqual([
-      ["a1", 2],
-      ["a2", 31],
+      ["a1", 1],
+      ["a2", 30],
     ]);
-    expect(locateSceneFrame(timeline, 29)).toMatchObject({ frame: 29 });
+    expect(locateSceneFrame(timeline, 0)).toMatchObject({ frame: 1 });
+    expect(locateSceneFrame(timeline, 29)).toMatchObject({ frame: 30 });
     expect(locateSceneFrame(timeline, 29).scene.name).toBe("Scene 1");
     expect(locateSceneFrame(timeline, 30).scene.name).toBe("Outro");
-    expect(locateSceneFrame(timeline, 30).frame).toBe(0);
-    expect(locateSceneFrame(timeline, 99)).toMatchObject({ frame: 9 });
-    expect(locateSceneFrame(timeline, -5)).toMatchObject({ frame: 0 });
+    expect(locateSceneFrame(timeline, 30).frame).toBe(1);
+    expect(locateSceneFrame(timeline, 99)).toMatchObject({ frame: 10 });
+    expect(locateSceneFrame(timeline, -5)).toMatchObject({ frame: 1 });
   });
 
   it("tek sahneli dokümanda zincir dokümanın kendisi", () => {

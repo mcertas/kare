@@ -1,4 +1,4 @@
-import type { DocumentStore } from "@kare/core";
+import { lastFrame, type DocumentStore } from "@kare/core";
 import type { FloatingPanelId } from "../components/LayerPanels";
 import type { Editor } from "@kare/tools";
 import type { Clipboard } from "../clipboard";
@@ -162,7 +162,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
   /** Kare değiştirmeden önce oynatma durur. */
   const goToFrame = (frame: (current: number, last: number) => number) => () => {
     playback.stop();
-    const last = store.getState().doc.meta.duration - 1;
+    const last = lastFrame(store.getState().doc.meta);
     editor.setFrame(frame(editor.getState().frame, last));
   };
   const notifyIf = (message: string | null) => message && ctx.notify(message);

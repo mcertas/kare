@@ -66,13 +66,14 @@ describe("pozlama tablosu", () => {
       ["Mouth", "drawings", 0],
       ["Arm", "keys", 1],
     ]);
-    expect(sheet.frames).toBe(8);
+    // 0. kare (kurulum) ve 1..8 (v2.27).
+    expect(sheet.frames).toBe(9);
   });
 
   it("çizim yalnızca değiştiği karede yazılır, sonrası tutma", () => {
     const [mouth, arm] = exposureSheet(scene()).columns;
-    expect(text(mouth?.cells ?? [])).toBe("A | | B | A | |");
-    expect(text(arm?.cells ?? [])).toBe("◆ . . . ◆ . . .");
+    expect(text(mouth?.cells ?? [])).toBe("A | | B | A | | |");
+    expect(text(arm?.cells ?? [])).toBe("◆ . . . ◆ . . . .");
   });
 
   it("işaretçiler Action, sesler Sound sütununda", () => {
@@ -87,7 +88,7 @@ describe("pozlama tablosu", () => {
     doc = setLayerTiming(doc, "mouth", { offset: 2, speed: 1 }).apply(doc);
     doc = setLayerTiming(doc, "arm", { offset: 1, speed: 1 }).apply(doc);
     const [mouth, arm] = exposureSheet(doc).columns;
-    expect(text(mouth?.cells ?? [])).toBe("A | | | | B | A");
-    expect(text(arm?.cells ?? [])).toBe(". ◆ . . . ◆ . .");
+    expect(text(mouth?.cells ?? [])).toBe("A | | | | B | A |");
+    expect(text(arm?.cells ?? [])).toBe(". ◆ . . . ◆ . . .");
   });
 });

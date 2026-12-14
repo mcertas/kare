@@ -104,7 +104,8 @@ export function CurveEditor({
   const speed = mode === "speed";
   const svgRef = useRef<SVGSVGElement>(null);
   const { duration } = doc.meta;
-  const width = duration * frameWidth;
+  // Kareler 0 (kurulum) ..süre (v2.27).
+  const width = (duration + 1) * frameWidth;
 
   const keyPoints = (view: CurveView): KeyPoint[] => {
     const channel = getChannel(doc.animation, view.curve.channel);
@@ -139,8 +140,8 @@ export function CurveEditor({
 
   const samples = curves.map((view) =>
     speed
-      ? sampleSpeed(doc.animation, view.curve, 0, duration - 1)
-      : sampleCurve(doc.animation, view.curve, 0, duration - 1),
+      ? sampleSpeed(doc.animation, view.curve, 0, duration)
+      : sampleCurve(doc.animation, view.curve, 0, duration),
   );
   /** Anahtarın çizildiği yükseklik: değer ya da (hız grafiğinde) o karedeki hız. */
   const keyY = (view: CurveView, p: KeyPoint) =>

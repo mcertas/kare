@@ -58,11 +58,12 @@ describe("resim dizisi", () => {
 
   it("başlangıçtan önce boş çizim görünür; dizi uzunsa belge uzar", () => {
     const doc = createDocument({ duration: 10 });
-    const { command, layerId } = run(doc, 8, 1);
+    // 9, 10, 11. karede; süre son kare olduğundan (v2.27) 10 → 11.
+    const { command, layerId } = run(doc, 9, 1);
     const next = command.apply(doc);
-    expect(srcAt(next, layerId, 7)).toBe("");
-    expect(srcAt(next, layerId, 8)).toBe(sources[0]);
-    expect(srcAt(next, layerId, 10)).toBe(sources[2]);
+    expect(srcAt(next, layerId, 8)).toBe("");
+    expect(srcAt(next, layerId, 9)).toBe(sources[0]);
+    expect(srcAt(next, layerId, 11)).toBe(sources[2]);
     expect(next.meta.duration).toBe(11);
     expect(command.revert(next).meta.duration).toBe(10);
   });

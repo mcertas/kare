@@ -1,5 +1,6 @@
 export * from "./ids";
 export * from "./document";
+export * from "./frames";
 export * from "./layers";
 export * from "./follow";
 export * from "./phonemes";

@@ -479,8 +479,9 @@ export function Timeline({
       4,
   );
 
-  const lastFrame = duration - 1;
-  const width = duration * FRAME_WIDTH;
+  // Kareler 0 (kurulum) ..süre; animasyon 1..süre oynar (Moho gibi, v2.27).
+  const lastFrame = Math.max(1, duration);
+  const width = (lastFrame + 1) * FRAME_WIDTH;
   /** Kareye git; oynatma sürüyorsa önce durur (yoksa oynatma kareyi hemen geri alır). */
   const jump = (target: number) => {
     playback.stop();
@@ -602,7 +603,7 @@ export function Timeline({
           </button>
         )}
         <span className="frame-readout" title={t("Current frame / last frame")}>
-          {frame} / {lastFrame} · {(frame / fps).toFixed(2)} s
+          {frame} / {lastFrame} · {frame === 0 ? t("setup") : `${(frame / fps).toFixed(2)} s`}
         </span>
 
         <span className="divider" />
@@ -708,6 +709,9 @@ export function Timeline({
           {/* FPS yalnızca File → Document Settings'te (kullanıcı isteğiyle, v2.15.1). */}
           <NumberField
             label={t("Duration")}
+            title={t(
+              "The last frame of the animation. Frames 1 to this one play and are exported; frame 0 is the setup frame.",
+            )}
             live={false}
             value={duration}
             min={1}
@@ -808,15 +812,23 @@ export function Timeline({
               onPointerDown={scrub}
               onPointerMove={scrubMove}
             >
-              {Array.from({ length: Math.ceil(duration / 5) }, (_, i) => i * 5).map((f) => (
+              {Array.from({ length: Math.floor(lastFrame / 5) + 1 }, (_, i) => i * 5).map((f) => (
                 <span
                   key={f}
                   className={`tick ${f % fps === 0 ? "major" : ""} ${f % 10 === 0 ? "labeled" : ""}`}
                   style={{ left: f * FRAME_WIDTH }}
                 />
               ))}
+              {/* 0. kare kurulum karesi: cetveldeki hücresi açıklamasını gösterir (v2.27). */}
+              <span
+                className="setup-ruler"
+                style={{ width: FRAME_WIDTH }}
+                title={t(
+                  "Frame 0 is the setup frame: bones are set up here. It doesn't play and isn't exported; the animation runs from frame 1.",
+                )}
+              />
               {/* Kare numaraları çizgilerden ayrı, cetvelin üstünde okunur boyutta. */}
-              {Array.from({ length: Math.ceil(duration / 10) }, (_, i) => i * 10).map((f) => (
+              {Array.from({ length: Math.floor(lastFrame / 10) + 1 }, (_, i) => i * 10).map((f) => (
                 <span key={`n${f}`} className="tick-label" style={{ left: f * FRAME_WIDTH }}>
                   {f}
                 </span>
@@ -940,6 +952,8 @@ export function Timeline({
             )}
 
             {box && <div className="key-box" style={box} aria-hidden="true" />}
+            {/* 0. kare kurulum karesi: koyu sütun; oynatılmaz ve dışa aktarılmaz (v2.27). */}
+            <div className="setup-frame" style={{ width: FRAME_WIDTH }} aria-hidden="true" />
             <div
               className="playhead"
               style={{ left: frame * FRAME_WIDTH + FRAME_WIDTH / 2 }}

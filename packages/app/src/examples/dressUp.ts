@@ -66,7 +66,8 @@ function shirt(color: string, stripes = false): Shape[] {
 }
 
 export function dressUpExample(): KareDocument {
-  const base = createDocument({ name: "Dress Up", duration: 48 });
+  // Süre son karedir (v2.27): son anahtar 47. karede.
+  const base = createDocument({ name: "Dress Up", duration: 47 });
   const meta = base.meta;
   const body = drawing(
     "Body",

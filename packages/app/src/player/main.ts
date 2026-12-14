@@ -1,5 +1,6 @@
 import {
   evaluate,
+  lastFrame,
   locateSceneFrame,
   sceneTimeline,
   type KareDocument,
@@ -70,7 +71,8 @@ function draw() {
   const at = locateSceneFrame(timeline, frame);
   renderer.render(evaluate(at.scene.doc, at.frame), viewport);
   seek.value = String(frame);
-  const counter = `${frame} / ${timeline.duration - 1}`;
+  // Sahnenin kendi kare numarası (1..süre; zincirde kurulum kareleri yok).
+  const counter = `${at.frame} / ${lastFrame(at.scene.doc.meta)}`;
   time.textContent = timeline.scenes.length > 1 ? `${at.scene.name} · ${counter}` : counter;
 }
 

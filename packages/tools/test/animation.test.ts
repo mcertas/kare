@@ -29,7 +29,8 @@ describe("editörde animasyon", () => {
     h.editor.setFrame(-5);
     expect(h.editor.getState().frame).toBe(0);
     h.editor.setFrame(10_000);
-    expect(h.editor.getState().frame).toBe(239);
+    // Son kare süredir (v2.27).
+    expect(h.editor.getState().frame).toBe(240);
     h.editor.setFrame(12.4);
     expect(h.editor.getState().frame).toBe(12);
   });
@@ -124,7 +125,7 @@ describe("doküman değişince", () => {
     h.editor.setFrame(200);
     const opened = createDocument({ duration: 48 });
     h.store.reset(opened);
-    expect(h.editor.getState().frame).toBe(47);
+    expect(h.editor.getState().frame).toBe(48);
     expect(h.editor.getState().activeLayerId).toBe(opened.layers[0]?.id);
   });
 });

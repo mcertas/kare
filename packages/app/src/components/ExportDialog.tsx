@@ -307,7 +307,8 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                     value={range ? "range" : "all"}
                     disabled={running}
                     onChange={(e) =>
-                      setRange(e.target.value === "all" ? null : { from: 0, to: duration - 1 })
+                      // Varsayılan aralık 1..süre; 0. kurulum karesi istenirse seçilebilir (v2.27).
+                      setRange(e.target.value === "all" ? null : { from: 1, to: duration })
                     }
                   >
                     <option value="all">{t("All")}</option>
@@ -322,7 +323,7 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                       live={false}
                       value={range.from}
                       min={0}
-                      max={duration - 1}
+                      max={duration}
                       onCommit={(from) =>
                         setRange({
                           from: Math.round(from),
@@ -336,7 +337,7 @@ export function ExportDialog({ doc, onClose }: ExportDialogProps) {
                       live={false}
                       value={range.to}
                       min={0}
-                      max={duration - 1}
+                      max={duration}
                       onCommit={(to) =>
                         setRange({ from: Math.min(range.from, Math.round(to)), to: Math.round(to) })
                       }

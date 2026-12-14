@@ -32,8 +32,10 @@ desktop app, saved where you choose) when they are done.
 
 - **Size** — 100%, 50% or 25% of the document size. The window shows the resulting size, the number of
   frames and the length.
-- **Frames** — **All**, or **Range** with **From** and **To** (both included, counted from 0). A video
-  then starts at **From**, with the sound from that moment; the file name says which frames it holds.
+- **Frames** — **All** (frames 1 to the last; frame 0, the setup frame, is left out, as in Moho), or
+  **Range** with **From** and **To** (both included; set **From** to 0 to include the setup frame).
+  A video then starts at **From**, with the sound from that moment; the file name says which
+  frames it holds.
 - **Layers** — with [layer comps](../layers/visibility-and-comps.md), render the visible layers or a
   comp's layers. **Each comp (one file each)** exports a file per comp.
 - **Skins** — with [skins](../frame-by-frame/skins.md), render the character in a skin, or **Each skin

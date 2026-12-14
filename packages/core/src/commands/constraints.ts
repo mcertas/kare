@@ -7,6 +7,7 @@ import type { Id } from "../ids";
 import { findLayer, mapLayer } from "../layers";
 import { bonePathContextAt, bonesAtFrame } from "../scene";
 import { patchDocument } from "./animation";
+import { lastFrame } from "../frames";
 
 // Kısıtları pişirme (v2.15): oyun çıktısı ve kısıt tanımayan programlar için.
 
@@ -22,7 +23,7 @@ export function bakeBoneConstraints(doc: KareDocument, layerId: Id): Command {
   const layer = findLayer(doc, layerId);
   if (layer?.type !== "bone") throw new Error(`Bone layer not found: ${layerId}`);
   if (!layer.bones.some((b) => b.constraints)) throw new Error("No bone constraints to bake");
-  const frames = Math.max(1, doc.meta.duration);
+  const frames = lastFrame(doc.meta) + 1;
   const poses: { own: Map<Id, BoneValues>; posed: ReadonlyMap<Id, BoneValues> }[] = [];
   for (let f = 0; f < frames; f++) {
     const bones = bonesAtFrame(layer.bones, doc.animation, f);

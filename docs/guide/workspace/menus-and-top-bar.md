@@ -85,7 +85,7 @@ animation.
      your drawings; it only changes the area that is shown and exported.
    - **Frame rate** — frames per second (FPS). Keys stay on their frame numbers, so a higher
      frame rate plays the same animation faster.
-   - **Duration** — the number of frames.
+   - **Duration** — the last frame of the animation; frames 1 to Duration play and are exported.
    - **Grid** — the spacing of the grid (see [Grid and perspective guide](../drawing/grid-and-perspective.md)).
 3. Click **Apply**.
 

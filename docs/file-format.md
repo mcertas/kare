@@ -264,6 +264,11 @@ the same.
 }
 ```
 
+- `meta.duration` is the **last frame** of the animation (Moho's end frame). Frames run from 0 to
+  `duration`; frame 0 is the setup frame, and frames 1 to `duration` play and are exported
+  (kare 2.27+, format unchanged). Before 2.27 kare played and exported frames 0 to
+  `duration − 1`; such files open unchanged and play one frame longer, holding their last key.
+  A new audio track starts on frame 1.
 - `animation` (at the top level of the document):
   `{ "layers": { "<layerId>": { "x": Channel, "rotation": Channel, ... } }, "points": { "<pointId>": Channel }, "bones": { ... } }`.
   Channel: `{ "keys": [{ "frame": 0, "value": 0, "interpolation": "linear" }, ...] }` — keys
@@ -310,14 +315,16 @@ the same.
 - Symbols (format 9, optional): `"symbols": [{ "id", "name", "layers": [...], "animation",
 "duration" }]` on the document. A symbol is a small timeline of its own: `layers` is a layer
   tree like the document's, `animation` holds the channels of those layers (same structure as
-  the document's), and `duration` is its length in frames (≥ 1). IDs inside symbols are unique
+  the document's), and `duration` is its last frame (≥ 1; frames 1 to `duration` loop, frame 0
+  is its setup frame, kare 2.27+). IDs inside symbols are unique
   across the whole document. Since 2.4 a symbol may contain symbol layers (nested symbols,
   format unchanged; 2.0–2.3 draw them empty); a symbol must not contain itself, directly or
   through other symbols, and readers draw at most 8 levels.
 - Symbol layer (format 9): `{ "type": "symbol", "symbolId", "loop"?: boolean }`, an instance of
   the symbol `symbolId`. Its own transform, opacity, effects and layer time apply to the whole
   symbol; the symbol's frame is the instance's frame (after layer time) wrapped to the symbol's
-  duration, or with `loop: false` held on the last frame. A missing symbol draws nothing.
+  frames 1 to `duration`, or with `loop: false` held on the last frame; on frame 0 and before
+  it, the symbol shows its frame 0. A missing symbol draws nothing.
 - Scenes (format 9, optional): `"scenes": [{ "id", "name", "content"? }]`, in playing order.
   The document's own `layers`, `animation`, `audio`, `markers`, `actions`, `clips`,
   `comps`, `camera` and `meta.duration` are the **active** scene; its entry in the list has no

@@ -30,6 +30,15 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Frame 0 is the setup frame, as in Moho:** playback (Play, Space, Enter) runs from frame 1 to
+  the last frame and loops back to frame 1, and every export (video, GIF, PNG sequence, sprite
+  sheet, web page, Lottie, the player) leaves frame 0 out, so a rigged animation no longer shows
+  its setup pose once per loop and as the first frame of a video. **Duration** is now the last
+  frame: 48 plays frames 1 to 48 (2 seconds at 24 fps). Frame 0 is shown darker in the timeline,
+  the frame readout says "setup" there, and an export range can still start at 0. New audio tracks,
+  and image sequences and videos imported on frame 0, start on frame 1. Older files open unchanged
+  and play one frame longer, holding their last key; the example projects were adjusted
+  ([ADR 0082](docs/adr/0082-setup-frame.md)).
 - **Pin bones are independent:** a pin bone added with **Alt**+click (Add Bone) is no longer attached
   to the selected bone, as in Moho, so it can be that bone's IK target right away. Choose a
   **Parent** for it if it should follow a bone.

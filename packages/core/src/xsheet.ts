@@ -3,6 +3,7 @@ import type { KareDocument, Layer } from "./document";
 import type { Id } from "./ids";
 import { layerTimeMap } from "./layers";
 import { activeRasterDrawing, switchChildAt } from "./scene";
+import { lastFrame } from "./frames";
 
 // Pozlama tablosu (X-sheet, v2.23): her satır bir kare, her sütun bir katman. Çizim sütunları
 // (switch ve raster) hangi çizimin hangi karede göründüğünü, anahtar sütunları anahtarlı kareleri
@@ -84,7 +85,8 @@ function keyCells(doc: KareDocument, layer: Layer, frames: number): ExposureCell
  * çizimi olmayan katmanlar ve switch katmanlarının içindeki çizimler sütun olmaz.
  */
 export function exposureSheet(doc: KareDocument): ExposureSheet {
-  const frames = Math.max(1, doc.meta.duration);
+  // 0. kare (kurulum) ve 1..süre.
+  const frames = lastFrame(doc.meta) + 1;
   const columns: ExposureColumn[] = [];
   const visit = (layers: readonly Layer[], depth: number) => {
     for (const layer of [...layers].reverse()) {

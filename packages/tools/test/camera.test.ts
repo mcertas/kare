@@ -117,8 +117,9 @@ describe("hareket yolu overlay'i", () => {
     const path = h.editor.getOverlay().motionPath;
     const duration = h.store.getState().doc.meta.duration;
     expect(path?.points).toHaveLength(Math.min(duration, 120));
-    expect(path?.keys).toEqual([0, 10]);
-    expect(path?.current).toBe(5);
+    // Yol 1. kareden başlar (kurulum karesi yok, v2.27); anahtarlar ve geçerli kare yol sırası.
+    expect(path?.keys).toEqual([9]);
+    expect(path?.current).toBe(4);
     expect(h.editor.motionPathTarget()).toEqual({ kind: "layer", layerId: id });
   });
 });

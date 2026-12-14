@@ -198,7 +198,9 @@ export function importRasterSequence(
     next = { ...next, ...withExposure(next, current, drawing.id, start + i * step, all) };
   });
   const endFrame = start + drawings.length * step;
-  const meta = endFrame > doc.meta.duration ? { ...doc.meta, duration: endFrame } : doc.meta;
+  // Son çizimin son karesi animasyonun son karesini aşıyorsa süre uzar (süre = son kare).
+  const meta =
+    endFrame - 1 > doc.meta.duration ? { ...doc.meta, duration: endFrame - 1 } : doc.meta;
   const before = { layers: doc.layers, animation: doc.animation, meta: doc.meta };
   const after = { layers: next.layers, animation: next.animation, meta };
   return {

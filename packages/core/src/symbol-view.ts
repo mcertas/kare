@@ -35,7 +35,9 @@ export const symbolContentId = (instanceId: Id, layerId: Id): Id =>
 
 /** Sembolün kendi karesi: örneğin karesi sembolün süresine sarılır ya da son karede durur. */
 export function symbolFrame(frame: number, duration: number, loop: boolean): number {
-  const d = Math.max(1, duration);
-  if (!loop) return Math.min(Math.max(0, frame), d - 1);
-  return ((frame % d) + d) % d;
+  // v2.27: sembolün kareleri de 1..süre; 0. kare (kurulum) ana belgenin 0. karesinde görünür.
+  const d = Math.max(1, Math.round(duration));
+  if (frame <= 0) return 0;
+  if (!loop) return Math.min(frame, d);
+  return ((frame - 1) % d) + 1;
 }

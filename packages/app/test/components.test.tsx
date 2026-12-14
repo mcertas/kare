@@ -90,9 +90,10 @@ describe("Video içe aktarma penceresi", () => {
     act(() => {
       result = askVideoImport("walk", { duration: 2, width: 640, height: 360 }, 24, 0, 240);
     });
-    expect(screen.getByText(/48 drawings of 640 × 360 on frames 0–47/)).toBeTruthy();
+    // 0. karedeyken 1. kareden başlar (kurulum karesi, v2.27).
+    expect(screen.getByText(/48 drawings of 640 × 360 on frames 1–48/)).toBeTruthy();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "2" } });
-    expect(screen.getByText(/24 drawings of 640 × 360 on frames 0–47/)).toBeTruthy();
+    expect(screen.getByText(/24 drawings of 640 × 360 on frames 1–48/)).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: /Half size/ }));
     expect(screen.getByText(/24 drawings of 320 × 180/)).toBeTruthy();
     const [from, to] = screen.getAllByRole("spinbutton");
@@ -109,7 +110,7 @@ describe("Video içe aktarma penceresi", () => {
       from: 0,
       to: 1,
       step: 2,
-      startFrame: 0,
+      startFrame: 1,
       half: true,
       guide: true,
     });

@@ -11,6 +11,8 @@
   --subtle: rgba(255, 255, 255, 0.03);
   --swatch-border: rgba(255, 255, 255, 0.12);
   --key-fill: #c9ccd3;
+  /* 0. kare (kurulum) sütunu: koyu temada daha koyu (v2.27). */
+  --setup-frame: rgba(0, 0, 0, 0.6);
   --key-border: #16171b;
   --shadow: rgba(0, 0, 0, 0.45);
   --radius: 6px;
@@ -39,6 +41,7 @@
   --subtle: rgba(0, 0, 0, 0.03);
   --swatch-border: rgba(0, 0, 0, 0.18);
   --key-fill: #5b5f68;
+  --setup-frame: rgba(20, 22, 28, 0.2);
   --key-border: #ffffff;
   --shadow: rgba(0, 0, 0, 0.18);
   color-scheme: light;
@@ -984,6 +987,26 @@ button.primary {
   min-height: 100%;
 }
 
+/* 0. kare kurulum karesi (v2.27): satırların ve cetvelin üstünde koyu sütun; tıklamaları geçirir. */
+.setup-frame {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  background: var(--setup-frame);
+  border-right: 1px solid var(--border);
+  pointer-events: none;
+}
+
+/* Cetveldeki 0. kare hücresi: ipucu için tutulabilir; tıklama cetvele geçer (gezinme). */
+.setup-ruler {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
 .ruler {
   position: relative;
   border-bottom: 1px solid var(--border);
@@ -1045,6 +1068,8 @@ button.primary {
 
 .key {
   position: absolute;
+  /* Kurulum karesi şeridinin (z-index 1) üstünde kalsın. */
+  z-index: 2;
   top: 5px;
   width: 11px;
   height: 11px;
@@ -1249,6 +1274,7 @@ button.primary {
 
 .playhead {
   position: absolute;
+  z-index: 2;
   top: 0;
   bottom: 0;
   width: 1px;

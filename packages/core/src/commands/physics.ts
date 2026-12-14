@@ -6,6 +6,7 @@ import type { Id } from "../ids";
 import { findLayer, mapLayer } from "../layers";
 import { bonePhysicsAt } from "../scene";
 import { patchDocument } from "./animation";
+import { lastFrame } from "../frames";
 
 // Kemik fiziği komutları (v2.13).
 
@@ -44,7 +45,7 @@ export function bakeBonePhysics(doc: KareDocument, layerId: Id, boneIds?: readon
     (b) => b.physics && (boneIds === undefined || boneIds.includes(b.id)),
   );
   if (targets.length === 0) throw new Error("No bone with physics to bake");
-  const frames = Math.max(1, doc.meta.duration);
+  const frames = lastFrame(doc.meta) + 1;
   const offsets = Array.from({ length: frames }, (_, f) => bonePhysicsAt(layer, doc.animation, f));
   let animation = doc.animation;
   for (const bone of targets) {

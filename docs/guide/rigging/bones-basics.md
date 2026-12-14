@@ -10,7 +10,8 @@ skeleton lives on a **bone layer**; the layers you put inside it can follow its 
 
 **Frame 0 is the setup pose** (also called the rest pose). Moving bones on frame 0 changes where
 the drawings are bound, so the bound shapes stay where they are. To animate, go to frame 1 or later
-and move the bones there; the shapes then follow.
+and move the bones there; the shapes then follow. Frame 0 doesn't play and isn't exported: the
+animation runs from frame 1 (see [Keys and frames](../animation/keys-and-frames.md#frame-0-is-the-setup-frame)).
 
 kare reminds you at the top of the canvas and in the **Bones** section whenever you are on frame 0
 of a rig.

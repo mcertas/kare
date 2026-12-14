@@ -303,7 +303,8 @@ test("export a single-file web page that plays, and a Lottie file", async ({ pag
   const lottie = await download(page, () => dialog.getByRole("button", { name: "Export" }).click());
   expect(lottie.name).toBe("Bouncing Ball-lottie.json");
   const json = JSON.parse(lottie.buffer.toString("utf8")) as { op: number; layers: unknown[] };
-  expect(json.op).toBe(48);
+  // 1..47 (0. kare kurulum karesi dışarıda; örneğin son karesi 47, v2.27).
+  expect(json.op).toBe(47);
   expect(json.layers).toHaveLength(2);
 });
 

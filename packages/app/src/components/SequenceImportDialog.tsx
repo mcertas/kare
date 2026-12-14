@@ -22,7 +22,8 @@ interface DialogProps {
 const HOLDS = [1, 2, 3, 4] as const;
 
 function Dialog({ name, fileNames, frame, duration, onClose }: DialogProps) {
-  const [startFrame, setStartFrame] = useState(frame);
+  // 0. kare kurulum karesidir; oradayken dizi 1. kareden başlar (v2.27).
+  const [startFrame, setStartFrame] = useState(Math.max(1, frame));
   const [hold, setHold] = useState(1);
   const [guide, setGuide] = useState(true);
   const okRef = useRef<HTMLButtonElement>(null);
@@ -105,8 +106,8 @@ function Dialog({ name, fileNames, frame, duration, onClose }: DialogProps) {
         </label>
         <p className="hint">
           {t("Frames {first}–{last}.", { first: startFrame, last: end - 1 })}
-          {end > duration
-            ? ` ${t("The document gets longer: {end} frames instead of {duration}.", { end, duration })}`
+          {end - 1 > duration
+            ? ` ${t("The document gets longer: {end} frames instead of {duration}.", { end: end - 1, duration })}`
             : ""}{" "}
           {t("Move the keys on the layer's row in the timeline to change the timing later.")}
         </p>

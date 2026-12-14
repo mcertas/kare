@@ -20,6 +20,8 @@ interface NumberFieldProps {
    * değerin bir şeyi bozacağı alanlar).
    */
   live?: boolean;
+  /** Üstüne gelince görünen açıklama. */
+  title?: string;
 }
 
 /** Sayı alanı; değer anında (canlı) ya da Enter/çıkışta uygulanır, tek undo adımıyla. */
@@ -31,6 +33,7 @@ export function NumberField({
   max,
   onCommit,
   live = true,
+  title,
 }: NumberFieldProps) {
   const [draft, setDraftState] = useState<string | null>(null);
   // Taslak bir ref'te de tutulur: değer dışarıdan değişip taslak bırakıldığında (ör. kare
@@ -78,7 +81,7 @@ export function NumberField({
   };
 
   return (
-    <label className={className}>
+    <label className={className} title={title}>
       <span>{label}</span>
       <input
         ref={inputRef}

@@ -114,7 +114,8 @@ describe("kemik fiziği", () => {
     const command = bakeBonePhysics(doc, "rig");
     const baked = command.apply(doc);
     expect(boneLayer(baked).bones[1]).not.toHaveProperty("physics");
-    expect(baked.animation.bones["tail"]?.angle?.keys).toHaveLength(120);
+    // 0..120 (v2.27).
+    expect(baked.animation.bones["tail"]?.angle?.keys).toHaveLength(121);
     for (const frame of [3, 6, 20, 60]) {
       const a = tailTip(doc, frame);
       const b = tailTip(baked, frame);

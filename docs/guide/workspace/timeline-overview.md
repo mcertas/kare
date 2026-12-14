@@ -11,11 +11,13 @@ to bottom. You play the animation, move between frames and edit keys here.
    on, the button next to it opens its settings. The two sheet buttons beside it jump to the
    previous and next drawing.
 3. **Keys / Curves** — switch between key rows and the curve editor.
-4. **Frame readout** — the current frame, the last frame and the time in seconds.
+4. **Frame readout** — the current frame, the last frame and the time in seconds (**setup** on
+   frame 0).
 5. **Add key**, **Delete key** and **Ripple** — make or remove keys on the current frame;
    **Ripple** moves later keys along when you move a key.
-6. **Scale %** and **Duration** — stretch the selected keys in time, and set the length of the
-   animation in frames.
+6. **Scale %** and **Duration** — stretch the selected keys in time, and set the last frame of the
+   animation. Frame 0, shown darker, is the setup frame: it doesn't play and isn't exported (see
+   [Keys and frames](../animation/keys-and-frames.md#frame-0-is-the-setup-frame)).
 7. **Layer tree** — the **Markers** row, one row per audio track, and your layers. Click the
    small triangle of a layer to see a row for each animated property.
 8. **Key rows** — the keys of each layer, shown as dots. A diamond marks a key with a different

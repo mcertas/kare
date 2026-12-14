@@ -41,6 +41,8 @@ import {
   type ResolvedImageLayer,
   type StrokeBrush,
   type VectorLayer,
+  clampFrame,
+  lastFrame,
 } from "@kare/core";
 import {
   IDENTITY,
@@ -560,8 +562,9 @@ export function createEditor(
     if (state.activeLayerId === null || !findLayer(doc, state.activeLayerId)) {
       state = { ...state, activeLayerId: doc.layers.at(-1)?.id ?? null };
     }
-    const lastFrame = Math.max(0, doc.meta.duration - 1);
-    if (state.frame > lastFrame) state = { ...state, frame: lastFrame };
+    // Kareler 0 (kurulum) ..süre (v2.27).
+    const last = lastFrame(doc.meta);
+    if (state.frame > last) state = { ...state, frame: last };
     // Seçim etkin katmanın noktalarıdır (vektörde şekil, warp katmanında ızgara noktaları).
     const node = activeNode();
     const existing = new Set(node ? layerPointIds(node) : []);
@@ -770,8 +773,7 @@ export function createEditor(
     execute: run,
 
     setFrame(frame) {
-      const last = Math.max(0, viewDoc().meta.duration - 1);
-      const next = Math.min(last, Math.max(0, Math.round(frame)));
+      const next = clampFrame(viewDoc().meta, frame);
       if (next === state.frame) return;
       hover = null;
       setState({ ...state, frame: next });

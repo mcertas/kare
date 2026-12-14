@@ -3,6 +3,7 @@ import type { KareDocument } from "./document";
 import type { Id } from "./ids";
 import { findLayer, layerTimeMap } from "./layers";
 import { evaluate, type ResolvedScene } from "./scene";
+import { FIRST_FRAME } from "./frames";
 
 // Hareket yolu (v1.11): bir katmanın pivotunun ya da bir kemiğin ucunun kareler boyunca
 // sayfadaki (kameranın gördüğü) konumu. Editör bunu tuvalde kare noktalarıyla çizer.
@@ -35,12 +36,13 @@ export function motionPathPoint(scene: ResolvedScene, target: MotionPathTarget):
  * `budget` kare (her kare bütün sahneyi çözer, uzun projelerde yavaşlamasın).
  */
 export function motionPathFrames(duration: number, frame: number, budget = 120): number[] {
-  const last = Math.max(0, Math.floor(duration) - 1);
-  let from = 0;
+  // Animasyonun kareleri 1..süre; kurulum karesi (0) yolda yok (v2.27).
+  const last = Math.max(FIRST_FRAME, Math.floor(duration));
+  let from = FIRST_FRAME;
   let to = last;
-  if (last + 1 > budget) {
+  if (last - FIRST_FRAME + 1 > budget) {
     const half = Math.floor(budget / 2);
-    from = Math.max(0, Math.min(Math.round(frame) - half, last + 1 - budget));
+    from = Math.max(FIRST_FRAME, Math.min(Math.round(frame) - half, last + 1 - budget));
     to = from + budget - 1;
   }
   return Array.from({ length: to - from + 1 }, (_, i) => from + i);

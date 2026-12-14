@@ -9,7 +9,7 @@ export interface DocumentMeta {
   readonly fps: number;
   readonly width: number;
   readonly height: number;
-  /** Kare cinsinden süre. */
+  /** Son kare (Moho'daki end frame, v2.27): animasyon 1..duration; 0. kare kurulum karesidir. */
   readonly duration: number;
 }
 

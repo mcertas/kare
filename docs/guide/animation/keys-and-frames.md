@@ -12,11 +12,19 @@ mode: you make keys simply by changing things on the frame you want.
 - Click or drag on the frame ruler of the timeline to go to a frame.
 - Press **,** and **.** to step one frame back and forward. If the project has sound, you hear
   that frame's sound on each step.
-- Press **Home** and **End** to jump to the first and last frame.
-- Press **Space** (or **Enter**) to play and pause. **Loop** repeats the animation.
+- Press **Home** to go to frame 0 and **End** to go to the last frame.
+- Press **Space** (or **Enter**) to play and pause. Playing starts from frame 1 (or from where you
+  are) and **Loop** repeats frames 1 to the last.
 
-**Duration** in the timeline sets the length in frames; frames are counted from 0, so a duration
-of 48 gives frames 0 to 47. The frame rate is in **File → Document Settings**.
+## Frame 0 is the setup frame
+
+As in Moho, **frame 0** is the setup frame: bones are set up there, and it holds the values the
+animation starts from. It is shown darker in the timeline. It doesn't play and isn't exported;
+the animation runs from **frame 1** to the last frame.
+
+**Duration** in the timeline is the last frame of the animation: a duration of 48 plays frames 1
+to 48, which is 2 seconds at 24 frames per second. The frame rate is in **File → Document
+Settings**.
 
 ## How keys are made
 

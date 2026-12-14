@@ -10,6 +10,7 @@ import {
 } from "./document";
 import { createId, type Id } from "./ids";
 import { flattenLayers, layerPointIds } from "./layers";
+import { FIRST_FRAME, playedFrameCount } from "./frames";
 
 // Birden çok sahne (v2.0, ADR 0045). Etkin sahne dokümanın üst düzeyindedir (katmanlar,
 // animasyon, ses, işaretçiler, aksiyonlar, klipler, düzenler, kamera, süre); böylece editör,
@@ -257,14 +258,14 @@ export interface TimelineScene {
   readonly id: Id;
   readonly name: string;
   readonly doc: KareDocument;
-  /** Zincirdeki ilk karesi (önceki sahnelerin süreleri toplamı). */
+  /** Sahnenin 1. karesinin zincirdeki yeri (önceki sahnelerin oynatılan kareleri toplamı). */
   readonly start: number;
 }
 
 /** Bütün sahneler art arda: oynatıcı ve "All scenes" dışa aktarması bunu kullanır. */
 export interface SceneTimeline {
   readonly scenes: readonly TimelineScene[];
-  /** Toplam kare sayısı. */
+  /** Toplam oynatılan kare sayısı (her sahnenin 1..süre kareleri; kurulum kareleri yok). */
   readonly duration: number;
   /** Bütün sahnelerin sesleri, her biri kendi sahnesinin başlangıcına kaydırılmış. */
   readonly audio: readonly AudioTrack[];
@@ -278,9 +279,10 @@ export function sceneTimeline(doc: KareDocument): SceneTimeline {
     const sceneDoc = sceneDocument(doc, scene.id);
     scenes.push({ id: scene.id, name: scene.name, doc: sceneDoc, start });
     for (const track of sceneDoc.audio) {
-      audio.push({ ...track, startFrame: track.startFrame + start });
+      // Sahnenin 1. karesi zincirde `start`'tır.
+      audio.push({ ...track, startFrame: track.startFrame - FIRST_FRAME + start });
     }
-    start += sceneDoc.meta.duration;
+    start += playedFrameCount(sceneDoc.meta);
   }
   return { scenes, duration: start, audio };
 }
@@ -299,5 +301,6 @@ export function locateSceneFrame(
     if (scene.start <= clamped) found = scene;
     else break;
   }
-  return { scene: found, frame: clamped - found.start };
+  // Zincirde kurulum kareleri yok: sahnenin karesi 1'den başlar.
+  return { scene: found, frame: clamped - found.start + FIRST_FRAME };
 }

@@ -28,11 +28,12 @@ function moving(): KareDocument {
 
 describe("hareket yolu", () => {
   it("örnek kareler: kısa belgede hepsi, uzunda geçerli karenin çevresi", () => {
-    expect(motionPathFrames(5, 0)).toEqual([0, 1, 2, 3, 4]);
+    // 1..süre; kurulum karesi yolda yok (v2.27).
+    expect(motionPathFrames(5, 0)).toEqual([1, 2, 3, 4, 5]);
     const long = motionPathFrames(1000, 500, 10);
     expect(long).toEqual([495, 496, 497, 498, 499, 500, 501, 502, 503, 504]);
-    expect(motionPathFrames(1000, 2, 10)[0]).toBe(0);
-    expect(motionPathFrames(1000, 999, 10).at(-1)).toBe(999);
+    expect(motionPathFrames(1000, 2, 10)[0]).toBe(1);
+    expect(motionPathFrames(1000, 999, 10).at(-1)).toBe(1000);
   });
 
   it("katman pivotunun sayfadaki yolu; kamera hesaba katılır", () => {

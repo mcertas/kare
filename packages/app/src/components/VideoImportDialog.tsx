@@ -40,7 +40,8 @@ function Dialog({ name, info, fps, frame, duration, onClose }: DialogProps) {
   const [from, setFrom] = useState(0);
   const [to, setTo] = useState(seconds(info.duration));
   const [step, setStep] = useState(1);
-  const [startFrame, setStartFrame] = useState(frame);
+  // 0. kare kurulum karesidir; oradayken dizi 1. kareden başlar (v2.27).
+  const [startFrame, setStartFrame] = useState(Math.max(1, frame));
   const [half, setHalf] = useState(false);
   const [guide, setGuide] = useState(true);
   const okRef = useRef<HTMLButtonElement>(null);
@@ -159,8 +160,8 @@ function Dialog({ name, info, fps, frame, duration, onClose }: DialogProps) {
           {plan.truncated
             ? ` ${t("Only the first {max} frames are imported; choose a shorter range for the rest.", { max: MAX_VIDEO_FRAMES })}`
             : ""}
-          {end > duration
-            ? ` ${t("The document gets longer: {end} frames instead of {duration}.", { end, duration })}`
+          {end - 1 > duration
+            ? ` ${t("The document gets longer: {end} frames instead of {duration}.", { end: end - 1, duration })}`
             : ""}
         </p>
         <div className="modal-actions">

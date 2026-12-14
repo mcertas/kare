@@ -324,8 +324,8 @@ export function useImports(env: ImportsEnv) {
               ...(plan.truncated
                 ? [t("Only the first {max} frames were imported.", { max: sources.length })]
                 : []),
-              ...(endFrame > current.meta.duration
-                ? [t("The document is now {n} frames long.", { n: endFrame })]
+              ...(endFrame - 1 > current.meta.duration
+                ? [t("The document is now {n} frames long.", { n: endFrame - 1 })]
                 : []),
               options.guide
                 ? t("It's a guide layer: draw the clean lines on a new layer above it.")
@@ -394,7 +394,8 @@ export function useImports(env: ImportsEnv) {
         });
         store.execute(command);
         editor.setActiveLayer(layerId);
-        const extended = endFrame > current.meta.duration;
+        // Süre son karedir (v2.27); dizinin son karesi endFrame − 1.
+        const extended = endFrame - 1 > current.meta.duration;
         setNotice({
           kind: "info",
           text: [
@@ -416,7 +417,7 @@ export function useImports(env: ImportsEnv) {
                       }),
                 ]
               : []),
-            ...(extended ? [t("The document is now {n} frames long.", { n: endFrame })] : []),
+            ...(extended ? [t("The document is now {n} frames long.", { n: endFrame - 1 })] : []),
             options.guide
               ? t("It's a guide layer: draw the clean lines on a new layer above it.")
               : "",

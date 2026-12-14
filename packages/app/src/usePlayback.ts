@@ -2,6 +2,7 @@ import type { AudioTrack } from "@kare/core";
 import type { Editor } from "@kare/tools";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { audioEngine, type AudioPlayback } from "./audio/engine";
+import { FIRST_FRAME } from "@kare/core";
 
 export interface Playback {
   playing: boolean;
@@ -32,11 +33,13 @@ export function usePlayback(
 
   useEffect(() => {
     if (!playing) return;
+    // Kareler 1..süre oynar; 0. kare kurulum karesidir (Moho gibi, v2.27). Kurulum karesinden ya
+    // da sondan oynatılınca 1. kareden başlar.
+    const last = Math.max(FIRST_FRAME, duration);
     let startFrame = editor.getState().frame;
-    // Sondaysa baştan başla.
-    if (startFrame >= duration - 1) {
-      startFrame = 0;
-      editor.setFrame(0);
+    if (startFrame < FIRST_FRAME || startFrame >= last) {
+      startFrame = FIRST_FRAME;
+      editor.setFrame(FIRST_FRAME);
     }
     let start = performance.now();
     let sound: AudioPlayback | null = audioEngine.play(audioRef.current, fps, startFrame);
@@ -44,17 +47,17 @@ export function usePlayback(
     let raf = 0;
     const tick = (now: number) => {
       let frame = sound ? sound.frame() : startFrame + Math.floor(((now - start) / 1000) * fps);
-      if (frame >= duration) {
+      if (frame > last) {
         if (!loopRef.current) {
-          editor.setFrame(duration - 1);
+          editor.setFrame(last);
           setPlaying(false);
           return;
         }
-        // Başa dön; ses de baştan çalsın.
-        startFrame = 0;
+        // 1. kareye dön; ses de oradan çalsın.
+        startFrame = FIRST_FRAME;
         start = now;
-        sound = audioEngine.play(audioRef.current, fps, 0);
-        frame = 0;
+        sound = audioEngine.play(audioRef.current, fps, FIRST_FRAME);
+        frame = FIRST_FRAME;
       }
       editor.setFrame(frame);
       raf = requestAnimationFrame(tick);

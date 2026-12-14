@@ -6,6 +6,7 @@ import { findLayer } from "../layers";
 import { activeSwitchChild } from "../scene";
 import { mouthLayers, type Mouth, type MouthCue } from "../phonemes";
 import { patchDocument } from "./animation";
+import { lastFrame } from "../frames";
 
 // Ses izleri ve zaman çizelgesi işaretçileri.
 
@@ -14,7 +15,8 @@ export function createAudioTrack(
   src: string,
   values: Partial<Omit<AudioTrack, "id" | "name" | "src">> = {},
 ): AudioTrack {
-  return { id: createId("aud"), name, src, startFrame: 0, volume: 1, muted: false, ...values };
+  // Ses 1. karede başlar: 0. kare kurulum karesidir, oynatılmaz (v2.27).
+  return { id: createId("aud"), name, src, startFrame: 1, volume: 1, muted: false, ...values };
 }
 
 export function addAudioTrack(doc: KareDocument, track: AudioTrack): Command {
@@ -202,7 +204,7 @@ export function keySwitchFromLevels(
   });
   // Sesten sonra, önceden orada anahtar yoksa, ses başlamadan önceki şekle dön.
   const after = existing?.keys.find((k) => k.frame >= end);
-  if (count > 0 && !after && end < doc.meta.duration && base !== null) {
+  if (count > 0 && !after && end <= lastFrame(doc.meta) && base !== null) {
     channel = upsertKey(channel, { frame: end, value: base, interpolation: "step" });
   }
   const animation =

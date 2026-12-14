@@ -126,9 +126,10 @@ describe("Candle Flame örneği", () => {
     const flame = doc.layers.find((l) => l.type === "switch");
     if (flame?.type !== "switch") throw new Error("alev yok");
     expect(flame.children.map((c) => c.name)).toEqual(
-      Array.from({ length: 12 }, (_, i) => `Frame ${i * 2}`),
+      // 1. kareden başlar (0. kare kurulum karesi, v2.27): Frame 1, Frame 3… Frame 23.
+      Array.from({ length: 12 }, (_, i) => `Frame ${1 + i * 2}`),
     );
-    // Her karede tek bir alev çizimi görünür: 3. karede 2. karenin çizimi.
+    // Her karede tek bir alev çizimi görünür: 4. karede 3. karenin çizimi.
     const shown = (frame: number) => {
       const layers = evaluate(doc, frame).layers.filter(
         (l) => l.kind === "vector" && l.visible && l.shapes[0]?.style.fill === "#ff9f1c",
@@ -136,9 +137,9 @@ describe("Candle Flame örneği", () => {
       expect(layers).toHaveLength(1);
       return layers[0]?.id;
     };
-    expect(shown(3)).toBe(flame.children[1]?.id);
-    expect(shown(23)).toBe(flame.children[11]?.id);
-    expect(shown(0)).not.toBe(shown(2));
+    expect(shown(4)).toBe(flame.children[1]?.id);
+    expect(shown(24)).toBe(flame.children[11]?.id);
+    expect(shown(1)).not.toBe(shown(3));
   });
 });
 

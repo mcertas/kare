@@ -1,4 +1,7 @@
 import {
+  FIRST_FRAME,
+  lastFrame,
+  playedFrameCount,
   sceneTimeline,
   evaluate,
   withComp,
@@ -129,8 +132,13 @@ function sceneSequence(doc: KareDocument, range: ExportOptions["range"]): Sequen
 export function allScenesSequence(source: KareDocument): Sequence {
   // Oynatıcıyla aynı zincir: sıra ve ses kaydırması tek yerde.
   const timeline = sceneTimeline(source);
+  // Her sahnenin 1..süre kareleri (kurulum karesi yok); etiket zincirdeki sıra.
   const entries = timeline.scenes.flatMap(({ doc, start }) =>
-    Array.from({ length: doc.meta.duration }, (_, frame) => ({ doc, frame, label: start + frame })),
+    exportFrames(doc.meta.duration).map((frame) => ({
+      doc,
+      frame,
+      label: start + frame - FIRST_FRAME,
+    })),
   );
   return { entries, audio: timeline.audio, audioFrom: 0 };
 }
@@ -181,7 +189,7 @@ async function exportPng(
   const renderer = createFrameRenderer(doc, options.scale, options.transparent ? null : "#ffffff");
   const files: Zippable = {};
   const last = frames.at(-1)?.label ?? 0;
-  const digits = String(Math.max(doc.meta.duration - 1, last)).length;
+  const digits = String(Math.max(lastFrame(doc.meta), last)).length;
   // Dosya adları gerçek kare numarasıyla (aralığın 10. karesi kare_0010.png).
   for (const [i, entry] of frames.entries()) {
     throwIfAborted(options.signal);
@@ -522,7 +530,7 @@ export async function exportDocument(
   const doc = comp ? withComp(dressed, comp.id) : dressed;
   const list = exportFrames(doc.meta.duration, options.range);
   const sequence = allScenes ? allScenesSequence(source) : sceneSequence(doc, options.range);
-  const partial = !allScenes && list.length < doc.meta.duration;
+  const partial = !allScenes && list.length < playedFrameCount(doc.meta);
   // Aralık seçiliyse dosya adı hangi kareler olduğunu söyler.
   const range = partial ? `-frames-${list[0]}-${list.at(-1)}` : allScenes ? "-all-scenes" : "";
   const base = fileBaseName(doc, comp?.name, skin?.name) + range;
@@ -542,7 +550,7 @@ export async function exportDocument(
       return {
         blob: new Blob([html], { type: "text/html" }),
         name: `${fileBaseName(doc, comp?.name, skin?.name)}.html`,
-        frames: doc.meta.duration,
+        frames: playedFrameCount(doc.meta),
         audio: doc.audio.length > 0 ? "included" : "none",
       };
     }
