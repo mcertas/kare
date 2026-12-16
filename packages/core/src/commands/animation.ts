@@ -45,6 +45,7 @@ export type DocumentPatch = Partial<
     | "symbols"
     | "palette"
     | "scenes"
+    | "meta"
   >
 >;
 
@@ -311,6 +312,41 @@ export function scaleKeys(
       (frame) => pivot + (frame - pivot) * factor,
     ),
   );
+}
+
+const REVERSED: Readonly<Record<string, string>> = { "ease-in": "ease-out", "ease-out": "ease-in" };
+
+/**
+ * Anahtarların sırasını ters çevirir: ilk anahtarın değeri son kareye gider. Geçiş iki anahtar
+ * arasındaki parçanındır ve parçayla birlikte döner: yavaşlayarak biten hareket yavaş başlar.
+ */
+export function reverseKeys(doc: KareDocument, refs: readonly KeyRef[]): Command {
+  const frames = refs.map((r) => r.frame);
+  const sum = Math.min(...frames) + Math.max(...frames);
+  return editKeys(doc, refs, "Reverse keys", (channel, selected) => {
+    const moving = channel.keys.filter((k) => selected.has(k.frame));
+    const last = moving.at(-1);
+    let next: typeof channel = { keys: channel.keys.filter((k) => !selected.has(k.frame)) };
+    moving.forEach((key, i) => {
+      const segment = i > 0 ? moving[i - 1] : last;
+      if (!segment) return;
+      const turned = i > 0;
+      const [x1 = 0, y1 = 0, x2 = 1, y2 = 1] = segment.params ?? [];
+      const params =
+        turned && segment.interpolation === "bezier" && segment.params
+          ? [1 - x2, 1 - y2, 1 - x1, 1 - y1]
+          : segment.params;
+      next = upsertKey(next, {
+        frame: sum - key.frame,
+        value: key.value,
+        interpolation: turned
+          ? (REVERSED[segment.interpolation] ?? segment.interpolation)
+          : segment.interpolation,
+        ...(params ? { params } : {}),
+      });
+    });
+    return next;
+  });
 }
 
 export function setKeysInterpolation(

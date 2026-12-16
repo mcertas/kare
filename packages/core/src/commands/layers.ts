@@ -3,6 +3,7 @@ import { withoutVisibility } from "../visibility";
 import type {
   LayerTransform,
   BlendMode,
+  ContainerLayer,
   KareDocument,
   Layer,
   LayerBase,
@@ -537,18 +538,30 @@ export function canGroupLayer(doc: KareDocument, id: Id): boolean {
 }
 
 /**
- * Katmanı yerinde yeni bir grubun içine alır (v2.16, Layer → Group Layer). Grup katmanın
- * yerini alır: çizim sırası anahtarlarında ve katmanı gösteren layer comp'larda da. Grubun
- * dönüşümü birimdir; katman ekranda yerinden oynamaz.
+ * Katmanı yerinde yeni bir grubun içine alır (v2.16, Layer → Group Layer).
  */
 export function groupLayer(
   doc: KareDocument,
   id: Id,
   name: string,
 ): { command: Command; layerId: Id } {
+  return wrapLayer(doc, id, createGroupLayer(name), "Group layer");
+}
+
+/**
+ * Katmanı yerinde boş bir kabın (grup, kemik, switch) içine alır. Kap katmanın yerini alır:
+ * çizim sırası anahtarlarında ve katmanı gösteren layer comp'larda da. Kabın dönüşümü birim
+ * etkilidir (yalnızca pivotu olabilir); katman ekranda yerinden oynamaz.
+ */
+export function wrapLayer(
+  doc: KareDocument,
+  id: Id,
+  container: ContainerLayer,
+  label: string,
+): { command: Command; layerId: Id } {
   const location = locateLayer(doc.layers, id);
-  if (!location || !canGroupLayer(doc, id)) throw new Error(`Cannot group layer: ${id}`);
-  const group = createGroupLayer(name, [location.layer]);
+  if (!location || !canGroupLayer(doc, id)) throw new Error(`Cannot wrap layer: ${id}`);
+  const group = { ...container, children: [location.layer] };
   const replace = (list: LayerList) => list.map((l) => (l.id === id ? group : l));
   const parent = location.parent;
   const layers =
@@ -562,11 +575,96 @@ export function groupLayer(
     ? doc.comps.map((c) => (c.layers.includes(id) ? { ...c, layers: [...c.layers, group.id] } : c))
     : undefined;
   return {
-    command: patchDocument(doc, "Group layer", {
+    command: patchDocument(doc, label, {
       layers,
       ...(renamed === doc.animation ? {} : { animation: renamed }),
       ...(comps ? { comps } : {}),
     }),
     layerId: group.id,
   };
+}
+
+/** Grup çözülünce görüntü değişir mi? Değişirse nedeni (arayüzde gösterilir), yoksa `null`. */
+export function ungroupIssue(doc: KareDocument, id: Id): string | null {
+  const location = locateLayer(doc.layers, id);
+  const group = location?.layer;
+  if (group?.type !== "group") return "Only a group can be ungrouped.";
+  if (location?.parent?.type === "switch") return "A drawing of a switch layer can't be ungrouped.";
+  const { animation } = doc;
+  if (animation.layers[id] || animation.visibility?.[id] || animation.layerOrder?.[id]) {
+    return "This group is animated. Delete its keys first, or its layers would lose the movement.";
+  }
+  const identity = ["x", "y", "rotation"].every((p) => Math.abs(group.transform[p as "x"]) < 1e-9);
+  if (!identity || group.transform.scaleX !== 1 || group.transform.scaleY !== 1) {
+    return "This group was moved, turned or scaled. Reset its place first (Transform Layer).";
+  }
+  if (
+    group.mask ||
+    group.effects ||
+    (group.blend && group.blend !== "normal") ||
+    group.timing ||
+    group.followPath ||
+    group.parallax !== undefined ||
+    (group.skins?.length ?? 0) > 0 ||
+    !group.visible ||
+    group.guide
+  ) {
+    return "This group has settings of its own (mask, effects, time, skins…) that its layers would lose.";
+  }
+  return null;
+}
+
+/** Grubu kaldırır; katmanları yerinde, aynı sırada kalır. `ungroupIssue` boş olmalı. */
+export function ungroupLayer(doc: KareDocument, id: Id): { command: Command; layerIds: Id[] } {
+  const location = locateLayer(doc.layers, id);
+  const issue = ungroupIssue(doc, id);
+  if (location?.layer.type !== "group" || issue) throw new Error(issue ?? "Not a group");
+  const { children, opacity } = location.layer;
+  const inner = opacity === 1 ? children : children.map((l) => fade(doc, l, opacity));
+  const replace = (list: LayerList) => list.flatMap((l) => (l.id === id ? inner : [l]));
+  const layers = location.parent
+    ? mapLayer(doc.layers, location.parent.id, (p) =>
+        isContainer(p) ? { ...p, children: replace(p.children) } : p,
+      )
+    : replace(doc.layers);
+  return {
+    command: patchDocument(doc, "Ungroup layer", { layers }),
+    layerIds: children.map((l) => l.id),
+  };
+}
+
+/** Grubun saydamlığı alt katmanlarına geçer (anahtarlı saydamlık kendi değerinde kalır). */
+function fade(doc: KareDocument, layer: Layer, opacity: number): Layer {
+  return doc.animation.layers[layer.id]?.opacity
+    ? layer
+    : { ...layer, opacity: layer.opacity * opacity };
+}
+
+/**
+ * Yalnızca bu katmanı (ve içindekileri) gösterir: yolundaki her düzeyde kardeşleri gizlenir.
+ * Switch'in çizimlerine dokunulmaz; onlardan zaten biri görünür.
+ */
+export function showOnlyLayer(doc: KareDocument, id: Id): Command {
+  const location = locateLayer(doc.layers, id);
+  if (!location) throw new Error(`Layer not found: ${id}`);
+  const path = new Set([id, ...location.ancestors.map((a) => a.id)]);
+  const walk = (layers: LayerList, hide: boolean): LayerList =>
+    layers.map((l) => {
+      if (!path.has(l.id)) return hide && l.visible ? { ...l, visible: false } : l;
+      const shown = l.visible ? l : { ...l, visible: true };
+      return l.id !== id && isContainer(shown)
+        ? { ...shown, children: walk(shown.children, shown.type !== "switch") }
+        : shown;
+    });
+  return editLayers(doc, "Show only this layer", (layers) => walk(layers, true));
+}
+
+/** Bütün katmanların göz düğmesini açar. */
+export function showAllLayers(doc: KareDocument): Command {
+  const walk = (layers: LayerList): LayerList =>
+    layers.map((l) => {
+      const shown = l.visible ? l : { ...l, visible: true };
+      return isContainer(shown) ? { ...shown, children: walk(shown.children) } : shown;
+    });
+  return editLayers(doc, "Show all layers", walk);
 }
