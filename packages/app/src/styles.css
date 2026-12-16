@@ -1007,6 +1007,14 @@ button.primary {
   left: 0;
 }
 
+/* Yalnızca oynatılacak kareler seçildiyse cetvelin altında şerit. */
+.play-range {
+  position: absolute;
+  bottom: 0;
+  height: 4px;
+  background: var(--accent);
+}
+
 .ruler {
   position: relative;
   border-bottom: 1px solid var(--border);

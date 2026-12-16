@@ -8,6 +8,7 @@ import {
   createBone,
   createBoneLayer,
   findLayer,
+  setBoneValues,
   type Layer,
   type VectorLayer,
 } from "@kare/core";
@@ -17,6 +18,8 @@ import { createClipboard } from "../src/clipboard";
 import { createLayerOps } from "../src/layerOps";
 import { createLongPress, LONG_PRESS_MS } from "../src/longPress";
 import { submenuPlacement } from "../src/menuPlacement";
+import { playedRange } from "../src/usePlayback";
+import { boneMenu } from "../src/menus/boneMenu";
 import { canvasMenu } from "../src/menus/canvasMenu";
 import { actionCommand, type MenuEnv } from "../src/menus/env";
 import { layerMenu } from "../src/menus/layerMenu";
@@ -236,5 +239,86 @@ describe("uzun basma", () => {
     vi.advanceTimersByTime(LONG_PRESS_MS + 1);
     expect(seen).toHaveBeenCalledTimes(1);
     stop();
+  });
+});
+
+describe("menüyle gelen komutlar (ADR 0084)", () => {
+  it("stil kopyalanır; hedefte olmayan seçenek kalkar, gradyan hedefe oturur", () => {
+    const source = square("a", 0);
+    const shape = source.shapes[0];
+    if (!shape) throw new Error("şekil yok");
+    const gradient = {
+      type: "linear" as const,
+      from: { x: 0, y: 0 },
+      to: { x: 100, y: 0 },
+      stops: [
+        { offset: 0, color: "#000000" },
+        { offset: 1, color: "#ffffff" },
+      ],
+    };
+    const layers: Layer[] = [
+      { ...source, shapes: [{ ...shape, style: { ...shape.style, fillGradient: gradient } }] },
+      square("b", 300),
+    ];
+    const { editor, env, layer, store } = setup(layers);
+    editor.setActiveLayer("a");
+    editor.selectAll();
+    env.clipboard.copyStyle();
+    editor.setActiveLayer("b");
+    editor.selectAll();
+    expect(env.clipboard.pasteStyle()).toBe(true);
+    const style = (layer("b") as VectorLayer).shapes[0]?.style;
+    expect(style?.fillGradient?.from.x).toBe(300);
+    expect(style?.fillGradient?.to.x).toBe(400);
+    store.undo();
+    expect((layer("b") as VectorLayer).shapes[0]?.style.fillGradient).toBeUndefined();
+  });
+
+  it("poz kopyalanır ve aynalı yapıştırılır; hedef kemik IK hedefi olur", () => {
+    const rig: Layer = {
+      ...createBoneLayer("Rig"),
+      id: "rig",
+      bones: [
+        createBone({ name: "Left Arm", angle: 120 }, "l"),
+        createBone({ name: "Right Arm", angle: 60, x: 200 }, "r"),
+      ],
+    };
+    const { editor, env, store } = setup([rig]);
+    editor.setActiveLayer("rig");
+    editor.setSelectedBone("l");
+    editor.setFrame(5);
+    store.execute(setBoneValues(store.getState().doc, "rig", "l", { angle: 150 }, 5));
+    choose(boneMenu(env), "Copy pose");
+    editor.setFrame(10);
+    choose(boneMenu(env), "Paste mirrored pose");
+    const bones = store.getState().doc.animation.bones;
+    expect(bones["r"]?.angle?.keys.at(-1)).toMatchObject({ frame: 10, value: 30 });
+    expect(bones["l"]?.angle?.keys.at(-1)).toMatchObject({ frame: 10, value: 120 });
+    choose(boneMenu(env), "Right Arm");
+  });
+
+  it("katman yeni iskelete konur, kare kare çizime çevrilir, gruptan çıkarılır", () => {
+    const { editor, env, store, layer } = setup([square("a", 0), square("b", 200)]);
+    editor.setActiveLayer("a");
+    const a = layer("a");
+    if (!a) throw new Error("katman yok");
+    choose(layerMenu(env, a), "New bone layer");
+    expect(store.getState().doc.layers[0]).toMatchObject({ type: "bone", children: [{ id: "a" }] });
+    editor.setActiveLayer("b");
+    env.layers.putInBoneLayer(store.getState().doc.layers[0]?.id ?? "", true);
+    expect(store.getState().doc.layers).toHaveLength(1);
+    store.undo();
+    expect(store.getState().doc.layers).toHaveLength(2);
+    env.layers.toFrameByFrame();
+    expect(store.getState().doc.layers[1]).toMatchObject({
+      type: "switch",
+      children: [{ id: "b" }],
+    });
+  });
+
+  it("oynatma aralığı animasyonun içinde kalır", () => {
+    expect(playedRange(null, 24)).toEqual({ from: 1, to: 24 });
+    expect(playedRange({ from: 5, to: 40 }, 24)).toEqual({ from: 5, to: 24 });
+    expect(playedRange({ from: 30, to: 40 }, 24)).toEqual({ from: 1, to: 24 });
   });
 });

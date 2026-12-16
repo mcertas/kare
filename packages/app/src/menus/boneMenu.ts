@@ -1,5 +1,8 @@
 import {
+  baseBoneValues,
   bonesAtFrame,
+  canTargetBone,
+  resetBones,
   canReparentBone,
   deleteBone,
   evaluateBoneValues,
@@ -62,6 +65,11 @@ export function boneMenu(env: MenuEnv, rename?: () => void): MaybeItem[] {
   const setParent = (id: Id | null) =>
     store.execute(setBoneParentAt(doc(), layer.id, bone.id, id, frame, interpolation));
   const reset = boneStretchReset(editor, doc());
+  const now = evaluateBoneValues(doc().animation, bone, frame);
+  const rest = baseBoneValues(bone);
+  const posed = (Object.keys(rest) as (keyof BoneValues)[]).some(
+    (p) => Math.abs(now[p] - rest[p]) > 1e-9,
+  );
   const shown = keyedVisible(doc().animation, bone.id, frame);
   const { target, ...withoutTarget } = bone.constraints ?? {};
   const targetBone = target && layer.bones.find((b) => b.id === target.boneId);
@@ -84,12 +92,42 @@ export function boneMenu(env: MenuEnv, rename?: () => void): MaybeItem[] {
           ),
         ),
     },
+    posed && {
+      label: t("Reset bone"),
+      title: t("Back to the setup pose on this frame"),
+      onSelect: () =>
+        store.execute(resetBones(doc(), layer.id, frame, new Set([bone.id]), interpolation)),
+    },
     reset && {
       label: t("Reset stretch"),
       title: t("Back to its setup length on this frame"),
       onSelect: () => store.execute(reset),
     },
     "separator",
+    {
+      label: t("Copy pose"),
+      title: t("The whole skeleton as it is on this frame"),
+      onSelect: () => {
+        const text = env.clipboard.copyPose();
+        if (text) env.notify(text);
+      },
+    },
+    env.clipboard.canPastePose() && {
+      label: t("Paste pose"),
+      onSelect: () => void env.clipboard.pastePose(false),
+    },
+    env.clipboard.canPastePose() && {
+      label: t("Paste mirrored pose"),
+      title: t(
+        "Left and right swap, for the other step of a walk. Bones pair by name: Left Arm and Right Arm, leg_L and leg_R.",
+      ),
+      onSelect: () => void env.clipboard.pastePose(true),
+    },
+    frame > 0 && {
+      label: t("Reset whole pose"),
+      title: t("Every bone back to the setup pose on this frame"),
+      onSelect: () => store.execute(resetBones(doc(), layer.id, frame, undefined, interpolation)),
+    },
     {
       label: t("Save pose"),
       title: t("Keep the whole skeleton's pose in the pose library"),
@@ -116,6 +154,33 @@ export function boneMenu(env: MenuEnv, rename?: () => void): MaybeItem[] {
             onSelect: () => setParent(b.id),
           })),
       ],
+    },
+    {
+      label: t("Use as IK target for"),
+      title: t("That bone and its parent turn so that its tip reaches this bone"),
+      items: layer.bones
+        .filter(
+          (b) =>
+            b.id !== bone.id &&
+            canTargetBone(layer.bones, b.id, bone.id, b.constraints?.target?.chain ?? 2),
+        )
+        .map((b) => ({
+          label: b.name,
+          checked: b.constraints?.target?.boneId === bone.id,
+          onSelect: () =>
+            store.execute(
+              setBoneConstraints(
+                doc(),
+                layer.id,
+                b.id,
+                {
+                  ...b.constraints,
+                  target: { chain: 2, ...b.constraints?.target, boneId: bone.id },
+                },
+                "Set IK target",
+              ),
+            ),
+        })),
     },
     target && {
       label: targetBone

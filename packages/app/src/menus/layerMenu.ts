@@ -1,6 +1,12 @@
 import {
   bindLayer,
   canFlexiBind,
+  canGroupLayer,
+  canMoveLayer,
+  flattenLayers,
+  isContainer,
+  showAllLayers,
+  showOnlyLayer,
   findLayer,
   flexiBindLayer,
   layerVisibleAt,
@@ -12,6 +18,7 @@ import {
   type Id,
   type Layer,
 } from "@kare/core";
+import { setCollapsedLayers } from "../collapsedLayers";
 import { t } from "../i18n";
 import { addToLibrary } from "../library";
 import type { MenuEnv } from "./env";
@@ -61,6 +68,45 @@ export function bindLayerMenu(env: MenuEnv, layerId: Id): MenuGroup | null {
   };
 }
 
+const anyHidden = (layers: readonly Layer[]): boolean =>
+  layers.some(
+    (l) => !l.visible || (isContainer(l) && l.type !== "switch" && anyHidden(l.children)),
+  );
+
+/** Katmanı bir iskelete koyma: var olan kemik katmanları ya da yeni bir tane. */
+export function putInBoneMenu(env: MenuEnv, layer: Layer): MenuGroup | null {
+  const doc = env.store.getState().doc;
+  if (rigOf(doc, layer.id) || !canGroupLayer(doc, layer.id) || layer.type === "bone") return null;
+  const rigs = flattenLayers(doc.layers).flatMap(({ layer: l }) =>
+    l.type === "bone" && canMoveLayer(doc, layer.id, l.id, "into") ? [l] : [],
+  );
+  return {
+    label: t("Put in bone layer"),
+    title: t("A skeleton moves only the drawings inside its layer"),
+    items: [
+      ...rigs.flatMap((rig) => [
+        { heading: rig.name },
+        canFlexiBind(layer) && rig.bones.length > 0
+          ? {
+              label: t("Bends with the bones"),
+              onSelect: () => env.layers.putInBoneLayer(rig.id, true),
+            }
+          : null,
+        {
+          label: rig.bones.length > 0 ? t("Bind it later") : t("Put inside"),
+          onSelect: () => env.layers.putInBoneLayer(rig.id, false),
+        },
+      ]),
+      "separator" as const,
+      {
+        label: t("New bone layer"),
+        title: t("Wraps this layer; then draw bones with Add Bone"),
+        onSelect: () => env.layers.putInBoneLayer(null, false),
+      },
+    ].filter((item) => item !== null),
+  };
+}
+
 async function saveToLibrary(env: MenuEnv, layerId: Id) {
   const pkg = packageLayer(env.store.getState().doc, layerId);
   if (!pkg) return;
@@ -98,8 +144,13 @@ export function layerMenu(env: MenuEnv, layer: Layer, rename?: () => void): Mayb
     },
     env.action("edit.paste"),
     "separator",
-    env.action("layer.group"),
+    env.action("layer.group", t("Group")),
+    env.action("layer.ungroup", t("Ungroup")),
+    putInBoneMenu(env, layer),
     bindLayerMenu(env, layer.id),
+    "separator",
+    env.action("edit.flipHorizontal", t("Flip horizontally")),
+    env.action("edit.flipVertical", t("Flip vertically")),
     "separator",
     {
       label: visible ? t("Hide") : t("Show"),
@@ -109,6 +160,15 @@ export function layerMenu(env: MenuEnv, layer: Layer, rename?: () => void): Mayb
     keyed && {
       label: layer.visible ? t("Hide on every frame") : t("Show on every frame"),
       onSelect: () => show(!layer.visible, null),
+    },
+    {
+      label: t("Show only this"),
+      title: t("Hide every other layer on every frame"),
+      onSelect: () => store.execute(showOnlyLayer(store.getState().doc, layer.id)),
+    },
+    anyHidden(doc.layers) && {
+      label: t("Show all layers"),
+      onSelect: () => store.execute(showAllLayers(store.getState().doc)),
     },
     {
       label: layer.locked ? t("Unlock") : t("Lock"),
@@ -136,6 +196,7 @@ export function layerMenu(env: MenuEnv, layer: Layer, rename?: () => void): Mayb
         env.store.execute(setLayerGuide(env.store.getState().doc, layer.id, !layer.guide)),
     },
     env.action("layer.convertToSymbol"),
+    !isContainer(layer) && env.action("layer.frameByFrame", t("Convert to frame-by-frame")),
     { label: t("Add to library"), onSelect: () => void saveToLibrary(env, layer.id) },
     "separator",
     env.action("layer.delete", t("Delete")),
@@ -144,10 +205,20 @@ export function layerMenu(env: MenuEnv, layer: Layer, rename?: () => void): Mayb
 
 /** Katman listesinin boş yerinin menüsü. */
 export function layerListMenu(env: MenuEnv): MaybeItem[] {
+  const doc = env.store.getState().doc;
+  const groups = flattenLayers(doc.layers).flatMap(({ layer }) =>
+    isContainer(layer) ? [layer.id] : [],
+  );
   return [
     { heading: t("New layer") },
     ...newLayerCommands(env.store, env.editor, env.layers),
     "separator",
     env.action("edit.paste"),
+    anyHidden(doc.layers) && {
+      label: t("Show all layers"),
+      onSelect: () => env.store.execute(showAllLayers(env.store.getState().doc)),
+    },
+    groups.length > 0 && { label: t("Expand all"), onSelect: () => setCollapsedLayers([]) },
+    groups.length > 0 && { label: t("Collapse all"), onSelect: () => setCollapsedLayers(groups) },
   ];
 }

@@ -80,6 +80,10 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Copy | <kbd>Ctrl+C</kbd> |
 | Paste | <kbd>Ctrl+V</kbd> |
 | Duplicate | <kbd>Ctrl+D</kbd> |
+| Copy Style | <kbd>Ctrl+Alt+C</kbd> |
+| Paste Style | <kbd>Ctrl+Alt+V</kbd> |
+| Flip Horizontally | — |
+| Flip Vertically | — |
 | Delete | <kbd>Delete</kbd> or <kbd>Backspace</kbd> |
 | Select All | <kbd>Ctrl+A</kbd> |
 | Deselect | <kbd>Escape</kbd> |
@@ -122,6 +126,8 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Duplicate Layer | — |
 | Delete Layer | — |
 | Group Layer | <kbd>Ctrl+G</kbd> |
+| Ungroup Layer | <kbd>Ctrl+Shift+G</kbd> |
+| Convert to Frame-by-Frame | — |
 | Convert to Symbol… | — |
 | Particles from Selected Shapes | — |
 | Follow Path… | — |

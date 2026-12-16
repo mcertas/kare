@@ -18,6 +18,7 @@ import { treeRows } from "../tree";
 import { Icon } from "./Icon";
 import { FLOATING_PANEL_TITLES, type FloatingPanelId } from "./LayerPanels";
 import { useMenu } from "./MenuHost";
+import { setCollapsedLayers, useCollapsedLayers } from "../collapsedLayers";
 import { layerListMenu, layerMenu } from "../menus/layerMenu";
 import { PanelSection } from "./PanelSection";
 import { TreeGuides } from "./TreeGuides";
@@ -110,7 +111,7 @@ export function LayerPanel({
   frame = null,
   onOpenPanel,
 }: LayerPanelProps) {
-  const [collapsed, setCollapsed] = useState<ReadonlySet<Id>>(new Set());
+  const collapsed = useCollapsedLayers();
   const [renaming, setRenaming] = useState<Id | null>(null);
   const [drop, setDrop] = useState<{ id: Id; position: DropPosition } | null>(null);
   const dragId = useRef<Id | null>(null);
@@ -232,7 +233,7 @@ export function LayerPanel({
                     e.stopPropagation();
                     const next = new Set(collapsed);
                     if (!next.delete(layer.id)) next.add(layer.id);
-                    setCollapsed(next);
+                    setCollapsedLayers(next);
                   }}
                 >
                   {collapsed.has(layer.id) ? "▸" : "▾"}

@@ -90,3 +90,18 @@ export function clickKeySelection(
   }
   return allSelected ? next : new Map(refs.map((r) => [idOf(r), r]));
 }
+
+/** Verilen kanalların, ana zamanda `from` karesinden sonraki (dahil) bütün anahtarları. */
+export function channelKeysFrom(
+  doc: KareDocument,
+  channels: readonly KeyRef["channel"][],
+  from: number,
+  timeOf: TimeOf,
+): KeyRef[] {
+  return channels.flatMap((channel) => {
+    const time = timeOf(channel);
+    return (getChannel(doc.animation, channel)?.keys ?? []).flatMap((k) =>
+      place(time.toGlobal(k.frame)) >= from ? [{ channel, frame: k.frame }] : [],
+    );
+  });
+}

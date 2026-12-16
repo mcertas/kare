@@ -32,7 +32,9 @@ import {
 import { selectedShapes, shapePointIds, type CanvasPick } from "@kare/tools";
 import { msg, t, translate } from "../i18n";
 import { boneMenu } from "./boneMenu";
+import { clearDrawingItem, holdMenu } from "./drawingMenu";
 import type { MenuEnv } from "./env";
+import { putInBoneMenu } from "./layerMenu";
 import type { ContextMenuItem, MaybeItem, MenuGroup } from "./menu";
 import { newLayerCommands } from "./newLayer";
 
@@ -240,7 +242,11 @@ function shapeMenu(env: MenuEnv, layer: VectorLayer, pick: CanvasPick): MaybeIte
     env.action("edit.copy"),
     env.action("edit.paste"),
     env.action("edit.duplicate"),
+    env.action("edit.copyStyle", t("Copy style")),
+    env.action("edit.pasteStyle", t("Paste style")),
     "separator",
+    env.action("edit.flipHorizontal", t("Flip horizontally")),
+    env.action("edit.flipVertical", t("Flip vertically")),
     {
       label: t("Order"),
       items: ORDER.map(({ direction, label }) => ({
@@ -254,6 +260,7 @@ function shapeMenu(env: MenuEnv, layer: VectorLayer, pick: CanvasPick): MaybeIte
       onSelect: () => env.editor.perform({ type: "combine" }),
     },
     bindPointsMenu(env, layer),
+    putInBoneMenu(env, layer),
     env.action("layer.emitParticles", t("Particles from this shape")),
     "separator",
     ...selectLayerItems(env, pick),
@@ -344,7 +351,12 @@ function activeLayerItems(env: MenuEnv, pick: CanvasPick): MaybeItem[] {
     return under ? [{ label: t("Edit text"), onSelect: () => editText(env, layer.id) }] : [];
   }
   if (layer.type === "raster" || layer.type === "switch") {
-    return [env.action("animation.newDrawing"), env.action("animation.duplicateDrawing")];
+    return [
+      env.action("animation.newDrawing"),
+      env.action("animation.duplicateDrawing"),
+      holdMenu(env, layer.id),
+      clearDrawingItem(env, layer),
+    ];
   }
   if (layer.type === "warp") {
     const ids = layer.mesh.points.map((p) => p.id).filter((id) => selection.has(id));

@@ -1,5 +1,8 @@
 import {
+  addClip,
   addMarker,
+  createClip,
+  insertFrames,
   createMarker,
   deleteAudioTrack,
   deleteClips,
@@ -16,6 +19,8 @@ import {
 } from "@kare/core";
 import { addKeysCommand } from "../addKeys";
 import { t, translate } from "../i18n";
+import type { Playback } from "../usePlayback";
+import { holdMenu } from "./drawingMenu";
 import type { MenuEnv } from "./env";
 import type { MaybeItem, MenuGroup } from "./menu";
 
@@ -44,8 +49,35 @@ function addMarkerHere(env: MenuEnv, frame: number, edit: (id: Id) => void) {
   edit(marker.id);
 }
 
+const FRAME_COUNTS = [1, 2, 4, 6, 12, 24] as const;
+
+/** Araya kare ekleme ve çıkarma; bütün katmanlar, ses ve işaretçiler birlikte kayar. */
+export function insertFramesMenus(env: MenuEnv, frame: number): MaybeItem[] {
+  if (env.editor.getState().actionId !== null || frame < 1) return [];
+  const menu = (sign: 1 | -1): MenuGroup => ({
+    label: sign > 0 ? t("Insert frames here") : t("Remove frames from here"),
+    title:
+      sign > 0
+        ? t("Everything from this frame on moves later, in every layer")
+        : t("Removes these frames and their keys in every layer; what follows moves earlier"),
+    items: FRAME_COUNTS.map((count) => ({
+      label: count === 1 ? t("1 frame") : t("{n} frames", { n: count }),
+      onSelect: () => {
+        env.stopPlayback();
+        env.store.execute(insertFrames(env.store.getState().doc, frame, sign * count));
+      },
+    })),
+  });
+  return [menu(1), menu(-1)];
+}
+
 /** Cetvelin menüsü; kare açılmadan önce o kareye gidilmiş olur. */
-export function rulerMenu(env: MenuEnv, frame: number, edit: (id: Id) => void): MaybeItem[] {
+export function rulerMenu(
+  env: MenuEnv,
+  frame: number,
+  edit: (id: Id) => void,
+  playback: Pick<Playback, "range" | "setRange">,
+): MaybeItem[] {
   const main = env.editor.getState().actionId === null;
   const { duration } = env.store.getState().doc.meta;
   return [
@@ -61,7 +93,29 @@ export function rulerMenu(env: MenuEnv, frame: number, edit: (id: Id) => void): 
         onSelect: () =>
           env.store.execute(updateMeta(env.store.getState().doc, { duration: frame })),
       },
+    ...insertFramesMenus(env, frame),
     "separator",
+    frame > 0 &&
+      frame < duration && {
+        label: t("Play from here"),
+        title: t("Playback starts and loops from this frame; export isn't affected"),
+        onSelect: () => {
+          const to = playback.range?.to ?? duration;
+          playback.setRange({ from: frame, to: to > frame ? to : duration });
+        },
+      },
+    frame > 1 && {
+      label: t("Play to here"),
+      title: t("Playback stops or loops at this frame; export isn't affected"),
+      onSelect: () => {
+        const from = playback.range?.from ?? 1;
+        playback.setRange({ from: from < frame ? from : 1, to: frame });
+      },
+    },
+    playback.range !== null && {
+      label: t("Play the whole animation"),
+      onSelect: () => playback.setRange(null),
+    },
     env.action("playback.toggle"),
     env.action("animation.onionSkin", t("Onion skin")),
     main && env.action("animation.exposureSheet"),
@@ -76,6 +130,7 @@ export function trackMenu(
   paste: MaybeItem,
 ): MaybeItem[] {
   const main = env.editor.getState().actionId === null;
+  const layerId = env.editor.getState().activeLayerId;
   const newKeys: MenuGroup = {
     label: t("Interpolation for new keys"),
     items: interpolationItems(
@@ -96,7 +151,10 @@ export function trackMenu(
     paste,
     env.action("animation.newDrawing", t("New drawing here")),
     env.action("animation.duplicateDrawing", t("Duplicate drawing here")),
+    layerId !== null && holdMenu(env, layerId),
     main && { label: t("Add marker here"), onSelect: () => addMarkerHere(env, frame, edit) },
+    "separator",
+    ...insertFramesMenus(env, frame),
     "separator",
     newKeys,
   ];
@@ -152,6 +210,18 @@ export function clipMenu(env: MenuEnv, clip: ActionClip): MaybeItem[] {
       })),
     },
     "separator",
+    action && {
+      label: t("Duplicate after it"),
+      onSelect: () =>
+        env.mainStore.execute(
+          addClip(doc(), {
+            ...clip,
+            ...createClip(clip.actionId, clip.start + (action.duration * clip.repeat) / clip.speed),
+            repeat: clip.repeat,
+            speed: clip.speed,
+          }),
+        ),
+    },
     {
       label: t("Delete"),
       shortcut: "Delete",

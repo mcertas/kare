@@ -10,6 +10,23 @@ export interface Playback {
   setLoop: (loop: boolean) => void;
   toggle: () => void;
   stop: () => void;
+  /** Yalnızca bu kareler oynar (ikisi de dahil); `null`: bütün animasyon. Dışa aktarma değişmez. */
+  range: PlayRange | null;
+  setRange: (range: PlayRange | null) => void;
+}
+
+export interface PlayRange {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** Oynatılacak kareler: aralık animasyonun dışına taşarsa kırpılır, boş kalırsa hepsi oynar. */
+export function playedRange(range: PlayRange | null, duration: number): PlayRange {
+  const last = Math.max(FIRST_FRAME, duration);
+  if (!range) return { from: FIRST_FRAME, to: last };
+  const from = Math.max(FIRST_FRAME, range.from);
+  const to = Math.min(last, range.to);
+  return from < to ? { from, to } : { from: FIRST_FRAME, to: last };
 }
 
 /**
@@ -25,6 +42,8 @@ export function usePlayback(
 ): Playback {
   const [playing, setPlaying] = useState(false);
   const [loop, setLoop] = useState(true);
+  const [range, setRange] = useState<PlayRange | null>(null);
+  const { from: first, to: last } = playedRange(range, duration);
   const loopRef = useRef(loop);
   loopRef.current = loop;
   // Oynatma sırasında ses izleri değişirse (ör. sessize alma) baştan kurmak için.
@@ -35,11 +54,10 @@ export function usePlayback(
     if (!playing) return;
     // Kareler 1..süre oynar; 0. kare kurulum karesidir (Moho gibi, v2.27). Kurulum karesinden ya
     // da sondan oynatılınca 1. kareden başlar.
-    const last = Math.max(FIRST_FRAME, duration);
     let startFrame = editor.getState().frame;
-    if (startFrame < FIRST_FRAME || startFrame >= last) {
-      startFrame = FIRST_FRAME;
-      editor.setFrame(FIRST_FRAME);
+    if (startFrame < first || startFrame >= last) {
+      startFrame = first;
+      editor.setFrame(first);
     }
     let start = performance.now();
     let sound: AudioPlayback | null = audioEngine.play(audioRef.current, fps, startFrame);
@@ -53,11 +71,11 @@ export function usePlayback(
           setPlaying(false);
           return;
         }
-        // 1. kareye dön; ses de oradan çalsın.
-        startFrame = FIRST_FRAME;
+        // İlk kareye dön; ses de oradan çalsın.
+        startFrame = first;
         start = now;
-        sound = audioEngine.play(audioRef.current, fps, FIRST_FRAME);
-        frame = FIRST_FRAME;
+        sound = audioEngine.play(audioRef.current, fps, first);
+        frame = first;
       }
       editor.setFrame(frame);
       raf = requestAnimationFrame(tick);
@@ -67,9 +85,9 @@ export function usePlayback(
       cancelAnimationFrame(raf);
       audioEngine.stop();
     };
-  }, [playing, editor, fps, duration]);
+  }, [playing, editor, fps, first, last]);
 
   const toggle = useCallback(() => setPlaying((p) => !p), []);
   const stop = useCallback(() => setPlaying(false), []);
-  return { playing, loop, setLoop, toggle, stop };
+  return { playing, loop, setLoop, toggle, stop, range, setRange };
 }

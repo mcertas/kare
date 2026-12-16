@@ -17,6 +17,21 @@ follows [Semantic Versioning](https://semver.org/).
   rows (add a key, drawing or marker here), curves, markers, action clips, sound tracks and layer
   names. The Menu key, Shift+F10 and a long
   press on a touch screen open the same menus.
+- **New commands**, in those menus and partly in Edit and Layer
+  ([ADR 0084](docs/adr/0084-commands-for-the-menus.md)):
+  - **Flip horizontally / vertically** for selected shapes or a whole layer, **Copy style** and
+    **Paste style** (Ctrl+Alt+C, Ctrl+Alt+V).
+  - Bones: **Reset bone**, **Reset whole pose**, **Copy pose**, **Paste pose** and **Paste mirrored
+    pose** (left and right bones pair by name, for the other step of a walk), **Use as IK target
+    for**.
+  - Layers: **Ungroup** (Ctrl+Shift+G), **Put in bone layer** (bound with bending if you like),
+    **Show only this** and **Show all layers**, **Convert to frame-by-frame**, **Expand all** and
+    **Collapse all**.
+  - Timeline: **Cut keys**, **Duplicate to the current frame**, **Reverse keys**, select the keys of
+    a row, of a layer or everything from a frame on, **Insert frames** and **Remove frames**, **Hold
+    this drawing** for 1–4 frames, **Duplicate after it** for action clips, and **Play from here**
+    and **Play to here** to loop only a part of the animation.
+  - Raster layers: **Clear drawing**; **New Drawing** (Shift+N) works on them too.
 
 ## [2.27.0] — 2026-12-16 · New icons, Moho-style stretching, frame 0 as the setup frame
 

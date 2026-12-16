@@ -1,5 +1,21 @@
 import {
   addLayer,
+  canFlexiBind,
+  canMoveLayer,
+  createBoneLayer,
+  createId,
+  createSwitchLayer,
+  flexiBindLayer,
+  flipLayer,
+  flipShapes,
+  layerKeyFrame,
+  moveLayer,
+  ungroupIssue,
+  ungroupLayer,
+  wrapLayer,
+  type ContainerLayer,
+  type FlipAxis,
+  type Id,
   canGroupLayer,
   centeredTransform,
   convertToSymbol,
@@ -42,6 +58,18 @@ export interface LayerOps {
   /** Etkin katmanı yeni bir grubun içine alır. */
   group(): void;
   canGroup(): boolean;
+  /** Etkin grubu kaldırır, katmanları yerinde kalır; görüntü değişecekse nedenini söyler. */
+  ungroup(): void;
+  canUngroup(): boolean;
+  /** Seçili şekilleri, yoksa etkin katmanı çevirir. */
+  flip(axis: FlipAxis): void;
+  /**
+   * Etkin katmanı iskelete koyar (`rigId` yoksa yeni bir kemik katmanının içine alır);
+   * `bend`: kemiklerle bükülsün diye esnek bağlanır. Tek geri alma adımı.
+   */
+  putInBoneLayer(rigId: Id | null, bend: boolean): void;
+  /** Etkin katmanı kare kare çizime çevirir: yeni bir switch katmanının ilk çizimi olur. */
+  toFrameByFrame(): void;
   /** Etkin katmanı sembole çevirir; engel varsa söyler, uyarı varsa sorar. */
   convertToSymbol(): Promise<void>;
   hasLayer(): boolean;
@@ -90,6 +118,15 @@ export function createLayerOps(store: DocumentStore, editor: Editor): LayerOps {
     if (layer?.type !== "vector") return null;
     const shapes = selectedShapes(layer, editor.getState().selection);
     return shapes.length > 0 ? { layer, shapes } : null;
+  };
+
+  /** Etkin katmanı boş bir kabın içine alır ve kabı etkin yapar. */
+  const wrap = (container: ContainerLayer, label: string) => {
+    const id = active();
+    if (id === null || !canGroupLayer(doc(), id)) return;
+    const { command, layerId } = wrapLayer(doc(), id, container, label);
+    store.execute(command);
+    editor.setActiveLayer(layerId);
   };
 
   return {
@@ -160,6 +197,63 @@ export function createLayerOps(store: DocumentStore, editor: Editor): LayerOps {
       const { command, layerId } = groupLayer(doc(), id, nextLayerName(doc().layers, "Group"));
       store.execute(command);
       editor.setActiveLayer(layerId);
+    },
+    canUngroup: () => {
+      const id = active();
+      return id !== null && findLayer(doc(), id)?.type === "group";
+    },
+    ungroup: () => {
+      const id = active();
+      if (id === null || findLayer(doc(), id)?.type !== "group") return;
+      const issue = ungroupIssue(doc(), id);
+      if (issue) {
+        void showAlert(translate(issue));
+        return;
+      }
+      const { command, layerIds } = ungroupLayer(doc(), id);
+      store.execute(command);
+      const top = layerIds.at(-1);
+      if (top !== undefined) editor.setActiveLayer(top);
+    },
+    flip: (axis) => {
+      const id = active();
+      const layer = id === null ? undefined : findLayer(doc(), id);
+      if (!layer) return;
+      const { selection, frame, actionId } = editor.getState();
+      const at = actionId === null ? layerKeyFrame(doc(), layer.id, frame) : frame;
+      const shapes = layer.type === "vector" ? selectedShapes(layer, selection) : [];
+      store.execute(
+        shapes.length > 0
+          ? flipShapes(doc(), layer.id, new Set(shapes.map((s) => s.id)), axis, at)
+          : flipLayer(doc(), layer.id, axis, at),
+      );
+    },
+    putInBoneLayer: (rigId, bend) => {
+      const id = active();
+      if (id === null) return;
+      if (rigId === null) {
+        wrap(
+          centered(createBoneLayer(nextLayerName(doc().layers, "Bones"))),
+          "Put in new bone layer",
+        );
+        return;
+      }
+      const rig = findLayer(doc(), rigId);
+      if (rig?.type !== "bone" || !canMoveLayer(doc(), id, rigId, "into")) return;
+      const transaction = createId("tx");
+      store.execute(moveLayer(doc(), id, rigId, "into"), transaction);
+      if (bend && rig.bones.length > 0 && canFlexiBind(findLayer(doc(), id))) {
+        store.execute(flexiBindLayer(doc(), id, null), transaction);
+      }
+      editor.setActiveLayer(id);
+    },
+    toFrameByFrame: () => {
+      const id = active();
+      if (id === null) return;
+      wrap(
+        centered(createSwitchLayer(nextLayerName(doc().layers, "Frame by frame"))),
+        "Convert to frame-by-frame",
+      );
     },
     convertToSymbol: async () => {
       const id = active();

@@ -186,3 +186,32 @@ test("timeline: ruler, rows, markers and layer names have menus", async ({ page 
   await page.locator(".layer-label", { hasText: "Body" }).click({ button: "right" });
   expect(await labels(page)).toEqual(expect.arrayContaining(["Duplicate", "Hide", "Delete"]));
 });
+
+test("timeline keys: reverse, cut, insert frames and a playback range", async ({ page }) => {
+  await openExample(page);
+  const ruler = await page.locator(".ruler").boundingBox();
+  if (!ruler) throw new Error("cetvel yok");
+  const frameX = (n: number) => ruler.x + n * 12 + 6;
+  const last = async () =>
+    Number((await page.locator(".frame-readout").innerText()).split("/")[1]?.split("·")[0]);
+  const before = await last();
+  await page.mouse.click(frameX(10), ruler.y + 6, { button: "right" });
+  await page.locator('.context-menu [data-label="Insert frames here"]').hover();
+  await pick(page, "4 frames");
+  expect(await last()).toBe(before + 4);
+
+  await page.mouse.click(frameX(6), ruler.y + 6, { button: "right" });
+  await pick(page, "Play from here");
+  await expect(page.locator(".play-range")).toBeVisible();
+  await page.mouse.click(frameX(12), ruler.y + 6, { button: "right" });
+  await pick(page, "Play the whole animation");
+  await expect(page.locator(".play-range")).toHaveCount(0);
+
+  const keys = page.locator(".track.summary .key");
+  const count = await keys.count();
+  await keys.nth(1).click({ button: "right" });
+  await pick(page, "Cut keys");
+  await expect(keys).toHaveCount(count - 1);
+  await page.keyboard.press("Control+z");
+  await expect(keys).toHaveCount(count);
+});

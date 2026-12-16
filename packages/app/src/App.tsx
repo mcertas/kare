@@ -1,5 +1,7 @@
 import {
   addDrawingAtFrame,
+  addRasterDrawing,
+  findLayer,
   layerKeyFrame,
   createDocument,
   sortedMarkers,
@@ -166,7 +168,7 @@ export function App({
   const scene = editor.getScene();
   const activeTool = editor.activeTool();
   const playback = usePlayback(editor, editDoc.meta.fps, editDoc.meta.duration, editDoc.audio);
-  const { toggle: togglePlayback, stop: stopPlayback } = playback;
+  const { toggle: togglePlayback, stop: stopPlayback, setRange: setPlayRange } = playback;
   const [saveStatus, setSaveStatus] = useState<SaveStatus>(
     initialDoc ? { kind: "restored" } : null,
   );
@@ -396,6 +398,7 @@ export function App({
   const loadDocument = useCallback(
     (next: KareDocument, file: ProjectFile | null) => {
       stopPlayback();
+      setPlayRange(null);
       editor.setEditingAction(null);
       store.reset(next);
       editor.setFrame(0);
@@ -407,7 +410,7 @@ export function App({
       // Yeni ya da açılan belge sayfaya sığdırılır (v2.16); sahne bir sonraki çizimde gelir.
       requestAnimationFrame(() => requestAnimationFrame(() => canvasApi.current?.fit()));
     },
-    [store, editor, stopPlayback],
+    [store, editor, stopPlayback, setPlayRange],
   );
 
   /** Kaydedilmemiş değişiklik varsa sorar; devam edilecekse `true`. */
@@ -534,6 +537,14 @@ export function App({
   const addDrawing = useCallback(
     (copyCurrent: boolean) => {
       const current = store.getState().doc;
+      const activeId = editor.getState().activeLayerId;
+      const activeLayer = activeId === null ? undefined : findLayer(current, activeId);
+      if (activeLayer?.type === "raster" && editor.getState().actionId === null) {
+        stopPlayback();
+        const at = layerKeyFrame(current, activeLayer.id, editor.getState().frame);
+        store.execute(addRasterDrawing(current, activeLayer.id, at, { copyCurrent }).command);
+        return;
+      }
       const switchId = activeSwitchId(current, editor.getState().activeLayerId);
       // Aksiyon düzenlenirken çizim ana animasyona yanlış karede yazılırdı.
       if (switchId === null || editor.getState().actionId !== null) return;

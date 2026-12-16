@@ -5,7 +5,11 @@ import {
   createId,
   deleteKeys,
   findLayer,
+  flattenLayers,
   getChannel,
+  channelKey,
+  reverseKeys,
+  type Layer,
   getInterpolation,
   layerKeyFrame,
   layerChannelRefs,
@@ -24,7 +28,7 @@ import {
 } from "@kare/core";
 import type { Editor, EditorState } from "@kare/tools";
 import { useRef, useState } from "react";
-import type { Playback } from "../usePlayback";
+import { playedRange, type Playback } from "../usePlayback";
 import type { OnionSettings } from "../onionSettings";
 import { OnionMenu } from "./OnionMenu";
 import { useMenu } from "./MenuHost";
@@ -46,7 +50,15 @@ import { curvesFor } from "./curves";
 import { useElementHeight } from "../useElementHeight";
 
 import { t } from "../i18n";
-import { clickKeySelection, isAdditive, timeLookup, rowFrames, rowKeysAt } from "./timelineKeys";
+import {
+  channelKeysFrom,
+  clickKeySelection,
+  isAdditive,
+  place,
+  timeLookup,
+  rowFrames,
+  rowKeysAt,
+} from "./timelineKeys";
 import { FlipButtons } from "./FlipButtons";
 
 const FRAME_WIDTH = 12;
@@ -184,7 +196,7 @@ export function Timeline({
     const ids = refs.map(refId);
     const target = ids.every((id) => selectedIds.has(id)) ? selection : refs;
     if (target === refs) setSelected(new Map(refs.map((r) => [refId(r), r])));
-    menu.open(e, t("Keys"), () => keyMenu(target));
+    menu.open(e, t("Keys"), () => keyMenu(target, refs));
   };
 
   /** Boş yer: satırın katmanı etkin olur, o kareye gidilir. */
@@ -217,7 +229,38 @@ export function Timeline({
       },
     };
 
-  const keyMenu = (refs: KeyRef[]): MaybeItem[] => {
+  const select = (refs: readonly KeyRef[]) => setSelected(new Map(refs.map((r) => [refId(r), r])));
+
+  const layerKeys = (target: Layer) =>
+    channelKeysFrom(
+      doc,
+      flattenLayers([target]).flatMap((entry) => layerChannelRefs(doc, entry.layer)),
+      -Infinity,
+      timeOf,
+    );
+
+  const cutKeys = (refs: readonly KeyRef[]) => {
+    const current = store.getState().doc;
+    clipboard.current = copyKeys(current, refs);
+    store.execute({ ...deleteKeys(current, refs), label: "Cut keys" });
+    setSelected(new Map());
+  };
+
+  /** `refs`: işin yapılacağı anahtarlar; `clicked`: sağ tıklanan işaretin anahtarları. */
+  const keyMenu = (refs: KeyRef[], clicked: KeyRef[]): MaybeItem[] => {
+    const channels = [...new Map(clicked.map((r) => [channelKey(r.channel), r.channel])).values()];
+    const first = clicked[0];
+    const at = first ? place(timeOf(first.channel).toGlobal(first.frame)) : 0;
+    const keysFrom = (list: readonly KeyRef["channel"][], from: number) =>
+      channelKeysFrom(store.getState().doc, list, from, timeOf);
+    const everyChannel = flattenLayers(doc.layers).flatMap((entry) =>
+      layerChannelRefs(doc, entry.layer),
+    );
+    const many = new Set(refs.map((r) => r.frame)).size > 1;
+    const flat = refs.filter((ref) => {
+      const key = getChannel(doc.animation, ref.channel)?.keys.find((k) => k.frame === ref.frame);
+      return key?.interpolation === "bezier" && key.params !== undefined;
+    });
     const types = new Set(
       refs.map(
         (ref) =>
@@ -235,7 +278,39 @@ export function Timeline({
           store.execute(setKeysInterpolation(store.getState().doc, refs, id));
         },
       ),
+      view === "curves" &&
+        flat.length > 0 && {
+          label: t("Flatten handles"),
+          title: t("The value leaves and reaches the keys gently"),
+          onSelect: () =>
+            store.execute(setKeysParams(store.getState().doc, flat, [0.42, 0, 0.58, 1])),
+        },
       "separator",
+      {
+        label: t("Select"),
+        items: [
+          {
+            label: t("All keys on this row"),
+            onSelect: () => select(keysFrom(channels, -Infinity)),
+          },
+          {
+            label: t("This row from here on"),
+            onSelect: () => select(keysFrom(channels, at)),
+          },
+          {
+            label: t("Every layer from here on"),
+            title: t("To move the rest of the animation"),
+            onSelect: () => select(keysFrom(everyChannel, at)),
+          },
+        ],
+      },
+      many && {
+        label: t("Reverse keys"),
+        title: t("The movement plays backward in the same frames"),
+        onSelect: () => store.execute(reverseKeys(store.getState().doc, refs)),
+      },
+      "separator",
+      { label: t("Cut keys"), shortcut: "Ctrl+X", onSelect: () => cutKeys(refs) },
       {
         label: t("Copy keys"),
         shortcut: "Ctrl+C",
@@ -244,6 +319,17 @@ export function Timeline({
         },
       },
       pasteItem(),
+      frame !== at && {
+        label: t("Duplicate to the current frame ({n})", { n: frame }),
+        onSelect: () => {
+          const current = store.getState().doc;
+          const to = layerKeyFrame(current, editor.getState().activeLayerId, frame);
+          store.execute({
+            ...pasteKeys(current, copyKeys(current, refs), to),
+            label: "Duplicate keys",
+          });
+        },
+      },
       "separator",
       {
         label: t("Delete keys"),
@@ -387,6 +473,8 @@ export function Timeline({
       removeKeys();
     } else if (mod && e.key.toLowerCase() === "c" && selection.length > 0) {
       clipboard.current = copyKeys(doc, selection);
+    } else if (mod && e.key.toLowerCase() === "x" && selection.length > 0) {
+      cutKeys(selection);
     } else if (mod && e.key.toLowerCase() === "v" && clipboard.current.length > 0) {
       store.execute(pasteKeys(doc, clipboard.current, keyFrame));
     } else {
@@ -446,6 +534,7 @@ export function Timeline({
   // Kareler 0 (kurulum) ..süre; animasyon 1..süre oynar (Moho gibi, v2.27).
   const lastFrame = Math.max(1, duration);
   const width = (lastFrame + 1) * FRAME_WIDTH;
+  const played = playedRange(playback.range, duration);
   /** Kareye git; oynatma sürüyorsa önce durur (yoksa oynatma kareyi hemen geri alır). */
   const jump = (target: number) => {
     playback.stop();
@@ -746,7 +835,16 @@ export function Timeline({
                 onClick={() => editor.setActiveLayer(item.layer.id)}
                 onContextMenu={(e) => {
                   editor.setActiveLayer(item.layer.id);
-                  menu.open(e, item.layer.name, (env) => layerMenu(env, item.layer));
+                  menu.open(e, item.layer.name, (env) => [
+                    {
+                      label: t("Select all its keys"),
+                      title: t("Also the keys of the layers inside it"),
+                      disabled: layerKeys(item.layer).length === 0,
+                      onSelect: () => select(layerKeys(item.layer)),
+                    },
+                    "separator",
+                    ...layerMenu(env, item.layer),
+                  ]);
                 }}
               >
                 <TreeGuides row={entry} />
@@ -783,7 +881,7 @@ export function Timeline({
                 playback.stop();
                 editor.setFrame(frameAt(e.clientX));
                 menu.open(e, t("Frames"), (env) =>
-                  rulerMenu(env, editor.getState().frame, onEditMarker),
+                  rulerMenu(env, editor.getState().frame, onEditMarker, playback),
                 );
               }}
             >
@@ -802,6 +900,19 @@ export function Timeline({
                   "Frame 0 is the setup frame: bones are set up here. It doesn't play and isn't exported; the animation runs from frame 1.",
                 )}
               />
+              {playback.range && (
+                <span
+                  className="play-range"
+                  style={{
+                    left: played.from * FRAME_WIDTH,
+                    width: (played.to - played.from + 1) * FRAME_WIDTH,
+                  }}
+                  title={t("Only frames {from}–{to} play; right-click the ruler to change it", {
+                    from: played.from,
+                    to: played.to,
+                  })}
+                />
+              )}
               {/* Kare numaraları çizgilerden ayrı, cetvelin üstünde okunur boyutta. */}
               {Array.from({ length: Math.floor(lastFrame / 10) + 1 }, (_, i) => i * 10).map((f) => (
                 <span key={`n${f}`} className="tick-label" style={{ left: f * FRAME_WIDTH }}>
