@@ -18,6 +18,8 @@ import { createClipboard } from "../src/clipboard";
 import { createLayerOps } from "../src/layerOps";
 import { createLongPress, LONG_PRESS_MS } from "../src/longPress";
 import { submenuPlacement } from "../src/menuPlacement";
+import { existsSync } from "node:fs";
+import { TOOL_PAGES } from "../src/menus/toolMenu";
 import { playedRange } from "../src/usePlayback";
 import { boneMenu } from "../src/menus/boneMenu";
 import { canvasMenu } from "../src/menus/canvasMenu";
@@ -124,6 +126,7 @@ function setup(layers: Layer[]) {
     notify: vi.fn(),
     openPanel: vi.fn(),
     stopPlayback: vi.fn(),
+    editShortcut: vi.fn(),
     action: (id) => ({ label: id, onSelect: run }),
   };
   const at = (x: number, y: number) =>
@@ -320,5 +323,15 @@ describe("menüyle gelen komutlar (ADR 0084)", () => {
     expect(playedRange(null, 24)).toEqual({ from: 1, to: 24 });
     expect(playedRange({ from: 5, to: 40 }, 24)).toEqual({ from: 5, to: 24 });
     expect(playedRange({ from: 30, to: 40 }, 24)).toEqual({ from: 1, to: 24 });
+  });
+});
+
+describe("araç menüsü", () => {
+  it("her aracın kılavuz sayfası var", () => {
+    for (const tool of createDefaultTools().list()) {
+      const page = TOOL_PAGES[tool.id];
+      expect(page, tool.id).toBeDefined();
+      expect(existsSync(`../../docs/guide/${page}`), page).toBe(true);
+    }
   });
 });

@@ -20,6 +20,7 @@ import {
   type LibraryItem,
 } from "../library";
 import { Icon } from "./Icon";
+import { useMenu } from "./MenuHost";
 
 import { t, translate } from "../i18n";
 interface LibraryPanelProps {
@@ -37,6 +38,7 @@ const safeName = (name: string) => name.replace(/[\\/:*?"<>|]+/g, "_").trim() ||
  * projelerde kullanılmak üzere kaydet; bir öğeye tıklayınca açık projeye eklenir.
  */
 export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelProps) {
+  const menu = useMenu();
   const [items, setItems] = useState<LibraryItem[]>([]);
   const [message, setMessage] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -177,7 +179,23 @@ export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelPr
       ) : (
         <ul className="library-grid" aria-label={t("Library items")}>
           {items.map((item) => (
-            <li key={item.id} className="library-item">
+            <li
+              key={item.id}
+              className="library-item"
+              onContextMenu={(e) =>
+                menu.open(e, item.name, () => [
+                  {
+                    label: t("Insert into the project"),
+                    disabled: editingAction,
+                    onSelect: () => insert(item),
+                  },
+                  { label: t("Rename"), onSelect: () => setRenaming(item.id) },
+                  { label: t("Export…"), onSelect: () => void exportItem(item) },
+                  "separator",
+                  { label: t("Remove from the library"), onSelect: () => void remove(item) },
+                ])
+              }
+            >
               <button
                 type="button"
                 className="library-thumb"

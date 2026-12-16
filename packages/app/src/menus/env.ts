@@ -18,6 +18,8 @@ export interface MenuServices {
   readonly notify: (text: string) => void;
   readonly openPanel: (id: FloatingPanelId) => void;
   readonly stopPlayback: () => void;
+  /** Kısayollar penceresi, yalnızca bu ada uyan eylemlerle. */
+  readonly editShortcut: (name: string) => void;
 }
 
 export interface MenuEnv extends MenuServices {

@@ -1,6 +1,7 @@
 import { largeFileMessage } from "../fileLimits";
 import {
   allBonesWithLayer,
+  deleteLayer,
   setSwitchDriver,
   switchChildAt,
   keySwitchFromCues,
@@ -22,9 +23,11 @@ import type { Editor } from "@kare/tools";
 import { useRef, useState } from "react";
 import { audioEngine } from "../audio/engine";
 import { PanelSection } from "./PanelSection";
+import { useMenu } from "./MenuHost";
 import { NumberField } from "./NumberField";
 
 import { t } from "../i18n";
+import { holdMenu } from "../menus/drawingMenu";
 interface SwitchPanelProps {
   doc: KareDocument;
   store: DocumentStore;
@@ -40,6 +43,7 @@ interface SwitchPanelProps {
  * ve kare kare çizim için yeni çizim ekle.
  */
 export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: SwitchPanelProps) {
+  const menu = useMenu();
   const visible = switchChildAt(doc, layer, frame);
   // Kostüm (v2.12): etkin kostüm bu switch'i seçiyorsa tıklamak kostümü değiştirir.
   const skinOwner = skinOwnerFor(doc, layer.id);
@@ -185,6 +189,33 @@ export function SwitchPanel({ doc, store, editor, layer, frame, onAddDrawing }: 
               }
               onClick={() => pick(child.id)}
               onDoubleClick={() => editor.setActiveLayer(child.id)}
+              onContextMenu={(e) =>
+                menu.open(e, child.name, (env) => [
+                  (skinOwner !== null || !driver) &&
+                    child.id !== visible && {
+                      label: skinOwner ? t("Show in this skin") : t("Show from this frame on"),
+                      onSelect: () => pick(child.id),
+                    },
+                  {
+                    label: t("Edit this drawing"),
+                    title: t("Makes it the active layer (double-click)"),
+                    onSelect: () => editor.setActiveLayer(child.id),
+                  },
+                  child.id === visible && holdMenu(env, layer.id),
+                  "separator",
+                  { label: t("New drawing"), onSelect: () => onAddDrawing(false) },
+                  child.id === visible && {
+                    label: t("Duplicate drawing"),
+                    title: t("A copy on the current frame, to change it a little"),
+                    onSelect: () => onAddDrawing(true),
+                  },
+                  "separator",
+                  {
+                    label: t("Delete"),
+                    onSelect: () => store.execute(deleteLayer(store.getState().doc, child.id)),
+                  },
+                ])
+              }
             >
               <span className="switch-mark" aria-hidden="true">
                 {child.id === visible ? "●" : "○"}

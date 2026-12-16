@@ -200,6 +200,7 @@ export function App({
   const theme = useTheme();
   // Dil değişince bütün arayüz yeniden çizilsin (v2.23).
   useLanguage();
+  const [shortcutFilter, setShortcutFilter] = useState("");
   const [perfStats, setPerfStats] = usePreference("perfStats", false);
   const [storedOnion, setOnion] = usePreference<unknown>("onion", DEFAULT_ONION);
   // Eski sürümlerin kaydında yeni alanlar yok: eksikler varsayılanla dolar (v2.23).
@@ -678,6 +679,10 @@ export function App({
       notify: (text) => setNotice({ kind: "info", text }),
       openPanel,
       stopPlayback,
+      editShortcut: (name) => {
+        setShortcutFilter(name);
+        setDialog("shortcuts");
+      },
     }),
     [editStore, store, editor, layerOps, clipboard, openPanel, stopPlayback],
   );
@@ -1051,7 +1056,11 @@ export function App({
             actions={actions}
             overrides={overrides}
             onChange={setOverrides}
-            onClose={() => setDialog(null)}
+            initialFilter={shortcutFilter}
+            onClose={() => {
+              setDialog(null);
+              setShortcutFilter("");
+            }}
           />
         )}
         {editingMarker !== null && (

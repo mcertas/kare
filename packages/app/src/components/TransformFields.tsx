@@ -16,6 +16,7 @@ import {
 import { NumberField } from "./NumberField";
 
 import { msg, t } from "../i18n";
+import { keyedFieldItems } from "../menus/fieldMenu";
 // Katmanın dönüşüm alanları (v2.5): seçenek çubuğunda araca göre gösterilir (Transform Layer:
 // Move, Scale, Angle; Move: Move; Rotate: Angle; Pivot: Pivot). Önceden yan paneldeydi.
 
@@ -96,18 +97,10 @@ export function TransformFields({
     !isLayerTransformAnimated(doc, layer.id) && layerLocalBounds(layer, doc.symbols) !== null;
 
   /** Canlandırılabilen özellikler geçerli kareye yazılır (otomatik anahtar). */
+  const valuesCommand = (values: LayerValues) =>
+    setLayerValues(store.getState().doc, layer.id, values, frame, "Transform layer", interpolation);
   const setValues = (values: LayerValues, transaction?: string) =>
-    store.execute(
-      setLayerValues(
-        store.getState().doc,
-        layer.id,
-        values,
-        frame,
-        "Transform layer",
-        interpolation,
-      ),
-      transaction,
-    );
+    store.execute(valuesCommand(values), transaction);
 
   const setPivot = (patch: Partial<LayerTransform>, transaction?: string) =>
     store.execute(
@@ -142,6 +135,19 @@ export function TransformFields({
                 value={round(transform[key])}
                 min={row.min}
                 max={row.max}
+                menuItems={
+                  isAnimatable(key)
+                    ? () =>
+                        keyedFieldItems({
+                          store,
+                          channel: { kind: "layer", layerId: layer.id, property: key },
+                          frame,
+                          initial: key === "scaleX" || key === "scaleY" ? 1 : 0,
+                          value: transform[key],
+                          write: (value) => valuesCommand({ [key]: value }),
+                        })
+                    : undefined
+                }
                 onCommit={(value, tx) =>
                   isAnimatable(key)
                     ? setValues({ [key]: value }, tx)

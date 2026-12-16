@@ -16,6 +16,7 @@ import { t } from "../i18n";
 import { nextSetName, nextSwatchName, paletteEntries } from "../palette";
 import { ColorSwatch } from "./ColorPicker";
 import { Icon } from "./Icon";
+import { useMenu } from "./MenuHost";
 import { InfoTip } from "./InfoTip";
 import { selectedStyleShapes } from "./StyleFields";
 
@@ -47,6 +48,7 @@ function linkedSwatches(doc: KareDocument, editorState: EditorState) {
 }
 
 export function PalettePanel({ doc, store, editDoc, editor, editorState }: PalettePanelProps) {
+  const menu = useMenu();
   const entries = paletteEntries(doc);
   const palette = doc.palette;
   const current = () => store.getState().doc;
@@ -160,6 +162,40 @@ export function PalettePanel({ doc, store, editDoc, editor, editorState }: Palet
               <li
                 key={entry.id}
                 className={usedAsFill || usedAsStroke ? "palette-row in-use" : "palette-row"}
+                onContextMenu={(e) =>
+                  menu.open(e, entry.name, () => [
+                    {
+                      label: t("Use as fill"),
+                      checked: usedAsFill,
+                      onSelect: () =>
+                        editor.perform({
+                          type: "style",
+                          patch: { fill: entry.color, fillSwatch: entry.id },
+                        }),
+                    },
+                    {
+                      label: t("Use as stroke"),
+                      checked: usedAsStroke,
+                      onSelect: () =>
+                        editor.perform({
+                          type: "style",
+                          patch: { stroke: entry.color, strokeSwatch: entry.id },
+                        }),
+                    },
+                    "separator",
+                    {
+                      label: t("Duplicate"),
+                      title: t("A new palette color that starts with this one"),
+                      onSelect: () =>
+                        store.execute(addSwatch(current(), nextSwatchName(current()), entry.color)),
+                    },
+                    {
+                      label: t("Delete"),
+                      title: t("Shapes keep their color"),
+                      onSelect: () => store.execute(deleteSwatch(current(), entry.id)),
+                    },
+                  ])
+                }
               >
                 <ColorSwatch
                   label={t("Color of {name}", { name: entry.name })}

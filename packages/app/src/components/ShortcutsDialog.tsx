@@ -15,6 +15,8 @@ interface ShortcutsDialogProps {
   overrides: ShortcutOverrides;
   onChange: (overrides: ShortcutOverrides) => void;
   onClose: () => void;
+  /** Açılınca süzgeçte yazan ad (araç çubuğundaki "Change shortcut…"). */
+  initialFilter?: string;
 }
 
 /**
@@ -22,9 +24,15 @@ interface ShortcutsDialogProps {
  * kombinasyonuna basınca atanır; başka eylemle çakışırsa uyarılır ve onaylanırsa diğerinden
  * kaldırılır.
  */
-export function ShortcutsDialog({ actions, overrides, onChange, onClose }: ShortcutsDialogProps) {
+export function ShortcutsDialog({
+  actions,
+  overrides,
+  onChange,
+  onClose,
+  initialFilter = "",
+}: ShortcutsDialogProps) {
   const [recording, setRecording] = useState<string | null>(null);
-  const [filter, setFilter] = useState("");
+  const [filter, setFilter] = useState(initialFilter);
   // Açılınca odak pencerede: Esc hemen kapatır (v2.10.1).
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusOnOpen(dialogRef);

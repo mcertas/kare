@@ -215,3 +215,42 @@ test("timeline keys: reverse, cut, insert frames and a playback range", async ({
   await page.keyboard.press("Control+z");
   await expect(keys).toHaveCount(count);
 });
+
+test("panels: scenes, poses, tools and number fields have menus", async ({ page }) => {
+  await openExample(page);
+  // Sahne: menüden çoğaltınca ikinci sahne gelir; ad satırında değişir.
+  await page.locator(".scenes-menu-button").click();
+  await page.locator(".scene-row").first().click({ button: "right" });
+  await pick(page, "Duplicate");
+  await expect(page.locator(".scene-row")).toHaveCount(2);
+  await page.locator(".scene-row").nth(1).click({ button: "right" });
+  await pick(page, "Rename");
+  await page.getByRole("textbox", { name: "Scene name" }).fill("Second");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".scene-row").nth(1)).toContainText("Second");
+  await page.keyboard.press("Escape");
+
+  // Araç düğmesi: kısayol penceresi yalnızca bu araçla açılır.
+  await page
+    .getByRole("navigation", { name: "Tools" })
+    .getByRole("button", { name: "Pencil", exact: true })
+    .click({ button: "right" });
+  await pick(page, "Change shortcut…");
+  await expect(page.locator(".shortcuts-filter")).toHaveValue("Pencil");
+  await page.keyboard.press("Escape");
+
+  // Kemiğin açısı: menü anahtar ekler ve siler.
+  await layer(page, "Skeleton").click();
+  await page.locator(".bone-list .layer-row").filter({ hasText: "Hand" }).click();
+  const ruler = await page.locator(".ruler").boundingBox();
+  if (!ruler) throw new Error("cetvel yok");
+  await page.mouse.click(ruler.x + 5 * 12 + 6, ruler.y + 6);
+  const angle = page.locator(".prop-row", { hasText: "Angle" }).locator("label.axis-field").first();
+  await expect(angle).not.toContainText("◆");
+  await angle.locator("input").click({ button: "right" });
+  await pick(page, "Add key here");
+  await expect(angle).toContainText("◆");
+  await angle.locator("input").click({ button: "right" });
+  await pick(page, "Delete key");
+  await expect(angle).not.toContainText("◆");
+});

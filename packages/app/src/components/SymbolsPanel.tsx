@@ -18,10 +18,11 @@ import {
   type SymbolLayer,
 } from "@kare/core";
 import type { Editor, EditorState } from "@kare/tools";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { askConfirm, showAlert } from "./ConfirmDialog";
 import { NumberField } from "./NumberField";
 import { PanelSection } from "./PanelSection";
+import { useMenu } from "./MenuHost";
 
 import { t } from "../i18n";
 interface SymbolsPanelProps {
@@ -252,6 +253,8 @@ function SymbolList({
   target: () => KareDocument;
   run: (command: Command) => void;
 }) {
+  const menu = useMenu();
+  const [renaming, setRenaming] = useState<string | null>(null);
   const insert = (symbolId: string) => {
     const current = target();
     const { command, layerId } = insertSymbolInstance(
@@ -283,15 +286,50 @@ function SymbolList({
         const count = symbolInstances(doc, s.id).length;
         const nestable = canNestSymbol(doc, s.id, editing?.id ?? null);
         return (
-          <li key={s.id} className="symbol-row">
-            <span
-              className="symbol-name"
-              title={
-                count === 1 ? t("{n} instance", { n: count }) : t("{n} instances", { n: count })
-              }
-            >
-              {s.name} <span className="muted">×{count}</span>
-            </span>
+          <li
+            key={s.id}
+            className="symbol-row"
+            onContextMenu={(e) =>
+              menu.open(e, s.name, () => [
+                { label: t("Insert"), disabled: !nestable, onSelect: () => insert(s.id) },
+                !editing && {
+                  label: t("Edit symbol"),
+                  onSelect: () => editor.setEditingSymbol(s.id),
+                },
+                { label: t("Rename"), onSelect: () => setRenaming(s.id) },
+                "separator",
+                !editing && { label: t("Delete"), onSelect: () => void remove(s.id, s.name) },
+              ])
+            }
+          >
+            {renaming === s.id ? (
+              <input
+                className="layer-name-input"
+                aria-label={t("Symbol name")}
+                defaultValue={s.name}
+                autoFocus
+                onBlur={(e) => {
+                  setRenaming(null);
+                  const name = e.target.value.trim();
+                  if (name && name !== s.name)
+                    store.execute(renameSymbol(store.getState().doc, s.id, name));
+                }}
+                onKeyDown={(e) => {
+                  e.stopPropagation();
+                  if (e.key === "Enter") e.currentTarget.blur();
+                  if (e.key === "Escape") setRenaming(null);
+                }}
+              />
+            ) : (
+              <span
+                className="symbol-name"
+                title={
+                  count === 1 ? t("{n} instance", { n: count }) : t("{n} instances", { n: count })
+                }
+              >
+                {s.name} <span className="muted">×{count}</span>
+              </span>
+            )}
             <button
               type="button"
               disabled={!nestable}

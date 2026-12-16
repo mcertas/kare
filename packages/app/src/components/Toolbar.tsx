@@ -1,6 +1,8 @@
 import type { Tool } from "@kare/tools";
 import { Icon } from "./Icon";
+import { useMenu } from "./MenuHost";
 import { t, translate } from "../i18n";
+import { toolMenu } from "../menus/toolMenu";
 
 // Araç simgeleri arayüze aittir (Icon.tsx); araç kaydı yalnızca davranışı tanımlar.
 
@@ -89,6 +91,7 @@ interface ToolbarProps {
 }
 
 export function Toolbar({ tools, activeId, onSelect, shortcutFor }: ToolbarProps) {
+  const menu = useMenu();
   return (
     <nav className="toolbar" aria-label={t("Tools")}>
       {arrangeTools(tools).map((tool, index) =>
@@ -105,6 +108,7 @@ export function Toolbar({ tools, activeId, onSelect, shortcutFor }: ToolbarProps
             title={toolTitle(tool, shortcutFor?.(tool.id))}
             aria-label={translate(tool.label)}
             onClick={() => onSelect(tool.id)}
+            onContextMenu={(e) => menu.open(e, translate(tool.label), (env) => toolMenu(env, tool))}
           >
             <Icon name={tool.id} size={20} />
           </button>

@@ -1,5 +1,8 @@
 import { createId } from "@kare/core";
 import { useEffect, useRef, useState } from "react";
+import { t } from "../i18n";
+import type { MaybeItem } from "../menus/menu";
+import { useMenu } from "./MenuHost";
 
 interface NumberFieldProps {
   label: string;
@@ -22,6 +25,8 @@ interface NumberFieldProps {
   live?: boolean;
   /** Üstüne gelince görünen açıklama. */
   title?: string;
+  /** Alanın sağ tık menüsüne eklenen satırlar (varsayılana dön, anahtar ekle / sil). */
+  menuItems?: () => readonly MaybeItem[];
 }
 
 /** Sayı alanı; değer anında (canlı) ya da Enter/çıkışta uygulanır, tek undo adımıyla. */
@@ -34,7 +39,9 @@ export function NumberField({
   onCommit,
   live = true,
   title,
+  menuItems,
 }: NumberFieldProps) {
+  const menu = useMenu();
   const [draft, setDraftState] = useState<string | null>(null);
   // Taslak bir ref'te de tutulur: değer dışarıdan değişip taslak bırakıldığında (ör. kare
   // değişti), odak kaybı eski taslağı yeni yere uygulamasın.
@@ -80,8 +87,38 @@ export function NumberField({
     applied.current = null;
   };
 
+  /** Canlandırılan değerin menüsü; kopyala / yapıştır alanın kendi menüsünün yerini tutar. */
+  const openMenu = (e: React.MouseEvent<HTMLElement>) => {
+    if (!menuItems) return;
+    menu.open(
+      e,
+      title ?? label,
+      () => [
+        ...menuItems(),
+        "separator",
+        {
+          label: t("Copy value"),
+          onSelect: () => void navigator.clipboard.writeText(String(value)).catch(() => undefined),
+        },
+        {
+          label: t("Paste value"),
+          onSelect: () =>
+            void navigator.clipboard
+              .readText()
+              .then((text) => {
+                const parsed = Number(text.trim().replace(",", "."));
+                if (text.trim() !== "" && Number.isFinite(parsed))
+                  onCommit(Math.min(max, Math.max(min, parsed)));
+              })
+              .catch(() => undefined),
+        },
+      ],
+      { inTextField: true },
+    );
+  };
+
   return (
-    <label className={className} title={title}>
+    <label className={className} title={title} onContextMenu={openMenu}>
       <span>{label}</span>
       <input
         ref={inputRef}

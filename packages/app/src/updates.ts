@@ -7,6 +7,8 @@
 // Kanallar (v2.26, ADR 0070): kararlı kanal yalnızca kararlı sürümleri görür; beta kanalı
 // GitHub'da "pre-release" olarak yayımlanan betaları da (etiket v2.26.0-1, v2.26.0-2, …).
 
+import { isDesktopApp } from "./files";
+
 /** En son sürümün adresi (GitHub API, girişsiz). */
 const LATEST_URL = "https://api.github.com/repos/mcertas/kare/releases/latest";
 /** Sürüm sayfalarının başı; opener izni yalnızca bunlara (src-tauri/capabilities). */
@@ -280,6 +282,20 @@ export async function findUpdateOffer(
     if (!release) return { kind: "failed" };
     return isNewer(release.version, current) ? { kind: "page", release } : { kind: "latest" };
   }
+}
+
+/** kare'nin GitHub'daki kılavuzu (İngilizce). */
+export const GUIDE_URL = "https://github.com/mcertas/kare/blob/main/docs/guide/";
+
+/** Kılavuz sayfasını yeni sekmede, masaüstünde sistemin tarayıcısında açar. */
+export async function openGuidePage(page: string): Promise<void> {
+  const url = GUIDE_URL + page;
+  if (!isDesktopApp()) {
+    window.open(url, "_blank", "noopener");
+    return;
+  }
+  const { openUrl } = await import("@tauri-apps/plugin-opener");
+  await openUrl(url);
 }
 
 /** Sürüm sayfasını sistemin tarayıcısında açar (masaüstü). */

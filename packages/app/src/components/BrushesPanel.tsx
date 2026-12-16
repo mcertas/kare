@@ -38,6 +38,7 @@ import {
 } from "../brushImportFlow";
 import { BrushPreview, SWATCH_SIZE, swatchInk } from "./BrushPreview";
 import { Icon } from "./Icon";
+import { useMenu } from "./MenuHost";
 import { NumberField } from "./NumberField";
 import { InfoTip } from "./InfoTip";
 import { selectedStyleShapes } from "./StyleFields";
@@ -110,6 +111,7 @@ export function BrushesPanel({ doc, store, editDoc, editor, editorState }: Brush
   // Raster araçlarında önizleme fırça boyuyla (çizgi kalınlığı orada etkisiz).
   const rasterTool = isRasterBrushTool(editorState.toolId) ? editorState.toolId : null;
   const width = rasterTool ? editorState.rasterSizes[rasterTool] : style.strokeWidth;
+  const menu = useMenu();
   const onSelect = (next: StrokeBrush | undefined, transaction?: string) => {
     if (ownTool && separate) editor.setRasterBrush(ownTool, next ?? null);
     else editor.perform({ type: "style", patch: { brush: next }, transaction });
@@ -213,7 +215,7 @@ export function BrushesPanel({ doc, store, editDoc, editor, editorState }: Brush
     previewDoc: KareDocument,
     pressed: boolean,
     onClick: () => void,
-    extra?: { note?: string; title?: string },
+    extra?: { note?: string; title?: string; onDelete?: () => void },
   ) => (
     <button
       key={key}
@@ -222,6 +224,17 @@ export function BrushesPanel({ doc, store, editDoc, editor, editorState }: Brush
       aria-pressed={pressed}
       title={extra?.title ?? name}
       onClick={onClick}
+      onContextMenu={(e) =>
+        menu.open(e, name, () => [
+          { label: t("Use this brush"), onSelect: onClick },
+          "separator",
+          extra?.onDelete && {
+            label: t("Delete from the project"),
+            title: t("Strokes that use it become plain lines"),
+            onSelect: extra.onDelete,
+          },
+        ])
+      }
     >
       <BrushPreview
         doc={previewDoc}
@@ -243,8 +256,21 @@ export function BrushesPanel({ doc, store, editDoc, editor, editorState }: Brush
   const shownOwn = ownBrushes.filter((b) => matchesBrush(b.name, query));
   const shownHelpers = helpers.filter((b) => matchesBrush(b.name, query));
   const ownTile = (b: DocumentBrush) =>
-    tile(b.id, b.name, { id: b.id, settings: b.defaults }, doc, brush?.id === b.id, () =>
-      onSelect({ id: b.id, settings: b.defaults }),
+    tile(
+      b.id,
+      b.name,
+      { id: b.id, settings: b.defaults },
+      doc,
+      brush?.id === b.id,
+      () => onSelect({ id: b.id, settings: b.defaults }),
+      {
+        onDelete: () => {
+          // Seçili fırça silinirse seçim de düz çizgiye döner (tek undo adımı).
+          const transaction = createId("tx");
+          store.execute(deleteBrush(store.getState().doc, b.id), transaction);
+          if (brush?.id === b.id) onSelect(undefined, transaction);
+        },
+      },
     );
   const library = (
     <div className="brush-library">

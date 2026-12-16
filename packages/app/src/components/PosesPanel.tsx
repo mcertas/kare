@@ -1,6 +1,8 @@
 import {
   applyPose,
   deletePose,
+  mirrorPose,
+  writePose,
   renamePose,
   savePose,
   type BoneLayer,
@@ -13,6 +15,7 @@ import {
 import { useState } from "react";
 import { Icon } from "./Icon";
 import { PanelSection } from "./PanelSection";
+import { useMenu } from "./MenuHost";
 
 import { t } from "../i18n";
 interface PosesPanelProps {
@@ -31,6 +34,7 @@ interface PosesPanelProps {
  * tıklayınca duruş geçerli kareye anahtar olarak yazılır.
  */
 export function PosesPanel({ doc, store, layer, resolved, frame, interpolation }: PosesPanelProps) {
+  const menu = useMenu();
   const [renaming, setRenaming] = useState<Id | null>(null);
   const poses = layer.poses ?? [];
 
@@ -65,6 +69,39 @@ export function PosesPanel({ doc, store, layer, resolved, frame, interpolation }
                 store.execute(
                   applyPose(store.getState().doc, layer.id, pose.id, frame, interpolation),
                 )
+              }
+              onContextMenu={(e) =>
+                menu.open(e, pose.name, () => [
+                  {
+                    label: t("Apply on this frame"),
+                    onSelect: () =>
+                      store.execute(
+                        applyPose(store.getState().doc, layer.id, pose.id, frame, interpolation),
+                      ),
+                  },
+                  {
+                    label: t("Apply mirrored"),
+                    title: t("Left and right bones swap; they pair by name (Left Arm, Right Arm)"),
+                    onSelect: () =>
+                      store.execute(
+                        writePose(
+                          store.getState().doc,
+                          layer.id,
+                          mirrorPose(layer, pose.bones),
+                          frame,
+                          "Apply mirrored pose",
+                          interpolation,
+                        ),
+                      ),
+                  },
+                  "separator",
+                  { label: t("Rename"), onSelect: () => setRenaming(pose.id) },
+                  {
+                    label: t("Delete"),
+                    onSelect: () =>
+                      store.execute(deletePose(store.getState().doc, layer.id, pose.id)),
+                  },
+                ])
               }
             >
               {renaming === pose.id ? (

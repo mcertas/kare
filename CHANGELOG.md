@@ -17,6 +17,11 @@ follows [Semantic Versioning](https://semver.org/).
   rows (add a key, drawing or marker here), curves, markers, action clips, sound tracks and layer
   names. The Menu key, Shift+F10 and a long
   press on a touch screen open the same menus.
+  Panels have them too: switch drawings, scenes, symbols, actions, poses (**Apply mirrored**), layer
+  comps, skins, the library, brushes and palette colors, so renaming and deleting no longer depend
+  on finding a small button. On a tool button: **How to use it** (its page in the online guide) and
+  **Change shortcut…**. On the position, angle and size fields: add or delete a key, reset, copy and
+  paste the value.
 - **New commands**, in those menus and partly in Edit and Layer
   ([ADR 0084](docs/adr/0084-commands-for-the-menus.md)):
   - **Flip horizontally / vertically** for selected shapes or a whole layer, **Copy style** and

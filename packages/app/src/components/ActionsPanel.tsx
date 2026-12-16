@@ -2,6 +2,7 @@ import {
   addAction,
   addClip,
   createClip,
+  createId,
   insertActionCopy,
   allBonesWithLayer,
   createAction,
@@ -19,6 +20,7 @@ import type { Editor, EditorState } from "@kare/tools";
 import { useState } from "react";
 import { NumberField } from "./NumberField";
 import { PanelSection } from "./PanelSection";
+import { useMenu } from "./MenuHost";
 import { Icon } from "./Icon";
 
 import { t } from "../i18n";
@@ -40,6 +42,7 @@ export const round = (n: number) => Math.round(n * 100) / 100;
  * onu süren kemiği (smart bone) ve açı aralığını ayarla.
  */
 export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelProps) {
+  const menu = useMenu();
   const [selectedId, setSelectedId] = useState<Id | null>(null);
   const [renaming, setRenaming] = useState<Id | null>(null);
   const editingId = editorState.actionId;
@@ -105,6 +108,52 @@ export function ActionsPanel({ doc, store, editor, editorState }: ActionsPanelPr
               }`}
               aria-selected={action.id === shownId}
               onClick={() => setSelectedId(action.id)}
+              onContextMenu={(e) => {
+                setSelectedId(action.id);
+                menu.open(e, action.name, () => [
+                  {
+                    label: action.id === editingId ? t("Done editing") : t("Edit action"),
+                    onSelect: () =>
+                      editor.setEditingAction(action.id === editingId ? null : action.id),
+                  },
+                  { label: t("Rename"), onSelect: () => setRenaming(action.id) },
+                  {
+                    label: t("Duplicate"),
+                    title: t("A copy without a smart bone, so that the two don't play together"),
+                    onSelect: () =>
+                      store.execute(
+                        addAction(store.getState().doc, {
+                          ...action,
+                          id: createId("act"),
+                          name: `${action.name} copy`,
+                          driver: null,
+                        }),
+                      ),
+                  },
+                  "separator",
+                  editingId === null && {
+                    label: t("Insert clip"),
+                    title: t("On the timeline at the current frame; follows later changes"),
+                    onSelect: () =>
+                      store.execute(
+                        addClip(store.getState().doc, createClip(action.id, editorState.frame)),
+                      ),
+                  },
+                  editingId === null && {
+                    label: t("Insert copy"),
+                    title: t("Its keys, copied into the animation at the current frame"),
+                    onSelect: () =>
+                      store.execute(
+                        insertActionCopy(store.getState().doc, action.id, editorState.frame),
+                      ),
+                  },
+                  "separator",
+                  {
+                    label: t("Delete"),
+                    onSelect: () => store.execute(deleteAction(store.getState().doc, action.id)),
+                  },
+                ]);
+              }}
             >
               {renaming === action.id ? (
                 <input

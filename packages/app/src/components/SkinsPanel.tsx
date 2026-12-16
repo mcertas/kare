@@ -13,6 +13,7 @@ import {
 import { useState } from "react";
 import { askConfirm } from "./ConfirmDialog";
 import { PanelSection } from "./PanelSection";
+import { useMenu } from "./MenuHost";
 
 import { t } from "../i18n";
 interface SkinsPanelProps {
@@ -24,6 +25,7 @@ interface SkinsPanelProps {
 }
 
 export function SkinsPanel({ doc, store, layer, frame }: SkinsPanelProps) {
+  const menu = useMenu();
   const [renaming, setRenaming] = useState<string | null>(null);
   const skins = layer.skins ?? [];
   const switches = switchesInside(layer);
@@ -80,6 +82,18 @@ export function SkinsPanel({ doc, store, layer, frame }: SkinsPanelProps) {
                   aria-selected={skin.id === active?.id}
                   title={t("Wear this skin. Double-click to rename")}
                   onClick={() => store.execute(setActiveSkin(doc, layer.id, skin.id))}
+                  onContextMenu={(e) =>
+                    menu.open(e, skin.name, () => [
+                      skin.id !== active?.id && {
+                        label: t("Wear this skin"),
+                        onSelect: () =>
+                          store.execute(setActiveSkin(store.getState().doc, layer.id, skin.id)),
+                      },
+                      { label: t("Rename"), onSelect: () => setRenaming(skin.id) },
+                      "separator",
+                      { label: t("Delete"), onSelect: () => void remove(skin.id, skin.name) },
+                    ])
+                  }
                 >
                   <span className="switch-mark" aria-hidden="true">
                     {skin.id === active?.id ? "●" : "○"}

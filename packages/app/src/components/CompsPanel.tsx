@@ -13,6 +13,7 @@ import {
 import { useState } from "react";
 import { Icon } from "./Icon";
 import { PanelSection } from "./PanelSection";
+import { useMenu } from "./MenuHost";
 
 import { t } from "../i18n";
 interface CompsPanelProps {
@@ -25,6 +26,7 @@ interface CompsPanelProps {
  * birine tıklayınca katmanların görünürlüğü o düzene döner. Dışa aktarırken de seçilebilir.
  */
 export function CompsPanel({ doc, store }: CompsPanelProps) {
+  const menu = useMenu();
   const [renaming, setRenaming] = useState<Id | null>(null);
   const comps = doc.comps ?? [];
 
@@ -58,6 +60,25 @@ export function CompsPanel({ doc, store }: CompsPanelProps) {
                 onClick={() => {
                   if (!current) store.execute(applyComp(store.getState().doc, comp.id));
                 }}
+                onContextMenu={(e) =>
+                  menu.open(e, comp.name, () => [
+                    !current && {
+                      label: t("Show this comp"),
+                      onSelect: () => store.execute(applyComp(store.getState().doc, comp.id)),
+                    },
+                    !current && {
+                      label: t("Update from visible layers"),
+                      onSelect: () => store.execute(updateComp(store.getState().doc, comp.id)),
+                    },
+                    { label: t("Rename"), onSelect: () => setRenaming(comp.id) },
+                    "separator",
+                    {
+                      label: t("Delete"),
+                      title: t("The layers stay"),
+                      onSelect: () => store.execute(deleteComp(store.getState().doc, comp.id)),
+                    },
+                  ])
+                }
               >
                 <span className="comp-mark" aria-hidden="true">
                   {current ? "◉" : "○"}

@@ -19,15 +19,28 @@ export type MenuAnchor =
   | { readonly x: number; readonly y: number }
   | Pick<
       React.MouseEvent<Element>,
-      "clientX" | "clientY" | "preventDefault" | "stopPropagation" | "currentTarget"
+      "clientX" | "clientY" | "preventDefault" | "stopPropagation" | "currentTarget" | "target"
     >;
+
+export interface MenuOptions {
+  /** Yazı alanında da bu menü açılsın (sayı alanları); yoksa tarayıcının kendi menüsü kalır. */
+  readonly inTextField?: boolean;
+}
+
+const isTextField = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest("input, textarea, [contenteditable=true]") !== null;
 
 export interface MenuApi {
   /**
    * Menüyü açar; satırlar açılırken `build` ile kurulur. Gösterilecek satır yoksa menü açılmaz
    * (tarayıcının menüsü yine engellenir).
    */
-  open(at: MenuAnchor, label: string, build: (env: MenuEnv) => readonly MaybeItem[]): void;
+  open(
+    at: MenuAnchor,
+    label: string,
+    build: (env: MenuEnv) => readonly MaybeItem[],
+    options?: MenuOptions,
+  ): void;
 }
 
 const NO_MENU: MenuApi = { open: () => undefined };
@@ -61,7 +74,12 @@ export function MenuHost({ services, actions, overrides, children }: MenuHostPro
   const latest = useRef({ services, actions, overrides });
   latest.current = { services, actions, overrides };
 
-  const open = useCallback<MenuApi["open"]>((at, label, build) => {
+  const open = useCallback<MenuApi["open"]>((at, label, build, { inTextField = false } = {}) => {
+    if ("target" in at && !inTextField && isTextField(at.target)) {
+      // Satırın içindeki yazı alanı: kopyala / yapıştır için tarayıcının menüsü.
+      at.stopPropagation();
+      return;
+    }
     let point: { x: number; y: number };
     if ("clientX" in at) {
       at.preventDefault();
@@ -91,10 +109,7 @@ export function MenuHost({ services, actions, overrides, children }: MenuHostPro
   // yazıda kopyala / yapıştır için kalır.
   useEffect(() => {
     const onContextMenu = (e: MouseEvent) => {
-      const editable =
-        e.target instanceof Element &&
-        e.target.closest("input, textarea, [contenteditable=true]") !== null;
-      if (!editable && !window.getSelection()?.toString()) e.preventDefault();
+      if (!isTextField(e.target) && !window.getSelection()?.toString()) e.preventDefault();
     };
     window.addEventListener("contextmenu", onContextMenu);
     return () => window.removeEventListener("contextmenu", onContextMenu);

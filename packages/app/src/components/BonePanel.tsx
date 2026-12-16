@@ -41,6 +41,7 @@ import { boneStretchReset } from "../boneStretch";
 import { Icon } from "./Icon";
 
 import { t } from "../i18n";
+import { keyedFieldItems } from "../menus/fieldMenu";
 import { PhysicsFields, TransformFields, PathFields } from "./BoneFields";
 import { round } from "./BoneFields";
 
@@ -129,6 +130,28 @@ export function BonePanel({
     if (!channel) return "";
     return channel.keys.some((k) => k.frame === frame) ? "◆" : "◇";
   };
+
+  /** Sayı alanlarının sağ tık menüsü; "Reset" kurulum pozunun değerine döner. */
+  const fieldMenu = (property: AnimatableBoneProperty) => () =>
+    bone && values
+      ? keyedFieldItems({
+          store,
+          channel: { kind: "bone", boneId: bone.id, property },
+          frame,
+          initial: bone[property],
+          value: values[property],
+          write: (value) =>
+            setBoneValues(
+              store.getState().doc,
+              layer.id,
+              bone.id,
+              { [property]: value },
+              frame,
+              "Edit bone",
+              interpolation,
+            ),
+        })
+      : [];
 
   // Bu karedeki ebeveyn (canlandırılmış olabilir).
   const parentNow = bone
@@ -371,6 +394,7 @@ export function BonePanel({
               value={round(values.x)}
               min={-100000}
               max={100000}
+              menuItems={fieldMenu("x")}
               onCommit={(x, tx) => setValues({ x }, tx)}
             />
             <NumberField
@@ -379,6 +403,7 @@ export function BonePanel({
               value={round(values.y)}
               min={-100000}
               max={100000}
+              menuItems={fieldMenu("y")}
               onCommit={(y, tx) => setValues({ y }, tx)}
             />
           </div>
@@ -390,6 +415,7 @@ export function BonePanel({
               value={round(values.angle)}
               min={-36000}
               max={36000}
+              menuItems={fieldMenu("angle")}
               onCommit={(angle, tx) => setValues({ angle }, tx)}
             />
           </div>
@@ -401,6 +427,7 @@ export function BonePanel({
               value={round(values.length)}
               min={0}
               max={100000}
+              menuItems={fieldMenu("length")}
               onCommit={(length, tx) => setValues({ length }, tx)}
             />
             <NumberField
@@ -409,6 +436,7 @@ export function BonePanel({
               value={round(values.scale)}
               min={-100}
               max={100}
+              menuItems={fieldMenu("scale")}
               onCommit={(scale, tx) => setValues({ scale }, tx)}
             />
           </div>
