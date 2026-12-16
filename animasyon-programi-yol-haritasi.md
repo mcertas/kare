@@ -647,6 +647,72 @@ gözden geçirilip sürümlere bölünecek; o zamana kadar başlanmaz. Yeni madd
   ve noktalar yalnızca seçili ve üzerine gelinen şekilde (View → Show All Points eskisi gibi).
   Liquify var olan noktaları taşır; az noktalı şekilde nokta ekleme (alt bölme) ileride.
 
+**Animatör gözüyle kullanım incelemesi (16 Aralık 2026; kullanıcı "aklında tut" dedi, başlatılmadı)**
+Boş projeden kol çizme, kemik, canlandırma ve kare kare çizim denendi (1366 px genişlikte pencere).
+- İlk paket (her gün hissedilen, düşük riskli): (1) zaman çizelgesi oynatma kafasını izlemiyor
+  (oynatmada ve End'de kafa görünümün dışında kalıyor); (2) zaman çizelgesi yakınlaşmıyor
+  (`FRAME_WIDTH` sabit 12): Ctrl+tekerlek ve "hepsini sığdır"; (3) pencere 800 px'den kısaysa
+  kemik araçları araç çubuğunun altında gizli (650 px'de 8, 720 px'de 4 araç) ve kaydırma işareti
+  yok; (6) kemik araçlarının uyarısı olmayan "+ Bone" düğmesini söylüyor (`OptionsBar.tsx`):
+  çalışan "Add bone layer" düğmesi; (7) iskeletin içindeki çizim etkinken Manipulate Bones
+  "kemik katmanı ekle" diyor: iskelete geçsin; (8) sarı uyarı yazıları açık temada okunmuyor
+  (kontrast 1,55; en az 4,5 olmalı).
+- İkinci paket: (4) çizime tıklayınca katmanı seçilmiyor; (5) çizim iskeletin dışındaysa kemikler
+  dönüyor, uyarı yok: kemik katmanı eklerken "içine al ve bağla"; (9) az noktalı çizim esnek
+  bağlanınca dirsekten bükülmüyor: söyle ve nokta eklemeyi öner; (10) Shift+N düz katmanda
+  sessizce çalışmıyor: kare kare katmana çevirmeyi öner; (11) sağ tık menüleri (aşağıda).
+- Sonra: (12) komut paletinde eş anlamlılar (bind, ik, lip sync, tween, smooth); (13) kemik
+  ayarlarında Constraints ayrı, katlanabilir bölüm; (14) çoklu katman seçimi; (15) kare aralığını
+  döngüde oynatma; (16) çizimi yatay/dikey çevirme.
+
+**Sağ tık menüleri (kullanıcı isteği, 16 Aralık 2026; başlatılmadı)**
+Bugün yalnızca zaman çizelgesinde var (anahtar ve boş satır). `ContextMenu` bileşeni hazır;
+tuvalde farenin sağ tuşu boşta. [yeni]: komutu henüz yok; ötekiler var olan komutlara bağlanır.
+Kurallar: sağ tık önce altındaki öğeyi seçer (zaten seçiliyse seçimi korur); kısayollar menüde
+yazar; en sık işler üstte, silme en altta; uygun olmayan satır gizlenir. Menü tuşu ve Shift+F10
+da açar; tablette uzun basma. Kalemin yan düğmesi tuvali kaydırır, öyle kalır.
+- Tuval, şekil: Cut, Copy, Paste, Duplicate; Order (To front, Forward, Backward, To back); Flip
+  horizontal / vertical [yeni]; Copy style / Paste style [yeni]; Combine (cut holes); Particles
+  from shapes; Bind to bone (iskeletin içindeyse); Select layer (imlecin altındakiler) [yeni];
+  Delete.
+- Tuval, nokta ve kenar: Smooth, Sharpen, Weld; Add point here; Hide edge, Delete edge; Close /
+  Open shape; Bind to bone, Unbind; Delete point.
+- Tuval, boş yer: Paste; Select all; Select layer [yeni]; Add bone layer; Fit to screen, Actual
+  size; Grid, Onion skin, Motion path; Import image; Document settings.
+- Tuval, kemik: Add key; Reset bone [yeni], Reset stretch; Copy pose / Paste pose / Paste
+  mirrored [yeni], Save pose; Set as IK target for (seçili kemik) [yeni], Remove IK target; Pin
+  bone; Hide bone; Select children [yeni]; Rename; Delete bone.
+- Tuval, öteki katmanlar: metin (Edit text; Convert to shapes [yeni]), raster (New / Duplicate /
+  Clear drawing [temizle yeni]), warp (Fit to content, Reset points), kamera (Add key, Reset
+  camera), perspektif (1/2/3 points, Remove), hareket yolu noktası (Go to frame, Interpolation,
+  Delete key).
+- Katman listesi: Rename, Duplicate, Copy, Paste; Group, Ungroup [yeni]; Put in bone layer [yeni]
+  (bağlama seçeneğiyle), Bind to; Show/Hide, Lock, Show only this [yeni]; Raise, Lower; Blend &
+  effects, Layer time, Follow path, Depth; Guide; Convert to symbol, Convert to frame-by-frame
+  [yeni]; Add to library; Delete. Listenin boş yeri: bütün yeni katman türleri, Paste, Expand /
+  Collapse all [yeni].
+- Kemik listesi: tuvaldeki kemik menüsü, artı Change parent ve Color.
+- Switch ve raster çizimleri: Show from this frame, Edit; New, Duplicate; Hold for 1/2/3 frames
+  [yeni]; Auto-color from previous; Rename; Delete.
+- Zaman çizelgesi, anahtar (var: Interpolation, Copy, Paste, Delete): Cut [yeni], Duplicate to
+  current frame [yeni], Reverse keys [yeni], Select all on this row / to the right [yeni], Easing
+  settings, Go to frame.
+- Zaman çizelgesi, boş satır (var: yeni anahtarların ara değerlemesi, Paste): Add key here, New
+  drawing here, Add marker here, Insert / Remove frames [yeni].
+- Cetvel: Add marker; Set duration here; Loop from here / to here / Clear loop range [yeni]; Zoom
+  to fit [yeni]; Go to frame [yeni].
+- Katman adı (zaman çizelgesi): katman listesindeki menü, artı Select all its keys [yeni].
+- İşaretçi: Edit, Go to, Delete. Klip: Go to start, Repeat / Speed, Duplicate [yeni], Edit action,
+  Delete. Ses: Mute, Volume, Split at playhead [yeni], Move start here, Lip-sync from audio, Remove.
+- Curves: Interpolation, Flatten / Auto handles [yeni], Copy, Paste, Delete; boş yer: Fit curves
+  [yeni], Speed graph.
+- Araç çubuğu: How to use (kılavuz sayfası) [yeni], Change shortcut. Aynı satırdaki araçlar.
+- Sahneler: Rename, Duplicate, Move, Export this scene [yeni], Delete. Semboller: Insert, Edit,
+  Detach, Rename, Delete. Aksiyonlar, pozlar, katman takımları, kostümler, kitaplık, fırçalar,
+  palet renkleri: Apply / Insert, Rename, Duplicate [bazıları yeni], Delete.
+- Sayı alanı: Reset to default [yeni], Add / Remove key, Copy value, Paste value [yeni]. Yazı
+  alanlarında tarayıcının kendi menüsü kalır.
+
 **Animatör araştırmasından (Moho kullanıcılarının istekleri, 26 Kasım 2026)**
 Kullanıcı 3D dışa aktarma dışındakilerin hepsini onayladı; zamanla eklenecek.
 - Anahtarlanabilir görünürlük: katmanı ya da kemiği belli karede gizleyip göstermek (Moho'da
