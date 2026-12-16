@@ -1725,8 +1725,14 @@ button.primary {
 }
 
 .constraint-heading {
-  margin-top: 8px;
+  margin: 8px 0 4px;
+  font-size: 12px;
   font-weight: 600;
+  color: var(--text-muted);
+}
+
+.section-chevron.closed {
+  list-style-type: disclosure-closed;
 }
 
 /* Esnek bağlamada katmanı etkileyen kemiklerin listesi. */

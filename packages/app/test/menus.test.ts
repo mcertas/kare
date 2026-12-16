@@ -18,7 +18,8 @@ import { createClipboard } from "../src/clipboard";
 import { createLayerOps } from "../src/layerOps";
 import { createLongPress, LONG_PRESS_MS } from "../src/longPress";
 import { submenuPlacement } from "../src/menuPlacement";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { ACTION_KEYWORDS, keywordScore } from "../src/actions/keywords";
 import { TOOL_PAGES } from "../src/menus/toolMenu";
 import { playedRange } from "../src/usePlayback";
 import { boneMenu } from "../src/menus/boneMenu";
@@ -333,5 +334,24 @@ describe("araç menüsü", () => {
       expect(page, tool.id).toBeDefined();
       expect(existsSync(`../../docs/guide/${page}`), page).toBe(true);
     }
+  });
+});
+
+describe("komut paletinde eş anlamlılar", () => {
+  it("yalnızca var olan eylem ve araçlara bağlı; sözcük başından eşleşir", () => {
+    const source = readFileSync("src/actions/appActions.ts", "utf8");
+    const tools = new Set(
+      createDefaultTools()
+        .list()
+        .map((x) => `tool.${x.id}`),
+    );
+    for (const id of Object.keys(ACTION_KEYWORDS)) {
+      expect(tools.has(id) || source.includes(`id: "${id}"`), id).toBe(true);
+    }
+    expect(keywordScore("bind", "layer.bendWithBones")).not.toBeNull();
+    expect(keywordScore("lip", "file.importAudio")).not.toBeNull();
+    expect(keywordScore("ik", "tool.manipulate-bones")).not.toBeNull();
+    expect(keywordScore("ind", "layer.bendWithBones")).toBeNull();
+    expect(keywordScore("b", "layer.bendWithBones")).toBeNull();
   });
 });

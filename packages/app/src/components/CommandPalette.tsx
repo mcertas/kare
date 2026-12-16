@@ -5,6 +5,7 @@ import {
   type AppAction,
   type ShortcutOverrides,
 } from "../actions/actions";
+import { keywordScore } from "../actions/keywords";
 import { t, translate } from "../i18n";
 
 interface CommandPaletteProps {
@@ -35,7 +36,7 @@ export function CommandPalette({ actions, overrides, onClose }: CommandPalettePr
           fuzzyScore(query, label) ?? -Infinity,
           fuzzyScore(query, a.label) ?? -Infinity,
         );
-        const best = Math.max(score, labelScore + 1);
+        const best = Math.max(score, labelScore + 1, keywordScore(query, a.id) ?? -Infinity);
         return best === -Infinity ? [] : [{ action: a, score: best }];
       });
     // Sorgu boşsa liste sırası (kategori sırası) korunur.

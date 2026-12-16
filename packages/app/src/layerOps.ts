@@ -10,6 +10,7 @@ import {
   flipShapes,
   layerKeyFrame,
   moveLayer,
+  rigOf,
   ungroupIssue,
   ungroupLayer,
   wrapLayer,
@@ -68,6 +69,9 @@ export interface LayerOps {
    * `bend`: kemiklerle bükülsün diye esnek bağlanır. Tek geri alma adımı.
    */
   putInBoneLayer(rigId: Id | null, bend: boolean): void;
+  /** Etkin çizimi içinde bulunduğu iskeletin bütün kemiklerine esnek bağlar. */
+  bendWithBones(): void;
+  canBendWithBones(): boolean;
   /** Etkin katmanı kare kare çizime çevirir: yeni bir switch katmanının ilk çizimi olur. */
   toFrameByFrame(): void;
   /** Etkin katmanı sembole çevirir; engel varsa söyler, uyarı varsa sorar. */
@@ -118,6 +122,15 @@ export function createLayerOps(store: DocumentStore, editor: Editor): LayerOps {
     if (layer?.type !== "vector") return null;
     const shapes = selectedShapes(layer, editor.getState().selection);
     return shapes.length > 0 ? { layer, shapes } : null;
+  };
+
+  /** İskeletin içinde olup henüz esnek bağlanmamış etkin çizim. */
+  const bendable = () => {
+    const id = active();
+    const rig = id === null ? null : rigOf(doc(), id);
+    if (id === null || !rig || rig.bones.length === 0 || rig.flexiBindings?.[id] !== undefined)
+      return null;
+    return canFlexiBind(findLayer(doc(), id)) ? id : null;
   };
 
   /** Etkin katmanı boş bir kabın içine alır ve kabı etkin yapar. */
@@ -246,6 +259,11 @@ export function createLayerOps(store: DocumentStore, editor: Editor): LayerOps {
         store.execute(flexiBindLayer(doc(), id, null), transaction);
       }
       editor.setActiveLayer(id);
+    },
+    canBendWithBones: () => bendable() !== null,
+    bendWithBones: () => {
+      const id = bendable();
+      if (id !== null) store.execute(flexiBindLayer(doc(), id, null));
     },
     toFrameByFrame: () => {
       const id = active();

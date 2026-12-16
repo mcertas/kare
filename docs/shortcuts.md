@@ -127,6 +127,8 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Delete Layer | — |
 | Group Layer | <kbd>Ctrl+G</kbd> |
 | Ungroup Layer | <kbd>Ctrl+Shift+G</kbd> |
+| Put Layer in New Bone Layer | — |
+| Bend Layer with Bones | — |
 | Convert to Frame-by-Frame | — |
 | Convert to Symbol… | — |
 | Particles from Selected Shapes | — |

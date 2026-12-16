@@ -39,6 +39,9 @@ follows [Semantic Versioning](https://semver.org/).
   - Raster layers: **Clear drawing**; **New Drawing** (Shift+N) works on them too.
 - **Timeline zoom:** hold Ctrl and turn the mouse wheel, or use the buttons next to **Layers** in the
   timeline; **↔** fits the whole animation ([ADR 0085](docs/adr/0085-usability-fixes.md)).
+- The command palette understands **other names** for commands, such as `bind`, `ik`, `lip sync`,
+  `mirror` or `fps`; new commands **Put Layer in New Bone Layer** and **Bend Layer with Bones**.
+- The **Constraints** of a bone can be folded away.
 - **Add points for bending:** when a drawing bound with **Flexible (bends)** has too few points to bend
   at the joints, the **Bones** section says so and adds them with one click; the drawing looks the same.
 

@@ -37,6 +37,7 @@ import { boneMenu } from "../menus/boneMenu";
 import { PanelSection } from "./PanelSection";
 import { TreeGuides } from "./TreeGuides";
 import { NumberField } from "./NumberField";
+import { usePreference } from "../preferences";
 import { boneStretchReset } from "../boneStretch";
 import { Icon } from "./Icon";
 
@@ -152,6 +153,8 @@ export function BonePanel({
             ),
         })
       : [];
+
+  const [constraintsOpen, setConstraintsOpen] = usePreference("bone.constraints.open", true);
 
   // Bu karedeki ebeveyn (canlandırılmış olabilir).
   const parentNow = bone
@@ -633,286 +636,328 @@ export function BonePanel({
               })()}
             </>
           )}
-          <p className="hint constraint-heading">{t("Constraints")}</p>
-          <label
-            className="check-row"
-            title={t("Keep the bone's angle (relative to its parent) between Min and Max")}
-          >
-            <input
-              type="checkbox"
-              checked={constraints.minAngle !== undefined || constraints.maxAngle !== undefined}
-              onChange={(e) => {
-                if (e.target.checked) {
-                  const angle = Math.round(values.angle);
-                  setConstraints(
-                    { minAngle: angle - 45, maxAngle: angle + 45 },
-                    "Limit bone angle",
-                  );
-                } else {
-                  const { minAngle: a, maxAngle: b, ...rest } = constraints;
-                  void a;
-                  void b;
-                  replaceConstraints(rest, "Remove angle limit");
-                }
-              }}
-            />
-
-            {t("Limit angle")}
-          </label>
-          {(constraints.minAngle !== undefined || constraints.maxAngle !== undefined) && (
-            <div className="prop-row">
-              <span className="prop-label">{t("Range")}</span>
-              <NumberField
-                className="axis-field"
-                label={t("Min°")}
-                value={round(constraints.minAngle ?? -180)}
-                min={-36000}
-                max={36000}
-                onCommit={(minAngle, tx) => setConstraints({ minAngle }, "Limit bone angle", tx)}
-              />
-              <NumberField
-                className="axis-field"
-                label={t("Max°")}
-                value={round(constraints.maxAngle ?? 180)}
-                min={-36000}
-                max={36000}
-                onCommit={(maxAngle, tx) => setConstraints({ maxAngle }, "Limit bone angle", tx)}
-              />
-            </div>
-          )}
-          <div
-            className="prop-row"
-            title={t(
-              "Follow: this bone turns along when the chosen bone turns (Ratio 1 = the same amount, -1 = the opposite way)",
-            )}
-          >
-            <span className="prop-label">{t("Follow")}</span>
-            <select
-              className="prop-wide"
-              value={constraints.follow?.boneId ?? ""}
-              aria-label={t("Follow bone")}
-              onChange={(e) =>
-                e.target.value
-                  ? setConstraints(
-                      { follow: { boneId: e.target.value, ratio: constraints.follow?.ratio ?? 1 } },
-                      "Follow bone",
-                    )
-                  : replaceConstraints(withoutKey("follow"), "Stop following")
-              }
+          <h3 className="constraint-heading">
+            <button
+              type="button"
+              className="section-toggle"
+              aria-expanded={constraintsOpen}
+              onClick={() => setConstraintsOpen(!constraintsOpen)}
             >
-              <option value="">{t("None")}</option>
-              {layer.bones
-                .filter((b) => b.id !== bone.id)
-                .map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-            </select>
-          </div>
-          {constraints.follow && (
-            <div className="prop-row">
-              <span className="prop-label" />
-              <NumberField
-                className="axis-field"
-                label={t("Ratio")}
-                value={round(constraints.follow.ratio)}
-                min={-10}
-                max={10}
-                onCommit={(ratio, tx) =>
-                  constraints.follow &&
-                  setConstraints({ follow: { ...constraints.follow, ratio } }, "Follow bone", tx)
-                }
+              <span
+                className={`section-chevron ${constraintsOpen ? "" : "closed"}`}
+                aria-hidden="true"
               />
-            </div>
-          )}
-          <div
-            className="prop-row"
-            title={t(
-              "IK target: every frame, this bone and its parents turn so its tip reaches the target bone (e.g. a foot stays on the ground). Put the target bone at the tip.",
-            )}
-          >
-            <span className="prop-label">{t("IK target")}</span>
-            <select
-              className="prop-wide"
-              value={constraints.target?.boneId ?? ""}
-              aria-label={t("IK target bone")}
-              onChange={(e) =>
-                e.target.value
-                  ? setConstraints(
-                      {
-                        target: {
-                          boneId: e.target.value,
-                          chain: constraints.target?.chain ?? 2,
-                        },
-                      },
-                      "Set IK target",
-                    )
-                  : replaceConstraints(withoutKey("target"), "Remove IK target")
-              }
-            >
-              <option value="">{t("None")}</option>
-              {layer.bones
-                .filter((b) =>
-                  canTargetBone(layer.bones, bone.id, b.id, constraints.target?.chain ?? 2),
-                )
-                .map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-            </select>
-          </div>
-          {constraints.target && (
-            <div
-              className="prop-row"
-              title={t("How many bones turn to reach the target, counting this one")}
-            >
-              <span className="prop-label" />
-              <NumberField
-                className="axis-field"
-                label={t("Bones")}
-                value={constraints.target.chain}
-                min={1}
-                max={20}
-                onCommit={(chain, tx) =>
-                  constraints.target &&
-                  setConstraints(
-                    { target: { ...constraints.target, chain: Math.round(chain) } },
-                    "Set IK target",
-                    tx,
-                  )
-                }
-              />
-            </div>
-          )}
-          {constraints.target && (
-            <label
-              className="check-row"
-              title={t(
-                "Near full stretch the tip eases toward the target instead of snapping straight; the limb then never gets fully straight",
+              {t("Constraints")}
+              {/* Kapalıyken de kısıt olduğu belli olsun. */}
+              {!constraintsOpen && bone.constraints && (
+                <span className="key-mark" title={t("This bone has constraints")}>
+                  ●
+                </span>
               )}
-            >
-              <input
-                type="checkbox"
-                checked={(constraints.target.softness ?? 0) > 0}
-                onChange={(e) => {
-                  if (!constraints.target) return;
-                  const { softness: removed, ...rest } = constraints.target;
-                  void removed;
-                  setConstraints(
-                    { target: e.target.checked ? { ...rest, softness: IK_SOFTNESS } : rest },
-                    "Set IK target",
-                  );
-                }}
-              />
-
-              {t("Soften full stretch")}
-            </label>
-          )}
-          {constraints.target && constraints.target.chain === 2 && (
-            <div
-              className="prop-row"
-              title={t("Which way the joint (knee, elbow) bends. Auto keeps the way it bends now.")}
-            >
-              <span className="prop-label">{t("Bend")}</span>
-              <select
-                className="prop-wide"
-                aria-label={t("IK bend direction")}
-                value={constraints.target.bend ?? ""}
-                onChange={(e) => {
-                  if (!constraints.target) return;
-                  const { bend: removed, ...rest } = constraints.target;
-                  void removed;
-                  const bend = e.target.value;
-                  setConstraints(
-                    {
-                      target:
-                        bend === "clockwise" || bend === "counterclockwise"
-                          ? { ...rest, bend }
-                          : rest,
-                    },
-                    "Set IK bend",
-                  );
-                }}
+            </button>
+          </h3>
+          {constraintsOpen && (
+            <>
+              <label
+                className="check-row"
+                title={t("Keep the bone's angle (relative to its parent) between Min and Max")}
               >
-                <option value="">{t("Auto")}</option>
-                <option value="clockwise">{t("Clockwise ↻")}</option>
-                <option value="counterclockwise">{t("Counterclockwise ↺")}</option>
-              </select>
-            </div>
-          )}
-          {constraints.target && (
-            <label
-              className="check-row"
-              title={t(
-                "When the target is farther than the chain can reach, the bones grow longer so the tip still touches it",
-              )}
-            >
-              <input
-                type="checkbox"
-                checked={constraints.target.stretch === true}
-                onChange={(e) => {
-                  if (!constraints.target) return;
-                  // Esneme kapanınca basılma da kapanır (yalnızca esnemeyle anlamlı).
-                  const { stretch: removed, squash: removedSquash, ...rest } = constraints.target;
-                  void removed;
-                  void removedSquash;
-                  setConstraints(
-                    { target: e.target.checked ? { ...rest, stretch: true } : rest },
-                    "Set IK stretch",
-                  );
-                }}
-              />
+                <input
+                  type="checkbox"
+                  checked={constraints.minAngle !== undefined || constraints.maxAngle !== undefined}
+                  onChange={(e) => {
+                    if (e.target.checked) {
+                      const angle = Math.round(values.angle);
+                      setConstraints(
+                        { minAngle: angle - 45, maxAngle: angle + 45 },
+                        "Limit bone angle",
+                      );
+                    } else {
+                      const { minAngle: a, maxAngle: b, ...rest } = constraints;
+                      void a;
+                      void b;
+                      replaceConstraints(rest, "Remove angle limit");
+                    }
+                  }}
+                />
 
-              {t("Stretch to reach")}
-            </label>
-          )}
-          {constraints.target?.stretch && (
-            <label
-              className="check-row"
-              title={t(
-                "When the target comes closer than the chain's length, the bones get shorter so the tip still touches it; with Squash & stretch the drawing squashes. Leave it off for legs and arms, which should bend instead.",
+                {t("Limit angle")}
+              </label>
+              {(constraints.minAngle !== undefined || constraints.maxAngle !== undefined) && (
+                <div className="prop-row">
+                  <span className="prop-label">{t("Range")}</span>
+                  <NumberField
+                    className="axis-field"
+                    label={t("Min°")}
+                    value={round(constraints.minAngle ?? -180)}
+                    min={-36000}
+                    max={36000}
+                    onCommit={(minAngle, tx) =>
+                      setConstraints({ minAngle }, "Limit bone angle", tx)
+                    }
+                  />
+                  <NumberField
+                    className="axis-field"
+                    label={t("Max°")}
+                    value={round(constraints.maxAngle ?? 180)}
+                    min={-36000}
+                    max={36000}
+                    onCommit={(maxAngle, tx) =>
+                      setConstraints({ maxAngle }, "Limit bone angle", tx)
+                    }
+                  />
+                </div>
               )}
-            >
-              <input
-                type="checkbox"
-                checked={constraints.target.squash === true}
-                onChange={(e) => {
-                  if (!constraints.target) return;
-                  const { squash: removed, ...rest } = constraints.target;
-                  void removed;
-                  setConstraints(
-                    { target: e.target.checked ? { ...rest, squash: true } : rest },
-                    "Set IK squash",
-                  );
-                }}
+              <div
+                className="prop-row"
+                title={t(
+                  "Follow: this bone turns along when the chosen bone turns (Ratio 1 = the same amount, -1 = the opposite way)",
+                )}
+              >
+                <span className="prop-label">{t("Follow")}</span>
+                <select
+                  className="prop-wide"
+                  value={constraints.follow?.boneId ?? ""}
+                  aria-label={t("Follow bone")}
+                  onChange={(e) =>
+                    e.target.value
+                      ? setConstraints(
+                          {
+                            follow: {
+                              boneId: e.target.value,
+                              ratio: constraints.follow?.ratio ?? 1,
+                            },
+                          },
+                          "Follow bone",
+                        )
+                      : replaceConstraints(withoutKey("follow"), "Stop following")
+                  }
+                >
+                  <option value="">{t("None")}</option>
+                  {layer.bones
+                    .filter((b) => b.id !== bone.id)
+                    .map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              {constraints.follow && (
+                <div className="prop-row">
+                  <span className="prop-label" />
+                  <NumberField
+                    className="axis-field"
+                    label={t("Ratio")}
+                    value={round(constraints.follow.ratio)}
+                    min={-10}
+                    max={10}
+                    onCommit={(ratio, tx) =>
+                      constraints.follow &&
+                      setConstraints(
+                        { follow: { ...constraints.follow, ratio } },
+                        "Follow bone",
+                        tx,
+                      )
+                    }
+                  />
+                </div>
+              )}
+              <div
+                className="prop-row"
+                title={t(
+                  "IK target: every frame, this bone and its parents turn so its tip reaches the target bone (e.g. a foot stays on the ground). Put the target bone at the tip.",
+                )}
+              >
+                <span className="prop-label">{t("IK target")}</span>
+                <select
+                  className="prop-wide"
+                  value={constraints.target?.boneId ?? ""}
+                  aria-label={t("IK target bone")}
+                  onChange={(e) =>
+                    e.target.value
+                      ? setConstraints(
+                          {
+                            target: {
+                              boneId: e.target.value,
+                              chain: constraints.target?.chain ?? 2,
+                            },
+                          },
+                          "Set IK target",
+                        )
+                      : replaceConstraints(withoutKey("target"), "Remove IK target")
+                  }
+                >
+                  <option value="">{t("None")}</option>
+                  {layer.bones
+                    .filter((b) =>
+                      canTargetBone(layer.bones, bone.id, b.id, constraints.target?.chain ?? 2),
+                    )
+                    .map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                </select>
+              </div>
+              {constraints.target && (
+                <div
+                  className="prop-row"
+                  title={t("How many bones turn to reach the target, counting this one")}
+                >
+                  <span className="prop-label" />
+                  <NumberField
+                    className="axis-field"
+                    label={t("Bones")}
+                    value={constraints.target.chain}
+                    min={1}
+                    max={20}
+                    onCommit={(chain, tx) =>
+                      constraints.target &&
+                      setConstraints(
+                        { target: { ...constraints.target, chain: Math.round(chain) } },
+                        "Set IK target",
+                        tx,
+                      )
+                    }
+                  />
+                </div>
+              )}
+              {constraints.target && (
+                <label
+                  className="check-row"
+                  title={t(
+                    "Near full stretch the tip eases toward the target instead of snapping straight; the limb then never gets fully straight",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={(constraints.target.softness ?? 0) > 0}
+                    onChange={(e) => {
+                      if (!constraints.target) return;
+                      const { softness: removed, ...rest } = constraints.target;
+                      void removed;
+                      setConstraints(
+                        { target: e.target.checked ? { ...rest, softness: IK_SOFTNESS } : rest },
+                        "Set IK target",
+                      );
+                    }}
+                  />
+
+                  {t("Soften full stretch")}
+                </label>
+              )}
+              {constraints.target && constraints.target.chain === 2 && (
+                <div
+                  className="prop-row"
+                  title={t(
+                    "Which way the joint (knee, elbow) bends. Auto keeps the way it bends now.",
+                  )}
+                >
+                  <span className="prop-label">{t("Bend")}</span>
+                  <select
+                    className="prop-wide"
+                    aria-label={t("IK bend direction")}
+                    value={constraints.target.bend ?? ""}
+                    onChange={(e) => {
+                      if (!constraints.target) return;
+                      const { bend: removed, ...rest } = constraints.target;
+                      void removed;
+                      const bend = e.target.value;
+                      setConstraints(
+                        {
+                          target:
+                            bend === "clockwise" || bend === "counterclockwise"
+                              ? { ...rest, bend }
+                              : rest,
+                        },
+                        "Set IK bend",
+                      );
+                    }}
+                  >
+                    <option value="">{t("Auto")}</option>
+                    <option value="clockwise">{t("Clockwise ↻")}</option>
+                    <option value="counterclockwise">{t("Counterclockwise ↺")}</option>
+                  </select>
+                </div>
+              )}
+              {constraints.target && (
+                <label
+                  className="check-row"
+                  title={t(
+                    "When the target is farther than the chain can reach, the bones grow longer so the tip still touches it",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={constraints.target.stretch === true}
+                    onChange={(e) => {
+                      if (!constraints.target) return;
+                      // Esneme kapanınca basılma da kapanır (yalnızca esnemeyle anlamlı).
+                      const {
+                        stretch: removed,
+                        squash: removedSquash,
+                        ...rest
+                      } = constraints.target;
+                      void removed;
+                      void removedSquash;
+                      setConstraints(
+                        { target: e.target.checked ? { ...rest, stretch: true } : rest },
+                        "Set IK stretch",
+                      );
+                    }}
+                  />
+
+                  {t("Stretch to reach")}
+                </label>
+              )}
+              {constraints.target?.stretch && (
+                <label
+                  className="check-row"
+                  title={t(
+                    "When the target comes closer than the chain's length, the bones get shorter so the tip still touches it; with Squash & stretch the drawing squashes. Leave it off for legs and arms, which should bend instead.",
+                  )}
+                >
+                  <input
+                    type="checkbox"
+                    checked={constraints.target.squash === true}
+                    onChange={(e) => {
+                      if (!constraints.target) return;
+                      const { squash: removed, ...rest } = constraints.target;
+                      void removed;
+                      setConstraints(
+                        { target: e.target.checked ? { ...rest, squash: true } : rest },
+                        "Set IK squash",
+                      );
+                    }}
+                  />
+                  {t("Squash when closer")}
+                </label>
+              )}
+              <PathFields
+                doc={doc}
+                store={store}
+                layer={layer}
+                bone={bone}
+                constraints={constraints}
+                frame={frame}
+                interpolation={interpolation}
+                setConstraints={setConstraints}
+                replace={(next, label) => replaceConstraints(next, label)}
               />
-              {t("Squash when closer")}
-            </label>
-          )}
-          <PathFields
-            doc={doc}
-            store={store}
-            layer={layer}
-            bone={bone}
-            constraints={constraints}
-            frame={frame}
-            interpolation={interpolation}
-            setConstraints={setConstraints}
-            replace={(next, label) => replaceConstraints(next, label)}
-          />
-          <TransformFields
-            layer={layer}
-            bone={bone}
-            constraints={constraints}
-            setConstraints={setConstraints}
-            replace={(next, label) => replaceConstraints(next, label)}
-          />
-          {resolvedBone && Math.abs(resolvedBone.values.angle - values.angle) > 1e-6 && (
-            <p className="hint">
-              Constraints turn it to {round(resolvedBone.values.angle)}° on this frame.
-            </p>
+              <TransformFields
+                layer={layer}
+                bone={bone}
+                constraints={constraints}
+                setConstraints={setConstraints}
+                replace={(next, label) => replaceConstraints(next, label)}
+              />
+              {resolvedBone && Math.abs(resolvedBone.values.angle - values.angle) > 1e-6 && (
+                <p className="hint">
+                  Constraints turn it to {round(resolvedBone.values.angle)}° on this frame.
+                </p>
+              )}
+            </>
           )}
           {layer.bones.some((b) => b.constraints) && (
             <button
