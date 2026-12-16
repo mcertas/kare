@@ -97,3 +97,27 @@ test("a drawing outside the skeleton can be put in and bound; Shift+N offers fra
   await page.getByRole("button", { name: "Make it frame-by-frame" }).click();
   await expect(layer(page, "Frame by frame")).toBeVisible();
 });
+
+test("several layers: select with Ctrl and Shift, group and delete together", async ({ page }) => {
+  await open(page, "Waving Arm");
+  const rows = page.locator(".layer-list [role=treeitem]");
+  await layer(page, "Body").click();
+  await layer(page, "Skeleton").click({ modifiers: ["Control"] });
+  await expect(page.locator(".layer-row.marked")).toHaveCount(2);
+  await layer(page, "Body").click({ button: "right" });
+  await expect(page.locator(".context-heading").first()).toHaveText("2 layers");
+  await page.locator('.context-menu [data-label="Group"]').click();
+  await expect(layer(page, "Group")).toHaveAttribute("aria-selected", "true");
+  await expect(rows).toHaveCount(4);
+  await page.keyboard.press("Control+z");
+  await expect(rows).toHaveCount(3);
+
+  await layer(page, "Skeleton").click();
+  await layer(page, "Body").click({ modifiers: ["Shift"] });
+  await expect(page.locator(".layer-row.marked")).toHaveCount(3);
+  await layer(page, "Arm").click({ button: "right" });
+  await page.locator('.context-menu [data-label="Delete"]').click();
+  await expect(rows).toHaveCount(0);
+  await page.keyboard.press("Control+z");
+  await expect(rows).toHaveCount(3);
+});

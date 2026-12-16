@@ -1549,6 +1549,15 @@ button.primary {
   background: rgba(91, 140, 255, 0.22);
 }
 
+/* Birlikte seçilen katmanlar; etkin olan koyu kalır. */
+.layer-row.marked:not(.active) {
+  background: rgba(91, 140, 255, 0.12);
+}
+
+.layer-row.marked {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
 .layer-row.drop-above {
   border-top-color: var(--accent);
 }

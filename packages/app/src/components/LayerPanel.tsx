@@ -1,5 +1,7 @@
 import {
   canMoveLayer,
+  canMoveLayers,
+  moveLayers,
   childrenAt,
   layerKeyFrame,
   isContainer,
@@ -18,8 +20,10 @@ import { treeRows } from "../tree";
 import { Icon } from "./Icon";
 import { FLOATING_PANEL_TITLES, type FloatingPanelId } from "./LayerPanels";
 import { useMenu } from "./MenuHost";
+import { clickLayerSelection, setMarkedLayers, useMarkedLayers } from "../markedLayers";
+import { isAdditive } from "./timelineKeys";
 import { setCollapsedLayers, useCollapsedLayers } from "../collapsedLayers";
-import { layerListMenu, layerMenu } from "../menus/layerMenu";
+import { layerListMenu, layerMenu, manyLayersMenu } from "../menus/layerMenu";
 import { PanelSection } from "./PanelSection";
 import { TreeGuides } from "./TreeGuides";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -112,6 +116,8 @@ export function LayerPanel({
   onOpenPanel,
 }: LayerPanelProps) {
   const collapsed = useCollapsedLayers();
+  // Ctrl ya da Shift ile birlikte seçilenler (ADR 0086); tek katman seçiliyken boş.
+  const marked = useMarkedLayers(activeLayerId);
   const [renaming, setRenaming] = useState<Id | null>(null);
   const [drop, setDrop] = useState<{ id: Id; position: DropPosition } | null>(null);
   const dragId = useRef<Id | null>(null);
@@ -166,6 +172,7 @@ export function LayerPanel({
       <ul
         className="layer-list"
         role="tree"
+        aria-multiselectable="true"
         aria-label={t("Layers")}
         onContextMenu={(e) => {
           // Satırlar kendi menüsünü açıp olayı durdurur; buraya boş yer ve yazı alanı gelir.
@@ -181,13 +188,33 @@ export function LayerPanel({
               key={layer.id}
               role="treeitem"
               aria-level={row.depth + 1}
-              aria-selected={active}
-              className={`layer-row ${active ? "active" : ""} ${dropHere}`}
+              aria-selected={active || marked.has(layer.id)}
+              className={`layer-row ${active ? "active" : ""} ${marked.has(layer.id) ? "marked" : ""} ${dropHere}`}
               draggable={renaming !== layer.id}
-              onClick={() => editor.setActiveLayer(layer.id)}
+              onClick={(e) => {
+                if (!isAdditive(e)) {
+                  setMarkedLayers([]);
+                  editor.setActiveLayer(layer.id);
+                  return;
+                }
+                const next = clickLayerSelection(
+                  rows.map((r) => r.item.id),
+                  marked,
+                  activeLayerId,
+                  layer.id,
+                  e.shiftKey,
+                );
+                setMarkedLayers(next.marks);
+                editor.setActiveLayer(next.active);
+              }}
               onContextMenu={(e) => {
                 // Ad düzenlenirken yazı alanının kendi menüsü kalır.
                 if (renaming === layer.id) return;
+                if (marked.has(layer.id)) {
+                  menu.open(e, t("Layers"), (env) => manyLayersMenu(env, marked));
+                  return;
+                }
+                setMarkedLayers([]);
                 editor.setActiveLayer(layer.id);
                 menu.open(e, layer.name, (env) =>
                   layerMenu(env, layer, () => setRenaming(layer.id)),
@@ -201,7 +228,10 @@ export function LayerPanel({
                 const source = dragId.current;
                 if (!source) return;
                 const position = dropPosition(e, layer);
-                if (!canMoveLayer(doc, source, layer.id, position)) {
+                const allowed = marked.has(source)
+                  ? !marked.has(layer.id) && canMoveLayers(doc, marked, layer.id, position)
+                  : canMoveLayer(doc, source, layer.id, position);
+                if (!allowed) {
                   setDrop(null);
                   return;
                 }
@@ -214,7 +244,10 @@ export function LayerPanel({
                 const source = dragId.current;
                 const position = dropPosition(e, layer);
                 setDrop(null);
-                if (source && canMoveLayer(doc, source, layer.id, position)) {
+                if (source && marked.has(source)) {
+                  if (!marked.has(layer.id) && canMoveLayers(doc, marked, layer.id, position))
+                    store.execute(moveLayers(doc, marked, layer.id, position, frame));
+                } else if (source && canMoveLayer(doc, source, layer.id, position)) {
                   store.execute(moveLayerAt(doc, source, layer.id, position, frame));
                 }
               }}

@@ -21,6 +21,7 @@ import { submenuPlacement } from "../src/menuPlacement";
 import { existsSync, readFileSync } from "node:fs";
 import { ACTION_KEYWORDS, keywordScore } from "../src/actions/keywords";
 import { TOOL_PAGES } from "../src/menus/toolMenu";
+import { clickLayerSelection } from "../src/markedLayers";
 import { playedRange } from "../src/usePlayback";
 import { boneMenu } from "../src/menus/boneMenu";
 import { canvasMenu } from "../src/menus/canvasMenu";
@@ -353,5 +354,17 @@ describe("komut paletinde eş anlamlılar", () => {
     expect(keywordScore("ik", "tool.manipulate-bones")).not.toBeNull();
     expect(keywordScore("ind", "layer.bendWithBones")).toBeNull();
     expect(keywordScore("b", "layer.bendWithBones")).toBeNull();
+  });
+});
+
+describe("katman listesinde çoklu seçim (ADR 0086)", () => {
+  const rows = ["a", "b", "c", "d"];
+  it("Ctrl ekler ve çıkarır, Shift aradakileri alır", () => {
+    const one = clickLayerSelection(rows, new Set(), "a", "c", false);
+    expect([[...one.marks], one.active]).toEqual([["a", "c"], "c"]);
+    const off = clickLayerSelection(rows, one.marks, "c", "c", false);
+    expect([[...off.marks], off.active]).toEqual([["a"], "a"]);
+    const range = clickLayerSelection(rows, new Set(), "d", "b", true);
+    expect([[...range.marks].sort(), range.active]).toEqual([["b", "c", "d"], "b"]);
   });
 });

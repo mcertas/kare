@@ -3,6 +3,9 @@ import {
   canFlexiBind,
   canGroupLayer,
   canMoveLayer,
+  canMoveLayers,
+  chainCommands,
+  topLayers,
   flattenLayers,
   isContainer,
   showAllLayers,
@@ -198,6 +201,71 @@ export function layerMenu(env: MenuEnv, layer: Layer, rename?: () => void): Mayb
     env.action("layer.convertToSymbol"),
     !isContainer(layer) && env.action("layer.frameByFrame", t("Convert to frame-by-frame")),
     { label: t("Add to library"), onSelect: () => void saveToLibrary(env, layer.id) },
+    "separator",
+    env.action("layer.delete", t("Delete")),
+  ];
+}
+
+/** Birkaç katman birlikte seçiliyken katman satırının menüsü (ADR 0086). */
+export function manyLayersMenu(env: MenuEnv, ids: ReadonlySet<Id>): MaybeItem[] {
+  const { store } = env;
+  const doc = () => store.getState().doc;
+  const chosen = topLayers(doc(), ids);
+  const layers = chosen.flatMap((id) => findLayer(doc(), id) ?? []);
+  const forAll = (label: string, patch: Partial<Pick<Layer, "visible" | "locked">>) => () =>
+    store.execute(
+      chainCommands(
+        doc(),
+        label,
+        chosen.map((id) => (d) => updateLayer(d, id, patch, label)),
+      ),
+    );
+  const rigs = flattenLayers(doc().layers).flatMap(({ layer }) =>
+    layer.type === "bone" && canMoveLayers(doc(), ids, layer.id, "into") ? [layer] : [],
+  );
+  return [
+    { heading: t("{n} layers", { n: chosen.length }) },
+    env.action("layer.group", t("Group")),
+    {
+      label: t("Put in bone layer"),
+      title: t("A skeleton moves only the drawings inside its layer"),
+      items: [
+        ...rigs.flatMap((rig) => [
+          { heading: rig.name },
+          ...(rig.bones.length > 0
+            ? [
+                {
+                  label: t("Bends with the bones"),
+                  onSelect: () => env.layers.putInBoneLayer(rig.id, true),
+                },
+              ]
+            : []),
+          {
+            label: rig.bones.length > 0 ? t("Bind it later") : t("Put inside"),
+            onSelect: () => env.layers.putInBoneLayer(rig.id, false),
+          },
+        ]),
+        "separator",
+        { label: t("New bone layer"), onSelect: () => env.layers.putInBoneLayer(null, false) },
+      ],
+    },
+    "separator",
+    layers.some((l) => l.visible) && {
+      label: t("Hide"),
+      onSelect: forAll("Hide layers", { visible: false }),
+    },
+    layers.some((l) => !l.visible) && {
+      label: t("Show"),
+      onSelect: forAll("Show layers", { visible: true }),
+    },
+    layers.some((l) => !l.locked) && {
+      label: t("Lock"),
+      onSelect: forAll("Lock layers", { locked: true }),
+    },
+    layers.some((l) => l.locked) && {
+      label: t("Unlock"),
+      onSelect: forAll("Unlock layers", { locked: false }),
+    },
     "separator",
     env.action("layer.delete", t("Delete")),
   ];

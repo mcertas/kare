@@ -27,6 +27,7 @@ export * from "./commands/flip";
 export * from "./commands/insert-frames";
 export * from "./commands/hold";
 export * from "./commands/bend";
+export * from "./commands/many-layers";
 export * from "./commands/bone-time";
 export * from "./commands/library";
 export * from "./commands/animation";

@@ -28,6 +28,9 @@ import {
   findLayer,
   createVectorLayer,
   deleteLayer,
+  deleteLayers,
+  moveLayersIntoRig,
+  wrapLayers,
   groupLayer,
   locateLayer,
   nextLayerName,
@@ -38,6 +41,7 @@ import {
 import { selectedShapes, type Editor } from "@kare/tools";
 import { askConfirm, showAlert } from "./components/ConfirmDialog";
 import { t, translate } from "./i18n";
+import { chosenLayers } from "./markedLayers";
 import { pickFile } from "./pickFile";
 
 /**
@@ -133,6 +137,13 @@ export function createLayerOps(store: DocumentStore, editor: Editor): LayerOps {
     return canFlexiBind(findLayer(doc(), id)) ? id : null;
   };
 
+  const wrapMany = (ids: ReadonlySet<Id>, container: ContainerLayer, label: string) => {
+    const command = wrapLayers(doc(), ids, container, label);
+    if (!command) return;
+    store.execute(command);
+    editor.setActiveLayer(container.id);
+  };
+
   /** Etkin katmanı boş bir kabın içine alır ve kabı etkin yapar. */
   const wrap = (container: ContainerLayer, label: string) => {
     const id = active();
@@ -197,14 +208,21 @@ export function createLayerOps(store: DocumentStore, editor: Editor): LayerOps {
       editor.setActiveLayer(layerId);
     },
     remove: () => {
+      const ids = chosenLayers(store, editor);
       const id = active();
-      if (id !== null && locateLayer(doc().layers, id)) store.execute(deleteLayer(doc(), id));
+      if (ids.size > 1) store.execute(deleteLayers(doc(), ids));
+      else if (id !== null && locateLayer(doc().layers, id)) store.execute(deleteLayer(doc(), id));
     },
     canGroup: () => {
       const id = active();
       return id !== null && canGroupLayer(doc(), id);
     },
     group: () => {
+      const ids = chosenLayers(store, editor);
+      if (ids.size > 1) {
+        wrapMany(ids, createGroupLayer(nextLayerName(doc().layers, "Group")), "Group layers");
+        return;
+      }
       const id = active();
       if (id === null || !canGroupLayer(doc(), id)) return;
       const { command, layerId } = groupLayer(doc(), id, nextLayerName(doc().layers, "Group"));
@@ -244,6 +262,16 @@ export function createLayerOps(store: DocumentStore, editor: Editor): LayerOps {
     putInBoneLayer: (rigId, bend) => {
       const id = active();
       if (id === null) return;
+      const ids = chosenLayers(store, editor);
+      if (ids.size > 1) {
+        if (rigId === null) {
+          const rig = centered(createBoneLayer(nextLayerName(doc().layers, "Skeleton")));
+          wrapMany(ids, rig, "Put in new bone layer");
+        } else {
+          store.execute(moveLayersIntoRig(doc(), ids, rigId, bend));
+        }
+        return;
+      }
       if (rigId === null) {
         wrap(
           centered(createBoneLayer(nextLayerName(doc().layers, "Skeleton"))),

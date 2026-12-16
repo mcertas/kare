@@ -61,6 +61,16 @@ The **Layer** menu has the same commands (**New Layer**, **New Group**, **Duplic
 > tools do nothing, and the options bar lists the vector layers inside it: one click picks the
 > layer to edit. **Transform Layer** (**L**) still moves the whole group.
 
+## Work with several layers
+
+1. Click a layer, then **Ctrl**+click (**Cmd** on a Mac) the others, or **Shift**+click to take every
+   layer in between. A line at the left of the row marks them.
+2. Right-click one of them to group, hide, lock or delete them together, or to put them in a bone
+   layer. You can also drag them to another place.
+
+The tools still work on one layer, the darker row. Click a layer without a key to select only that
+one.
+
 ## Copy and paste layers
 
 With no shapes selected, **Ctrl+C**, **Ctrl+X**, **Ctrl+V** and **Ctrl+D** copy, cut, paste and
