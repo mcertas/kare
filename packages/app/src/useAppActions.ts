@@ -1,6 +1,7 @@
 // Uygulamanın eylemleri (App.tsx'ten ayrıldı): menüler, komut paleti ve kısayolların çağırdığı
 // işlemler; createAppActions'a uygulamanın durumunu ve işlevlerini bağlar.
 
+import type { Clipboard } from "./clipboard";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { Command, DocumentStore, Layer } from "@kare/core";
 import type { Editor } from "@kare/tools";
@@ -110,14 +111,7 @@ export interface AppActionsEnv {
   readonly setTouring: Dispatch<SetStateAction<boolean>>;
   readonly openExample: (example: KareDocument, hint: string) => Promise<void>;
   readonly showUpdateOffer: (offer: UpdateOffer, manual: boolean) => void;
-  readonly clipboard: {
-    hasContent: () => boolean;
-    canCopy: () => boolean;
-    copy(): string | null;
-    cut(): string | null;
-    paste(): boolean;
-    duplicate(): boolean;
-  };
+  readonly clipboard: Clipboard;
 }
 
 export function useAppActions(env: AppActionsEnv) {

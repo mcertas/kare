@@ -21,6 +21,8 @@ import { CameraPanel } from "./CameraPanel";
 import { LayerPanel } from "./LayerPanel";
 import type { FloatingPanelId } from "./LayerPanels";
 import { LayerProperties } from "./LayerProperties";
+import { useMenu } from "./MenuHost";
+import { layerListMenu } from "../menus/layerMenu";
 import { PanelSection } from "./PanelSection";
 import { ShapeTweenPanel } from "./ShapeTweenPanel";
 import { RasterPanel } from "./RasterPanel";
@@ -66,6 +68,7 @@ export function SidePanel({
   editorState,
   onAddDrawing,
 }: SidePanelProps) {
+  const menu = useMenu();
   const tool = editor.activeTool();
   const { activeLayerId } = editorState;
   // Katman zamanı kaydırılmışsa anahtarlar etkin katmanın kendi karesine yazılır.
@@ -89,7 +92,13 @@ export function SidePanel({
     editor.perform({ type: "style", patch, transaction });
 
   return (
-    <aside className="side-panel">
+    <aside
+      className="side-panel"
+      onContextMenu={(e) => {
+        // Panelin boş yeri: yeni katman menüsü (liste içeriği kadar uzundur, boş yeri yoktur).
+        if (e.target === e.currentTarget) menu.open(e, t("Layers"), layerListMenu);
+      }}
+    >
       {layer?.type === "raster" && (
         <RasterPanel doc={doc} store={store} layer={layer} frame={keyFrame} />
       )}

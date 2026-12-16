@@ -51,6 +51,8 @@ import { CommandPalette } from "./components/CommandPalette";
 import { DocumentDialog } from "./components/DocumentDialog";
 import { ExportDialog } from "./components/ExportDialog";
 import { HistoryPanel } from "./components/HistoryPanel";
+import { MenuHost } from "./components/MenuHost";
+import type { MenuServices } from "./menus/env";
 import { LibraryPanel } from "./components/LibraryPanel";
 import { ShortcutsDialog } from "./components/ShortcutsDialog";
 import { OptionsBar } from "./components/OptionsBar";
@@ -654,6 +656,21 @@ export function App({
     clipboard,
   });
 
+  // Sağ tık menülerinin hizmetleri (ADR 0083).
+  const menuServices = useMemo<MenuServices>(
+    () => ({
+      store: editStore,
+      mainStore: store,
+      editor,
+      layers: layerOps,
+      clipboard,
+      notify: (text) => setNotice({ kind: "info", text }),
+      openPanel,
+      stopPlayback,
+    }),
+    [editStore, store, editor, layerOps, clipboard, openPanel, stopPlayback],
+  );
+
   // Pencereye bırakılan fırça setleri (v2.26) içe aktarılır. Başka dosyalarda tarayıcı sayfadan
   // çıkıp dosyayı açmasın (kaydedilmemiş çalışma kaybolurdu); ne yapılacağı söylenir.
   useEffect(() => {
@@ -807,234 +824,236 @@ export function App({
     .join(" ");
 
   return (
-    <div className={appClass} style={appStyle}>
-      <TopBar
-        store={store}
-        state={state}
-        saveStatus={saveStatus}
-        fileName={projectFile?.name ?? null}
-        dirty={dirty}
-        menus={menus}
-      />
-      {tablet ? (
-        <TabletStrip
+    <MenuHost services={menuServices} actions={actions} overrides={overrides}>
+      <div className={appClass} style={appStyle}>
+        <TopBar
+          store={store}
+          state={state}
+          saveStatus={saveStatus}
+          fileName={projectFile?.name ?? null}
+          dirty={dirty}
+          menus={menus}
+        />
+        {tablet ? (
+          <TabletStrip
+            editor={editor}
+            editorState={editorState}
+            tools={editor.tools.list()}
+            shortcutFor={toolShortcut}
+            canUndo={state.past.length > 0}
+            canRedo={state.future.length > 0}
+            onUndo={store.undo}
+            onRedo={store.redo}
+          />
+        ) : (
+          <Toolbar
+            tools={editor.tools.list()}
+            activeId={editorState.toolId}
+            onSelect={editor.setTool}
+            shortcutFor={toolShortcut}
+          />
+        )}
+        <OptionsBar
+          doc={editDoc}
+          store={editStore}
+          mainDoc={doc}
+          mainStore={store}
           editor={editor}
           editorState={editorState}
-          tools={editor.tools.list()}
-          shortcutFor={toolShortcut}
-          canUndo={state.past.length > 0}
-          canRedo={state.future.length > 0}
+          onOpenPanel={openPanel}
+          {...(tablet
+            ? { layers: { open: drawerOpen, onToggle: () => setDrawerOpen(!drawerOpen) } }
+            : {})}
+        />
+        <CanvasView
+          scene={scene}
+          editor={editor}
+          toolCursor={activeTool.cursor}
+          theme={theme.resolved}
+          apiRef={canvasApi}
+          showStats={perfStats}
+          gpuDrawing={gpuDrawing}
           onUndo={store.undo}
           onRedo={store.redo}
+          banner={
+            editorState.symbolId !== null
+              ? symbolBanner(doc, editorState.symbolId, editor.symbolTrail())
+              : editorState.actionId !== null
+                ? actionBanner(doc, editorState.actionId, editorState.frame)
+                : setupPoseBanner(doc, editorState.activeLayerId, editorState.frame)
+          }
+          ghosts={ghosts}
         />
-      ) : (
-        <Toolbar
-          tools={editor.tools.list()}
-          activeId={editorState.toolId}
-          onSelect={editor.setTool}
-          shortcutFor={toolShortcut}
+        {(tablet ? drawerOpen : layout.showPanel) && (
+          <div className={tablet ? "panel-column drawer" : "panel-column"}>
+            {!tablet && (
+              <Splitter
+                orientation="vertical"
+                label={t("Resize side panel")}
+                className="panel-splitter"
+                value={layout.panelWidth}
+                min={220}
+                max={560}
+                direction={-1}
+                onChange={(panelWidth) => updateLayout({ panelWidth })}
+              />
+            )}
+            <SidePanel
+              doc={editDoc}
+              mainDoc={doc}
+              mainStore={store}
+              store={editStore}
+              editor={editor}
+              editorState={editorState}
+              onAddDrawing={addDrawing}
+              onOpenPanel={openPanel}
+            />
+            {layout.showLibrary && (
+              <LibraryPanel doc={doc} store={store} editor={editor} editorState={editorState} />
+            )}
+            {layout.showHistory && <HistoryPanel state={state} store={store} />}
+          </div>
+        )}
+        <LayerPanels
+          open={openPanels}
+          positions={panelPositions}
+          onMove={(id, position) =>
+            setPanelPositions({ ...panelPositionsRef.current, [id]: position })
+          }
+          onFocus={(id) =>
+            setOpenPanels((list) =>
+              list.at(-1) === id ? list : [...list.filter((p) => p !== id), id],
+            )
+          }
+          onClose={(id) => setOpenPanels((list) => list.filter((p) => p !== id))}
+          doc={editDoc}
+          store={editStore}
+          mainDoc={doc}
+          mainStore={store}
+          editor={editor}
+          editorState={editorState}
         />
-      )}
-      <OptionsBar
-        doc={editDoc}
-        store={editStore}
-        mainDoc={doc}
-        mainStore={store}
-        editor={editor}
-        editorState={editorState}
-        onOpenPanel={openPanel}
-        {...(tablet
-          ? { layers: { open: drawerOpen, onToggle: () => setDrawerOpen(!drawerOpen) } }
-          : {})}
-      />
-      <CanvasView
-        scene={scene}
-        editor={editor}
-        toolCursor={activeTool.cursor}
-        theme={theme.resolved}
-        apiRef={canvasApi}
-        showStats={perfStats}
-        gpuDrawing={gpuDrawing}
-        onUndo={store.undo}
-        onRedo={store.redo}
-        banner={
-          editorState.symbolId !== null
-            ? symbolBanner(doc, editorState.symbolId, editor.symbolTrail())
-            : editorState.actionId !== null
-              ? actionBanner(doc, editorState.actionId, editorState.frame)
-              : setupPoseBanner(doc, editorState.activeLayerId, editorState.frame)
-        }
-        ghosts={ghosts}
-      />
-      {(tablet ? drawerOpen : layout.showPanel) && (
-        <div className={tablet ? "panel-column drawer" : "panel-column"}>
-          {!tablet && (
-            <Splitter
-              orientation="vertical"
-              label={t("Resize side panel")}
-              className="panel-splitter"
-              value={layout.panelWidth}
-              min={220}
-              max={560}
-              direction={-1}
-              onChange={(panelWidth) => updateLayout({ panelWidth })}
-            />
-          )}
-          <SidePanel
-            doc={editDoc}
-            mainDoc={doc}
-            mainStore={store}
-            store={editStore}
-            editor={editor}
-            editorState={editorState}
-            onAddDrawing={addDrawing}
-            onOpenPanel={openPanel}
-          />
-          {layout.showLibrary && (
-            <LibraryPanel doc={doc} store={store} editor={editor} editorState={editorState} />
-          )}
-          {layout.showHistory && <HistoryPanel state={state} store={store} />}
-        </div>
-      )}
-      <LayerPanels
-        open={openPanels}
-        positions={panelPositions}
-        onMove={(id, position) =>
-          setPanelPositions({ ...panelPositionsRef.current, [id]: position })
-        }
-        onFocus={(id) =>
-          setOpenPanels((list) =>
-            list.at(-1) === id ? list : [...list.filter((p) => p !== id), id],
-          )
-        }
-        onClose={(id) => setOpenPanels((list) => list.filter((p) => p !== id))}
-        doc={editDoc}
-        store={editStore}
-        mainDoc={doc}
-        mainStore={store}
-        editor={editor}
-        editorState={editorState}
-      />
-      {layout.showTimeline && (
-        <div className="timeline-area">
-          {tablet && (
-            <button
-              type="button"
-              className="timeline-toggle"
-              aria-expanded={timelineExpanded}
-              aria-label={timelineExpanded ? t("Collapse timeline") : t("Expand timeline")}
-              title={
-                timelineExpanded
-                  ? t("Collapse the timeline")
-                  : t("Show layers and keys in the timeline")
-              }
-              onClick={() => setTimelineExpanded(!timelineExpanded)}
-            >
-              <Icon name="chevron-down" size={18} />
-            </button>
-          )}
-          {!(tablet && !timelineExpanded) && (
-            <Splitter
-              orientation="horizontal"
-              label={t("Resize timeline")}
-              className="timeline-splitter"
-              value={layout.timelineHeight}
-              min={120}
-              max={480}
-              direction={-1}
-              onChange={(timelineHeight) => updateLayout({ timelineHeight })}
-            />
-          )}
-          <Timeline
-            doc={editDoc}
-            store={editStore}
-            editor={editor}
-            editorState={editorState}
-            playback={playback}
-            onion={onion}
-            onOnionChange={setOnion}
-            flip={{
-              press: (direction) => {
-                stopPlayback();
-                flip.press(direction);
-              },
-              release: flip.release,
-              available:
-                editorState.activeLayerId !== null &&
-                hasDrawings(editDoc, editorState.activeLayerId),
-            }}
-            onGrow={(pixels) =>
-              updateLayout({ timelineHeight: Math.min(480, layout.timelineHeight + pixels) })
-            }
-            onEditMarker={setEditingMarker}
-          />
-        </div>
-      )}
-      {notice && (
-        <div
-          className={`notice ${notice.kind}`}
-          role={notice.kind === "error" ? "alert" : "status"}
-        >
-          <span>{notice.text}</span>
-          {notice.action && (
-            <button
-              type="button"
-              className="primary"
-              onClick={() => {
-                notice.action?.run();
-                setNotice(null);
+        {layout.showTimeline && (
+          <div className="timeline-area">
+            {tablet && (
+              <button
+                type="button"
+                className="timeline-toggle"
+                aria-expanded={timelineExpanded}
+                aria-label={timelineExpanded ? t("Collapse timeline") : t("Expand timeline")}
+                title={
+                  timelineExpanded
+                    ? t("Collapse the timeline")
+                    : t("Show layers and keys in the timeline")
+                }
+                onClick={() => setTimelineExpanded(!timelineExpanded)}
+              >
+                <Icon name="chevron-down" size={18} />
+              </button>
+            )}
+            {!(tablet && !timelineExpanded) && (
+              <Splitter
+                orientation="horizontal"
+                label={t("Resize timeline")}
+                className="timeline-splitter"
+                value={layout.timelineHeight}
+                min={120}
+                max={480}
+                direction={-1}
+                onChange={(timelineHeight) => updateLayout({ timelineHeight })}
+              />
+            )}
+            <Timeline
+              doc={editDoc}
+              store={editStore}
+              editor={editor}
+              editorState={editorState}
+              playback={playback}
+              onion={onion}
+              onOnionChange={setOnion}
+              flip={{
+                press: (direction) => {
+                  stopPlayback();
+                  flip.press(direction);
+                },
+                release: flip.release,
+                available:
+                  editorState.activeLayerId !== null &&
+                  hasDrawings(editDoc, editorState.activeLayerId),
               }}
-            >
-              {notice.action.label}
+              onGrow={(pixels) =>
+                updateLayout({ timelineHeight: Math.min(480, layout.timelineHeight + pixels) })
+              }
+              onEditMarker={setEditingMarker}
+            />
+          </div>
+        )}
+        {notice && (
+          <div
+            className={`notice ${notice.kind}`}
+            role={notice.kind === "error" ? "alert" : "status"}
+          >
+            <span>{notice.text}</span>
+            {notice.action && (
+              <button
+                type="button"
+                className="primary"
+                onClick={() => {
+                  notice.action?.run();
+                  setNotice(null);
+                }}
+              >
+                {notice.action.label}
+              </button>
+            )}
+            <button type="button" aria-label={t("Close")} onClick={() => setNotice(null)}>
+              ×
             </button>
-          )}
-          <button type="button" aria-label={t("Close")} onClick={() => setNotice(null)}>
-            ×
-          </button>
-        </div>
-      )}
-      {dialog === "export" && <ExportDialog doc={doc} onClose={() => setDialog(null)} />}
-      {dialog === "document" && (
-        <DocumentDialog
-          doc={doc}
-          store={store}
-          gridSize={grid.size}
-          onGridSize={(size) => setGrid({ ...gridRef.current, size })}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog === "palette" && (
-        <CommandPalette actions={actions} overrides={overrides} onClose={() => setDialog(null)} />
-      )}
-      {dialog === "xsheet" && (
-        <ExposureSheetDialog
-          doc={doc}
-          frame={editorState.frame}
-          onFrame={(f) => {
-            stopPlayback();
-            editor.setFrame(f);
-          }}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {dialog === "shortcuts" && (
-        <ShortcutsDialog
-          actions={actions}
-          overrides={overrides}
-          onChange={setOverrides}
-          onClose={() => setDialog(null)}
-        />
-      )}
-      {editingMarker !== null && (
-        <MarkerDialog
-          key={editingMarker}
-          doc={doc}
-          store={store}
-          markerId={editingMarker}
-          onClose={() => setEditingMarker(null)}
-        />
-      )}
-      {touring && <Tour onClose={closeTour} />}
-    </div>
+          </div>
+        )}
+        {dialog === "export" && <ExportDialog doc={doc} onClose={() => setDialog(null)} />}
+        {dialog === "document" && (
+          <DocumentDialog
+            doc={doc}
+            store={store}
+            gridSize={grid.size}
+            onGridSize={(size) => setGrid({ ...gridRef.current, size })}
+            onClose={() => setDialog(null)}
+          />
+        )}
+        {dialog === "palette" && (
+          <CommandPalette actions={actions} overrides={overrides} onClose={() => setDialog(null)} />
+        )}
+        {dialog === "xsheet" && (
+          <ExposureSheetDialog
+            doc={doc}
+            frame={editorState.frame}
+            onFrame={(f) => {
+              stopPlayback();
+              editor.setFrame(f);
+            }}
+            onClose={() => setDialog(null)}
+          />
+        )}
+        {dialog === "shortcuts" && (
+          <ShortcutsDialog
+            actions={actions}
+            overrides={overrides}
+            onChange={setOverrides}
+            onClose={() => setDialog(null)}
+          />
+        )}
+        {editingMarker !== null && (
+          <MarkerDialog
+            key={editingMarker}
+            doc={doc}
+            store={store}
+            markerId={editingMarker}
+            onClose={() => setEditingMarker(null)}
+          />
+        )}
+        {touring && <Tour onClose={closeTour} />}
+      </div>
+    </MenuHost>
   );
 }

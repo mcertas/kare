@@ -6,6 +6,7 @@ import {
   convertToSymbolIssues,
   copyLayer,
   createGroupLayer,
+  createImageLayer,
   createShapeEmitterLayer,
   findLayer,
   createVectorLayer,
@@ -20,6 +21,7 @@ import {
 import { selectedShapes, type Editor } from "@kare/tools";
 import { askConfirm, showAlert } from "./components/ConfirmDialog";
 import { t, translate } from "./i18n";
+import { pickFile } from "./pickFile";
 
 /**
  * Katman işlemleri (v2.16): hem katman panelinin düğmeleri hem Layer menüsü bunları kullanır.
@@ -29,6 +31,10 @@ import { t, translate } from "./i18n";
 export interface LayerOps {
   /** Yeni katmanı etkin katmanın hemen üstüne ekler ve etkin yapar. */
   insert(layer: Layer): void;
+  /** Yeni katmanın pivotu doküman merkezinde. */
+  centered<T extends Layer>(layer: T): T;
+  /** PNG ya da JPG seçtirip sayfaya sığdırılmış resim katmanı ekler. */
+  importImage(): Promise<void>;
   newVectorLayer(): void;
   newGroup(): void;
   duplicate(): void;
@@ -42,6 +48,21 @@ export interface LayerOps {
   /** Seçili şekillerden doğan parçacıklar (v2.24): yeni parçacık katmanı, kaynağın üstünde. */
   emitFromShapes(): void;
   canEmitFromShapes(): boolean;
+}
+
+function readImage(file: File): Promise<{ src: string; width: number; height: number }> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(reader.error ?? new Error("Couldn't read the file"));
+    reader.onload = () => {
+      const src = String(reader.result);
+      createImageBitmap(file).then((bitmap) => {
+        resolve({ src, width: bitmap.width, height: bitmap.height });
+        bitmap.close();
+      }, reject);
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 export function createLayerOps(store: DocumentStore, editor: Editor): LayerOps {
@@ -73,6 +94,31 @@ export function createLayerOps(store: DocumentStore, editor: Editor): LayerOps {
 
   return {
     insert,
+    centered,
+    importImage: async () => {
+      const file = await pickFile("image/png,image/jpeg");
+      if (!file) return;
+      try {
+        const { src, width, height } = await readImage(file);
+        const { meta } = doc();
+        // Dokümana sığacak kadar küçült ve ortala; pivot resmin merkezinde.
+        const scale = Math.min(1, meta.width / width, meta.height / height);
+        insert({
+          ...createImageLayer(file.name, src, width, height),
+          transform: {
+            x: (meta.width - width) / 2,
+            y: (meta.height - height) / 2,
+            rotation: 0,
+            scaleX: scale,
+            scaleY: scale,
+            pivotX: width / 2,
+            pivotY: height / 2,
+          },
+        });
+      } catch {
+        await showAlert(t("Couldn't open the image. Choose a PNG or JPG file."));
+      }
+    },
     hasLayer: () => active() !== null,
     canEmitFromShapes: () => shapeSource() !== null,
     emitFromShapes: () => {

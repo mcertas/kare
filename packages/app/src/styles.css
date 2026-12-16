@@ -3542,9 +3542,31 @@ kbd {
   padding-left: 16px;
 }
 
-.context-check {
+.context-menu .menu-item > .context-check {
+  flex: none;
   width: 14px;
   text-align: center;
+}
+
+.context-menu .menu-item > .context-label {
+  flex: 1;
+}
+
+/* Alt menü açan satırın oku (ADR 0083). */
+.context-menu .menu-item > .context-arrow {
+  flex: none;
+  color: var(--text-muted);
+}
+
+.context-menu .menu-item.open {
+  background: var(--accent-fill);
+  color: #fff;
+}
+
+.context-menu .menu-item:hover > .context-arrow,
+.context-menu .menu-item:focus-visible > .context-arrow,
+.context-menu .menu-item.open > .context-arrow {
+  color: inherit;
 }
 
 .context-heading {

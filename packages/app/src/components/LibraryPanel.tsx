@@ -1,6 +1,5 @@
 import { largeFileMessage } from "../fileLimits";
 import {
-  createId,
   insertPackage,
   locateLayer,
   packageLayer,
@@ -13,10 +12,11 @@ import { useEffect, useRef, useState } from "react";
 import { saveBlob } from "../files";
 import { askConfirm } from "./ConfirmDialog";
 import {
+  addToLibrary,
   deleteLibraryItem,
   listLibrary,
   putLibraryItem,
-  renderThumbnail,
+  subscribeLibrary,
   type LibraryItem,
 } from "../library";
 import { Icon } from "./Icon";
@@ -51,26 +51,16 @@ export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelPr
 
   useEffect(() => {
     void refresh();
+    // Sağ tık menüsünden eklenen öğe de görünsün.
+    return subscribeLibrary(() => void refresh());
   }, []);
-
-  const saveItem = async (pkg: KareDocument) => {
-    const item: LibraryItem = {
-      id: createId("lib"),
-      name: pkg.meta.name,
-      created: Date.now(),
-      thumbnail: await renderThumbnail(pkg).catch(() => ""),
-      doc: pkg,
-    };
-    await putLibraryItem(item);
-    return item;
-  };
 
   const addActive = async () => {
     if (activeLayerId === null) return;
     const pkg = packageLayer(doc, activeLayerId);
     if (!pkg) return;
     try {
-      await saveItem(pkg);
+      await addToLibrary(pkg);
       setMessage(t('Added "{name}" to the library.', { name: pkg.meta.name }));
       await refresh();
     } catch {
@@ -135,7 +125,7 @@ export function LibraryPanel({ doc, store, editor, editorState }: LibraryPanelPr
       const pkg = packageLayer(result.doc, layer.id);
       return pkg ? [pkg] : [];
     });
-    for (const pkg of packages) await saveItem(pkg);
+    for (const pkg of packages) await addToLibrary(pkg);
     setMessage(
       packages.length === 1
         ? t('Added "{name}" to the library.', { name: packages[0]?.meta.name ?? "" })

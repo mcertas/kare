@@ -19,6 +19,8 @@ import {
 import type { Editor, EditorPointerEvent } from "@kare/tools";
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { createFrameStats, type FrameStatsSnapshot } from "../perf";
+import { useMenu } from "./MenuHost";
+import { canvasMenu } from "../menus/canvasMenu";
 import { TextEditBox } from "./TextEditBox";
 import { createGestureTracker } from "../gestures";
 import {
@@ -139,6 +141,11 @@ export function CanvasView({
   const penSeenRef = useRef(false);
   /** Silgi ucuyla basarken geçilen araçtan önceki araç; bırakınca geri dönülür. */
   const eraserRestoreRef = useRef<string | null>(null);
+  /** Son basışın türü: kalemin yan düğmesi sağ tık menüsü açmasın. */
+  const lastPointerRef = useRef<string>("mouse");
+  /** İmlecin tuvaldeki son yeri (pencere koordinatı): Menü tuşu menüyü orada açar. */
+  const hoverRef = useRef<{ x: number; y: number } | null>(null);
+  const menu = useMenu();
   /** Dokunma hareketleri (v2.10); kalem görüldükten sonra tek parmak da kaydırır. */
   const [gestures] = useState(() =>
     createGestureTracker({ panWithOneFinger: () => penSeenRef.current }),
@@ -418,6 +425,7 @@ export function CanvasView({
 
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const viewport = viewportRef.current;
+    lastPointerRef.current = e.pointerType;
     if (e.pointerType === "pen") penSeenRef.current = true;
     if (viewport && e.pointerType === "touch") {
       onTouchDown(e, viewport);
@@ -460,6 +468,7 @@ export function CanvasView({
 
   const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const viewport = viewportRef.current;
+    hoverRef.current = { x: e.clientX, y: e.clientY };
     // Ekrana değmeden gezinen kalem de sayılır (ör. Apple Pencil): bilek dokunmadan önce.
     if (e.pointerType === "pen") penSeenRef.current = true;
     if (!viewport) return;
@@ -542,6 +551,56 @@ export function CanvasView({
     }
   };
 
+  const openCanvasMenu = useCallback(
+    (canvas: HTMLCanvasElement, clientX: number, clientY: number) => {
+      const viewport = viewportRef.current;
+      if (!viewport) return;
+      const plain = { shiftKey: false, altKey: false, ctrlKey: false, metaKey: false };
+      const at = toEditorEvent(
+        { clientX, clientY, ...plain, pressure: 0, pointerType: "mouse" },
+        canvas.getBoundingClientRect(),
+        viewport,
+      );
+      menu.open({ x: clientX, y: clientY }, t("Canvas"), (env) => canvasMenu(env, editor.pick(at)));
+    },
+    [editor, menu],
+  );
+
+  // Menü tuşu ya da Shift+F10: odak bir denetimde değilse imlecin tuvaldeki son yerinde.
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const canvas = canvasRef.current;
+      const wanted = e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey);
+      if (!wanted || !canvas || document.activeElement !== document.body) return;
+      e.preventDefault();
+      const rect = canvas.getBoundingClientRect();
+      const at = hoverRef.current ?? {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      };
+      openCanvasMenu(canvas, at.x, at.y);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [openCanvasMenu]);
+
+  /**
+   * Sağ tık menüsü (ADR 0083). Kalemin yan düğmesi tuvali kaydırır, menü açmaz. Uzun basan
+   * parmağın başlattığı çizim iptal edilir.
+   */
+  const onContextMenu = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    e.preventDefault();
+    const viewport = viewportRef.current;
+    if (!viewport || panPointerRef.current || lastPointerRef.current === "pen") return;
+    if (touchToolRef.current !== null) {
+      editor.keyDown({ key: "Escape", shiftKey: false, altKey: false, modKey: false });
+      if (toolPointerRef.current === touchToolRef.current) toolPointerRef.current = null;
+      touchToolRef.current = null;
+    }
+    if (toolPointerRef.current !== null) return;
+    openCanvasMenu(e.currentTarget, e.clientX, e.clientY);
+  };
+
   return (
     <main className="canvas-area" ref={containerRef}>
       <canvas
@@ -572,7 +631,7 @@ export function CanvasView({
           // kapatıp kapatmamaya Text aracı karar verir.
           if (editor.getState().editingTextId !== null) e.preventDefault();
         }}
-        onContextMenu={(e) => e.preventDefault()}
+        onContextMenu={onContextMenu}
       />
       <TextEditBox editor={editor} viewport={viewportRef.current} />
       {banner && (

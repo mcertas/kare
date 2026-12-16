@@ -31,3 +31,25 @@ export function menuPlacement(
     direction: down ? "down" : "up",
   };
 }
+
+/**
+ * Alt menünün yeri: satırın sağında, sığmazsa solunda; aşağı taşıyorsa yukarı kayar. İki yan da
+ * dar kalırsa (tablet) pencerenin içinde kalacak kadar kayar.
+ */
+export function submenuPlacement(
+  anchor: { readonly top: number; readonly left: number; readonly right: number },
+  menu: { readonly width: number; readonly height: number },
+  viewport: { readonly width: number; readonly height: number },
+): { readonly top: number; readonly left: number; readonly maxHeight: number } {
+  const maxHeight = Math.max(0, viewport.height - 2 * MARGIN);
+  const height = Math.min(menu.height, maxHeight);
+  const rightFits = anchor.right + menu.width <= viewport.width - MARGIN;
+  const leftFits = anchor.left - menu.width >= MARGIN;
+  const wanted = rightFits || !leftFits ? anchor.right : anchor.left - menu.width;
+  return {
+    // Menünün iç boşluğu kadar yukarıda başlar: ilk satır üst satırla hizalı.
+    top: Math.max(MARGIN, Math.min(anchor.top - GAP, viewport.height - MARGIN - height)),
+    left: Math.max(MARGIN, Math.min(wanted, viewport.width - menu.width - MARGIN)),
+    maxHeight,
+  };
+}

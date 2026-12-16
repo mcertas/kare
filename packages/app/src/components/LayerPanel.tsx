@@ -1,24 +1,12 @@
 import {
-  nextLayerName,
   canMoveLayer,
   childrenAt,
   layerKeyFrame,
-  centeredTransform,
-  createBoneLayer,
-  createImageLayer,
-  createNoteLayer,
-  createRasterLayer,
-  createParticleLayer,
-  noteBoxSize,
-  DEFAULT_NOTE,
-  createSwitchLayer,
-  createVectorLayer,
   isContainer,
   layerVisibleAt,
   moveLayerAt,
   setLayerVisibility,
   updateLayer,
-  wrapInWarpLayer,
   type DocumentStore,
   type DropPosition,
   type Id,
@@ -29,10 +17,13 @@ import type { Editor } from "@kare/tools";
 import { treeRows } from "../tree";
 import { Icon } from "./Icon";
 import { FLOATING_PANEL_TITLES, type FloatingPanelId } from "./LayerPanels";
+import { useMenu } from "./MenuHost";
+import { layerListMenu, layerMenu } from "../menus/layerMenu";
 import { PanelSection } from "./PanelSection";
 import { TreeGuides } from "./TreeGuides";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createLayerOps } from "../layerOps";
+import { moreLayerItems, type NewLayerItem } from "../menus/newLayer";
 import { menuPlacement, type MenuPlacement } from "../menuPlacement";
 
 import { msg, t } from "../i18n";
@@ -91,10 +82,6 @@ function typeBadge(layer: Layer): { title: string; kind: string } {
   return { title: t(TYPE_LABELS[layer.type]), kind: layer.type };
 }
 
-function nextName(doc: KareDocument, prefix: string): string {
-  return nextLayerName(doc.layers, prefix);
-}
-
 /**
  * Görünüm sırası: üstteki katman listenin başında. Kapalı grupların içi gizlenir. Çizim sırası
  * canlandırılan kapta (v2.12) alt katmanlar `frame` karesindeki sırayla.
@@ -115,21 +102,6 @@ function visibleRows(
   });
 }
 
-function readImage(file: File): Promise<{ src: string; width: number; height: number }> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(reader.error ?? new Error("Couldn't read the file"));
-    reader.onload = () => {
-      const src = String(reader.result);
-      createImageBitmap(file).then((bitmap) => {
-        resolve({ src, width: bitmap.width, height: bitmap.height });
-        bitmap.close();
-      }, reject);
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
 export function LayerPanel({
   doc,
   store,
@@ -142,41 +114,10 @@ export function LayerPanel({
   const [renaming, setRenaming] = useState<Id | null>(null);
   const [drop, setDrop] = useState<{ id: Id; position: DropPosition } | null>(null);
   const dragId = useRef<Id | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState<string | null>(null);
 
   // Ekleme, çoğaltma, silme Layer menüsüyle ortak (v2.16).
+  const menu = useMenu();
   const ops = useMemo(() => createLayerOps(store, editor), [store, editor]);
-  const insert = ops.insert;
-
-  const importImage = async (file: File) => {
-    setError(null);
-    try {
-      const { src, width, height } = await readImage(file);
-      const { meta } = store.getState().doc;
-      // Dokümana sığacak kadar küçült ve ortala; pivot resmin merkezinde.
-      const scale = Math.min(1, meta.width / width, meta.height / height);
-      const pivotX = width / 2;
-      const pivotY = height / 2;
-      const left = (meta.width - width * scale) / 2;
-      const top = (meta.height - height * scale) / 2;
-      const layer = {
-        ...createImageLayer(file.name, src, width, height),
-        transform: {
-          x: left - pivotX + scale * pivotX,
-          y: top - pivotY + scale * pivotY,
-          rotation: 0,
-          scaleX: scale,
-          scaleY: scale,
-          pivotX,
-          pivotY,
-        },
-      };
-      insert(layer);
-    } catch {
-      setError(t("Couldn't open the image. Choose a PNG or JPG file."));
-    }
-  };
 
   const toggleLock = (layer: Layer) => {
     store.execute(updateLayer(doc, layer.id, { locked: !layer.locked }, "Toggle lock"));
@@ -198,6 +139,10 @@ export function LayerPanel({
     }
   };
 
+  /** Göz bu karede anahtar yazar mı? */
+  const keyedEye = (layer: Layer) =>
+    frame !== null && (frame > 0 || doc.animation.visibility?.[layer.id] !== undefined);
+
   const rename = (layer: Layer, name: string) => {
     setRenaming(null);
     const trimmed = name.trim();
@@ -213,19 +158,19 @@ export function LayerPanel({
     return ratio < 0.5 ? "above" : "below";
   };
 
-  /** Yeni katmanın pivotu doküman merkezinde. */
-  const withCenter = <T extends Layer>(layer: T): T => ({
-    ...layer,
-    transform: centeredTransform(doc.meta),
-  });
-
   const rows = visibleRows(doc, doc.layers, collapsed, frame);
 
   return (
     <PanelSection id="layers" title={t("Layers")} className="layer-panel">
-      {error && <p className="error">{error}</p>}
-
-      <ul className="layer-list" role="tree" aria-label={t("Layers")}>
+      <ul
+        className="layer-list"
+        role="tree"
+        aria-label={t("Layers")}
+        onContextMenu={(e) => {
+          // Satırlar kendi menüsünü açıp olayı durdurur; buraya boş yer ve yazı alanı gelir.
+          if (e.target === e.currentTarget) menu.open(e, t("Layers"), layerListMenu);
+        }}
+      >
         {rows.map((row) => {
           const layer = row.item;
           const active = layer.id === activeLayerId;
@@ -239,6 +184,20 @@ export function LayerPanel({
               className={`layer-row ${active ? "active" : ""} ${dropHere}`}
               draggable={renaming !== layer.id}
               onClick={() => editor.setActiveLayer(layer.id)}
+              onContextMenu={(e) => {
+                // Ad düzenlenirken yazı alanının kendi menüsü kalır.
+                if (renaming === layer.id) return;
+                editor.setActiveLayer(layer.id);
+                menu.open(e, layer.name, (env) =>
+                  layerMenu(env, layer, {
+                    rename: () => setRenaming(layer.id),
+                    visible: visibleNow(layer),
+                    toggleVisible: (everyFrame) => toggleVisible(layer, everyFrame),
+                    keyed: keyedEye(layer),
+                    toggleLock: () => toggleLock(layer),
+                  }),
+                );
+              }}
               onDragStart={(e) => {
                 dragId.current = layer.id;
                 e.dataTransfer.effectAllowed = "move";
@@ -344,10 +303,7 @@ export function LayerPanel({
               })()}
               {(() => {
                 const shown = visibleNow(layer);
-                const keyed =
-                  frame !== null &&
-                  frame !== undefined &&
-                  (frame > 0 || doc.animation.visibility?.[layer.id] !== undefined);
+                const keyed = keyedEye(layer);
                 return (
                   <button
                     type="button"
@@ -392,7 +348,12 @@ export function LayerPanel({
           );
         })}
       </ul>
-      <div className="layer-actions" role="toolbar" aria-label={t("Layer actions")}>
+      <div
+        className="layer-actions"
+        role="toolbar"
+        aria-label={t("Layer actions")}
+        onContextMenu={(e) => menu.open(e, t("Layers"), layerListMenu)}
+      >
         <button
           type="button"
           className="icon-button"
@@ -411,97 +372,7 @@ export function LayerPanel({
         >
           <Icon name="add-group" />
         </button>
-        <AddLayerMenu
-          items={[
-            {
-              label: t("Bone layer"),
-              icon: "layer-bone",
-              hint: t("Skeleton: draw bones with Add Bone (N), then drag layers into it"),
-              onSelect: () => insert(withCenter(createBoneLayer(nextName(doc, "Skeleton")))),
-            },
-            {
-              label: t("Switch layer"),
-              icon: "layer-switch",
-              hint: t(
-                "Shows one of its layers at a time: mouth shapes, poses, frame-by-frame drawings",
-              ),
-              onSelect: () => insert(withCenter(createSwitchLayer(nextName(doc, "Switch")))),
-            },
-            {
-              label: t("Warp"),
-              icon: "layer-warp",
-              hint:
-                activeLayerId === null
-                  ? t("Select a layer first: Warp wraps the active layer in a bendable mesh")
-                  : t(
-                      "Wraps the active layer in a bendable mesh; drag its points with Warp Mesh (G)",
-                    ),
-              disabled: activeLayerId === null,
-              onSelect: () => {
-                if (activeLayerId === null) return;
-                const { command, layerId } = wrapInWarpLayer(
-                  doc,
-                  activeLayerId,
-                  nextName(doc, "Warp"),
-                );
-                store.execute(command);
-                editor.setActiveLayer(layerId);
-                editor.setTool("warp-mesh");
-              },
-            },
-            {
-              label: t("Raster layer"),
-              icon: "layer-raster",
-              hint: t(
-                "Paint pixels with Paint Brush (5) and Raster Eraser (6); one drawing per frame for frame-by-frame animation",
-              ),
-              onSelect: () => {
-                insert(createRasterLayer(nextName(doc, "Raster"), doc.meta));
-                editor.setTool("paint-brush");
-              },
-            },
-            {
-              label: t("Particles"),
-              icon: "layer-particles",
-              hint: t(
-                "Rain, snow, dust, sparks, fire or smoke; choose and adjust them in the layer settings",
-              ),
-              onSelect: () =>
-                insert(createParticleLayer(nextName(doc, "Particles"), "snow", doc.meta)),
-            },
-            {
-              label: t("Guide layer"),
-              icon: "layer-guide",
-              hint: t(
-                "For sketches and reference drawings: shows faded while editing, never in exports",
-              ),
-              onSelect: () =>
-                insert(withCenter({ ...createVectorLayer(nextName(doc, "Guide")), guide: true })),
-            },
-            {
-              label: t("Note"),
-              icon: "layer-note",
-              hint: t(
-                "A sticky note for yourself or your team; shows only while editing, never in exports",
-              ),
-              onSelect: () => {
-                // Not sayfanın ortasında açılır.
-                const size = noteBoxSize({ ...DEFAULT_NOTE, content: "Note", x: 0, y: 0 });
-                const at = {
-                  x: (doc.meta.width - size.width) / 2,
-                  y: (doc.meta.height - size.height) / 2,
-                };
-                insert(createNoteLayer(nextName(doc, "Note"), "Note", at));
-              },
-            },
-            {
-              label: t("Image…"),
-              icon: "layer-image",
-              hint: t("Import a PNG or JPG"),
-              onSelect: () => fileInput.current?.click(),
-            },
-          ]}
-        />
+        <AddLayerMenu items={moreLayerItems(store, editor, ops)} />
         <span className="layer-actions-spacer" />
         <button
           type="button"
@@ -523,32 +394,13 @@ export function LayerPanel({
         >
           <Icon name="trash" />
         </button>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="image/png,image/jpeg"
-          hidden
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (file) void importImage(file);
-          }}
-        />
       </div>
     </PanelSection>
   );
 }
 
-interface AddLayerItem {
-  label: string;
-  icon: string;
-  hint: string;
-  disabled?: boolean;
-  onSelect: () => void;
-}
-
 /** Az kullanılan katman türleri için açılır menü; dışarı tıklayınca veya Esc ile kapanır. */
-function AddLayerMenu({ items }: { items: readonly AddLayerItem[] }) {
+function AddLayerMenu({ items }: { items: readonly NewLayerItem[] }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);

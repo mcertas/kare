@@ -27,11 +27,12 @@ import {
 } from "@kare/core";
 import type { Vec2 } from "@kare/geometry";
 import type { Editor, EditorState } from "@kare/tools";
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Playback } from "../usePlayback";
 import type { OnionSettings } from "../onionSettings";
 import { OnionMenu } from "./OnionMenu";
-import { ContextMenu, type ContextMenuItem } from "./ContextMenu";
+import { useMenu } from "./MenuHost";
+import type { ContextMenuItem } from "../menus/menu";
 import { useWaveforms } from "../audio/useWaveforms";
 import { AudioDialog, AudioTrackLabel, AudioTrackRow, MarkerTrack } from "./TimelineTracks";
 import { NumberField } from "./NumberField";
@@ -173,25 +174,21 @@ export function Timeline({
 
   // Sağ tık menüsü (v2.23): anahtarda ara değerleme, kopyala, yapıştır, sil; boş yerde yeni
   // anahtarların ara değerlemesi ve yapıştır. Üstteki Interpolation listesinin yerini aldı.
-  const [menu, setMenu] = useState<{ x: number; y: number; refs: KeyRef[] } | null>(null);
-  const closeMenu = useCallback(() => setMenu(null), []);
+  const menu = useMenu();
 
   const keyContextMenu = (e: React.MouseEvent<HTMLElement>, refs: KeyRef[]) => {
-    e.preventDefault();
-    e.stopPropagation();
     playback.stop();
     const ids = refs.map(refId);
     const target = ids.every((id) => selectedIds.has(id)) ? selection : refs;
     if (target === refs) setSelected(new Map(refs.map((r) => [refId(r), r])));
-    setMenu({ x: e.clientX, y: e.clientY, refs: target });
+    menu.open(e, t("Keys"), () => menuItems(target));
   };
 
   const trackContextMenu = (e: React.MouseEvent<HTMLElement>) => {
-    e.preventDefault();
     playback.stop();
     setSelected(new Map());
     editor.setFrame(frameAt(e.clientX));
-    setMenu({ x: e.clientX, y: e.clientY, refs: [] });
+    menu.open(e, t("Keys"), () => menuItems([]));
   };
 
   const menuItems = (refs: KeyRef[]): ContextMenuItem[] => {
@@ -962,15 +959,6 @@ export function Timeline({
           </div>
         </div>
       </div>
-      {menu && (
-        <ContextMenu
-          x={menu.x}
-          y={menu.y}
-          label={t("Keys")}
-          items={menuItems(menu.refs)}
-          onClose={closeMenu}
-        />
-      )}
       {editingAudio !== null && (
         <AudioDialog
           key={editingAudio}

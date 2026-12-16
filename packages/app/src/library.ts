@@ -1,4 +1,4 @@
-import { evaluate, type KareDocument } from "@kare/core";
+import { createId, evaluate, type KareDocument } from "@kare/core";
 import { parseDocument } from "@kare/io";
 import {
   createCanvas2DRenderer,
@@ -67,6 +67,27 @@ export async function listLibrary(): Promise<LibraryItem[]> {
       ];
     })
     .sort((a, b) => a.created - b.created);
+}
+
+/** Kitaplık değişince çağrılacaklar (açık Library paneli listeyi yeniler). */
+const listeners = new Set<() => void>();
+export function subscribeLibrary(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+/** Paketlenmiş katmanı küçük resmiyle kitaplığa ekler. */
+export async function addToLibrary(pkg: KareDocument): Promise<LibraryItem> {
+  const item: LibraryItem = {
+    id: createId("lib"),
+    name: pkg.meta.name,
+    created: Date.now(),
+    thumbnail: await renderThumbnail(pkg).catch(() => ""),
+    doc: pkg,
+  };
+  await putLibraryItem(item);
+  for (const listener of listeners) listener();
+  return item;
 }
 
 export async function putLibraryItem(item: LibraryItem): Promise<void> {

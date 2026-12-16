@@ -4,6 +4,7 @@
 import {
   type Command,
   DEFAULT_STYLE,
+  type HitResult,
   type MotionPathTarget,
   type Id,
   type KareDocument,
@@ -13,6 +14,7 @@ import {
   type ShapeStyle,
   type StrokeBrush,
 } from "@kare/core";
+import type { Vec2 } from "@kare/geometry";
 
 import type { ToolRegistry } from "./registry";
 import type {
@@ -169,8 +171,24 @@ export type EditorAction =
    */
   | { readonly type: "translate"; readonly dx: number; readonly dy: number };
 
+/** Tuvalde bir noktada ne var (sağ tık menüsü, ADR 0083). */
+export interface CanvasPick {
+  /** Sayfa (dünya) koordinatı. */
+  readonly point: Vec2;
+  /** Etkin vektör katmanında imlecin altındaki nokta, çizgi ya da dolgu. */
+  readonly hit: HitResult | null;
+  /** Etkin kemik katmanında imlecin altındaki kemik. */
+  readonly boneId: Id | null;
+  /** Burada görünen bütün katmanlar, üstteki önce. */
+  readonly layers: readonly Id[];
+  /** Görünen hareket yolunun buradaki karesi. */
+  readonly pathFrame: number | null;
+}
+
 export interface Editor {
   readonly tools: ToolRegistry;
+  /** İmlecin altındakiler; hiçbir şeyi değiştirmez. */
+  pick(e: EditorPointerEvent): CanvasPick;
   getState(): EditorState;
   activeTool(): Tool;
   /** Durum (araç, seçim, renk) değişince çağrılır; arayüz için. */

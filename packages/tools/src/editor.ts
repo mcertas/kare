@@ -18,6 +18,7 @@ import {
   symbolDocument,
   rasterDrawingAt,
   hitTestLayer,
+  layersAt,
   isLayerEditable,
   matrixScale,
   segmentCubic,
@@ -55,6 +56,7 @@ import {
   type Vec2,
 } from "@kare/geometry";
 
+import { hitBone } from "./bones";
 import type { ToolRegistry } from "./registry";
 import type { EditorPointerEvent, Tool, ToolContext, ToolPointerEvent } from "./tool";
 import {
@@ -105,6 +107,7 @@ export type {
   PerspectiveSettings,
   EditorState,
   FillGap,
+  CanvasPick,
   EditorAction,
   Editor,
   EditorOptions,
@@ -858,6 +861,18 @@ export function createEditor(
     },
 
     getScene: scene,
+
+    pick(worldEvent) {
+      const e = localize(worldEvent);
+      const { point, pixelSize } = worldEvent;
+      return {
+        point,
+        hit: ctx.hitTest(e),
+        boneId: activeNode()?.type === "bone" ? (hitBone(ctx, e)?.boneId ?? null) : null,
+        layers: layersAt(viewDoc(), scene(), point, HIT_RADIUS_PX * pixelSize),
+        pathFrame: hitPathFrame(point, pixelSize),
+      };
+    },
 
     pointerDown(worldEvent) {
       viewPixelSize = worldEvent.pixelSize;

@@ -83,6 +83,15 @@ export function createClipboard(store: DocumentStore, editor: Editor) {
       return message(clip, false);
     },
 
+    /** Şekil seçili olsa da etkin katmanın tamamını kopyalar (katmanın sağ tık menüsü). */
+    copyLayer(): string | null {
+      const { activeLayerId } = editor.getState();
+      const layer = activeLayerId === null ? null : copyLayer(store.getState().doc, activeLayerId);
+      if (!layer) return null;
+      clip = layer;
+      return message(layer, false);
+    },
+
     cut(): string | null {
       clip = capture();
       if (!clip) return null;
