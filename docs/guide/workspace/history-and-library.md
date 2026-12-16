@@ -62,6 +62,6 @@ item shows a small picture of its frame 0.
 
 ---
 
-[← Commands and keyboard shortcuts](commands-and-shortcuts.md) · [Contents](../README.md) · [Layout and themes →](layout-and-themes.md)
+[← Right-click menus](right-click-menus.md) · [Contents](../README.md) · [Layout and themes →](layout-and-themes.md)
 
 <!-- /nav -->

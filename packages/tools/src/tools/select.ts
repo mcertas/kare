@@ -21,6 +21,9 @@ type Mode =
       readonly base: ReadonlySet<Id>;
     };
 
+/** Bu kadar (ekran pikseli) kayan basış hâlâ tıklamadır. */
+const CLICK_PX = 3;
+
 /**
  * Nokta seçimi: tıkla, Shift+tıkla (ekle/çıkar), boş alanda sürükle (kutu seçim).
  * Seçili bir noktayı ya da çizgiyi sürüklemek seçimi taşır.
@@ -33,7 +36,7 @@ export function createSelectTool(): Tool {
     label: "Select",
     shortcut: "v",
     cursor: "default",
-    hint: "Click: select a point. Click a fill: select the whole shape. Click a text or note: select it, drag to move it. Shift: add to/remove from selection. Drag on empty space: box select. Drag the selection: move it.",
+    hint: "Click: select a point. Click a fill: select the whole shape, also on another layer. Click a text or note: select it, drag to move it. Shift: add to/remove from selection. Drag on empty space: box select. Drag the selection: move it.",
 
     pointerDown(e, ctx) {
       const layer = ctx.activeLayer();
@@ -49,7 +52,10 @@ export function createSelectTool(): Tool {
           return;
         }
       }
-      if (!layer) return;
+      if (!layer) {
+        mode = { kind: "box", start: e.point, current: e.point, base: new Set() };
+        return;
+      }
       const selection = ctx.selection();
 
       if (hit) {
@@ -101,7 +107,14 @@ export function createSelectTool(): Tool {
     pointerUp(e, ctx) {
       const ended = mode;
       mode = null;
-      if (ended?.kind === "box") ctx.invalidate();
+      if (ended?.kind === "box") {
+        ctx.invalidate();
+        // Boşa tıklama: altında başka katmanın çizimi varsa o katmana geçilir (sürükleme kutu seçer).
+        const moved = Math.hypot(e.point.x - ended.start.x, e.point.y - ended.start.y);
+        if (moved <= CLICK_PX * e.pixelSize && !e.shiftKey && ended.base.size === 0) {
+          ctx.selectDrawingAt(e);
+        }
+      }
       if (ended?.kind === "drag" && e.point.x === ended.start.x && e.point.y === ended.start.y) {
         ctx.setSelection(ended.clickIds);
       }

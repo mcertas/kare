@@ -10,6 +10,9 @@
   --hover: #34363c;
   --subtle: rgba(255, 255, 255, 0.03);
   --swatch-border: rgba(255, 255, 255, 0.12);
+  /* Uyarı ve hata yazıları; açık temada okunur koyulukta. */
+  --warn: #ffc83d;
+  --error: #ff8a80;
   --key-fill: #c9ccd3;
   /* 0. kare (kurulum) sütunu: koyu temada daha koyu (v2.27). */
   --setup-frame: rgba(0, 0, 0, 0.6);
@@ -40,6 +43,8 @@
   --hover: #e8eaee;
   --subtle: rgba(0, 0, 0, 0.03);
   --swatch-border: rgba(0, 0, 0, 0.18);
+  --warn: #8a5a00;
+  --error: #c62828;
   --key-fill: #5b5f68;
   --setup-frame: rgba(20, 22, 28, 0.2);
   --key-border: #ffffff;
@@ -194,6 +199,24 @@ textarea:focus-visible,
 
   .toolbar .tool-separator {
     margin: 2px;
+  }
+}
+
+/* Daha alçak pencerede (ör. 1366 × 768 dizüstü) iki sütun sığmaz, kemik araçları altta
+   kalırdı: üç sütun (ADR 0085). Dokunmatik düzenin araç penceresi kendi boyutunda kalır. */
+@media (max-height: 820px) {
+  .app > .toolbar {
+    grid-template-columns: repeat(3, 26px);
+    gap: 1px;
+  }
+
+  .app > .toolbar .tool-button {
+    width: 26px;
+    height: 26px;
+  }
+
+  .app > .toolbar .tool-spacer {
+    display: none;
   }
 }
 
@@ -792,7 +815,7 @@ button.primary {
 }
 
 .save-status.error {
-  color: #ff8a80;
+  color: var(--error);
 }
 
 /* --- Zaman çizelgesi --- */
@@ -975,6 +998,28 @@ button.primary {
   font-weight: 600;
 }
 
+/* Yakınlık düğmeleri: zaman çizelgesinin sol üst köşesinde. */
+.timeline-zoom {
+  margin-left: auto;
+  display: flex;
+}
+
+.timeline-zoom button {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--text-muted);
+  background: transparent;
+  border-color: transparent;
+}
+
+.timeline-zoom button:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
 .timeline-scroll {
   flex: 1;
   min-width: 0;
@@ -1081,7 +1126,7 @@ button.primary {
   top: 5px;
   width: 11px;
   height: 11px;
-  margin-left: 0.5px;
+  margin-left: calc((var(--frame-width, 12px) - 11px) / 2);
   transform: rotate(45deg) scale(0.8);
   background: var(--key-fill);
   border: 1px solid var(--key-border);
@@ -1594,7 +1639,7 @@ button.primary {
 }
 
 .layer-type.type-group {
-  color: #ffc83d;
+  color: var(--warn);
 }
 
 .layer-type.type-image {
@@ -1823,12 +1868,12 @@ button.primary {
 
 .error {
   margin: 6px 0 0;
-  color: #ff8a80;
+  color: var(--error);
 }
 
 .hint.warn {
   margin-top: 6px;
-  color: #ffc83d;
+  color: var(--warn);
 }
 
 .hint.warn p {

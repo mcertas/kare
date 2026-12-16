@@ -57,6 +57,15 @@ layer, Lasso is also how you bind points to bones (see [Bind drawings to bones](
 With nothing selected, copy, cut, paste and duplicate work on the whole active layer. Shapes
 pasted into a layer of the same skeleton keep their bone bindings.
 
+## Flip and copy the style
+
+- **Edit → Flip Horizontally** and **Flip Vertically** mirror the selected shapes, or the whole layer
+  when nothing is selected.
+- **Edit → Copy Style** (**Ctrl+Alt+C**) takes the colors, width and brush of a shape; select other
+  shapes and choose **Paste Style** (**Ctrl+Alt+V**) to give them the same look.
+
+Both are also in the [right-click menu](../workspace/right-click-menus.md) of a shape.
+
 ## Related
 
 - [Points and curves](points-and-curves.md)

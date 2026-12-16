@@ -26,6 +26,10 @@ These commands work when the active layer is a switch layer or a layer inside on
 drawings on a raster layer, use **New drawing** in the **Raster** section (see
 [Raster painting](../drawing/raster-painting.md)).
 
+To change how long a drawing stays, right-click its layer's row in the timeline on one of its frames
+and choose **Hold this drawing**, for example **2 frames** to draw "on twos". The drawings after it
+move along.
+
 ## Use onion skin and flip
 
 - Turn on onion skin with **Shift+O** to see the neighboring drawings faintly: earlier ones in green,

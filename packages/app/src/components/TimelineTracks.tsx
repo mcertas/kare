@@ -140,6 +140,8 @@ interface AudioTrackRowProps {
   height: number;
 }
 
+const MAX_CANVAS_WIDTH = 16384;
+
 /** Ses izinin dalga formu; yatay sürükleyerek başladığı kare değişir. */
 export function AudioTrackRow({
   store,
@@ -160,9 +162,10 @@ export function AudioTrackRow({
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx || !waveform) return;
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = Math.round(width * dpr);
+    // Tarayıcılar çok geniş tuvali boş bırakır (uzun ses, yakın görünüm): çözünürlük sınırlanır.
+    canvas.width = Math.min(MAX_CANVAS_WIDTH, Math.round(width * dpr));
     canvas.height = Math.round(height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(canvas.width / width, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = getComputedStyle(canvas).color;
     const middle = height / 2;

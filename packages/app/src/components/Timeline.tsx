@@ -59,9 +59,9 @@ import {
   rowFrames,
   rowKeysAt,
 } from "./timelineKeys";
+import { rulerSteps, useTimelineZoom } from "./timelineZoom";
 import { FlipButtons } from "./FlipButtons";
 
-const FRAME_WIDTH = 12;
 const RULER_HEIGHT = 22;
 /** Ses izi satırının yüksekliği (dalga formu). */
 const AUDIO_HEIGHT = 40;
@@ -134,6 +134,15 @@ export function Timeline({
   const selectedClip = clips.find((c) => c.id === clipId);
   const clipboard = useRef<ClipboardKey[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
+  // Kareler 0 (kurulum) ..süre; animasyon 1..süre oynar (Moho gibi, v2.27).
+  const lastFrame = Math.max(1, duration);
+  const { frameWidth, zoomBy, fit } = useTimelineZoom(
+    scrollRef,
+    lastFrame + 1,
+    frame,
+    playback.playing,
+  );
+  const steps = rulerSteps(frameWidth);
   const waveforms = useWaveforms(doc.audio, fps);
   const [editingAudio, setEditingAudio] = useState<Id | null>(null);
   // Ripple: taşınan anahtarlardan sonrakiler de birlikte kayar.
@@ -159,7 +168,7 @@ export function Timeline({
     const el = scrollRef.current;
     if (!el) return 0;
     const x = clientX - el.getBoundingClientRect().left + el.scrollLeft;
-    return Math.floor(x / FRAME_WIDTH);
+    return Math.floor(x / frameWidth);
   };
 
   /** Cetvelde veya boş alanda sürükleyerek kare değiştir. */
@@ -406,12 +415,11 @@ export function Timeline({
     target.setPointerCapture(e.pointerId);
     const startX = e.clientX;
     const moving = [...next.values()];
-    const move = (ev: PointerEvent) =>
-      setDragDelta(Math.round((ev.clientX - startX) / FRAME_WIDTH));
+    const move = (ev: PointerEvent) => setDragDelta(Math.round((ev.clientX - startX) / frameWidth));
     const up = (ev: PointerEvent) => {
       target.removeEventListener("pointermove", move);
       target.removeEventListener("pointerup", up);
-      const delta = Math.round((ev.clientX - startX) / FRAME_WIDTH);
+      const delta = Math.round((ev.clientX - startX) / frameWidth);
       setDragDelta(0);
       if (delta === 0) return;
       // Ana zamandaki kayma her katmanın kendi karelerine çevrilir (hızı farklı katmanlar).
@@ -531,9 +539,7 @@ export function Timeline({
       4,
   );
 
-  // Kareler 0 (kurulum) ..süre; animasyon 1..süre oynar (Moho gibi, v2.27).
-  const lastFrame = Math.max(1, duration);
-  const width = (lastFrame + 1) * FRAME_WIDTH;
+  const width = (lastFrame + 1) * frameWidth;
   const played = playedRange(playback.range, duration);
   /** Kareye git; oynatma sürüyorsa önce durur (yoksa oynatma kareyi hemen geri alır). */
   const jump = (target: number) => {
@@ -778,6 +784,32 @@ export function Timeline({
         <div className="timeline-labels">
           <div className="timeline-label ruler-label" style={{ height: RULER_HEIGHT }}>
             {t("Layers")}
+            <span className="timeline-zoom" role="group" aria-label={t("Timeline zoom")}>
+              <button
+                type="button"
+                title={t("Show more frames (Ctrl+mouse wheel)")}
+                aria-label={t("Zoom timeline out")}
+                onClick={() => zoomBy(-1)}
+              >
+                −
+              </button>
+              <button
+                type="button"
+                title={t("Fit the whole animation")}
+                aria-label={t("Fit timeline")}
+                onClick={fit}
+              >
+                ↔
+              </button>
+              <button
+                type="button"
+                title={t("Show fewer, wider frames (Ctrl+mouse wheel)")}
+                aria-label={t("Zoom timeline in")}
+                onClick={() => zoomBy(1)}
+              >
+                +
+              </button>
+            </span>
           </div>
           <div
             className="timeline-label"
@@ -871,7 +903,10 @@ export function Timeline({
         </div>
 
         <div className="timeline-scroll" ref={scrollRef}>
-          <div className="timeline-content" style={{ width }}>
+          <div
+            className="timeline-content"
+            style={{ width, "--frame-width": `${frameWidth}px` } as React.CSSProperties}
+          >
             <div
               className="ruler"
               style={{ height: RULER_HEIGHT }}
@@ -880,22 +915,27 @@ export function Timeline({
               onContextMenu={(e) => {
                 playback.stop();
                 editor.setFrame(frameAt(e.clientX));
-                menu.open(e, t("Frames"), (env) =>
-                  rulerMenu(env, editor.getState().frame, onEditMarker, playback),
-                );
+                menu.open(e, t("Frames"), (env) => [
+                  ...rulerMenu(env, editor.getState().frame, onEditMarker, playback),
+                  "separator",
+                  { label: t("Fit the whole animation"), onSelect: fit },
+                ]);
               }}
             >
-              {Array.from({ length: Math.floor(lastFrame / 5) + 1 }, (_, i) => i * 5).map((f) => (
+              {Array.from(
+                { length: Math.floor(lastFrame / steps.tick) + 1 },
+                (_, i) => i * steps.tick,
+              ).map((f) => (
                 <span
                   key={f}
-                  className={`tick ${f % fps === 0 ? "major" : ""} ${f % 10 === 0 ? "labeled" : ""}`}
-                  style={{ left: f * FRAME_WIDTH }}
+                  className={`tick ${f % fps === 0 ? "major" : ""} ${f % steps.label === 0 ? "labeled" : ""}`}
+                  style={{ left: f * frameWidth }}
                 />
               ))}
               {/* 0. kare kurulum karesi: cetveldeki hücresi açıklamasını gösterir (v2.27). */}
               <span
                 className="setup-ruler"
-                style={{ width: FRAME_WIDTH }}
+                style={{ width: frameWidth }}
                 title={t(
                   "Frame 0 is the setup frame: bones are set up here. It doesn't play and isn't exported; the animation runs from frame 1.",
                 )}
@@ -904,8 +944,8 @@ export function Timeline({
                 <span
                   className="play-range"
                   style={{
-                    left: played.from * FRAME_WIDTH,
-                    width: (played.to - played.from + 1) * FRAME_WIDTH,
+                    left: played.from * frameWidth,
+                    width: (played.to - played.from + 1) * frameWidth,
                   }}
                   title={t("Only frames {from}–{to} play; right-click the ruler to change it", {
                     from: played.from,
@@ -914,8 +954,11 @@ export function Timeline({
                 />
               )}
               {/* Kare numaraları çizgilerden ayrı, cetvelin üstünde okunur boyutta. */}
-              {Array.from({ length: Math.floor(lastFrame / 10) + 1 }, (_, i) => i * 10).map((f) => (
-                <span key={`n${f}`} className="tick-label" style={{ left: f * FRAME_WIDTH }}>
+              {Array.from(
+                { length: Math.floor(lastFrame / steps.label) + 1 },
+                (_, i) => i * steps.label,
+              ).map((f) => (
+                <span key={`n${f}`} className="tick-label" style={{ left: f * frameWidth }}>
                   {f}
                 </span>
               ))}
@@ -924,7 +967,7 @@ export function Timeline({
             <MarkerTrack
               doc={doc}
               store={store}
-              frameWidth={FRAME_WIDTH}
+              frameWidth={frameWidth}
               onSelectFrame={(f) => {
                 playback.stop();
                 editor.setFrame(f);
@@ -935,7 +978,7 @@ export function Timeline({
               <ClipTrack
                 doc={doc}
                 store={store}
-                frameWidth={FRAME_WIDTH}
+                frameWidth={frameWidth}
                 selectedId={clipId}
                 onSelect={setClipId}
                 onFrame={(f) => {
@@ -950,7 +993,7 @@ export function Timeline({
                 store={store}
                 track={track}
                 waveform={waveforms.get(track.src)}
-                frameWidth={FRAME_WIDTH}
+                frameWidth={frameWidth}
                 height={AUDIO_HEIGHT}
                 onEdit={() => setEditingAudio(track.id)}
               />
@@ -961,7 +1004,7 @@ export function Timeline({
                 doc={doc}
                 store={store}
                 curves={curves}
-                frameWidth={FRAME_WIDTH}
+                frameWidth={frameWidth}
                 height={curveHeight}
                 selectedIds={selectedIds}
                 onSelect={(refs, additive) =>
@@ -1018,7 +1061,7 @@ export function Timeline({
                         key={at}
                         data-key={dataKey}
                         className={`key ${isSelected ? "selected" : ""} interp-${interpolation ?? "linear"}`}
-                        style={{ left: shown * FRAME_WIDTH }}
+                        style={{ left: shown * frameWidth }}
                         title={
                           own === at
                             ? t("Frame {n}", { n: at })
@@ -1042,10 +1085,10 @@ export function Timeline({
 
             {box && <div className="key-box" style={box} aria-hidden="true" />}
             {/* 0. kare kurulum karesi: koyu sütun; oynatılmaz ve dışa aktarılmaz (v2.27). */}
-            <div className="setup-frame" style={{ width: FRAME_WIDTH }} aria-hidden="true" />
+            <div className="setup-frame" style={{ width: frameWidth }} aria-hidden="true" />
             <div
               className="playhead"
-              style={{ left: frame * FRAME_WIDTH + FRAME_WIDTH / 2 }}
+              style={{ left: Math.round((frame + 0.5) * frameWidth) }}
               aria-hidden="true"
             />
           </div>

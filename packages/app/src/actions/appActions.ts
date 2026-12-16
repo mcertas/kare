@@ -595,7 +595,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       label: "Convert to Frame-by-Frame",
       category: "Layer",
       shortcuts: [],
-      enabled: () => ctx.layers.canGroup() && !ctx.frameByFrame.canAdd(),
+      enabled: () => ctx.layers.canGroup(),
       run: () => ctx.layers.toFrameByFrame(),
     },
     {

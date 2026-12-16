@@ -530,7 +530,7 @@ export function clearPointWeights(doc: KareDocument, layerId: Id, pointIds: Iter
  * Katmandan kemik katmanı koordinatına, dinlenme duruşunda (kanalsız kayıtlı dönüşümlerle):
  * aradaki katmanların dönüşümleri ve katmanın kendisininki.
  */
-function restMatrixInRig(doc: KareDocument, rigId: Id, layerId: Id): Mat2D {
+export function restMatrixInRig(doc: KareDocument, rigId: Id, layerId: Id): Mat2D {
   const location = locateLayer(doc.layers, layerId);
   if (!location) return IDENTITY;
   const start = location.ancestors.findIndex((a) => a.id === rigId);

@@ -65,15 +65,27 @@ colors…) and the layers inside groups. A closed row sums up all the keys benea
 ## Copy, paste and delete keys
 
 - Right-click a key for its menu: the interpolation types (see [Interpolation](interpolation.md)),
-  **Copy keys**, **Paste keys** and **Delete keys**.
+  cut, copy, paste and delete, **Reverse keys**, and **Select** to take the whole row or every key
+  from that frame on.
 - Right-click an empty part of a row to go to that frame and paste there.
-- With keys selected, **Ctrl+C** copies them, **Ctrl+V** pastes them at the current frame and
+- With keys selected, **Ctrl+X** cuts and **Ctrl+C** copies them, **Ctrl+V** pastes them at the current frame and
   **Delete** removes them.
 - **Delete key** in the timeline removes the selected keys, or the active layer's keys on this
   frame if none are selected.
 
 > **Tip:** To hold a pose for a while, copy its key and paste it a few frames later, or use the
 > **Step** interpolation.
+
+## Add or remove time
+
+1. Right-click a frame on the ruler, or an empty part of a row.
+2. Choose **Insert frames here** or **Remove frames from here**, then how many.
+
+Every layer, marker, clip and sound after that frame moves together, and the duration changes.
+Removing frames also removes the keys on them.
+
+To play only a part while you work on it, right-click the ruler and choose **Play from here** and
+**Play to here**; see [Right-click menus](../workspace/right-click-menus.md).
 
 ## Related
 

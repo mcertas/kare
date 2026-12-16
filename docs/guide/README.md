@@ -34,6 +34,7 @@ The parts of the kare window and how to find, arrange and customize them.
 - [The side panel and floating panels](workspace/side-panel-and-floating-panels.md)
 - [The timeline](workspace/timeline-overview.md)
 - [Commands and keyboard shortcuts](workspace/commands-and-shortcuts.md)
+- [Right-click menus](workspace/right-click-menus.md)
 - [History and the library](workspace/history-and-library.md)
 - [Layout and themes](workspace/layout-and-themes.md)
 - [Tablet and touch](workspace/tablet-and-touch.md)

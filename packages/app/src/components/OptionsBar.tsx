@@ -1,4 +1,9 @@
 import {
+  canGroupLayer,
+  canMoveLayer,
+  createBoneLayer,
+  flattenLayers,
+  nextLayerName,
   findLayer,
   isContainer,
   layerKeyFrame,
@@ -25,6 +30,7 @@ import {
   type LiquifyMode,
   type PressureCurve,
 } from "@kare/tools";
+import { createLayerOps } from "../layerOps";
 import { BindBar } from "./BindBar";
 import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
@@ -428,16 +434,21 @@ export function OptionsBar({
               )}
             </p>
           )}
-        {layer?.type !== "bone" &&
-          (tool.id === "add-bone" ||
-            tool.id === "manipulate-bones" ||
-            tool.id === "bone-strength") && (
-            <p className="hint warn">
-              {t(
-                "{tool} works on bone layers. Add one with + Bone in Layers, or select an existing bone layer.",
-                { tool: translate(tool.label) },
-              )}
-            </p>
+        {layer?.type !== "bone" && BONE_TOOLS.has(tool.id) && (
+          <BoneLayerHint
+            doc={doc}
+            store={store}
+            editor={editor}
+            layer={layer}
+            toolLabel={translate(tool.label)}
+          />
+        )}
+        {/* İskelette çizim yok (ADR 0085): kemikler döner ama hiçbir şey kımıldamaz. */}
+        {layer?.type === "bone" &&
+          layer.bones.length > 0 &&
+          layer.children.length === 0 &&
+          POSE_TOOLS.has(tool.id) && (
+            <EmptyRigHint doc={doc} store={store} editor={editor} rigId={layer.id} />
           )}
         {/* İskeletteki bağsız çizimler (v2.16): kemikle gitmezler; seçince Bones bölümü bağlamayı önerir. */}
         {layer?.type === "bone" &&
@@ -574,6 +585,113 @@ export function OptionsBar({
           <Icon name="layers" size={22} />
         </button>
       )}
+    </div>
+  );
+}
+
+/** Yalnızca kemik katmanında çalışan araçlar. */
+const BONE_TOOLS: ReadonlySet<string> = new Set([
+  "add-bone",
+  "manipulate-bones",
+  "translate-bone",
+  "scale-bone",
+  "bone-strength",
+]);
+const POSE_TOOLS: ReadonlySet<string> = new Set([
+  "manipulate-bones",
+  "translate-bone",
+  "scale-bone",
+]);
+
+interface RigHintProps {
+  doc: KareDocument;
+  store: DocumentStore;
+  editor: Editor;
+}
+
+/** Kemik aracı seçili ama etkin katman iskelet değil: iskelete geç ya da yeni iskelet kur. */
+function BoneLayerHint({
+  doc,
+  store,
+  editor,
+  layer,
+  toolLabel,
+}: RigHintProps & { layer: Layer | undefined; toolLabel: string }) {
+  const rigs = flattenLayers(doc.layers).flatMap((e) => (e.layer.type === "bone" ? [e.layer] : []));
+  const own = layer && rigOf(doc, layer.id);
+  const shown = own ? [own] : rigs;
+  return (
+    <div className="hint warn">
+      <p>
+        {shown.length > 0
+          ? t("{tool} works on a bone layer. Go to:", { tool: toolLabel })
+          : t("{tool} works on a bone layer. This project has none yet:", { tool: toolLabel })}
+      </p>
+      <div className="hint-layers">
+        {shown.map((rig) => (
+          <button key={rig.id} type="button" onClick={() => editor.setActiveLayer(rig.id)}>
+            {rig.name}
+          </button>
+        ))}
+        {!own && layer && canGroupLayer(doc, layer.id) && (
+          <button
+            type="button"
+            title={t("Makes a bone layer around this drawing, so its bones can move it")}
+            onClick={() => createLayerOps(store, editor).putInBoneLayer(null, false)}
+          >
+            {t('New bone layer for "{name}"', { name: layer.name })}
+          </button>
+        )}
+        {!own && !layer && (
+          <button
+            type="button"
+            onClick={() => {
+              const ops = createLayerOps(store, editor);
+              ops.insert(
+                ops.centered(
+                  createBoneLayer(nextLayerName(store.getState().doc.layers, "Skeleton")),
+                ),
+              );
+            }}
+          >
+            {t("New bone layer")}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** İskeletin içine konabilecek çizimler; tıklanan içeri alınır ve kemiklerle bükülür. */
+function EmptyRigHint({ doc, store, editor, rigId }: RigHintProps & { rigId: string }) {
+  const drawings = flattenLayers(doc.layers).flatMap(({ layer }) => {
+    const drawn =
+      (layer.type === "vector" && layer.shapes.length > 0) ||
+      layer.type === "image" ||
+      layer.type === "raster";
+    return drawn && !rigOf(doc, layer.id) && canMoveLayer(doc, layer.id, rigId, "into")
+      ? [layer]
+      : [];
+  });
+  if (drawings.length === 0) return null;
+  return (
+    <div className="hint warn">
+      <p>{t("Nothing is inside this skeleton, so its bones move nothing. Put in and bind:")}</p>
+      <div className="hint-layers">
+        {drawings.slice(0, 6).map((drawing) => (
+          <button
+            key={drawing.id}
+            type="button"
+            onClick={() => {
+              editor.setActiveLayer(drawing.id);
+              createLayerOps(store, editor).putInBoneLayer(rigId, true);
+              editor.setActiveLayer(rigId);
+            }}
+          >
+            {drawing.name}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

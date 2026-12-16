@@ -263,6 +263,11 @@ export interface ToolContext {
   resolvedRig(): ResolvedBoneLayer | null;
   selectedBone(): Id | null;
   setSelectedBone(id: Id | null): void;
+  /**
+   * Bu noktada görünen en üstteki düzenlenebilir vektör ya da resim katmanını etkin yapar ve
+   * tıklanan şeklini seçer; başka katman yoksa `false` (ADR 0085).
+   */
+  selectDrawingAt(e: ToolPointerEvent): boolean;
   /** Etkin katmanı değiştirir (ör. aracın yeni eklediği katman). */
   setActiveLayer(id: Id): void;
   /**

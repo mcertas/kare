@@ -4,6 +4,7 @@ import {
   canFlexiBind,
   clearPointWeights,
   flexiBindLayer,
+  refineForBones,
   unboundRigLayers,
   type BoneLayer,
   type DocumentStore,
@@ -12,6 +13,7 @@ import {
   type Layer,
 } from "@kare/core";
 import { allPointIds, type Editor } from "@kare/tools";
+import { useMemo } from "react";
 import { PanelSection } from "./PanelSection";
 
 import { t } from "../i18n";
@@ -57,6 +59,7 @@ export function BindingPanel({
   const influencing = new Set(flexi ?? rig.bones.map((b) => b.id));
   const paintBone = rig.bones.some((b) => b.id === selectedBoneId) ? selectedBoneId : null;
   // Hiç bağlı değilse (v2.16) kemikler oynayınca yerinde kalır: bağlamayı öner.
+  const refine = useMemo(() => refineForBones(doc, layer.id), [doc, layer.id]);
   const unbound = unboundRigLayers(rig).some((l) => l.id === layer.id);
 
   const boneOptions = rig.bones.map((bone) => (
@@ -139,6 +142,20 @@ export function BindingPanel({
               {boneOptions}
             </select>
           </label>
+          {refine && (
+            <div className="hint warn bind-suggest">
+              <p>
+                {t(
+                  "This drawing has few points, so it can't bend at the joints. Adding points doesn't change how it looks.",
+                )}
+              </p>
+              <div className="hint-layers">
+                <button type="button" onClick={() => store.execute(refine)}>
+                  {t("Add points")}
+                </button>
+              </div>
+            </div>
+          )}
           {isFlexi && (
             <fieldset className="influence-list">
               <legend className="hint">{t("Bones that bend this layer")}</legend>

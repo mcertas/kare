@@ -29,6 +29,14 @@ to bottom. You play the animation, move between frames and edit keys here.
 - Press **,** and **.** to step one frame, **Home** and **End** to jump to the start and end.
 - The red line shows the current frame.
 
+The timeline scrolls by itself to keep the playhead in view.
+
+## Zoom the timeline
+
+- Hold **Ctrl** (**Cmd** on a Mac) and turn the mouse wheel over the timeline, or pinch on a touchpad.
+- Or click **−** and **+** next to **Layers** at the top left of the timeline.
+- Click **↔** to fit the whole animation.
+
 ## Work with keys
 
 - **Select keys:** click a key, or drag a box around several keys on the rows. **Shift** adds to

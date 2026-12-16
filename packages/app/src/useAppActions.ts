@@ -225,8 +225,9 @@ export function useAppActions(env: AppActionsEnv) {
           canAdd: () =>
             editor.getState().actionId === null &&
             (activeSwitchId(store.getState().doc, editor.getState().activeLayerId) !== null ||
-              findLayer(store.getState().doc, editor.getState().activeLayerId ?? "")?.type ===
-                "raster"),
+              ["raster", "vector"].includes(
+                findLayer(store.getState().doc, editor.getState().activeLayerId ?? "")?.type ?? "",
+              )),
           add: addDrawing,
           flip: (direction) => {
             stopPlayback();

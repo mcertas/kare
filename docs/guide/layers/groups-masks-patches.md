@@ -14,6 +14,9 @@ and hide the seams between parts with a **patch layer**.
 opacity below 100% fades as one picture, so overlapping parts inside it don't show through each
 other.
 
+To take the layers out again, choose **Layer → Ungroup Layer** (**Ctrl+Shift+G**). A group that is
+animated, moved, masked or has effects can't be ungrouped, because its layers would change.
+
 ## Mask with the bottom layer
 
 A group can show its layers only inside the shape of its bottom layer: a pupil that never leaves

@@ -13,6 +13,7 @@ import {
   openApp,
   openMenu,
   shot,
+  shotAround,
   shotMarked,
   tool,
 } from "../lib.mjs";
@@ -258,6 +259,36 @@ export default {
     await page.waitForTimeout(400);
     await closeNotice(page);
     await shot(page, "ws-library", ".library-panel", 0);
+    await page.context().close();
+  },
+
+  async contextMenus(browser) {
+    const page = await openApp(browser);
+    await example(page, "Waving Arm");
+    await layerRow(page, "Body").click();
+    const canvas = await page.getByLabel("Drawing canvas").boundingBox();
+    await page.mouse.click(canvas.x + canvas.width * 0.42, canvas.y + canvas.height * 0.68, {
+      button: "right",
+    });
+    await page.locator('.context-menu [data-label="Order"]').hover();
+    await page.waitForTimeout(200);
+    await shotAround(
+      page,
+      "ws-context-canvas",
+      [page.locator(".context-menu"), page.locator(".context-menu .context-menu")],
+      40,
+    );
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await page.locator(".track.summary .key").nth(3).click({ button: "right" });
+    await page.locator('.context-menu [data-label="Select"]').hover();
+    await page.waitForTimeout(200);
+    await shotAround(
+      page,
+      "ws-context-keys",
+      [page.locator(".context-menu"), page.locator(".context-menu .context-menu")],
+      40,
+    );
     await page.context().close();
   },
 

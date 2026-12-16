@@ -61,6 +61,6 @@ of the window resets all of them. Your shortcuts are kept in this browser (or in
 
 ---
 
-[← The timeline](timeline-overview.md) · [Contents](../README.md) · [History and the library →](history-and-library.md)
+[← The timeline](timeline-overview.md) · [Contents](../README.md) · [Right-click menus →](right-click-menus.md)
 
 <!-- /nav -->

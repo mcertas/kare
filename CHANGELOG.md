@@ -37,6 +37,28 @@ follows [Semantic Versioning](https://semver.org/).
     this drawing** for 1–4 frames, **Duplicate after it** for action clips, and **Play from here**
     and **Play to here** to loop only a part of the animation.
   - Raster layers: **Clear drawing**; **New Drawing** (Shift+N) works on them too.
+- **Timeline zoom:** hold Ctrl and turn the mouse wheel, or use the buttons next to **Layers** in the
+  timeline; **↔** fits the whole animation ([ADR 0085](docs/adr/0085-usability-fixes.md)).
+- **Add points for bending:** when a drawing bound with **Flexible (bends)** has too few points to bend
+  at the joints, the **Bones** section says so and adds them with one click; the drawing looks the same.
+
+### Changed
+
+- The timeline **follows the playhead** while playing and when you jump to another frame.
+- **Select** works across layers: clicking a drawing on another layer makes its layer active.
+- **Bone tools take you to the skeleton** when the active drawing is inside one. Otherwise the options
+  bar has a button for each skeleton and one that makes a new bone layer around the drawing (it used to
+  mention a "+ Bone" button that no longer exists). A skeleton with no drawing inside offers to put one
+  in and bind it.
+- **New Drawing** (Shift+N) on a plain vector layer offers to make it frame-by-frame; before, nothing
+  happened.
+
+### Fixed
+
+- In low windows (such as a 1366 × 768 laptop) the bone tools were hidden below the toolbar's edge;
+  the toolbar now uses three columns there.
+- Yellow warnings and red errors are readable in the light theme.
+- The waveform of a long sound no longer disappears.
 
 ## [2.27.0] — 2026-12-16 · New icons, Moho-style stretching, frame 0 as the setup frame
 

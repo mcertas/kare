@@ -88,7 +88,18 @@ import {
 import { createOverlays } from "./editor-overlays";
 import { createMotionPath } from "./editor-motion-path";
 import { createPerspective } from "./editor-perspective";
+import { hitPointIds } from "./points";
 import { createSelectionOps } from "./editor-selection";
+
+/** Etkin katmanı iskelet olması gereken araçlar. */
+const BONE_TOOLS: ReadonlySet<string> = new Set([
+  "add-bone",
+  "manipulate-bones",
+  "translate-bone",
+  "scale-bone",
+  "bone-strength",
+]);
+
 export {
   HIT_RADIUS_PX,
   NUDGE,
@@ -452,6 +463,20 @@ export function createEditor(
     execute: (command, transaction) => {
       run(command, transaction);
     },
+    selectDrawingAt(e) {
+      const doc = viewDoc();
+      const tolerance = HIT_RADIUS_PX * e.worldPixelSize;
+      const id = layersAt(doc, scene(), e.worldPoint, tolerance).find((l) =>
+        isLayerEditable(doc, l),
+      );
+      if (id === undefined || id === state.activeLayerId) return false;
+      editor.setActiveLayer(id);
+      const layer = activeLayer();
+      const hit =
+        layer && ctx.hitTest(localize({ ...e, point: e.worldPoint, pixelSize: e.worldPixelSize }));
+      if (layer && hit) setSelection(hitPointIds(layer, { ...hit, kind: "fill" } as HitResult));
+      return true;
+    },
     hitTest(e, options) {
       const layer = resolvedLayer();
       return layer ? hitTestLayer(layer, e.point, tolerance(e), options) : null;
@@ -683,7 +708,18 @@ export function createEditor(
     setTool(id) {
       if (id === state.toolId || !tools.get(id)) return;
       activeTool().deactivate?.(ctx);
-      setState({ ...state, toolId: id, editingTextId: null });
+      // İskeletin içindeki çizim etkinken kemik aracı seçilirse iskelet etkin olur (ADR 0085):
+      // kemik araçları yalnızca kemik katmanında çalışır.
+      const doc = viewDoc();
+      const active = state.activeLayerId;
+      const layer = active === null ? undefined : findLayer(doc, active);
+      const rig = BONE_TOOLS.has(id) && layer?.type !== "bone" && layer && rigOf(doc, layer.id);
+      setState({
+        ...state,
+        toolId: id,
+        editingTextId: null,
+        ...(rig ? { activeLayerId: rig.id, selection: new Set<Id>() } : {}),
+      });
     },
 
     setActiveLayer(id) {

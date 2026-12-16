@@ -233,7 +233,7 @@ export function createLayerOps(store: DocumentStore, editor: Editor): LayerOps {
       if (id === null) return;
       if (rigId === null) {
         wrap(
-          centered(createBoneLayer(nextLayerName(doc().layers, "Bones"))),
+          centered(createBoneLayer(nextLayerName(doc().layers, "Skeleton"))),
           "Put in new bone layer",
         );
         return;

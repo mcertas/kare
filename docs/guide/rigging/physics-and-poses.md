@@ -51,6 +51,11 @@ off, so you can fine-tune it by hand or send it to a program without physics.
 
 <img src="../images/rig-poses.png" alt="The Poses panel with one saved pose" width="324">
 
+To use a pose for the other side, as in the second step of a walk, right-click it and choose **Apply
+mirrored**. Left and right bones swap; they pair by name, such as `Left Arm` and `Right Arm` or
+`leg_L` and `leg_R`. To copy a pose just once, right-click a bone and choose **Copy pose**, then
+**Paste pose** or **Paste mirrored pose** on another frame.
+
 Double-click a pose to rename it; the trash can deletes it. Poses are saved in the project, with the
 bone layer, so a copied layer or a library item keeps its poses.
 

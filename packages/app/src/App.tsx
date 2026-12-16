@@ -548,7 +548,24 @@ export function App({
       }
       const switchId = activeSwitchId(current, editor.getState().activeLayerId);
       // Aksiyon düzenlenirken çizim ana animasyona yanlış karede yazılırdı.
-      if (switchId === null || editor.getState().actionId !== null) return;
+      if (editor.getState().actionId !== null) return;
+      if (switchId === null) {
+        // Düz çizim katmanı: kare kare çizime çevirmeyi önerir (ADR 0085).
+        if (activeLayer?.type !== "vector" || !layerOps.canGroup()) return;
+        stopPlayback();
+        void askConfirm(
+          t(
+            'New drawings need a frame-by-frame layer. Make "{name}" one? It stays as the first drawing.',
+            { name: activeLayer.name },
+          ),
+          { confirm: t("Make it frame-by-frame") },
+        ).then((ok) => {
+          if (!ok) return;
+          layerOps.toFrameByFrame();
+          addDrawingRef.current(copyCurrent);
+        });
+        return;
+      }
       stopPlayback();
       // Switch'in kendi zamanı (Time bölümü) varsa anahtar katmanın karesine yazılır.
       const frame = layerKeyFrame(current, switchId, editor.getState().frame);
@@ -556,8 +573,10 @@ export function App({
       store.execute(command);
       editor.setActiveLayer(layerId);
     },
-    [store, editor, stopPlayback],
+    [store, editor, stopPlayback, layerOps],
   );
+  const addDrawingRef = useRef(addDrawing);
+  addDrawingRef.current = addDrawing;
 
   const {
     importAudio,
