@@ -5,6 +5,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.27.0] — 2026-12-16 · New icons, Moho-style stretching, frame 0 as the setup frame
+
 ### Added
 
 - **kare in the browser, online:** [mcertas.github.io/kare](https://mcertas.github.io/kare/) runs

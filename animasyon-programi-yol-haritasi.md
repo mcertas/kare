@@ -617,6 +617,12 @@ Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Ara
   kütüphanesi, renk paleti, UI/UX inceleme listesi, perspektif kılavuzu, Moho gibi Scale Bone
   aracı; Türkçe arayüz şimdilik kaldırıldı, kılavuz Adobe yardımı gibi konu sayfalarına bölündü.
 
+#### v2.27 — Yeni ikonlar, Moho gibi esnetme, 0. kare kurulum karesi (yayımlandı 16 Aralık 2026)
+- 8–16 Aralık'ta yapılanlar: tarayıcı sürümü GitHub Pages'te ve README vitrini, kullanıcının
+  tasarladığı yeni ikon seti, Ctrl+tık ile çoklu anahtar seçimi, Translate Bone aracı ve bağımsız
+  pin, IK hedefinde Squash when closer, Reset stretch, 0. karenin oynatma ve dışa aktarma dışında
+  kalması (Duration = son kare).
+
 ### Bekleyen istekler (sürümü henüz belirlenmedi)
 
 Kullanıcının biriktirdiği istekler (26 Kasım 2026). Kullanıcı "başlayalım" deyince birlikte
