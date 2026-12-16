@@ -189,13 +189,7 @@ export function LayerPanel({
                 if (renaming === layer.id) return;
                 editor.setActiveLayer(layer.id);
                 menu.open(e, layer.name, (env) =>
-                  layerMenu(env, layer, {
-                    rename: () => setRenaming(layer.id),
-                    visible: visibleNow(layer),
-                    toggleVisible: (everyFrame) => toggleVisible(layer, everyFrame),
-                    keyed: keyedEye(layer),
-                    toggleLock: () => toggleLock(layer),
-                  }),
+                  layerMenu(env, layer, () => setRenaming(layer.id)),
                 );
               }}
               onDragStart={(e) => {

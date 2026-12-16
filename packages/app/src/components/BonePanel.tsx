@@ -32,6 +32,8 @@ import type { Editor } from "@kare/tools";
 import { useRef, useState } from "react";
 import { treeRows, type TreeRow } from "../tree";
 import { ColorSwatch } from "./ColorPicker";
+import { useMenu } from "./MenuHost";
+import { boneMenu } from "../menus/boneMenu";
 import { PanelSection } from "./PanelSection";
 import { TreeGuides } from "./TreeGuides";
 import { NumberField } from "./NumberField";
@@ -81,6 +83,7 @@ export function BonePanel({
 }: BonePanelProps) {
   const [renaming, setRenaming] = useState<Id | null>(null);
   const [drop, setDrop] = useState<{ id: Id; position: DropPosition } | null>(null);
+  const menu = useMenu();
   const dragId = useRef<Id | null>(null);
   const bone = layer.bones.find((b) => b.id === selectedBoneId);
   // Panel kemiğin kendi değerlerini gösterir ve yazar; kısıtların katkısı ayrı gösterilir.
@@ -170,6 +173,11 @@ export function BonePanel({
                 aria-selected={b.id === selectedBoneId}
                 draggable={renaming !== b.id}
                 onClick={() => editor.setSelectedBone(b.id)}
+                onContextMenu={(e) => {
+                  if (renaming === b.id) return;
+                  editor.setSelectedBone(b.id);
+                  menu.open(e, b.name, (env) => boneMenu(env, () => setRenaming(b.id)));
+                }}
                 onDragStart={(e) => {
                   dragId.current = b.id;
                   e.dataTransfer.effectAllowed = "move";

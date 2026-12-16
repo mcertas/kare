@@ -39,6 +39,9 @@ interface CurveEditorProps {
   selectedIds: ReadonlySet<string>;
   onSelect: (refs: readonly KeyRef[], additive: boolean) => void;
   onFrame: (frame: number) => void;
+  /** Sağ tık: bir anahtarda (`refs`) ya da boş yerde (kare). */
+  onKeyMenu: (e: React.MouseEvent<Element>, refs: KeyRef[]) => void;
+  onEmptyMenu: (e: React.MouseEvent<Element>, frame: number) => void;
   /**
    * `value` (varsayılan): değer eğrileri, düzenlenebilir. `speed` (v2.23, hız grafiği): değerin
    * kare başına değişimi; anahtarlar seçilir ama sürüklenmez.
@@ -99,6 +102,8 @@ export function CurveEditor({
   selectedIds,
   onSelect,
   onFrame,
+  onKeyMenu,
+  onEmptyMenu,
   mode = "value",
 }: CurveEditorProps) {
   const speed = mode === "speed";
@@ -273,6 +278,10 @@ export function CurveEditor({
       className="curve-editor"
       width={width}
       height={height}
+      onContextMenu={(e) => {
+        const box = e.currentTarget.getBoundingClientRect();
+        onEmptyMenu(e, Math.max(0, Math.round(toFrame(e.clientX - box.left))));
+      }}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         onSelect([], false);
@@ -333,6 +342,7 @@ export function CurveEditor({
                 r={KEY_RADIUS}
                 stroke={view.color}
                 onPointerDown={(e) => dragKey(e, view, p)}
+                onContextMenu={(e) => onKeyMenu(e, [p.ref])}
               >
                 <title>
                   {speed

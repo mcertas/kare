@@ -31,6 +31,7 @@ import {
 } from "@kare/core";
 import { selectedShapes, shapePointIds, type CanvasPick } from "@kare/tools";
 import { msg, t, translate } from "../i18n";
+import { boneMenu } from "./boneMenu";
 import type { MenuEnv } from "./env";
 import type { ContextMenuItem, MaybeItem, MenuGroup } from "./menu";
 import { newLayerCommands } from "./newLayer";
@@ -469,6 +470,9 @@ function emptyMenu(env: MenuEnv, pick: CanvasPick): MaybeItem[] {
 /** Tuvalin sağ tık menüsü (ADR 0083): şekil, nokta, kemik ya da boş yer. */
 export function canvasMenu(env: MenuEnv, pick: CanvasPick): MaybeItem[] {
   selectForMenu(env, pick);
+  if (pick.boneId !== null) {
+    return [...boneMenu(env), "separator", ...selectLayerItems(env, pick)];
+  }
   const layer = activeVector(env);
   if (layer && pick.hit) return shapeMenu(env, layer, pick);
   return emptyMenu(env, pick);

@@ -7,10 +7,8 @@ import {
   findLayer,
   getChannel,
   getInterpolation,
-  keyLayer,
   layerKeyFrame,
   layerChannelRefs,
-  listInterpolations,
   locateLayer,
   moveKeys,
   pasteKeys,
@@ -18,21 +16,22 @@ import {
   setKeysInterpolation,
   setKeysParams,
   updateMeta,
-  type BoneValues,
   type ClipboardKey,
   type DocumentStore,
   type Id,
   type KareDocument,
   type KeyRef,
 } from "@kare/core";
-import type { Vec2 } from "@kare/geometry";
 import type { Editor, EditorState } from "@kare/tools";
 import { useRef, useState } from "react";
 import type { Playback } from "../usePlayback";
 import type { OnionSettings } from "../onionSettings";
 import { OnionMenu } from "./OnionMenu";
 import { useMenu } from "./MenuHost";
-import type { ContextMenuItem } from "../menus/menu";
+import { addKeysCommand } from "../addKeys";
+import { layerMenu } from "../menus/layerMenu";
+import type { MaybeItem } from "../menus/menu";
+import { interpolationItems, rulerMenu, trackMenu } from "../menus/timelineMenu";
 import { useWaveforms } from "../audio/useWaveforms";
 import { AudioDialog, AudioTrackLabel, AudioTrackRow, MarkerTrack } from "./TimelineTracks";
 import { NumberField } from "./NumberField";
@@ -46,7 +45,7 @@ import { CurveEditor, refId } from "./CurveEditor";
 import { curvesFor } from "./curves";
 import { useElementHeight } from "../useElementHeight";
 
-import { t, translate } from "../i18n";
+import { t } from "../i18n";
 import { clickKeySelection, isAdditive, timeLookup, rowFrames, rowKeysAt } from "./timelineKeys";
 import { FlipButtons } from "./FlipButtons";
 
@@ -103,6 +102,10 @@ export function Timeline({
   for (const ancestor of ancestors) open.add(ancestor.id);
   const tree = timelineTree(doc, open);
   const rows = tree.map((entry) => entry.item.row);
+  /** Satırın katmanı: kanal satırında üstündeki katman satırınınki. */
+  const layerOfRow: (Id | undefined)[] = [];
+  for (const { item } of tree)
+    layerOfRow.push(item.kind === "layer" ? item.layer.id : layerOfRow.at(-1));
   const toggleOpen = (id: Id) =>
     setOpenIds(openIds.includes(id) ? openIds.filter((o) => o !== id) : [...openIds, id]);
   const activeRefs = layer ? layerChannelRefs(doc, layer) : [];
@@ -176,22 +179,45 @@ export function Timeline({
   // anahtarların ara değerlemesi ve yapıştır. Üstteki Interpolation listesinin yerini aldı.
   const menu = useMenu();
 
-  const keyContextMenu = (e: React.MouseEvent<HTMLElement>, refs: KeyRef[]) => {
+  const keyContextMenu = (e: React.MouseEvent<Element>, refs: KeyRef[]) => {
     playback.stop();
     const ids = refs.map(refId);
     const target = ids.every((id) => selectedIds.has(id)) ? selection : refs;
     if (target === refs) setSelected(new Map(refs.map((r) => [refId(r), r])));
-    menu.open(e, t("Keys"), () => menuItems(target));
+    menu.open(e, t("Keys"), () => keyMenu(target));
   };
 
-  const trackContextMenu = (e: React.MouseEvent<HTMLElement>) => {
+  /** Boş yer: satırın katmanı etkin olur, o kareye gidilir. */
+  const trackContextMenu = (e: React.MouseEvent<Element>, at: number, layerId?: Id) => {
     playback.stop();
     setSelected(new Map());
-    editor.setFrame(frameAt(e.clientX));
-    menu.open(e, t("Keys"), () => menuItems([]));
+    if (layerId !== undefined) editor.setActiveLayer(layerId);
+    editor.setFrame(at);
+    menu.open(e, t("Keys"), (env) => [
+      ...trackMenu(env, editor.getState().frame, onEditMarker, pasteItem()),
+      "separator",
+      view === "curves" && {
+        label: t("Speed graph"),
+        checked: curveMode === "speed",
+        onSelect: () => setCurveMode(curveMode === "speed" ? "value" : "speed"),
+      },
+    ]);
   };
 
-  const menuItems = (refs: KeyRef[]): ContextMenuItem[] => {
+  /** Yapıştırma satırı: geçerli kareye, pano boşken yok. */
+  const pasteItem = (): MaybeItem =>
+    clipboard.current.length > 0 && {
+      label: t("Paste keys"),
+      shortcut: "Ctrl+V",
+      title: t("Paste the copied keys at the current frame"),
+      onSelect: () => {
+        const current = store.getState().doc;
+        const { activeLayerId: id, frame: now } = editor.getState();
+        store.execute(pasteKeys(current, clipboard.current, layerKeyFrame(current, id, now)));
+      },
+    };
+
+  const keyMenu = (refs: KeyRef[]): MaybeItem[] => {
     const types = new Set(
       refs.map(
         (ref) =>
@@ -199,54 +225,34 @@ export function Timeline({
             ?.interpolation ?? "linear",
       ),
     );
-    const current =
-      refs.length > 0 ? (types.size === 1 ? [...types][0] : null) : editorState.interpolation;
-    const paste: ContextMenuItem = {
-      label: t("Paste keys"),
-      shortcut: "Ctrl+V",
-      disabled: clipboard.current.length === 0,
-      title: t("Paste the copied keys at the current frame"),
-      onSelect: () => store.execute(pasteKeys(store.getState().doc, clipboard.current, keyFrame)),
-    };
     return [
-      {
-        heading: refs.length > 0 ? t("Interpolation") : t("Interpolation for new keys"),
-      },
-      ...listInterpolations().map((i): ContextMenuItem => ({
-        label: translate(i.label),
-        checked: i.id === current,
-        title:
-          refs.length > 0
-            ? t("Use this for the selected keys and for keys you create from now on")
-            : t("Use this for keys you create from now on"),
-        onSelect: () => {
-          editor.setInterpolation(i.id);
-          if (refs.length > 0) {
-            store.execute(setKeysInterpolation(store.getState().doc, refs, i.id));
-          }
+      { heading: t("Interpolation") },
+      ...interpolationItems(
+        types.size === 1 ? [...types][0] : null,
+        t("Use this for the selected keys and for keys you create from now on"),
+        (id) => {
+          editor.setInterpolation(id);
+          store.execute(setKeysInterpolation(store.getState().doc, refs, id));
         },
-      })),
+      ),
       "separator",
-      ...(refs.length > 0
-        ? [
-            {
-              label: t("Copy keys"),
-              shortcut: "Ctrl+C",
-              onSelect: () => {
-                clipboard.current = copyKeys(store.getState().doc, refs);
-              },
-            },
-            paste,
-            {
-              label: t("Delete keys"),
-              shortcut: "Delete",
-              onSelect: () => {
-                store.execute(deleteKeys(store.getState().doc, refs));
-                setSelected(new Map());
-              },
-            },
-          ]
-        : [paste]),
+      {
+        label: t("Copy keys"),
+        shortcut: "Ctrl+C",
+        onSelect: () => {
+          clipboard.current = copyKeys(store.getState().doc, refs);
+        },
+      },
+      pasteItem(),
+      "separator",
+      {
+        label: t("Delete keys"),
+        shortcut: "Delete",
+        onSelect: () => {
+          store.execute(deleteKeys(store.getState().doc, refs));
+          setSelected(new Map());
+        },
+      },
     ];
   };
 
@@ -352,47 +358,8 @@ export function Timeline({
 
   /** Etkin katmanın bu karedeki değerlerini anahtar yap. */
   const addKeys = () => {
-    if (!layer) return;
-    const resolved = editor.getScene().layers.find((l) => l.id === layer.id);
-    if (!resolved) return;
-    const { x, y, rotation, scaleX, scaleY } = resolved.transform;
-    const points = new Map<string, Vec2>();
-    if (resolved.kind === "vector") {
-      // Yalnızca seçili noktalar; seçim yoksa katmanın tüm noktaları.
-      const selectedPoints = editorState.selection;
-      for (const shape of resolved.shapes) {
-        for (const contour of shape.contours) {
-          for (const p of contour.points) {
-            if (selectedPoints.size === 0 || selectedPoints.has(p.id)) points.set(p.id, p);
-          }
-        }
-      }
-    }
-    // Kemik katmanında seçili kemik; seçim yoksa bütün kemikler.
-    const bones = new Map<string, BoneValues>();
-    if (resolved.kind === "bone") {
-      for (const bone of resolved.bones) {
-        const { selectedBoneId } = editorState;
-        if (selectedBoneId === null || selectedBoneId === bone.id)
-          bones.set(bone.id, bone.ownValues);
-      }
-    }
-    store.execute(
-      keyLayer(
-        doc,
-        layer.id,
-        keyFrame,
-        {
-          layer: { x, y, rotation, scaleX, scaleY, opacity: resolved.ownOpacity },
-          points,
-          bones,
-          ...(resolved.kind === "switch" && resolved.activeChildId
-            ? { switchChild: resolved.activeChildId }
-            : {}),
-        },
-        editorState.interpolation,
-      ),
-    );
+    const command = addKeysCommand(store, editor);
+    if (command) store.execute(command);
   };
 
   const removeKeys = () => {
@@ -777,6 +744,10 @@ export function Timeline({
                 className={"timeline-label tree-label layer-label" + (active ? " active" : "")}
                 title={t("{name} · click to select", { name: item.layer.name })}
                 onClick={() => editor.setActiveLayer(item.layer.id)}
+                onContextMenu={(e) => {
+                  editor.setActiveLayer(item.layer.id);
+                  menu.open(e, item.layer.name, (env) => layerMenu(env, item.layer));
+                }}
               >
                 <TreeGuides row={entry} />
                 {item.expandable ? (
@@ -808,6 +779,13 @@ export function Timeline({
               style={{ height: RULER_HEIGHT }}
               onPointerDown={scrub}
               onPointerMove={scrubMove}
+              onContextMenu={(e) => {
+                playback.stop();
+                editor.setFrame(frameAt(e.clientX));
+                menu.open(e, t("Frames"), (env) =>
+                  rulerMenu(env, editor.getState().frame, onEditMarker),
+                );
+              }}
             >
               {Array.from({ length: Math.floor(lastFrame / 5) + 1 }, (_, i) => i * 5).map((f) => (
                 <span
@@ -863,6 +841,7 @@ export function Timeline({
                 waveform={waveforms.get(track.src)}
                 frameWidth={FRAME_WIDTH}
                 height={AUDIO_HEIGHT}
+                onEdit={() => setEditingAudio(track.id)}
               />
             ))}
 
@@ -883,6 +862,8 @@ export function Timeline({
                   )
                 }
                 mode={curveMode}
+                onKeyMenu={keyContextMenu}
+                onEmptyMenu={trackContextMenu}
                 onFrame={(f) => {
                   playback.stop();
                   editor.setFrame(f);
@@ -898,7 +879,7 @@ export function Timeline({
             )}
 
             {view === "keys" &&
-              rows.map((row) => (
+              rows.map((row, index) => (
                 <div
                   key={row.id}
                   className={
@@ -907,7 +888,7 @@ export function Timeline({
                     (row.id === "layer:" + activeLayerId ? " active" : "")
                   }
                   onPointerDown={trackPointerDown}
-                  onContextMenu={trackContextMenu}
+                  onContextMenu={(e) => trackContextMenu(e, frameAt(e.clientX), layerOfRow[index])}
                 >
                   {rowFrames(doc, row, timeOf).map((at) => {
                     const refs = rowKeysAt(doc, row, at, timeOf);

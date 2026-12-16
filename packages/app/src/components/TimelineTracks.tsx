@@ -16,6 +16,8 @@ import { useEffect, useRef, useState } from "react";
 import { WAVEFORM_SAMPLES_PER_FRAME, type Waveform } from "../audio/useWaveforms";
 
 import { t } from "../i18n";
+import { audioMenu, markerMenu } from "../menus/timelineMenu";
+import { useMenu } from "./MenuHost";
 /**
  * Yatay sürükleyerek kare cinsinden bir değeri değiştirir (işaretçi, ses başlangıcı). Fare hiç
  * kımıldamazsa `onClick` çağrılır. Bir sürükleme tek undo adımıdır.
@@ -98,6 +100,7 @@ function MarkerFlag({
     (start, delta, tx) => onMove(Math.max(0, start + delta), tx),
     onClick,
   );
+  const menu = useMenu();
   // Oyun rolü (v2.14): ▶ klip başlangıcı (↻ döngülü), ⚡ olay.
   const game = marker.game;
   const role =
@@ -117,6 +120,9 @@ function MarkerFlag({
       title={`${title}\n${t("Frame {n} · drag to move, double-click to edit", { n: marker.frame })}`}
       onPointerDown={(e) => drag(e, marker.frame)}
       onDoubleClick={onEdit}
+      onContextMenu={(e) =>
+        menu.open(e, t("Marker"), (env) => markerMenu(env, marker, () => onEdit()))
+      }
     >
       {role}
       {marker.label || "•"}
@@ -125,6 +131,8 @@ function MarkerFlag({
 }
 
 interface AudioTrackRowProps {
+  /** Ses ayarlarını açar. */
+  onEdit: () => void;
   store: DocumentStore;
   track: AudioTrack;
   waveform: Waveform | undefined;
@@ -133,7 +141,15 @@ interface AudioTrackRowProps {
 }
 
 /** Ses izinin dalga formu; yatay sürükleyerek başladığı kare değişir. */
-export function AudioTrackRow({ store, track, waveform, frameWidth, height }: AudioTrackRowProps) {
+export function AudioTrackRow({
+  store,
+  track,
+  waveform,
+  frameWidth,
+  height,
+  onEdit,
+}: AudioTrackRowProps) {
+  const menu = useMenu();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const columns = waveform ? waveform.peaks.length / 2 : 0;
   const pixelsPerColumn = frameWidth / WAVEFORM_SAMPLES_PER_FRAME;
@@ -171,7 +187,11 @@ export function AudioTrackRow({ store, track, waveform, frameWidth, height }: Au
   );
 
   return (
-    <div className={`track audio-track ${track.muted ? "muted" : ""}`} style={{ height }}>
+    <div
+      className={`track audio-track ${track.muted ? "muted" : ""}`}
+      style={{ height }}
+      onContextMenu={(e) => menu.open(e, track.name, (env) => audioMenu(env, track, onEdit))}
+    >
       <canvas
         ref={canvasRef}
         className="waveform"
@@ -198,8 +218,13 @@ export function AudioTrackLabel({
   height: number;
   onEdit: () => void;
 }) {
+  const menu = useMenu();
   return (
-    <div className="timeline-label audio-label" style={{ height }}>
+    <div
+      className="timeline-label audio-label"
+      style={{ height }}
+      onContextMenu={(e) => menu.open(e, track.name, (env) => audioMenu(env, track, onEdit))}
+    >
       <button
         type="button"
         className="audio-name"

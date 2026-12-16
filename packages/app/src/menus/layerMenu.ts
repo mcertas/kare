@@ -3,9 +3,12 @@ import {
   canFlexiBind,
   findLayer,
   flexiBindLayer,
+  layerVisibleAt,
   packageLayer,
   rigOf,
   setLayerGuide,
+  setLayerVisibility,
+  updateLayer,
   type Id,
   type Layer,
 } from "@kare/core";
@@ -14,17 +17,6 @@ import { addToLibrary } from "../library";
 import type { MenuEnv } from "./env";
 import type { MaybeItem, MenuGroup } from "./menu";
 import { newLayerCommands } from "./newLayer";
-
-/** Katman panelinin kendi işleri: ad yerinde düzenlenir, göz düğmesi kareye bakar. */
-export interface LayerMenuHandlers {
-  readonly rename: () => void;
-  readonly visible: boolean;
-  /** `everyFrame`: anahtarsız, bütün karelerde (Alt+tık gibi). */
-  readonly toggleVisible: (everyFrame: boolean) => void;
-  /** Göz bu karede anahtar yazar mı? */
-  readonly keyed: boolean;
-  readonly toggleLock: () => void;
-}
 
 /** Katmanı iskeletin kemiklerine bağlama alt menüsü; iskeletin içinde değilse `null`. */
 export function bindLayerMenu(env: MenuEnv, layerId: Id): MenuGroup | null {
@@ -80,10 +72,22 @@ async function saveToLibrary(env: MenuEnv, layerId: Id) {
   }
 }
 
-/** Katman satırının menüsü; katman açılmadan önce etkin yapılmış olmalı. */
-export function layerMenu(env: MenuEnv, layer: Layer, on: LayerMenuHandlers): MaybeItem[] {
+/**
+ * Katman satırının menüsü (katman paneli ve zaman çizelgesi); katman açılmadan önce etkin
+ * yapılmış olmalı. `rename` yalnızca katman panelinde verilir: ad orada yerinde düzenlenir.
+ */
+export function layerMenu(env: MenuEnv, layer: Layer, rename?: () => void): MaybeItem[] {
+  const { store, editor } = env;
+  const { actionId, frame } = editor.getState();
+  const doc = store.getState().doc;
+  // Göz düğmesi gibi: 0. karede bütün kareler, başka karede o kareden itibaren anahtar.
+  const at = actionId === null ? frame : null;
+  const visible = at === null ? layer.visible : layerVisibleAt(doc, layer.id, at);
+  const keyed = at !== null && (at > 0 || doc.animation.visibility?.[layer.id] !== undefined);
+  const show = (value: boolean, when: number | null) =>
+    store.execute(setLayerVisibility(store.getState().doc, layer.id, value, when));
   return [
-    { label: t("Rename"), onSelect: on.rename },
+    rename && { label: t("Rename"), onSelect: rename },
     env.action("layer.duplicate", t("Duplicate")),
     {
       label: t("Copy"),
@@ -98,15 +102,21 @@ export function layerMenu(env: MenuEnv, layer: Layer, on: LayerMenuHandlers): Ma
     bindLayerMenu(env, layer.id),
     "separator",
     {
-      label: on.visible ? t("Hide") : t("Show"),
-      ...(on.keyed ? { title: t("From this frame on (adds a key)") } : {}),
-      onSelect: () => on.toggleVisible(false),
+      label: visible ? t("Hide") : t("Show"),
+      ...(keyed ? { title: t("From this frame on (adds a key)") } : {}),
+      onSelect: () => show(keyed ? !visible : !layer.visible, keyed ? at : null),
     },
-    on.keyed && {
+    keyed && {
       label: layer.visible ? t("Hide on every frame") : t("Show on every frame"),
-      onSelect: () => on.toggleVisible(true),
+      onSelect: () => show(!layer.visible, null),
     },
-    { label: layer.locked ? t("Unlock") : t("Lock"), onSelect: on.toggleLock },
+    {
+      label: layer.locked ? t("Unlock") : t("Lock"),
+      onSelect: () =>
+        store.execute(
+          updateLayer(store.getState().doc, layer.id, { locked: !layer.locked }, "Toggle lock"),
+        ),
+    },
     env.action("layer.raise", t("Raise")),
     env.action("layer.lower", t("Lower")),
     "separator",

@@ -7,13 +7,15 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- **Right-click menus** ([ADR 0083](docs/adr/0083-context-menus.md)), on the canvas and in the
-  layer list to begin with. On the canvas: cut, copy, duplicate, order, combine, bind to a bone and
+- **Right-click menus** ([ADR 0083](docs/adr/0083-context-menus.md)). On the canvas: cut, copy, duplicate, order, combine, bind to a bone and
   delete for shapes; add a point, hide or delete a line, smooth, sharpen, weld and open or close for
   points and lines; text, raster, warp, camera and perspective commands; and on an empty spot new
   layers, paste and view options. **Select layer** works on a drawing of another layer without
   looking for it in the list. In the layer list: rename, duplicate, group, bind to a bone, hide,
-  lock, settings, convert to symbol, add to library and delete. The Menu key, Shift+F10 and a long
+  lock, settings, convert to symbol, add to library and delete. Bones have the same menu on the canvas and in the bone list: add key, reset stretch, save pose,
+  parent, pin, hide and delete. In the timeline: the ruler (add marker, end the animation here),
+  rows (add a key, drawing or marker here), curves, markers, action clips, sound tracks and layer
+  names. The Menu key, Shift+F10 and a long
   press on a touch screen open the same menus.
 
 ## [2.27.0] — 2026-12-16 · New icons, Moho-style stretching, frame 0 as the setup frame

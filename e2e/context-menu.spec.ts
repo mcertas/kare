@@ -140,3 +140,49 @@ test("the empty part of the layer list adds layers", async ({ page }) => {
   await pick(page, "Bone layer");
   await expect(layer(page, "Skeleton 1")).toBeVisible();
 });
+
+test("bones: the same menu on the canvas and in the bone list", async ({ page }) => {
+  await openExample(page);
+  await layer(page, "Skeleton").click();
+  const bone = (name: string) => page.locator(".bone-list .layer-row").filter({ hasText: name });
+  await bone("Hand").click({ button: "right" });
+  expect(await labels(page)).toEqual(
+    expect.arrayContaining(["Rename", "Save pose", "Parent", "Pin bone", "Delete bone"]),
+  );
+  // 0. karede anahtar eklenmez: satır yok.
+  expect(await labels(page)).not.toContain("Add key");
+  await pick(page, "Delete bone");
+  await expect(bone("Hand")).toHaveCount(0);
+  await page.keyboard.press("Control+z");
+  await expect(bone("Hand")).toHaveCount(1);
+});
+
+test("timeline: ruler, rows, markers and layer names have menus", async ({ page }) => {
+  await openExample(page);
+  const ruler = await page.locator(".ruler").boundingBox();
+  if (!ruler) throw new Error("cetvel yok");
+  const frameX = (n: number) => ruler.x + n * 12 + 6;
+  await page.mouse.click(frameX(20), ruler.y + 6, { button: "right" });
+  await expect(page.locator(".context-heading")).toHaveText("Frame 20");
+  await pick(page, "Add marker here");
+  await page.getByRole("textbox", { name: "Label" }).fill("Wave");
+  await page.keyboard.press("Enter");
+  const marker = page.locator(".marker", { hasText: "Wave" });
+  await marker.click({ button: "right" });
+  await pick(page, "Delete");
+  await expect(marker).toHaveCount(0);
+
+  await page.mouse.click(frameX(30), ruler.y + 6, { button: "right" });
+  await pick(page, "End the animation here");
+  await expect(page.locator(".frame-readout")).toContainText("30 / 30");
+
+  // Boş satır: o satırın katmanı etkin olur ve anahtar oraya yazılır.
+  const body = await page.locator(".track.summary").nth(1).boundingBox();
+  if (!body) throw new Error("satır yok");
+  await page.mouse.click(frameX(5), body.y + body.height / 2, { button: "right" });
+  await pick(page, "Add key here");
+  await expect(layer(page, "Body")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('.track.summary.active .key[title="Frame 5"]')).toHaveCount(1);
+  await page.locator(".layer-label", { hasText: "Body" }).click({ button: "right" });
+  expect(await labels(page)).toEqual(expect.arrayContaining(["Duplicate", "Hide", "Delete"]));
+});

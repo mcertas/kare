@@ -8,6 +8,8 @@ import {
 } from "@kare/core";
 import { useState } from "react";
 import { t } from "../i18n";
+import { clipMenu } from "../menus/timelineMenu";
+import { useMenu } from "./MenuHost";
 
 interface ClipTrackProps {
   doc: KareDocument;
@@ -30,6 +32,7 @@ export function ClipTrack({
   onSelect,
   onFrame,
 }: ClipTrackProps) {
+  const menu = useMenu();
   const [drag, setDrag] = useState<{ id: Id; delta: number } | null>(null);
 
   return (
@@ -53,6 +56,10 @@ export function ClipTrack({
               end: Math.round(end),
               extra: `${repeat}${speed}`,
             })}
+            onContextMenu={(e) => {
+              onSelect(clip.id);
+              menu.open(e, action.name, (env) => clipMenu(env, clip));
+            }}
             onPointerDown={(e) => {
               e.stopPropagation();
               if (e.button !== 0) return;

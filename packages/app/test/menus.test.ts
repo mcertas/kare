@@ -201,11 +201,10 @@ describe("katman menüsü", () => {
     editor.setSelection(["a0"]);
     const a = layer("a");
     if (!a) throw new Error("katman yok");
-    const on = { rename: run, visible: true, toggleVisible: run, keyed: false, toggleLock: run };
-    choose(layerMenu(env, a, on), "Copy");
+    choose(layerMenu(env, a), "Copy");
     env.clipboard.paste();
     expect((store.getState().doc.layers[0] as typeof rig).children).toHaveLength(2);
-    choose(layerMenu(env, a, on), "Arm");
+    choose(layerMenu(env, a), "Arm");
     expect(layer("rig")).toMatchObject({ layerBindings: { a: "arm" } });
   });
 });
