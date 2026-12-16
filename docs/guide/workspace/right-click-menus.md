@@ -16,7 +16,7 @@ stays and the command works on all of it.
 
 ## On the canvas
 
-<img src="../images/ws-context-canvas.png" alt="The menu of a shape on the canvas" width="620">
+<img src="../images/ws-context-canvas.png" alt="The menu of a shape on the canvas" width="515">
 
 - **A shape:** cut, copy, duplicate, **Copy style** and **Paste style**, flip, order, bind to a
   bone, delete.
@@ -64,7 +64,7 @@ Right-click a bone on the canvas or in the **Bones** section:
 
 ## The timeline
 
-<img src="../images/ws-context-keys.png" alt="The menu of the selected keys in the timeline" width="620">
+<img src="../images/ws-context-keys.png" alt="The menu of the selected keys in the timeline" width="536">
 
 - **A key:** its interpolation; cut, copy, paste, **Duplicate to the current frame**; **Reverse keys**
   (with keys on more than one frame selected); and **Select**, to take the whole row or everything

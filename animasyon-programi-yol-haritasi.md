@@ -647,7 +647,7 @@ gözden geçirilip sürümlere bölünecek; o zamana kadar başlanmaz. Yeni madd
   ve noktalar yalnızca seçili ve üzerine gelinen şekilde (View → Show All Points eskisi gibi).
   Liquify var olan noktaları taşır; az noktalı şekilde nokta ekleme (alt bölme) ileride.
 
-**Animatör gözüyle kullanım incelemesi (16 Aralık 2026; kullanıcı "aklında tut" dedi, başlatılmadı)**
+**Animatör gözüyle kullanım incelemesi (16 Aralık 2026; `feat/context-menus` dalında yapıldı, ADR 0085–0086)**
 Boş projeden kol çizme, kemik, canlandırma ve kare kare çizim denendi (1366 px genişlikte pencere).
 - İlk paket (her gün hissedilen, düşük riskli): (1) zaman çizelgesi oynatma kafasını izlemiyor
   (oynatmada ve End'de kafa görünümün dışında kalıyor); (2) zaman çizelgesi yakınlaşmıyor
@@ -665,7 +665,11 @@ Boş projeden kol çizme, kemik, canlandırma ve kare kare çizim denendi (1366 
   ayarlarında Constraints ayrı, katlanabilir bölüm; (14) çoklu katman seçimi; (15) kare aralığını
   döngüde oynatma; (16) çizimi yatay/dikey çevirme.
 
-**Sağ tık menüleri (kullanıcı isteği, 16 Aralık 2026; başlatılmadı)**
+**Sağ tık menüleri (kullanıcı isteği, 16 Aralık 2026; `feat/context-menus` dalında yapıldı, ADR 0083–0084)**
+Yapılmayanlar: sesi kafada bölme (seste başlangıç kaydırması yok: dosya biçimi değişmeli), metni
+şekle çevirme (yazı tipinin dış çizgileri gerekir), alt kemikleri birlikte seçme (çoklu kemik
+seçimi yok), yalnız bir sahneyi dışa aktarma, sembol çoğaltma, Go to frame penceresi; Curves
+zaten değerlere kendisi sığar (Fit curves gereksiz), "Auto handles" yok (Flatten var).
 Bugün yalnızca zaman çizelgesinde var (anahtar ve boş satır). `ContextMenu` bileşeni hazır;
 tuvalde farenin sağ tuşu boşta. [yeni]: komutu henüz yok; ötekiler var olan komutlara bağlanır.
 Kurallar: sağ tık önce altındaki öğeyi seçer (zaten seçiliyse seçimi korur); kısayollar menüde

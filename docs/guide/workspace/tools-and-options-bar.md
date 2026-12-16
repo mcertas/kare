@@ -9,7 +9,8 @@ settings of the tool you have picked.
 - Hover a tool to see its name, its shortcut and a short hint on how to use it.
 
 The toolbar has two columns: related tools sit side by side, and a faint line separates the
-groups. On short screens its buttons get a little smaller so every tool fits.
+groups. On short screens it uses smaller buttons in three columns, so every tool fits. Right-click a
+tool for its guide page or to change its shortcut.
 
 <img src="../images/ws-toolbar.png" alt="The toolbar" width="88">
 

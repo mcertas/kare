@@ -85,7 +85,7 @@ value changes until the next key.
 2. Right-click the key on frame 12 and choose **Ease out**: the ball leaves the ground fast and
    slows down at the top.
 
-<img src="../images/first-ease.png" alt="The interpolation menu of a key" width="286">
+<img src="../images/first-ease.png" alt="The interpolation menu of a key" width="314">
 
 Play the animation again. To see the change at a glance, turn on **onion skin** with
 **Shift+O**: the frames before the current one show in a faint color, and the frames after it in
