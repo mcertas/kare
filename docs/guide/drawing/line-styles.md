@@ -47,6 +47,8 @@ others on the same layer. (To change the order of whole layers, see [Layers basi
   direction the parts were drawn.
 - **Combine (cut holes)** merges the selected shapes into one shape. Shapes inside other shapes
   become holes, like the hole in a donut or in the letter O.
+- **Separate pieces** does the opposite: parts of a shape that don't touch become shapes of their own, so
+  you can select and move them one by one. Holes stay with the part they are in.
 
 ### Wobble
 

@@ -9,6 +9,8 @@ import {
   deleteNetPoints,
   deletePoints,
   reorderShapes,
+  separateShapes,
+  shapePieces,
   setShapeStyle,
   updatePoints,
   ZERO_HANDLES,
@@ -202,6 +204,12 @@ export function createSelectionOps(env: SelectionEnv) {
         if (layer && shapeIds.size > 0) {
           run(reorderShapes(doc, layer.id, shapeIds, action.direction));
         }
+        return;
+      case "separate":
+        if (!layer) return;
+        if (selectedShapes(layer, getState().selection).some((s) => shapePieces(s).length > 1)) {
+          run(separateShapes(doc, layer.id, shapeIds));
+        } else ctx.notify("The selected shapes have no separate pieces.");
         return;
       case "combine":
         if (layer && shapeIds.size > 1) run(combineShapes(doc, layer.id, shapeIds));

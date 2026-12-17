@@ -260,6 +260,11 @@ function shapeMenu(env: MenuEnv, layer: VectorLayer, pick: CanvasPick): MaybeIte
       title: t("Combines the selected shapes into one; nested ones become holes"),
       onSelect: () => env.editor.perform({ type: "combine" }),
     },
+    shapes.some((s) => s.contours.length > 1) && {
+      label: t("Separate pieces"),
+      title: t("Makes the parts that don't touch into shapes of their own"),
+      onSelect: () => env.editor.perform({ type: "separate" }),
+    },
     bindPointsMenu(env, layer),
     putInBoneMenu(env, layer),
     env.action("layer.emitParticles", t("Particles from this shape")),

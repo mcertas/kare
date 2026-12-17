@@ -96,3 +96,32 @@ test("Liquify size, point thickness and gradient type", async ({ page }) => {
   await tool(page, "Liquify");
   await page.mouse.move(c.x, c.y);
 });
+
+test("pieces cut with Erase move on their own", async ({ page }) => {
+  await open(page);
+  const box = await page.locator(".canvas-area").boundingBox();
+  if (!box) throw new Error("tuval yok");
+  const c = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const drag = async (from: [number, number], to: [number, number]) => {
+    await page.mouse.move(c.x + from[0], c.y + from[1]);
+    await page.mouse.down();
+    await page.mouse.move(c.x + to[0], c.y + to[1], { steps: 8 });
+    await page.mouse.up();
+  };
+  const bar = page.getByRole("toolbar", { name: "Tool options" });
+  await tool(page, "Blob");
+  await bar.getByRole("slider", { name: "Brush size" }).fill("60");
+  await drag([-150, 0], [150, 0]);
+  await tool(page, "Erase");
+  await drag([0, -80], [0, 80]);
+  await tool(page, "Select");
+  // Sağ parçaya tıklamak yalnızca onu seçer; ikisini birden kutuyla seçince iki şekildir.
+  await page.mouse.click(c.x + 100, c.y);
+  await expect(bar).toContainText("1 shape");
+  await drag([100, 0], [100, 120]);
+  await page.keyboard.press("Escape");
+  await page.mouse.click(c.x - 100, c.y);
+  await expect(bar).toContainText("1 shape");
+  await page.keyboard.press("Control+a");
+  await expect(bar).toContainText("2 shapes");
+});

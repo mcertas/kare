@@ -13,6 +13,7 @@ import {
   createShape,
   deleteEdge,
   eraseRegion,
+  separateShapes,
   strokeRuns,
   toggleHiddenEdge,
   type Contour,
@@ -144,8 +145,11 @@ describe("Erase", () => {
       ],
     ];
     const next = eraseRegion(doc, layerId, band, PRECISION).apply(doc);
-    const contours = shapesIn(next)[0]?.contours ?? [];
+    // Her parça kendi şekli: biri taşınınca öbürü kalır.
+    const contours = shapesIn(next).flatMap((s) => s.contours);
+    expect(shapesIn(next)).toHaveLength(2);
     expect(contours).toHaveLength(2);
+    expect(new Set(shapesIn(next).map((s) => s.id)).size).toBe(2);
     const sides = contours.map(bounds).sort((a, b) => a.minX - b.minX);
     expect(sides[0]?.maxX).toBeCloseTo(40, 6);
     expect(sides[1]?.minX).toBeCloseTo(60, 6);
@@ -166,11 +170,14 @@ describe("Erase", () => {
       },
     };
     const cut = eraseRegion(withKey, layerId, square(45, -5, 10), PRECISION).apply(withKey);
-    const pieces = shapesIn(cut)[0]?.contours ?? [];
+    const pieces = shapesIn(cut)
+      .slice(0, 2)
+      .flatMap((s) => s.contours);
+    expect(shapesIn(cut)).toHaveLength(3);
     expect(pieces).toHaveLength(2);
     expect(pieces.every((c) => !c.closed)).toBe(true);
     const gone = eraseRegion(cut, layerId, square(290, 290, 30), PRECISION).apply(cut);
-    expect(shapesIn(gone)).toHaveLength(1);
+    expect(shapesIn(gone)).toHaveLength(2);
     expect(gone.animation.points["r0"]).toBeUndefined();
   });
 
@@ -225,5 +232,77 @@ describe("silgi ve Blob kemik bağlarını korur (v2.15.3)", () => {
     } as KareDocument;
     const erased = eraseRegion(plain, "art", square(40, -10, 20), PRECISION).apply(plain);
     expect((findLayer(erased, "rig") as BoneLayer).pointBindings).toEqual({});
+  });
+});
+
+describe("ayrılan parçalar bağımsız şekiller", () => {
+  const donut = (id: string) => ({
+    ...rect(0, 0, 100, 100, "#ff0000", id),
+    contours: [
+      ...rect(0, 0, 100, 100, "#ff0000", id).contours,
+      ...rect(30, 30, 40, 40, "#ff0000", `${id}h`).contours,
+    ],
+    style: { ...rect(0, 0, 1, 1).style, fillRule: "evenodd" as const },
+  });
+
+  it("silginin ayırmadığı delik ve birleşik parçalar bir arada kalır", () => {
+    const { doc, layerId } = docWithShapes(donut("d"));
+    const nick = eraseRegion(doc, layerId, square(-5, -5, 10), PRECISION).apply(doc);
+    expect(shapesIn(nick)).toHaveLength(1);
+    expect(shapesIn(nick)[0]?.contours).toHaveLength(2);
+
+    const pair = {
+      ...rect(0, 0, 10, 10),
+      contours: [...rect(0, 0, 10, 10).contours, ...rect(50, 0, 10, 10, "#ff0000", "q").contours],
+    };
+    const two = docWithShapes(pair);
+    const cut = eraseRegion(two.doc, two.layerId, square(8, 8, 5), PRECISION).apply(two.doc);
+    expect(shapesIn(cut)).toHaveLength(1);
+    expect(shapesIn(cut)[0]?.contours).toHaveLength(2);
+  });
+
+  it("en büyük parça eski kimliği, yeniler stil animasyonunun kopyasını alır", () => {
+    const { doc, layerId } = docWithShapes(rect(0, 0, 100, 20));
+    const fill = {
+      keys: [{ frame: 5, value: "#00ff00", interpolation: "linear" }],
+    };
+    const keyed = { ...doc, animation: { ...doc.animation, shapes: { r: { fill } } } };
+    const command = eraseRegion(
+      keyed,
+      layerId,
+      [
+        [
+          { x: 20, y: -5 },
+          { x: 30, y: -5 },
+          { x: 30, y: 25 },
+          { x: 20, y: 25 },
+        ],
+      ],
+      PRECISION,
+    );
+    const next = command.apply(keyed);
+    const [big, small] = shapesIn(next);
+    expect(big?.id).toBe("r");
+    expect(big?.contours.map(bounds)[0]?.maxX).toBeCloseTo(100, 6);
+    expect(next.animation.shapes?.[small?.id ?? ""]).toEqual({ fill });
+    expect(command.revert(next)).toEqual(keyed);
+  });
+
+  it("Separate: ada ve ayrı parçalar ayrılır, delik ve üst üste binenler kalır", () => {
+    const base = donut("d");
+    const shape = {
+      ...base,
+      contours: [
+        ...base.contours,
+        ...rect(45, 45, 10, 10, "#ff0000", "island").contours,
+        ...rect(200, 0, 20, 20, "#ff0000", "far").contours,
+        ...rect(210, 10, 20, 20, "#ff0000", "over").contours,
+      ],
+    };
+    const { doc, layerId } = docWithShapes(shape);
+    const next = separateShapes(doc, layerId, new Set([shape.id])).apply(doc);
+    expect(shapesIn(next).map((s) => s.contours.length)).toEqual([2, 1, 2]);
+    // Noktalar aynen kalır (anahtarları ve kemik bağları da).
+    expect(shapesIn(next).flatMap((s) => s.contours)).toEqual(shape.contours);
   });
 });

@@ -293,6 +293,15 @@ export function SidePanel({
           >
             {t("Combine (cut holes)")}
           </button>
+          <button
+            type="button"
+            className="wide"
+            disabled={!shapes.some((s) => s.contours.length > 1)}
+            title={t("Makes the parts that don't touch into shapes of their own")}
+            onClick={() => editor.perform({ type: "separate" })}
+          >
+            {t("Separate pieces")}
+          </button>
           <div
             className="prop-row"
             title={t(

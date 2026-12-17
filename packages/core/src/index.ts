@@ -51,6 +51,7 @@ export * from "./raster-fill";
 export * from "./raster-auto-color";
 export * from "./region-shape";
 export * from "./commands/paint";
+export * from "./commands/separate";
 export * from "./commands/raster";
 export * from "./commands/symbols";
 export * from "./commands/points";

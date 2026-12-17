@@ -29,7 +29,7 @@ describe("Blob ve Erase araçları", () => {
     h.editor.setTool("erase");
     expect(h.key("]")).toBe(true);
     h.drag([100, -20], [100, 120]);
-    expect(h.shapes()[0]?.contours).toHaveLength(2);
+    expect(h.shapes()).toHaveLength(2);
   });
 });
 

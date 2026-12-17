@@ -7,6 +7,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Separate pieces** (Shape section and right-click menu): makes the parts of a shape that don't touch into
+  shapes of their own; the opposite of **Combine**.
 - **Draw Mesh: bend imported pictures.** Draw lines over a picture, then drag the points with Warp Mesh to
   raise an arm or wag a tail, like Smart Warp in Moho. The mesh can cover only a part of the picture, and
   its points are animated with keys, actions and dials
@@ -87,6 +89,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Erase:** the pieces of a cut shape or line are now shapes of their own; before, moving one moved them
+  all.
 - Thin diagonal lines no longer show in bent pictures, and the parts that don't bend draw faster.
 - **Rotate** left the curve handles of hand-shaped points behind, so a turned ellipse lost its shape.
 - The gradient or texture of a shape stayed where it was when the shape was moved on the canvas.

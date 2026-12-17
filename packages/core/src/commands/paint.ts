@@ -1,4 +1,4 @@
-import { pointInPolygons, type Vec2 } from "@kare/geometry";
+import { pointInPolygons, polylineLength, type Vec2 } from "@kare/geometry";
 import { omitKeys } from "../animation";
 import {
   cutContour,
@@ -22,6 +22,7 @@ import { createId, type Id } from "../ids";
 import { findFillArea, type FillAreaOptions, type FillBoundaryShape } from "../fill-region";
 import { findLayer, mapLayer } from "../layers";
 import { patchDocument } from "./animation";
+import { copyStyleChannels } from "./separate";
 import { rigOf } from "./bones";
 
 // Blob fırça ve silgi (v1.1). Fırçanın izi (katman koordinatında kapalı çokgenler) bölgeye
@@ -44,6 +45,18 @@ function vectorLayer(doc: KareDocument, layerId: Id) {
   return layer;
 }
 
+/** Çokgenin dış hattının alanı. */
+function ringArea(polygon: Region[number]): number {
+  const ring = polygon[0] ?? [];
+  let sum = 0;
+  for (let i = 1; i < ring.length; i++) {
+    const [ax, ay] = ring[i - 1] ?? [0, 0];
+    const [bx, by] = ring[i] ?? [0, 0];
+    sum += ax * by - bx * ay;
+  }
+  return Math.abs(sum) / 2;
+}
+
 /** Katmanın şekillerini değiştirir; artık var olmayan noktaların kanallarını siler. */
 function patch(
   doc: KareDocument,
@@ -51,6 +64,8 @@ function patch(
   label: string,
   before: readonly Shape[],
   shapes: readonly Shape[],
+  /** Bölünen şekillerden çıkan yeni şekiller: yeni kimlik → kaynak şekil. */
+  copies: ReadonlyMap<Id, Id> = new Map(),
 ): Command {
   const kept = new Set(pointIds(shapes));
   const gone = pointIds(before).filter((id) => !kept.has(id));
@@ -62,9 +77,11 @@ function patch(
       layers = mapLayer(layers, rig.id, (l) => (l.type === "bone" ? { ...l, ...bindings } : l));
     }
   }
+  const { animation, actions } = copyStyleChannels(doc, copies);
   return patchDocument(doc, label, {
     layers,
-    animation: { ...doc.animation, points: omitKeys(doc.animation.points, gone) },
+    animation: { ...animation, points: omitKeys(animation.points, gone) },
+    ...(copies.size > 0 ? { actions } : {}),
   });
 }
 
@@ -152,7 +169,9 @@ export function blobPaint(
 
 /**
  * Silgi: izin altında kalan kısımları siler. Dolgulu şekillerin alanından iz çıkarılır; açık
- * çizgiler ve dolgusuz konturlar silinen yerden bölünür. Tamamen silinen şekil kalkar.
+ * çizgiler ve dolgusuz konturlar silinen yerden bölünür. Silginin ayırdığı parçalar bağımsız
+ * şekiller olur (tek tek seçilip taşınır); en büyüğü eski şeklin kimliğini korur. Önceden bir
+ * arada duran parçalar (ör. birleştirilmiş şekil) ayrılmaz. Tamamen silinen şekil kalkar.
  */
 export function eraseRegion(
   doc: KareDocument,
@@ -167,6 +186,7 @@ export function eraseRegion(
   );
   const inside = (p: Vec2) => pointInPolygons(rings, p, "evenodd");
 
+  const copies = new Map<Id, Id>();
   const shapes = layer.shapes.flatMap((shape): Shape[] => {
     const filled = shape.style.fill !== null && shape.contours.some((c) => c.closed);
     const area = filled ? shapeRegion(shape, step) : [];
@@ -175,20 +195,39 @@ export function eraseRegion(
     const cutLines = lines.map((c) => cutContour(c, inside, step, tolerance));
     const linesChanged = cutLines.some((pieces, i) => pieces[0] !== lines[i]);
     if (!cutArea && !linesChanged) return [shape];
-    const closed = cutArea
-      ? regionContours(regionDifference(area, region), tolerance)
-      : shape.contours.filter((c) => filled && c.closed);
-    const contours = [...closed, ...cutLines.flat()];
-    if (contours.length === 0) return [];
-    return [
-      {
-        ...shape,
-        contours,
-        style: cutArea ? { ...shape.style, fillRule: "evenodd" } : shape.style,
-      },
-    ];
+    // Her eski parçanın kalanları, büyükten küçüğe: ilki şekilde kalır, gerisi yeni şekil olur.
+    const areaPieces = cutArea
+      ? area.map((polygon) =>
+          regionDifference([polygon], region)
+            .map((piece) => ({
+              size: ringArea(piece),
+              contours: regionContours([piece], tolerance),
+            }))
+            .filter((piece) => piece.contours.length > 0)
+            .sort((a, b) => b.size - a.size)
+            .map((piece) => piece.contours),
+        )
+      : [shape.contours.filter((c) => filled && c.closed).map((c) => [c])];
+    const linePieces = cutLines.map((pieces) =>
+      pieces
+        .map((c) => ({ c, size: polylineLength(c.points) }))
+        .sort((a, b) => b.size - a.size)
+        .map(({ c }) => [c]),
+    );
+    const all = cutArea ? [...areaPieces, ...linePieces] : linePieces;
+    const kept = [...(cutArea ? [] : areaPieces.flat(2)), ...all.flatMap((p) => p[0] ?? [])];
+    const style: ShapeStyle = cutArea ? { ...shape.style, fillRule: "evenodd" } : shape.style;
+    const base: Shape[] = kept.length > 0 ? [{ ...shape, contours: kept, style }] : [];
+    const split = all.flatMap((pieces) =>
+      pieces.slice(1).map((contours): Shape => {
+        const id = createId("shp");
+        copies.set(id, shape.id);
+        return { ...shape, id, contours, style };
+      }),
+    );
+    return [...base, ...split];
   });
-  return patch(doc, layerId, "Erase", layer.shapes, shapes);
+  return patch(doc, layerId, "Erase", layer.shapes, shapes, copies);
 }
 
 /**

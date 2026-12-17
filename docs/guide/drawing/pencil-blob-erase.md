@@ -59,8 +59,10 @@ Set the brush size with **Size** in the options bar, or press **[** and **]**.
 ## Erase parts of shapes
 
 1. Pick **Erase** (**X**).
-2. Drag over shapes. Filled areas are cut away (a shape can split in two), and lines are split
-   where you erase.
+2. Drag over shapes. Filled areas are cut away, and lines are split where you erase.
+
+When you cut a shape into pieces, each piece becomes a shape of its own: pick **Select** (**V**), click a
+piece and move it without the others.
 
 <img src="../images/draw-erase.png" alt="A closed shape cut in two with Erase" width="1012">
 

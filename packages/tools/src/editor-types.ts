@@ -179,6 +179,8 @@ export type EditorAction =
   | { readonly type: "order"; readonly direction: OrderDirection }
   /** Seçili şekilleri tek şekilde birleştir (iç içe olanlar delik olur). */
   | { readonly type: "combine" }
+  /** Seçili şekillerin ayrı duran parçalarını bağımsız şekiller yap. */
+  | { readonly type: "separate" }
   /**
    * Seçili noktaları katman koordinatında kaydırır (v2.5, seçenek çubuğundaki X/Y). Sürükleme
    * gibi çalışır: bağlı ve canlandırılmış noktalarda geçerli kareye anahtar yazar.
