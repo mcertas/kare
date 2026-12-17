@@ -18,7 +18,7 @@ frame, which holds the starting drawing but isn't played.
 1. In the timeline at the bottom of the window, click the **Duration** field.
 2. Type `24` and press **Enter**.
 
-<img src="../images/first-duration.png" alt="The Duration field in the timeline controls" width="1072">
+<img src="../images/first-duration.png" alt="The Duration field in the timeline controls" width="1342">
 
 The frame ruler under the controls now ends at frame 24.
 
@@ -66,14 +66,14 @@ The ball should end where it started, so frame 24 needs the same position as fra
 2. Press **Ctrl+C** to copy it.
 3. Click frame **24** on the ruler and press **Ctrl+V**. A copy of the key appears there (2).
 
-<img src="../images/first-key-24.png" alt="The timeline with keys on frames 0, 12 and 24" width="1012">
+<img src="../images/first-key-24.png" alt="The timeline with keys on frames 0, 12 and 24" width="1312">
 
 ## 6. Play it
 
 1. Click **Play** (1) or press **Space**.
 2. Turn on **Loop** (2) to play the animation over and over. Press **Space** again to stop.
 
-<img src="../images/first-play.png" alt="The Play and Loop buttons in the timeline controls" width="1072">
+<img src="../images/first-play.png" alt="The Play and Loop buttons in the timeline controls" width="1342">
 
 ## 7. Make it feel heavy
 

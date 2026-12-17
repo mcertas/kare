@@ -162,3 +162,25 @@ test("File → Import and Export open a submenu with the formats", async ({ page
   await page.keyboard.press("Enter");
   await expect(dialog.getByRole("radio", { name: "GIF" })).toBeChecked();
 });
+
+test("the timeline reaches the right edge, under the side panel", async ({ page }) => {
+  await open(page);
+  const timeline = page.locator(".timeline");
+  const panel = page.locator(".panel-column");
+  const edges = async () => {
+    const [t, p] = [await timeline.boundingBox(), await panel.boundingBox()];
+    if (!t || !p) throw new Error("yerleşim yok");
+    return { t, p };
+  };
+  const { t, p } = await edges();
+  const width = page.viewportSize()?.width ?? 0;
+  expect(Math.round(t.x + t.width)).toBe(width);
+  expect(p.y + p.height).toBeLessThanOrEqual(t.y + 1);
+  // Çizelge yükselince panel kısalır, üst üste binmezler.
+  const splitter = page.getByRole("separator", { name: "Resize timeline" });
+  await splitter.focus();
+  for (let i = 0; i < 6; i++) await page.keyboard.press("ArrowUp");
+  const after = await edges();
+  expect(after.t.height).toBeGreaterThan(t.height);
+  expect(after.p.y + after.p.height).toBeLessThanOrEqual(after.t.y + 1);
+});

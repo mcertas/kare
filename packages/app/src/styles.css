@@ -101,7 +101,8 @@ textarea:focus-visible,
     "top top top"
     "tools options panel"
     "tools canvas panel"
-    "tools timeline panel";
+    /* Zaman çizelgesi sağ kenara kadar: daha çok kare görünür, panel onun üstünde biter. */
+    "tools timeline timeline";
 }
 
 .topbar {

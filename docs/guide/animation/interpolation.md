@@ -33,7 +33,7 @@ an empty part of a row and use **Interpolation for new keys**.
 
 If all selected keys share a type with settings, the settings appear in the timeline controls (1):
 
-<img src="../images/anim-interp-settings.png" alt="The Amplitude and Period settings of Elastic keys" width="1072">
+<img src="../images/anim-interp-settings.png" alt="The Amplitude and Period settings of Elastic keys" width="1342">
 
 | Type        | Settings                                                                           |
 | ----------- | ---------------------------------------------------------------------------------- |

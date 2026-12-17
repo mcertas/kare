@@ -3,7 +3,7 @@
 The timeline at the bottom of the window shows time from left to right and your layers from top
 to bottom. You play the animation, move between frames and edit keys here.
 
-<img src="../images/ws-timeline.png" alt="The parts of the timeline" width="1076">
+<img src="../images/ws-timeline.png" alt="The parts of the timeline" width="1344">
 
 1. **Playback** — go to the start (**Home**), previous frame (**,**), play or pause (**Space** or
    **Enter**), next frame (**.**), go to the end (**End**), and **Loop**.

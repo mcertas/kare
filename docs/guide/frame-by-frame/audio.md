@@ -11,7 +11,7 @@ with the picture, and exported videos include it.
 The sound appears as a waveform row in the timeline. If it is longer than the animation, kare offers
 to make the animation that long.
 
-<img src="../images/fbf-audio.png" alt="An imported sound shown as a waveform in the timeline" width="1012">
+<img src="../images/fbf-audio.png" alt="An imported sound shown as a waveform in the timeline" width="1312">
 
 ## Work with a sound
 

@@ -10,7 +10,7 @@ team.
 2. Press **Shift+M** (**Animation → Add Marker at Frame**). The **Marker** window opens.
 3. Type a **Label** and, if you like, a **Note**, then click **Done**.
 
-<img src="../images/anim-markers.png" alt="Markers on the timeline and the Marker window" width="1028">
+<img src="../images/anim-markers.png" alt="Markers on the timeline and the Marker window" width="1320">
 
 ## Work with markers
 

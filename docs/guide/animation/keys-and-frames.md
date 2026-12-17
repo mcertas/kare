@@ -55,7 +55,7 @@ colors…) and the layers inside groups. A closed row sums up all the keys benea
    the selection.
 2. Drag the selected keys left or right to move them in time.
 
-<img src="../images/anim-select-keys.png" alt="Three selected keys; Ripple and Scale % in the timeline controls" width="1072">
+<img src="../images/anim-select-keys.png" alt="Three selected keys; Ripple and Scale % in the timeline controls" width="1342">
 
 - With **Ripple** (2) on, moving a key also moves the later keys of the same properties, so the
   timing after it stays the same.
