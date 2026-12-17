@@ -56,12 +56,20 @@ adds points along it without changing the shape, so the edge bends smoothly.
 ## Remove points with Simplify
 
 1. Pick **Simplify** (**K**).
-2. Click a shape. Points it doesn't need are removed while its look stays the same. Click again
-   to simplify more.
+2. Click a shape. Points it doesn't need are removed while its look stays the same.
+3. Change **Strength** (1) in the options bar until you like the result. A low value keeps more detail,
+   a high value leaves fewer points. The count (2) shows how many points were there and how many are
+   left.
 
-If the shape is selected, all selected shapes are simplified. **[** makes it gentler, **]**
-stronger. Points you curved by hand and the ends of open lines are kept. Simplify is useful after
-drawing with Pencil.
+<img src="../images/draw-simplify.png" alt="Strength and the point count of Simplify in the options bar" width="1100">
+
+Every strength is worked out from the shape as it was before the click, so lowering the value brings
+points back. The click and the changes after it are one undo step. Once you edit something else or pick
+another tool, the result stays as it is; click the shape again to simplify it further.
+
+If the shape is selected, all selected shapes are simplified. The **[** and **]** keys also make it
+gentler or stronger. Points you curved by hand and the ends of open lines are kept. Simplify is useful
+after drawing with Pencil.
 
 ## Related
 

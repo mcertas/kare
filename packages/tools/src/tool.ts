@@ -319,6 +319,11 @@ export interface ToolContext {
   fillGap(): number;
   /** Smudge aracının gücü (v2.26, 0–1). */
   smudgeStrength(): number;
+  /** Simplify aracının gücü (0–100) ve değiştirilmesi ([ ve ] tuşları). */
+  simplifyStrength(): number;
+  setSimplifyStrength(strength: number): void;
+  /** Son sadeleştirmenin nokta sayılarını arayüze bildirir (`null`: yok). */
+  setSimplified(counts: { readonly before: number; readonly after: number } | null): void;
   /** Raster aracının fırça boyu (katman pikseli) ve değiştirilmesi ([ ve ] tuşları). */
   rasterSize(tool: RasterBrushToolId): number;
   setRasterSize(tool: RasterBrushToolId, size: number): void;
@@ -413,6 +418,8 @@ export interface Tool {
   /** Tuşu işlediyse `true` döndürür; aksi halde editörün genel kısayollarına geçer. */
   keyDown?(e: ToolKeyEvent, ctx: ToolContext): boolean;
   overlay?(ctx: ToolContext): ToolOverlay;
+  /** Seçenek çubuğundaki ayarı değişti (ör. Simplify gücü): araç son işini yeniden yapabilir. */
+  settingsChanged?(ctx: ToolContext): void;
   deactivate?(ctx: ToolContext): void;
 }
 

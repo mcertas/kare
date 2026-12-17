@@ -76,6 +76,7 @@ import {
   DEFAULT_CURRENT_STYLE,
   DEFAULT_GRID,
   DEFAULT_PERSPECTIVE,
+  DEFAULT_SIMPLIFY_STRENGTH,
   type EditorState,
   FILL_GAPS,
   FILL_GAP_PX,
@@ -173,6 +174,8 @@ export function createEditor(
     editingTextId: null,
     fillGap: "small",
     smudgeStrength: 0.6,
+    simplifyStrength: DEFAULT_SIMPLIFY_STRENGTH,
+    simplified: null,
     rasterSizes: DEFAULT_RASTER_SIZES,
     rasterBrushes: {},
     showMotionPath: false,
@@ -252,6 +255,14 @@ export function createEditor(
     const next = clamped < 10 ? Math.round(clamped * 2) / 2 : Math.round(clamped);
     if (next === state.rasterSizes[tool]) return;
     setState({ ...state, rasterSizes: { ...state.rasterSizes, [tool]: next } });
+  };
+
+  const setSimplifyStrength = (strength: number) => {
+    if (!Number.isFinite(strength)) return;
+    const next = Math.round(Math.min(100, Math.max(0, strength)));
+    if (next === state.simplifyStrength) return;
+    setState({ ...state, simplifyStrength: next });
+    activeTool().settingsChanged?.(ctx);
   };
 
   const setRasterBrush = (tool: OwnBrushToolId, brush: StrokeBrush | null | undefined) => {
@@ -490,6 +501,12 @@ export function createEditor(
     editingText: () => state.editingTextId,
     fillGap: () => FILL_GAP_PX[state.fillGap],
     smudgeStrength: () => state.smudgeStrength,
+    simplifyStrength: () => state.simplifyStrength,
+    setSimplifyStrength,
+    setSimplified: (counts) => {
+      if (counts === null && state.simplified === null) return;
+      setState({ ...state, simplified: counts && { ...counts, doc: viewDoc() } });
+    },
     rasterSize: (tool) => state.rasterSizes[tool],
     rasterBrush: (tool) => state.rasterBrushes[tool],
     setRasterSize,
@@ -852,6 +869,7 @@ export function createEditor(
     },
 
     setRasterSize,
+    setSimplifyStrength,
     setRasterBrush,
 
     setSmudgeStrength(strength) {

@@ -134,6 +134,49 @@ export default {
     await page.context().close();
   },
 
+  async scale(browser) {
+    const page = await openApp(browser);
+    await tool(page, "Ellipse");
+    await drag(page, await canvasPoint(page, -120, -80), await canvasPoint(page, 120, 80));
+    await page.keyboard.press("Escape");
+    await tool(page, "Scale");
+    const c = await canvasPoint(page, 0, 0);
+    await page.mouse.click(c.x, c.y);
+    await page.waitForTimeout(150);
+    await shot(page, "draw-scale", null, 0, WORK);
+    await page.context().close();
+  },
+
+  async simplify(browser) {
+    const page = await openApp(browser);
+    await tool(page, "Pencil");
+    const at = (i) => canvasPoint(page, -240 + i * 6, Math.sin(i / 6) * 70);
+    const start = await at(0);
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    for (let i = 1; i <= 80; i++) {
+      const p = await at(i);
+      await page.mouse.move(p.x, p.y);
+    }
+    await page.mouse.up();
+    await tool(page, "Simplify");
+    await page.mouse.click(start.x, start.y);
+    await page.getByRole("slider", { name: "Simplify strength" }).fill("60");
+    await page.waitForTimeout(150);
+    await shotMarked(
+      page,
+      "draw-simplify",
+      [
+        { target: page.getByRole("slider", { name: "Simplify strength" }), n: 1, at: "bottom" },
+        { target: page.locator(".options-bar [role=status]"), n: 2, at: "bottom" },
+      ],
+      null,
+      0,
+      WORK,
+    );
+    await page.context().close();
+  },
+
   async curves(browser) {
     const page = await openApp(browser);
     await tool(page, "Add Point");

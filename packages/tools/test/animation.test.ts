@@ -152,7 +152,7 @@ describe("düz çizgide Transform Layer", () => {
     h.editor.setTool("transform-layer");
     const box = h.editor.getOverlay().layerBox;
     expect(box?.pivot).toMatchObject({ x: 50, y: 0 });
-    expect(box?.rotateHandle.y).toBeLessThan(-20);
+    expect(box?.rotateHandle?.y).toBeLessThan(-20);
     h.drag([50, 0], [70, 30]);
     const t = h.store.getState().doc.layers[0]?.transform;
     expect([t?.pivotX, t?.pivotY]).toEqual([70, 30]);

@@ -335,7 +335,10 @@ function vectorShapes(doc: KareDocument, layerId: Id): ShapeList {
 /**
  * Noktaları taşır; kollar noktaya bağıl olduğu için onunla birlikte gider. `frame` verilirse
  * otomatik anahtar kuralı uygulanır: kanalı olan veya 0 dışındaki karede taşınan nokta
- * konumu kanala yazılır, diğerlerinin kayıtlı konumu değişir.
+ * konumu kanala yazılır, diğerlerinin kayıtlı konumu değişir. `handles`: döndürme ve
+ * ölçeklemede noktaların yeni kolları; kollar canlandırılmadığı için yalnızca kayıtlı konumu
+ * değişen noktalara yazılır. `fills`: bütünüyle taşınan şekillerin yeni gradyanı ve dokusu;
+ * yalnızca bütün noktalarının kayıtlı konumu değişen şekle yazılır.
  */
 export function setPointPositions(
   doc: KareDocument,
@@ -343,6 +346,8 @@ export function setPointPositions(
   positions: ReadonlyMap<Id, Vec2>,
   frame = 0,
   interpolation?: string,
+  handles?: ReadonlyMap<Id, Pick<PathPoint, "handleIn" | "handleOut">>,
+  fills?: ReadonlyMap<Id, Pick<ShapeStyle, "fillGradient" | "fillTexture">>,
 ): Command {
   const shapes = vectorShapes(doc, layerId);
   const bases = new Map<Id, Vec2>();
@@ -356,7 +361,11 @@ export function setPointPositions(
       ? shapes
       : mapPoints(shapes, (p) => {
           const to = baseChanges.get(p.id);
-          return to ? { ...p, x: to.x, y: to.y } : undefined;
+          return to ? { ...p, x: to.x, y: to.y, ...handles?.get(p.id) } : undefined;
+        }).map((s) => {
+          const fill = fills?.get(s.id);
+          const whole = s.contours.every((c) => c.points.every((p) => baseChanges.has(p.id)));
+          return fill && whole ? { ...s, style: { ...s.style, ...fill } } : s;
         });
   return patchDocument(doc, "Move points", {
     ...(animation !== doc.animation ? { animation } : {}),

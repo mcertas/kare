@@ -21,7 +21,7 @@ import {
   type VectorLayer,
 } from "@kare/core";
 import { IDENTITY, invert } from "@kare/geometry";
-import { beginPointDrag, selectedShapes } from "./points";
+import { beginPointDrag, beginPointTransform, scaleAxes, selectedShapes } from "./points";
 import type { ToolRegistry } from "./registry";
 import type { CurrentStyle, ToolContext, ToolKeyEvent } from "./tool";
 
@@ -203,6 +203,9 @@ export function createSelectionOps(env: SelectionEnv) {
         beginPointDrag(ctx, { x: 0, y: 0 })?.update({ x: action.dx, y: action.dy });
         return;
       }
+      case "scale":
+        beginPointTransform(ctx)?.update([scaleAxes(action.x), 0, 0, scaleAxes(action.y)]);
+        return;
     }
   };
 

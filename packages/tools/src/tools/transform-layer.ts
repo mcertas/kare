@@ -49,7 +49,7 @@ function linear(m: Mat2D, v: Vec2): Vec2 {
   return { x: a * v.x + c * v.y, y: b * v.x + d * v.y };
 }
 
-function localBox(ctx: ToolContext, layer: Layer): Rect {
+export function localBox(ctx: ToolContext, layer: Layer): Rect {
   // Vektör katmanın kutusu geçerli karedeki (canlandırılmış) noktalardan hesaplanır.
   const resolved = ctx.resolvedNode(layer.id);
   const current =
@@ -63,7 +63,11 @@ function localBox(ctx: ToolContext, layer: Layer): Rect {
   return { x: pivotX - s, y: pivotY - s, width: 2 * s, height: 2 * s };
 }
 
-export function computeBox(ctx: ToolContext, layer: Layer, pixelSize: number): OverlayLayerBox {
+export function computeBox(
+  ctx: ToolContext,
+  layer: Layer,
+  pixelSize: number,
+): OverlayLayerBox & { readonly rotateHandle: Vec2 } {
   const m = ctx.worldMatrix(layer.id);
   const corners = rectCorners(localBox(ctx, layer)).map((p) => transformPoint(m, p));
   const [tl, tr, br, bl] = corners as [Vec2, Vec2, Vec2, Vec2];
@@ -121,7 +125,7 @@ export function angle(from: Vec2, to: Vec2): number {
 export function createTransformLayerTool(): Tool {
   let drag: Drag | null = null;
 
-  const pick = (box: OverlayLayerBox, e: ToolPointerEvent): DragKind => {
+  const pick = (box: ReturnType<typeof computeBox>, e: ToolPointerEvent): DragKind => {
     const tolerance = 8 * e.worldPixelSize;
     const near = (p: Vec2) => distance(p, e.worldPoint) <= tolerance;
     if (near(box.rotateHandle)) return "rotate";

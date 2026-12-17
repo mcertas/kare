@@ -5,9 +5,10 @@ import {
   type Id,
   type PathPoint,
   type Shape,
+  type ShapeStyle,
   type VectorLayer,
 } from "@kare/core";
-import { invert, transformPoint, type Mat2D, type Vec2 } from "@kare/geometry";
+import { invert, isZero, transformPoint, type Mat2D, type Rect, type Vec2 } from "@kare/geometry";
 import type { ToolContext } from "./tool";
 
 export interface PointLocation {
@@ -95,6 +96,34 @@ export interface PointDrag {
   update(point: Vec2, e?: { readonly altKey: boolean }): void;
 }
 
+type ShapeFill = Pick<ShapeStyle, "fillGradient" | "fillTexture">;
+
+/**
+ * Bütün noktaları seçili şekillerin gradyan ve dokusunu noktalarla birlikte dönüştüren işlev
+ * (koordinatları katmanındır, kendiliğinden gelmezler). Kemikle bükülen şekilde bir şey yapmaz:
+ * gradyan bükülmez, noktaların kayıtlı hareketi tek bir dönüşüm değildir. Doku yalnızca kayar.
+ */
+function followFills(ctx: ToolContext, selection: ReadonlySet<Id>) {
+  const deformed = ctx.resolvedLayer()?.pointDeforms;
+  const shapes = (ctx.activeLayer()?.shapes ?? []).filter(
+    (s) =>
+      (s.style.fillGradient ?? s.style.fillTexture) !== undefined &&
+      shapePointIds(s).every((id) => selection.has(id) && !deformed?.has(id)),
+  );
+  return (map: (p: Vec2) => Vec2, shift?: Vec2): ReadonlyMap<Id, ShapeFill> =>
+    new Map(
+      shapes.map(({ id, style: { fillGradient: g, fillTexture: t } }): [Id, ShapeFill] => [
+        id,
+        {
+          ...(g ? { fillGradient: { ...g, from: map(g.from), to: map(g.to) } } : {}),
+          ...(t && shift
+            ? { fillTexture: { ...t, x: (t.x ?? 0) + shift.x, y: (t.y ?? 0) + shift.y } }
+            : {}),
+        },
+      ]),
+    );
+}
+
 /**
  * Seçili noktaları sürüklemeye başlar. Tüm güncellemeler tek transaction'da birleşir;
  * fare hiç kımıldamazsa geçmişe boş adım eklenmez. `weights` verilirse seçim yerine o noktalar,
@@ -139,6 +168,7 @@ export function beginPointDrag(
     }
   }
 
+  const fills = followFills(ctx, weights ? new Set() : selection);
   let moved = false;
   return {
     update(point, e) {
@@ -165,71 +195,136 @@ export function beginPointDrag(
         );
       }
       ctx.execute(
-        setPointPositions(ctx.doc(), layer.id, positions, ctx.frame(), ctx.interpolation()),
+        setPointPositions(
+          ctx.doc(),
+          layer.id,
+          positions,
+          ctx.frame(),
+          ctx.interpolation(),
+          undefined,
+          fills((p) => ({ x: p.x + dx, y: p.y + dy }), { x: dx, y: dy }),
+        ),
         transaction,
       );
     },
   };
 }
 
-/** Seçili noktaları döndürme (v2.0, Rotate aracı). */
-export interface PointRotate {
-  /** Dönmenin merkezi: seçili noktaların (görünen konumlarının) kutusunun ortası. */
+/** En küçük ölçek: şekil bir noktaya çökmez (geri açılamazdı) ve ters dönmez. */
+const MIN_FACTOR = 0.01;
+
+/** Ölçek çarpanını geçerli aralığa çeker. */
+export const scaleAxes = (factor: number) =>
+  Number.isFinite(factor) ? Math.max(MIN_FACTOR, factor) : 1;
+
+/** Seçili noktaların (görünen konumlarının) kutusu, katman koordinatında; seçim yoksa `null`. */
+export function selectionBounds(
+  layer: { readonly shapes: readonly Shape[] },
+  selection: ReadonlySet<Id>,
+): Rect | null {
+  const points = layer.shapes
+    .flatMap((s) => s.contours.flatMap((c) => c.points))
+    .filter((p) => selection.has(p.id));
+  if (points.length === 0) return null;
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+}
+
+/** Doğrusal dönüşüm: x' = a·x + c·y, y' = b·x + d·y. */
+export type Linear = readonly [a: number, b: number, c: number, d: number];
+
+const linear = ([a, b, c, d]: Linear | Mat2D, v: Vec2): Vec2 => ({
+  x: a * v.x + c * v.y,
+  y: b * v.x + d * v.y,
+});
+
+/** Seçili noktaları döndürme ve ölçekleme (Rotate ve Scale araçları). */
+export interface PointTransform {
+  /** Seçili noktaların (görünen konumlarının) kutusunun ortası. */
   readonly center: Vec2;
-  /** Noktaları başlangıç konumlarından `radians` kadar döndürür. */
-  update(radians: number): void;
+  /** Noktaları başlangıç konumlarından `anchor` çevresinde dönüştürür. */
+  update(m: Linear, anchor?: Vec2): void;
 }
 
 /**
- * Seçili noktaları merkezleri etrafında döndürmeye başlar; güncellemeler tek transaction'da
- * birleşir. Kemiğe bağlı noktalar ve aksiyon farkları sürüklemedeki gibi kayda çevrilir.
+ * Seçili noktaları dönüştürmeye başlar; güncellemeler tek transaction'da birleşir. Kemiğe bağlı
+ * noktalar ve aksiyon farkları sürüklemedeki gibi kayda çevrilir. Elle kıvrılmış noktaların
+ * kolları da dönüşür; kollar canlandırılmadığı için konumu anahtara yazılan noktada kalırlar ve
+ * kullanıcı uyarılır.
  */
-export function beginPointRotate(
+export function beginPointTransform(
   ctx: ToolContext,
   transaction: string = ctx.beginTransaction(),
-): PointRotate | null {
+): PointTransform | null {
   const layer = ctx.resolvedLayer();
   const selection = ctx.selection();
-  if (!layer || selection.size === 0) return null;
-  const origins = new Map<Id, Vec2>();
-  for (const shape of layer.shapes) {
-    for (const contour of shape.contours) {
-      for (const p of contour.points) {
-        if (selection.has(p.id)) origins.set(p.id, { x: p.x, y: p.y });
-      }
-    }
-  }
-  if (origins.size === 0) return null;
-  const xs = [...origins.values()].map((p) => p.x);
-  const ys = [...origins.values()].map((p) => p.y);
-  const center = {
-    x: (Math.min(...xs) + Math.max(...xs)) / 2,
-    y: (Math.min(...ys) + Math.max(...ys)) / 2,
-  };
+  const bounds = layer && selectionBounds(layer, selection);
+  if (!layer || !bounds) return null;
+  const origins = layer.shapes
+    .flatMap((s) => s.contours.flatMap((c) => c.points))
+    .filter((p) => selection.has(p.id));
+  // Kollar kayıttan okunur: çözülmüş sahnede kemikle dönmüş hâlleri var.
+  const curved = (ctx.activeLayer()?.shapes ?? [])
+    .flatMap((s) => s.contours.flatMap((c) => c.points))
+    .filter(
+      (p) =>
+        selection.has(p.id) && p.mode !== "auto" && !(isZero(p.handleIn) && isZero(p.handleOut)),
+    );
+  const keyed = curved.some(
+    (p) => ctx.frame() !== 0 || ctx.doc().animation.points[p.id] !== undefined,
+  );
+  const center = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  const fills = followFills(ctx, selection);
   let moved = false;
   return {
     center,
-    update(radians) {
-      if (!moved && radians === 0) return;
+    update(m, anchor = center) {
+      const still = m[0] === 1 && m[1] === 0 && m[2] === 0 && m[3] === 1;
+      if (!moved && still) return;
+      if (!moved && keyed) {
+        ctx.notify(
+          "Curves shaped by hand keep their handles in keys, so this shape may look uneven. To animate it, press Esc and transform the whole layer instead.",
+        );
+      }
       moved = true;
-      const cos = Math.cos(radians);
-      const sin = Math.sin(radians);
+      const map = (p: Vec2): Vec2 => {
+        const d = linear(m, { x: p.x - anchor.x, y: p.y - anchor.y });
+        return { x: anchor.x + d.x, y: anchor.y + d.y };
+      };
       const positions = new Map<Id, Vec2>();
-      for (const [id, o] of origins) {
-        const dx = o.x - center.x;
-        const dy = o.y - center.y;
-        const shown = { x: center.x + cos * dx - sin * dy, y: center.y + sin * dx + cos * dy };
-        const deform = layer.pointDeforms.get(id);
+      for (const o of origins) {
+        const shown = map(o);
+        const deform = layer.pointDeforms.get(o.id);
         const inverse = deform ? invert(deform) : null;
         const undeformed = inverse ? transformPoint(inverse, shown) : shown;
-        const offset = layer.pointOffsets.get(id);
+        const offset = layer.pointOffsets.get(o.id);
         positions.set(
-          id,
+          o.id,
           offset ? { x: undeformed.x - offset.x, y: undeformed.y - offset.y } : undeformed,
         );
       }
+      const handles = new Map(
+        curved.map((p) => {
+          const deform = layer.pointDeforms.get(p.id);
+          const inverse = deform ? invert(deform) : null;
+          const turn = (v: Vec2) =>
+            deform && inverse ? linear(inverse, linear(m, linear(deform, v))) : linear(m, v);
+          return [p.id, { handleIn: turn(p.handleIn), handleOut: turn(p.handleOut) }];
+        }),
+      );
       ctx.execute(
-        setPointPositions(ctx.doc(), layer.id, positions, ctx.frame(), ctx.interpolation()),
+        setPointPositions(
+          ctx.doc(),
+          layer.id,
+          positions,
+          ctx.frame(),
+          ctx.interpolation(),
+          handles,
+          fills(map),
+        ),
         transaction,
       );
     },

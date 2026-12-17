@@ -1,6 +1,6 @@
 import { isLayerTransformAnimated, setLayerValues, updateLayer, type Id } from "@kare/core";
 import { invert, transformPoint, type Mat2D, type Vec2 } from "@kare/geometry";
-import { beginPointRotate, hitPointIds, type PointRotate } from "../points";
+import { beginPointTransform, hitPointIds, type PointTransform } from "../points";
 import type { Tool, ToolContext, ToolPointerEvent } from "../tool";
 import { angle, computeBox, pivotTransform } from "./transform-layer";
 
@@ -78,7 +78,7 @@ interface LayerTurn {
 
 /** Seçili noktaları (yoksa katmanı) döndürür. */
 export function createRotateTool(): Tool {
-  let points: { rotate: PointRotate; start: Vec2; centerWorld: Vec2 } | null = null;
+  let points: { rotate: PointTransform; start: Vec2; centerWorld: Vec2 } | null = null;
   let turn: LayerTurn | null = null;
 
   const snap = (deg: number, e: ToolPointerEvent) =>
@@ -97,7 +97,7 @@ export function createRotateTool(): Tool {
         const hit = ctx.hitTest(e);
         if (hit) ctx.setSelection(hitPointIds(layer, hit));
       }
-      const rotate = ctx.selection().size > 0 ? beginPointRotate(ctx) : null;
+      const rotate = ctx.selection().size > 0 ? beginPointTransform(ctx) : null;
       if (rotate) {
         const m = ctx.resolvedLayer()?.matrix;
         const centerWorld = m ? transformPoint(m, rotate.center) : rotate.center;
@@ -127,7 +127,9 @@ export function createRotateTool(): Tool {
         // Katman aynalanmışsa (negatif ölçek) yerel açı ters yöne döner.
         const m = ctx.resolvedLayer()?.matrix;
         const mirrored = m ? m[0] * m[3] - m[1] * m[2] < 0 : false;
-        points.rotate.update(((mirrored ? -deg : deg) * Math.PI) / 180);
+        const rad = ((mirrored ? -deg : deg) * Math.PI) / 180;
+        const [cos, sin] = [Math.cos(rad), Math.sin(rad)];
+        points.rotate.update([cos, sin, -sin, cos]);
         return;
       }
       if (turn) {

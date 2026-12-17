@@ -29,6 +29,7 @@ import {
   createSmudgeTool,
 } from "./tools/raster-brush";
 import { createPivotTool, createRotateTool } from "./tools/pivot-rotate";
+import { createScaleTool } from "./tools/scale";
 import { createLassoTool } from "./tools/lasso";
 
 export * from "./tool";
@@ -70,6 +71,7 @@ export {
   createSmudgeTool,
   createPivotTool,
   createRotateTool,
+  createScaleTool,
   createLassoTool,
 };
 export {
@@ -97,6 +99,7 @@ export function createDefaultTools(): ToolRegistry {
     createTextTool(),
     createMoveTool(),
     createRotateTool(),
+    createScaleTool(),
     createPaintBucketTool(),
     createGradientTool(),
     createBlobTool(),

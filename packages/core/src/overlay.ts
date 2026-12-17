@@ -15,11 +15,14 @@ export interface OverlayHandle {
   readonly hover: boolean;
 }
 
-/** Katman dönüştürme kutusu: köşeler (ölçek), döndürme tutamacı ve pivot. */
+/** Dönüştürme kutusu: köşeler (ölçek), varsa kenar ve döndürme tutamaçları, pivot. */
 export interface OverlayLayerBox {
   /** Sol üstten saat yönünde dört köşe. */
   readonly corners: readonly Vec2[];
-  readonly rotateHandle: Vec2;
+  /** Scale aracının kutusunda yok. */
+  readonly rotateHandle?: Vec2;
+  /** Kenar ortaları: yalnızca eni ya da boyu ölçekleyen tutamaçlar (Scale aracı). */
+  readonly sides?: readonly Vec2[];
   readonly pivot: Vec2;
 }
 

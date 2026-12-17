@@ -148,27 +148,46 @@ function keptIds(contour: Contour, tolerance: number): Set<Id> {
       kept.add(p.id);
     }
   }
-  // Çok az nokta kalacaksa kontur olduğu gibi kalır.
-  return kept.size >= min ? kept : new Set(points.map((p) => p.id));
+  if (kept.size >= min) return kept;
+  // İnce kapalı şekil iki noktaya çökmesin: en az üç nokta kalana dek daha az sadeleştirilir.
+  return tolerance > 1e-6 ? keptIds(contour, tolerance / 2) : new Set(points.map((p) => p.id));
+}
+
+/** Tam güçte (100) çizginin sapabileceği en büyük uzaklık: şeklin köşegeninin bu oranı. */
+const MAX_SIMPLIFY_RATIO = 0.15;
+
+/**
+ * Simplify gücünün (0–100) bu şekildeki karşılığı, katman birimi. Şeklin boyuna göre hesaplanır:
+ * aynı güç küçük ve büyük şekilde, her yakınlıkta aynı sonucu verir (ADR 0087). Eğri düşük
+ * değerlerde yavaş artar; ince ayar orada gerekir.
+ */
+export function simplifyTolerance(shape: Shape, strength: number): number {
+  const points = shape.contours.flatMap((c) => c.points);
+  if (points.length === 0) return 0;
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const size = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  return size * MAX_SIMPLIFY_RATIO * (Math.min(100, Math.max(0, strength)) / 100) ** 2.5;
 }
 
 /**
  * Şekillerden gereksiz noktaları atar: kalan noktalardan geçen çizgi atılan noktalara en fazla
- * `tolerance` (katman birimi) uzaklıkta kalır. Elle kıvrılmış (kolu olan köşe/yumuşak) noktalar
+ * `tolerance` (katman birimi; şekle göre değişebilir) uzaklıkta kalır. Elle kıvrılmış (kolu olan köşe/yumuşak) noktalar
  * ve açık çizgilerin uçları korunur. Kalan noktalar kimliklerini ve kalınlıklarını korur.
  */
 export function simplifyShapes(
   doc: KareDocument,
   layerId: Id,
   shapeIds: ReadonlySet<Id>,
-  tolerance: number,
+  tolerance: number | ((shape: Shape) => number),
 ): Command {
   const removed: Id[] = [];
   const next = vectorShapes(doc, layerId).map((shape) => {
     if (!shapeIds.has(shape.id)) return shape;
     let changed = false;
+    const limit = typeof tolerance === "number" ? tolerance : tolerance(shape);
     const contours = shape.contours.map((contour) => {
-      const kept = keptIds(contour, tolerance);
+      const kept = keptIds(contour, limit);
       if (kept.size === contour.points.length) return contour;
       changed = true;
       for (const p of contour.points) if (!kept.has(p.id)) removed.push(p.id);

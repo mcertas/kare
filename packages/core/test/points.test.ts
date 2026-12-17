@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPoint, createShape, simplifyShapes, weldPoints } from "../src";
+import { createPoint, createShape, simplifyShapes, simplifyTolerance, weldPoints } from "../src";
 import { docWithShapes, shapesIn } from "./fixtures";
 
 const line = (id: string, coords: [number, number][]) => ({
@@ -94,5 +94,29 @@ describe("Simplify", () => {
     };
     const next = simplifyShapes(keyed, layerId, new Set(["s"]), 1).apply(keyed);
     expect(next.animation.points["s1"]).toBeUndefined();
+  });
+});
+
+describe("Simplify gücü (ADR 0087)", () => {
+  it("tolerans şeklin boyuyla orantılı; ince kapalı şekil en yüksek güçte çökmez", () => {
+    const points = [
+      ...Array.from({ length: 20 }, (_, i) => createPoint(i * 10, i % 2 ? 1 : 0)),
+      ...Array.from({ length: 20 }, (_, i) => createPoint(190 - i * 10, 8)),
+    ];
+    const shape = { ...createShape(points, {}, true), id: "thin" };
+    const big = createShape(
+      points.map((p) => ({ ...p, x: p.x * 3, y: p.y * 3 })),
+      {},
+      true,
+    );
+    expect(simplifyTolerance(big, 40)).toBeCloseTo(simplifyTolerance(shape, 40) * 3);
+    expect(simplifyTolerance(shape, 0)).toBe(0);
+    const { doc, layerId } = docWithShapes(shape);
+    const next = simplifyShapes(doc, layerId, new Set(["thin"]), (s) =>
+      simplifyTolerance(s, 100),
+    ).apply(doc);
+    const kept = shapesIn(next)[0]?.contours[0]?.points.length;
+    expect(kept).toBeGreaterThanOrEqual(3);
+    expect(kept).toBeLessThan(10);
   });
 });

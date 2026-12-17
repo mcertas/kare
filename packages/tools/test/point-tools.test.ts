@@ -57,3 +57,70 @@ describe("Simplify aracı", () => {
     expect(h.points()).toHaveLength(2);
   });
 });
+
+describe("Simplify gücü (ADR 0087)", () => {
+  /** Dalgalı, 41 noktalı çizgi. */
+  const wavy = (k = 1) =>
+    Array.from({ length: 41 }, (_, i): [number, number] => [
+      i * 10 * k,
+      (Math.sin(i / 3) * 20 + (i % 2 ? 1 : 0)) * k,
+    ]);
+
+  it("tıkladıktan sonra değişen güç aynı şekle ilk hâlinden uygulanır; tek undo adımı", () => {
+    const h = createHarness();
+    line(h, wavy());
+    h.editor.setTool("simplify");
+    const steps = h.undoSteps();
+    const original = h.points();
+    h.click(0, 0);
+    const light = h.points().length;
+    expect(light).toBeLessThan(41);
+    h.editor.setSimplifyStrength(80);
+    const strong = h.points().length;
+    expect(strong).toBeLessThan(light);
+    expect(h.editor.getState().simplified).toMatchObject({ before: 41, after: strong });
+    // Güç azalınca silinen noktalar geri gelir.
+    h.editor.setSimplifyStrength(25);
+    expect(h.points()).toHaveLength(light);
+    h.editor.setSimplifyStrength(0);
+    expect(h.points()).toHaveLength(41);
+    expect(h.undoSteps()).toBe(steps + 1);
+    h.store.undo();
+    expect(h.points()).toEqual(original);
+  });
+
+  it("araya başka değişiklik girince güç eski şekle dokunmaz", () => {
+    const h = createHarness();
+    line(h, wavy());
+    h.editor.setTool("simplify");
+    h.click(0, 0);
+    h.store.undo();
+    h.editor.setSimplifyStrength(90);
+    expect(h.points()).toHaveLength(41);
+    h.editor.setSimplifyStrength(25);
+    h.click(0, 0);
+    h.editor.setTool("select");
+    h.editor.setTool("simplify");
+    const now = h.points().length;
+    h.editor.setSimplifyStrength(90);
+    expect(h.points()).toHaveLength(now);
+  });
+
+  it("aynı güç küçük ve büyük şekilde aynı sonucu verir; [ ve ] gücü değiştirir", () => {
+    const counts = [1, 5].map((k) => {
+      const h = createHarness();
+      line(h, wavy(k));
+      h.editor.setTool("simplify");
+      h.click(0, 0);
+      return h.points().length;
+    });
+    expect(counts[0]).toBe(counts[1]);
+    const h = createHarness();
+    h.editor.setTool("simplify");
+    h.key("]");
+    expect(h.editor.getState().simplifyStrength).toBe(30);
+    h.key("[");
+    h.key("[");
+    expect(h.editor.getState().simplifyStrength).toBe(20);
+  });
+});

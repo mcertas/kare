@@ -33,16 +33,26 @@ the options bar (1):
 Hold **Shift** to add to the selection and **Alt** to remove from it. On a drawing inside a bone
 layer, Lasso is also how you bind points to bones (see [Bind drawings to bones](../rigging/bind-drawings.md)).
 
-## Move, rotate and nudge
+## Move, rotate, scale and nudge
 
 - **Move** (**T**): drag anywhere to move the selected points. With nothing selected, the point
   or shape you click is moved.
 - **Rotate** (**2**): drag to turn the selected points around their center; hold **Shift** to
   turn in 15° steps. With nothing selected, click a shape to select and turn it, or drag on empty
   space to turn the whole layer around its pivot.
+- **Scale**: click a shape, then drag a corner of the box to make it bigger or smaller, or the middle of
+  a side to change only its width or height. It scales around its center; hold **Alt** to keep the
+  opposite side in place. Type an exact size in **W** and **H** in the options bar. With nothing
+  selected, drag on empty space to scale the whole layer around its pivot.
 - **Arrow keys** nudge the selection by 1 unit, **Shift+arrow** by 10.
 
 <img src="../images/draw-rotate.png" alt="The selected shapes turned with Rotate" width="1012">
+
+<img src="../images/draw-scale.png" alt="A shape with the handles of Scale and its size in the options bar" width="1100">
+
+> **Note:** To animate the size or the angle of a round shape, transform its layer (press **Esc** first
+> so that nothing is selected). Keys hold the positions of points, not the curves between points you
+> shaped by hand.
 
 ## Keys for the selection
 

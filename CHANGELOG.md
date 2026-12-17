@@ -7,6 +7,12 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Scale** tool, next to Move and Rotate: makes the selected points or a clicked shape bigger or
+  smaller, or the whole layer when nothing is selected. Corners keep the proportions, sides change only
+  the width or height, **Alt** keeps the opposite side in place, and the options bar has exact **W** and
+  **H** fields ([ADR 0087](docs/adr/0087-simplify-strength-and-scale.md)).
+- **Strength** for Simplify (0–100) in the options bar, with a slider and a count such as "48 → 12
+  points". Change it after clicking a shape and the same shape updates; lowering it brings points back.
 - **Right-click menus** ([ADR 0083](docs/adr/0083-context-menus.md)). On the canvas: cut, copy, duplicate, order, combine, bind to a bone and
   delete for shapes; add a point, hide or delete a line, smooth, sharpen, weld and open or close for
   points and lines; text, raster, warp, camera and perspective commands; and on an empty spot new
@@ -64,6 +70,9 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Rotate** left the curve handles of hand-shaped points behind, so a turned ellipse lost its shape.
+- The gradient or texture of a shape stayed where it was when the shape was moved on the canvas.
+- Simplify gives the same result at any zoom; clicking again used to do nothing.
 - In low windows (such as a 1366 × 768 laptop) the bone tools were hidden below the toolbar's edge;
   the toolbar now uses three columns there.
 - Yellow warnings and red errors are readable in the light theme.

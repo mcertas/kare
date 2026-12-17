@@ -10,6 +10,7 @@ export const TOOL_PAGES: Readonly<Record<string, string>> = {
   lasso: "drawing/select-and-move.md",
   move: "layers/transform-layers.md",
   rotate: "layers/transform-layers.md",
+  scale: "drawing/select-and-move.md",
   "transform-layer": "layers/transform-layers.md",
   pivot: "layers/transform-layers.md",
   "add-point": "drawing/points-and-curves.md",

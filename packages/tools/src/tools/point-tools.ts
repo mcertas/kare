@@ -1,4 +1,13 @@
-import { setShapeStyle, simplifyShapes, weldPoints, type Id, type PathPoint } from "@kare/core";
+import {
+  findLayer,
+  setShapeStyle,
+  simplifyShapes,
+  simplifyTolerance,
+  weldPoints,
+  type Id,
+  type KareDocument,
+  type PathPoint,
+} from "@kare/core";
 import { distance, transformPoint, type Vec2 } from "@kare/geometry";
 import { allPointIds, beginPointDrag, selectedShapes, type PointDrag } from "../points";
 import { fillLink, type Tool, type ToolContext, type ToolPointerEvent } from "../tool";
@@ -198,46 +207,104 @@ export function createMagnetTool(): Tool {
   };
 }
 
-const SIMPLIFY_START_PX = 2;
+/** `[` ve `]` tuşlarının Simplify gücünü değiştirme adımı. */
+const STRENGTH_STEP = 5;
+
+interface SimplifySession {
+  readonly layerId: Id;
+  readonly shapeIds: ReadonlySet<Id>;
+  readonly transaction: string;
+  /** Sadeleştirmeden önceki ve şu anki doküman; şu anki değiştiyse oturum biter. */
+  readonly before: KareDocument;
+  after: KareDocument;
+  /** Baştaki seçim: güç azalınca geri gelen noktalar yeniden seçilir. */
+  readonly selection: ReadonlySet<Id>;
+}
 
 /**
  * Simplify: bir şekle tıkla, gereksiz noktaları atılsın (şekli bozmadan). Tıklanan şekil
- * seçiliyse bütün seçili şekiller sadeleşir. Her tıklama biraz daha sadeleştirir; `[` / `]`
- * ne kadar sadeleştireceğini değiştirir.
+ * seçiliyse bütün seçili şekiller sadeleşir. Ne kadar atılacağını güç (seçenek çubuğundaki
+ * Strength, `[` / `]`) belirler; tıkladıktan sonra değişen güç aynı şekle, hep ilk hâlinden
+ * hesaplanarak uygulanır (ADR 0087).
  */
 export function createSimplifyTool(): Tool {
-  let tolerancePx = SIMPLIFY_START_PX;
+  let session: SimplifySession | null = null;
+
+  const pointCount = (doc: KareDocument, { layerId, shapeIds }: SimplifySession) => {
+    const layer = findLayer(doc, layerId);
+    if (layer?.type !== "vector") return 0;
+    return layer.shapes
+      .filter((s) => shapeIds.has(s.id))
+      .reduce((n, s) => n + s.contours.reduce((m, c) => m + c.points.length, 0), 0);
+  };
+
+  const apply = (ctx: ToolContext, s: SimplifySession) => {
+    const strength = ctx.simplifyStrength();
+    const command = simplifyShapes(s.before, s.layerId, s.shapeIds, (shape) =>
+      simplifyTolerance(shape, strength),
+    );
+    const before = pointCount(s.before, s);
+    const after = pointCount(command.apply(s.before), s);
+    // Atılacak nokta yoksa geri alma adımı eklenmez; güç artınca oturum sürer.
+    if (after !== pointCount(s.after, s)) {
+      const keepSelection = ctx.selection().size > 0;
+      ctx.execute(command, s.transaction);
+      s.after = ctx.doc();
+      if (keepSelection) {
+        const layer = ctx.activeLayer();
+        const remaining = new Set(layer ? allPointIds(layer) : []);
+        ctx.setSelection([...s.selection].filter((id) => remaining.has(id)));
+      }
+    }
+    ctx.setSimplified({ before, after });
+  };
 
   return {
     id: "simplify",
     label: "Simplify",
     shortcut: "k",
     cursor: "pointer",
-    hint: "Click a shape to remove points it doesn't need, keeping its look; click again to simplify more. If the shape is selected, all selected shapes are simplified. [ and ] make it gentler or stronger. Points you curved by hand are kept.",
+    hint: "Click a shape to remove points it doesn't need, keeping its look. Strength sets how much: change it after the click and the same shape updates. If the shape is selected, all selected shapes are simplified. [ and ] make it gentler or stronger. Points you curved by hand are kept.",
 
     pointerDown(e, ctx) {
       const layer = ctx.activeLayer();
       const hit = layer && ctx.hitTest(e);
       if (!layer || !hit) return;
+      // Aynı şekle yeniden tıklamak baştan başlatmaz: güç yine ilk hâlden hesaplanır.
+      if (session?.after === ctx.doc() && session.shapeIds.has(hit.shapeId)) return;
       const selection = ctx.selection();
       const shape = layer.shapes.find((s) => s.id === hit.shapeId);
       const selected = shape?.contours.some((c) => c.points.some((p) => selection.has(p.id)));
       const shapeIds = new Set(
         selected ? selectedShapes(layer, selection).map((s) => s.id) : [hit.shapeId],
       );
-      ctx.execute(simplifyShapes(ctx.doc(), layer.id, shapeIds, tolerancePx * e.pixelSize));
-      // Atılan noktalar seçimden çıkar.
-      const after = ctx.activeLayer();
-      const remaining = new Set(after ? allPointIds(after) : []);
-      ctx.setSelection([...selection].filter((id) => remaining.has(id)));
+      const doc = ctx.doc();
+      session = {
+        layerId: layer.id,
+        shapeIds,
+        transaction: ctx.beginTransaction(),
+        before: doc,
+        after: doc,
+        selection,
+      };
+      apply(ctx, session);
+    },
+
+    settingsChanged(ctx) {
+      if (session?.after === ctx.doc()) apply(ctx, session);
     },
 
     keyDown(e, ctx) {
-      const next = resize(e.key, tolerancePx, 0.5, 40);
-      if (next === null) return false;
-      tolerancePx = next;
-      ctx.invalidate();
+      if (e.key !== "[" && e.key !== "]") return false;
+      ctx.setSimplifyStrength(
+        ctx.simplifyStrength() + (e.key === "]" ? STRENGTH_STEP : -STRENGTH_STEP),
+      );
       return true;
+    },
+
+    deactivate(ctx) {
+      session = null;
+      ctx.setSimplified(null);
     },
   };
 }

@@ -621,19 +621,23 @@ export function drawOverlay(
     polygon(box.corners);
     ctx.stroke();
     const [tl, tr] = box.corners;
-    if (tl && tr) line({ a: { x: (tl.x + tr.x) / 2, y: (tl.y + tr.y) / 2 }, b: box.rotateHandle });
+    if (tl && tr && box.rotateHandle) {
+      line({ a: { x: (tl.x + tr.x) / 2, y: (tl.y + tr.y) / 2 }, b: box.rotateHandle });
+    }
 
     ctx.fillStyle = theme.handleFill;
-    for (const corner of box.corners) {
-      const s = screen(corner);
+    for (const handle of [...box.corners, ...(box.sides ?? [])]) {
+      const s = screen(handle);
       ctx.fillRect(Math.round(s.x) - 3.5, Math.round(s.y) - 3.5, 7, 7);
       ctx.strokeRect(Math.round(s.x) - 3.5, Math.round(s.y) - 3.5, 7, 7);
     }
-    const r = screen(box.rotateHandle);
-    ctx.beginPath();
-    ctx.arc(r.x, r.y, 4.5, 0, 2 * Math.PI);
-    ctx.fill();
-    ctx.stroke();
+    if (box.rotateHandle) {
+      const r = screen(box.rotateHandle);
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 4.5, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
+    }
 
     // Pivot: daire içinde artı.
     const p = screen(box.pivot);

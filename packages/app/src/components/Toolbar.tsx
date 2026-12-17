@@ -15,6 +15,7 @@ const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
   [
     ["select", "lasso"],
     ["move", "rotate"],
+    ["scale", "transform-layer"],
   ],
   [
     ["add-point", "curve"],
@@ -38,10 +39,7 @@ const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
     ["paint-brush", "raster-eraser"],
     ["smudge", ""],
   ],
-  [
-    ["transform-layer", "pivot"],
-    ["warp-mesh", ""],
-  ],
+  [["pivot", "warp-mesh"]],
   [["camera", "perspective"]],
   [
     ["add-bone", "manipulate-bones"],

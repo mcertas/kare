@@ -3136,6 +3136,10 @@ kbd {
   gap: 6px;
 }
 
+.strength-slider {
+  width: 140px;
+}
+
 .options-bar .field {
   grid-template-columns: auto 64px;
 }

@@ -21,12 +21,13 @@ Pick **Transform Layer** (**L**). A box with handles appears around the active l
 
 ## Number fields for each tool
 
-| Tool                    | Fields in the options bar                                            |
-| ----------------------- | -------------------------------------------------------------------- |
-| **Transform Layer** (L) | **Move** (X, Y), **Scale** (X, Y), **Angle** and **Reset**           |
-| **Move** (T)            | **Move** (X, Y); with points selected, where the selected points are |
-| **Rotate** (2)          | **Angle**                                                            |
-| **Pivot** (1)           | **Pivot** (X, Y) and **Center pivot**                                |
+| Tool                    | Fields in the options bar                                             |
+| ----------------------- | --------------------------------------------------------------------- |
+| **Transform Layer** (L) | **Move** (X, Y), **Scale** (X, Y), **Angle** and **Reset**            |
+| **Move** (T)            | **Move** (X, Y); with points selected, where the selected points are  |
+| **Rotate** (2)          | **Angle**                                                             |
+| **Scale**               | **Scale** (X, Y); with points selected, their width and height (W, H) |
+| **Pivot** (1)           | **Pivot** (X, Y) and **Center pivot**                                 |
 
 A **◆** next to a value means it has a key on this frame; **◇** means it is animated but has no
 key here. **Opacity** is in the layer's settings, right under the layer list.

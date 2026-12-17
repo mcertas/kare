@@ -106,6 +106,14 @@ export interface EditorState {
   readonly fillGap: FillGap;
   /** Smudge aracının gücü (v2.26, 0–1): taşınan rengin ne kadar bırakıldığı. */
   readonly smudgeStrength: number;
+  /** Simplify aracının gücü, 0–100 (ADR 0087). */
+  readonly simplifyStrength: number;
+  /** Son sadeleştirmenin nokta sayıları; doküman o zamandan beri değiştiyse geçersizdir. */
+  readonly simplified: {
+    readonly doc: KareDocument;
+    readonly before: number;
+    readonly after: number;
+  } | null;
   /**
    * Raster araçlarının fırça boyu, katman pikseli (önceden aracın içindeydi ve hiçbir yerde
    * görünmüyordu; seçenek çubuğu Size alanında gösterir). Her aracın kendi boyu.
@@ -145,6 +153,9 @@ export const FILL_GAP_PX: Readonly<Record<FillGap, number>> = {
   large: 28,
 };
 
+/** Simplify gücünün varsayılanı: serbest çizimde görünüşü bozmadan sadeleştirir. */
+export const DEFAULT_SIMPLIFY_STRENGTH = 25;
+
 export const MIN_POLYGON_SIDES = 3;
 
 export const MAX_POLYGON_SIDES = 32;
@@ -169,7 +180,9 @@ export type EditorAction =
    * Seçili noktaları katman koordinatında kaydırır (v2.5, seçenek çubuğundaki X/Y). Sürükleme
    * gibi çalışır: bağlı ve canlandırılmış noktalarda geçerli kareye anahtar yazar.
    */
-  | { readonly type: "translate"; readonly dx: number; readonly dy: number };
+  | { readonly type: "translate"; readonly dx: number; readonly dy: number }
+  /** Seçili noktaları merkezlerinden ölçekler (seçenek çubuğundaki W/H). */
+  | { readonly type: "scale"; readonly x: number; readonly y: number };
 
 /** Tuvalde bir noktada ne var (sağ tık menüsü, ADR 0083). */
 export interface CanvasPick {
@@ -221,6 +234,8 @@ export interface Editor {
   setFillGap(gap: FillGap): void;
   /** Smudge aracının gücü (v2.26, 0–1). */
   setSmudgeStrength(strength: number): void;
+  /** Simplify aracının gücü (0–100); son sadeleştirilen şekil yeni güçle yeniden hesaplanır. */
+  setSimplifyStrength(strength: number): void;
   /** Raster aracının fırça boyu (1–500, katman pikseli). */
   setRasterSize(tool: RasterBrushToolId, size: number): void;
   /**

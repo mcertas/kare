@@ -124,7 +124,7 @@ describe("Katman dönüştür aracı", () => {
     const box = h.editor.getOverlay().layerBox;
     expect(box?.rotateHandle).toMatchObject({ x: 50 });
     // Tutamaç pivotun tam üstünde; pivotun sağına sürüklemek 90° döndürür.
-    h.drag([box?.rotateHandle.x ?? 0, box?.rotateHandle.y ?? 0], [150, 52], { shiftKey: true });
+    h.drag([box?.rotateHandle?.x ?? 0, box?.rotateHandle?.y ?? 0], [150, 52], { shiftKey: true });
     expect(transformOf(h).rotation).toBe(90);
   });
 

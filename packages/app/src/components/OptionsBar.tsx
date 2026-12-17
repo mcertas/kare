@@ -23,6 +23,7 @@ import {
   PRESSURE_CURVES,
   hasOwnBrush,
   rasterBrushOf,
+  selectionBounds,
   type Editor,
   type EditorState,
   type FillGap,
@@ -91,9 +92,9 @@ const LIQUIFY_BUTTONS: { mode: LiquifyMode; label: string; title: string }[] = [
 ];
 /**
  * Katmanın kendisiyle de çalışan ya da kendi katman uyarısı olan araçlar: vektör katmanı uyarısı
- * göstermez (Rotate katmanı döndürür; Warp Mesh warp katmanında çalışır, v2.16).
+ * göstermez (Rotate katmanı döndürür, Scale ölçekler; Warp Mesh warp katmanında çalışır, v2.16).
  */
-const LAYER_TOOLS = new Set(["rotate", "warp-mesh"]);
+const LAYER_TOOLS = new Set(["rotate", "scale", "warp-mesh"]);
 
 /**
  * Araca göre seçenek çubuğundaki dönüşüm alanları (v2.5). Move aracında nokta seçiliyse
@@ -105,34 +106,25 @@ const TOOL_TRANSFORM: Partial<
   "transform-layer": { groups: ["move", "scale", "angle"], reset: true },
   move: { groups: ["move"] },
   rotate: { groups: ["angle"] },
+  scale: { groups: ["scale"] },
   pivot: { groups: ["pivot"], centerPivot: true },
 };
 
 const round = (n: number) => Math.round(n * 1000) / 1000;
+
+const boundsOfSelection = (editor: Editor, { activeLayerId, selection }: EditorState) => {
+  const layer = editor.getScene().layers.find((l) => l.id === activeLayerId);
+  return layer?.kind === "vector" ? selectionBounds(layer, selection) : null;
+};
 
 /**
  * Seçili noktaların (görünen konumlarının) kutusunun ortası, katman koordinatında; seçim yoksa
  * `null`. Move aracı bu konumu X/Y olarak gösterir; yazılan değer seçimi oraya taşır.
  */
 function SelectionPosition({ editor, editorState }: { editor: Editor; editorState: EditorState }) {
-  const layer = editor.getScene().layers.find((l) => l.id === editorState.activeLayerId);
-  if (layer?.kind !== "vector" || editorState.selection.size === 0) return null;
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (const shape of layer.shapes) {
-    for (const contour of shape.contours) {
-      for (const p of contour.points) {
-        if (!editorState.selection.has(p.id)) continue;
-        xs.push(p.x);
-        ys.push(p.y);
-      }
-    }
-  }
-  if (xs.length === 0) return null;
-  const center = {
-    x: (Math.min(...xs) + Math.max(...xs)) / 2,
-    y: (Math.min(...ys) + Math.max(...ys)) / 2,
-  };
+  const box = boundsOfSelection(editor, editorState);
+  if (!box) return null;
+  const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   const count = editorState.selection.size;
   return (
     <div
@@ -162,6 +154,82 @@ function SelectionPosition({ editor, editorState }: { editor: Editor; editorStat
         live={false}
         onCommit={(y) => editor.perform({ type: "translate", dx: 0, dy: y - center.y })}
       />
+    </div>
+  );
+}
+
+/** Scale aracında seçili noktaların eni ve boyu; yazılan değer seçimi merkezinden ölçekler. */
+function SelectionSize({ editor, editorState }: { editor: Editor; editorState: EditorState }) {
+  const box = boundsOfSelection(editor, editorState);
+  if (!box || (box.width === 0 && box.height === 0)) return null;
+  return (
+    <div
+      className="prop-row transform-row"
+      title={t(
+        "The width and height of the selected points, in the layer's units. Type a value to scale them around their center.",
+      )}
+    >
+      <span className="prop-label">{t("Size")}</span>
+      {box.width > 0 && (
+        <NumberField
+          className="axis-field"
+          label="W"
+          value={round(box.width)}
+          min={0.01}
+          max={100000}
+          live={false}
+          onCommit={(w) => editor.perform({ type: "scale", x: w / box.width, y: 1 })}
+        />
+      )}
+      {box.height > 0 && (
+        <NumberField
+          className="axis-field"
+          label="H"
+          value={round(box.height)}
+          min={0.01}
+          max={100000}
+          live={false}
+          onCommit={(h) => editor.perform({ type: "scale", x: 1, y: h / box.height })}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Simplify'ın gücü ve son tıklanan şeklin nokta sayıları (ADR 0087). */
+function SimplifyFields({ editor, editorState }: { editor: Editor; editorState: EditorState }) {
+  const { simplifyStrength: strength, simplified } = editorState;
+  return (
+    <div className="tool-options prop-row">
+      <span
+        className="prop-row"
+        title={t(
+          "How many points Simplify removes: low keeps more detail, high leaves fewer points. Change it after clicking a shape and the same shape updates ([ and ] change it too)",
+        )}
+      >
+        <NumberField
+          label={t("Strength")}
+          value={strength}
+          min={0}
+          max={100}
+          onCommit={(v) => editor.setSimplifyStrength(v)}
+        />
+        <input
+          type="range"
+          className="strength-slider"
+          min={0}
+          max={100}
+          step={1}
+          value={strength}
+          aria-label={t("Simplify strength")}
+          onChange={(e) => editor.setSimplifyStrength(Number(e.target.value))}
+        />
+      </span>
+      <span className="prop-label" role="status">
+        {simplified?.doc === editor.document()
+          ? t("{before} → {after} points", { before: simplified.before, after: simplified.after })
+          : t("Click a shape")}
+      </span>
     </div>
   );
 }
@@ -244,7 +312,8 @@ export function OptionsBar({
   const { activeLayerId } = editorState;
   const layer = activeLayerId === null ? undefined : findLayer(doc, activeLayerId);
   // Dönüşüm alanları (v2.5): Move aracında nokta seçiliyse seçimin konumu.
-  const pointsSelected = tool.id === "move" && editorState.selection.size > 0;
+  const pointsSelected =
+    (tool.id === "move" || tool.id === "scale") && editorState.selection.size > 0;
   const transformTool = TOOL_TRANSFORM[tool.id];
   const rasterTool = isRasterBrushTool(tool.id) ? tool.id : null;
   const showTransform = layer !== undefined && transformTool !== undefined && !pointsSelected;
@@ -283,7 +352,15 @@ export function OptionsBar({
             />
           </div>
         )}
-        {pointsSelected && <SelectionPosition editor={editor} editorState={editorState} />}
+        {pointsSelected && tool.id === "move" && (
+          <SelectionPosition editor={editor} editorState={editorState} />
+        )}
+        {pointsSelected && tool.id === "scale" && (
+          <SelectionSize editor={editor} editorState={editorState} />
+        )}
+        {tool.id === "simplify" && layer?.type === "vector" && (
+          <SimplifyFields editor={editor} editorState={editorState} />
+        )}
         {tool.id === "lasso" && (
           <div className="tool-options lasso-shapes" role="group" aria-label={t("Selection shape")}>
             {LASSO_SHAPE_BUTTONS.map((b) => (
