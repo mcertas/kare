@@ -46,3 +46,44 @@ describe("Hide Edge ve Delete Edge araçları", () => {
     expect(h.shapes()[0]?.contours[0]?.closed).toBe(false);
   });
 });
+
+describe("Blob ve Erase çizerken gerçek kalınlıkta görünür", () => {
+  const at = (x: number, y: number, pixelSize = 1) => ({
+    point: { x, y },
+    pixelSize,
+    shiftKey: false,
+    altKey: false,
+    modKey: false,
+  });
+
+  it("iz dolgu renginde ve fırça boyunda; bırakınca önizleme kalkar", () => {
+    const h = createHarness();
+    h.editor.setTool("blob");
+    h.editor.setToolSize("blob", 40);
+    h.editor.perform({ type: "style", patch: { fill: "#ff0000" } });
+    // %50 yakınlıkta 40 ekran pikseli 80 birimdir.
+    h.editor.pointerDown(at(0, 0, 2));
+    h.editor.pointerMove(at(100, 0, 2));
+    expect(h.editor.getOverlay().paintStroke).toMatchObject({
+      width: 80,
+      color: "#ff0000",
+      erase: false,
+      points: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+      ],
+    });
+    h.editor.pointerUp(at(100, 0, 2));
+    expect(h.editor.getOverlay().paintStroke).toBeNull();
+    // Oluşan şekil önizlemeyle aynı kalınlıkta.
+    const ys = h.points().map((q) => q.y);
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(80, -1);
+  });
+
+  it("silgi izi silgi olarak gösterilir", () => {
+    const h = createHarness();
+    h.editor.setTool("erase");
+    h.editor.pointerDown(at(0, 0));
+    expect(h.editor.getOverlay().paintStroke).toMatchObject({ erase: true, width: 30 });
+  });
+});

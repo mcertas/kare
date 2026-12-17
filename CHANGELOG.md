@@ -64,6 +64,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Blob** and **Erase** show the stroke at its full thickness (and Blob in its color) while you draw, not
+  only after you let go.
 - **The options bar shows only the settings the tool uses.** Line Width no longer shows colors and
   brushes, Blob has only its fill color, Gradient the fill of the clicked shape, and Paint Bucket no
   brushes.

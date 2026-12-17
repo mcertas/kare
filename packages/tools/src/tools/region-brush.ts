@@ -43,8 +43,14 @@ export function createRegionBrushTool(kind: Kind): Tool {
   const spec = SPECS[kind];
   let path: Vec2[] | null = null;
   let pixelSize = 1;
+  let worldPixelSize = 1;
   /** İmlecin dünya konumu (fırça dairesi için). */
   let cursor: Vec2 | null = null;
+
+  const colorOf = (ctx: ToolContext) => {
+    const { fill, stroke } = ctx.currentStyle();
+    return fill ?? stroke ?? FALLBACK_COLOR;
+  };
 
   const finish = (ctx: ToolContext) => {
     const drawn = path;
@@ -55,10 +61,7 @@ export function createRegionBrushTool(kind: Kind): Tool {
     const outline = brushOutline(drawn, ctx.toolSize(kind) * pixelSize);
     const precision = { step: STEP_PX * pixelSize, tolerance: TOLERANCE_PX * pixelSize };
     if (kind === "blob") {
-      const { fill, stroke } = ctx.currentStyle();
-      ctx.execute(
-        blobPaint(ctx.doc(), layer.id, outline, fill ?? stroke ?? FALLBACK_COLOR, precision),
-      );
+      ctx.execute(blobPaint(ctx.doc(), layer.id, outline, colorOf(ctx), precision));
     } else {
       ctx.execute(eraseRegion(ctx.doc(), layer.id, outline, precision));
     }
@@ -77,6 +80,7 @@ export function createRegionBrushTool(kind: Kind): Tool {
       if (!ctx.activeLayer()) return;
       path = [e.point];
       pixelSize = e.pixelSize;
+      worldPixelSize = e.worldPixelSize;
       cursor = e.worldPoint;
     },
 
@@ -112,8 +116,18 @@ export function createRegionBrushTool(kind: Kind): Tool {
     overlay(ctx) {
       const radius = (ctx.toolSize(kind) / 2) * ctx.viewPixelSize();
       const layer = ctx.resolvedLayer();
-      // İz önizlemesi katman koordinatında; daire dünya koordinatında.
-      const preview = path && layer ? { previewPolyline: path } : {};
+      // İz, bırakınca oluşacak kalınlık ve renkle çizilirken görünür (dünya koordinatında).
+      const preview =
+        path && layer
+          ? {
+              paintStroke: {
+                points: path.map((p) => transformPoint(layer.matrix, p)),
+                width: ctx.toolSize(kind) * worldPixelSize,
+                color: colorOf(ctx),
+                erase: kind === "erase",
+              },
+            }
+          : {};
       const center =
         cursor ??
         (path?.at(-1) && layer ? transformPoint(layer.matrix, path.at(-1) as Vec2) : null);

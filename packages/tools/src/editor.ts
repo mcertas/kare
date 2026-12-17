@@ -1147,6 +1147,7 @@ export function createEditor(
       boneLinks,
       weightPoints,
       brush,
+      paintStroke,
       meshLines: [],
       grid: null,
     };
