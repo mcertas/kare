@@ -15,8 +15,12 @@ bend a drawing — for example, to turn a head.
 1. Make the layer (or group) you want to bend the active layer.
 2. Under the layer list, choose **More layer types → Warp**.
 
-kare wraps the layer in a new warp layer with a 4 × 4 mesh that reaches a little beyond the drawing,
-selects it and switches to the **Warp** tool (**G**).
+kare wraps the layer in a new warp layer, goes to frame 0 and switches to the **Warp** tool (**G**). Now
+choose how to bend it:
+
+- **Draw your own lines** along the shape of the picture. See [Bend a picture with a drawn mesh](draw-mesh.md).
+- For an even grid, as on the rest of this page, click **Use a grid** in the **Warp** section of the side
+  panel. You get a 4 × 4 mesh that reaches a little beyond the drawing.
 
 ## Bend with the Warp tool
 
@@ -63,7 +67,7 @@ the mesh's keys (also those in actions) are removed, so kare asks first.
 ## Make a head turn
 
 1. Draw the face (eyes, nose, mouth, outline) on one layer or in a group.
-2. Wrap it with **More layer types → Warp**.
+2. Wrap it with **More layer types → Warp** and click **Use a grid** in the **Warp** section.
 3. On a bone layer, draw a bone to use as the dial. Select it with **Manipulate Bones** and click
    **New action** in **Animation → Actions…**. Name the action "Turn Right" and set **From°** and
    **To°** to 0 and 45.

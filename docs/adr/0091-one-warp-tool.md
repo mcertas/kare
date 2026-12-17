@@ -19,7 +19,8 @@ tool for every correction.
 3. The tool also works when the picture inside the warp layer is active; it makes the warp layer active.
 4. On frame 0, Shift+click selects several points of a drawn mesh, and dragging one or pressing the arrow
    keys places them together. Soft selection and box selection belong to bending.
-5. The tool keeps the ID `warp-mesh`, so a custom shortcut stays.
+5. A new warp layer starts empty, to be drawn (as in Moho). The grid is a choice in the side panel.
+6. The tool keeps the ID `warp-mesh`, so a custom shortcut stays.
 
 ## Consequences
 

@@ -1,5 +1,6 @@
 import {
   createBoneLayer,
+  createId,
   createNoteLayer,
   createParticleLayer,
   createRasterLayer,
@@ -8,6 +9,7 @@ import {
   DEFAULT_NOTE,
   nextLayerName,
   noteBoxSize,
+  startWarpNet,
   wrapInWarpLayer,
   type DocumentStore,
 } from "@kare/core";
@@ -52,14 +54,20 @@ export function moreLayerItems(
       icon: "layer-warp",
       hint:
         active === null
-          ? t("Select a layer first: Warp wraps the active layer in a bendable mesh")
-          : t("Wraps the active layer in a bendable mesh; drag its points with Warp (G)"),
+          ? t("Select a layer first: Warp bends the active layer with lines you draw over it")
+          : t(
+              "Draw lines over the active layer, then drag their points on later frames to bend it",
+            ),
       disabled: active === null,
       onSelect: () => {
         if (active === null) return;
         const { command, layerId } = wrapInWarpLayer(doc(), active, name("Warp"));
-        store.execute(command);
+        // Ağı kullanıcı resmin biçimine göre çizer (Moho'daki gibi); düzenli ızgara panelden.
+        const transaction = createId("tx");
+        store.execute(command, transaction);
+        store.execute(startWarpNet(doc(), layerId), transaction);
         editor.setActiveLayer(layerId);
+        if (editor.getState().actionId === null) editor.setFrame(0);
         editor.setTool("warp-mesh");
       },
     },

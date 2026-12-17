@@ -1,6 +1,7 @@
 import {
   pointWidth,
   setPointWidths,
+  startWarpNet,
   type KareDocument,
   type Layer,
   type Shape,
@@ -12,6 +13,7 @@ import { t, translate } from "../i18n";
 import { rememberShape, SHAPE_TOOLS } from "../shapeTools";
 import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
+import { confirmMeshChange } from "./WarpPanel";
 
 // Seçenek çubuğunda araçların kendi ayarları: fırça boyu, yumuşak seçim, nokta kalınlığı ve
 // gradyan türü.
@@ -162,7 +164,24 @@ export function WarpFields({
 }) {
   if (!layer) return <p className="hint warn">{t("Select the picture to bend.")}</p>;
   const warp = warpOf(doc, layer);
-  if (warp && !warp.mesh.net) return null;
+  if (warp && !warp.mesh.net) {
+    if (frame !== 0 || editorState.actionId !== null) return null;
+    return (
+      <button
+        type="button"
+        title={t("Replace the grid with lines you draw along the shape of the picture")}
+        onClick={() =>
+          void confirmMeshChange(editor.document(), warp).then((yes) => {
+            if (!yes) return;
+            editor.setActiveLayer(warp.id);
+            editor.execute(startWarpNet(editor.document(), warp.id));
+          })
+        }
+      >
+        {t("Draw lines instead of the grid")}
+      </button>
+    );
+  }
   const count = warp?.mesh.net?.points.length ?? 0;
   if (frame !== 0) {
     if (count > 0) return null;
@@ -184,7 +203,9 @@ export function WarpFields({
   return (
     <span className="prop-label">
       {count < 2
-        ? t("Click along the parts of {layer} that should bend", { layer: layer.name })
+        ? t("Click along the parts of {layer} that should bend", {
+            layer: (layer.type === "warp" ? layer.children[0]?.name : undefined) ?? layer.name,
+          })
         : t("{n} points · go to a later frame and drag them to bend", { n: count })}
     </span>
   );

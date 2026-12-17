@@ -81,3 +81,24 @@ test("draw a mesh over an imported picture and bend it", async ({ page }) => {
   await page.keyboard.press("Home");
   await expect(bar).toContainText("8 points");
 });
+
+test("More layer types → Warp starts with drawn lines; the grid is a choice", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("kare.tourSeen", "true"));
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Tools" }).waitFor();
+  const bar = page.getByRole("toolbar", { name: "Tool options" });
+  await page.getByRole("button", { name: /More layer types/ }).click();
+  await page.getByRole("menuitem", { name: /^Warp/ }).click();
+  await expect(bar).toContainText("Click along the parts of Layer 1");
+  const box = await page.locator(".canvas-area").boundingBox();
+  if (!box) throw new Error("tuval yok");
+  for (const dx of [-100, 0, 100]) {
+    await page.mouse.click(box.x + box.width / 2 + dx, box.y + box.height / 2);
+  }
+  await expect(bar).toContainText("3 points");
+  // Izgara panelden gelir; üst çubuktan yeniden çizime dönülür.
+  await page.getByRole("button", { name: "Use a grid" }).click();
+  await expect(page.getByRole("spinbutton", { name: "Columns" })).toBeVisible();
+  await bar.getByRole("button", { name: "Draw lines instead of the grid" }).click();
+  await expect(bar).toContainText("Click along the parts of Layer 1");
+});

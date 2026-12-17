@@ -66,6 +66,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **More layer types → Warp** starts with lines you draw along the picture instead of a 4 × 4 grid. **Use a
+  grid** in the Warp section brings the grid, and **Draw lines instead of the grid** replaces it.
 - **The timeline reaches the right edge** of the window, under the side panel, so more frames are in view.
 - **One Shapes button** on the toolbar for Rectangle, Ellipse, Triangle and Polygon; pick the kind in the
   options bar. The button remembers the last one, and the letters R, E, Z and Y still work.
