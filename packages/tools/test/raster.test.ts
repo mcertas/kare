@@ -105,8 +105,8 @@ describe("Paint Brush ve Raster Eraser (v2.0)", () => {
     expect(strokes[0]?.points[0]?.pressure).toBe(0.3);
     // Yatıklık da örneğe yazılır (v2.9); boyayıcı çapı ona göre büyütür.
     expect(strokes[0]?.points[0]?.tilt).toBe(0.5);
-    expect(strokes[0]?.size).toBeCloseTo(10);
-    expect(h.editor.getState().rasterSizes["paint-brush"]).toBe(10);
+    expect(strokes[0]?.size).toBeCloseTo(6.5);
+    expect(h.editor.getState().rasterSizes["paint-brush"]).toBe(6.5);
   });
 
   it("her raster aracının boyu editör durumunda ayrı; alan sınırlar ve yuvarlar", async () => {
@@ -117,7 +117,7 @@ describe("Paint Brush ve Raster Eraser (v2.0)", () => {
     });
     h.editor.setRasterSize("raster-eraser", 42.4);
     expect(h.editor.getState().rasterSizes).toEqual({
-      "paint-brush": 8,
+      "paint-brush": 5,
       "raster-eraser": 42,
       smudge: 30,
     });
@@ -345,5 +345,64 @@ describe("Paint Bucket Alt+tık raster katmanda (v2.25)", () => {
     h.editor.pointerUp(h.event(20, 30));
     h.editor.setSmudgeStrength(7);
     expect(h.editor.getState().smudgeStrength).toBe(1);
+  });
+});
+
+describe("raster izinin kalitesi (ADR 0090)", () => {
+  it("hızlı çizilen ikinci iz birincinin sonucunun üstüne basılır", async () => {
+    const waiting: (() => void)[] = [];
+    const h = setup(
+      (src, _w, _h, stroke) =>
+        new Promise((resolve) =>
+          waiting.push(() => resolve(`${src}|${"kind" in stroke ? "" : stroke.color}`)),
+        ),
+    );
+    h.editor.setTool("paint-brush");
+    h.editor.perform({ type: "style", patch: { stroke: "#111111" } });
+    h.drag([
+      [10, 10],
+      [40, 10],
+    ]);
+    h.editor.perform({ type: "style", patch: { stroke: "#222222" } });
+    h.drag([
+      [10, 30],
+      [40, 30],
+    ]);
+    // İşlenene dek ikisi de ekranda.
+    expect(h.editor.getOverlay().pendingStrokes).toHaveLength(2);
+    expect(waiting).toHaveLength(1);
+    waiting[0]?.();
+    await flush();
+    waiting[1]?.();
+    await flush();
+    expect(h.raster().drawings).toHaveLength(1);
+    expect(h.raster().drawings[0]?.src).toBe("|#111111|#222222");
+    expect(h.editor.getOverlay().pendingStrokes).toHaveLength(0);
+  });
+
+  it("hafif basınç izi soluklaştırır; Fade kapalıyken ve silgide hep tam", async () => {
+    const strokes: RasterStroke[] = [];
+    const h = setup((src, _w, _h, stroke) => {
+      if (!("kind" in stroke)) strokes.push(stroke);
+      return Promise.resolve(`${src}|x`);
+    });
+    const line: [number, number][] = [
+      [10, 10],
+      [40, 10],
+    ];
+    h.editor.setTool("paint-brush");
+    h.drag(line, { pressure: 0.2 });
+    h.drag(line, { pressure: 0.9 });
+    h.drag(line);
+    h.editor.setPen({ ...h.editor.getState().pen, fade: false });
+    h.drag(line, { pressure: 0.2 });
+    h.editor.setPen({ ...h.editor.getState().pen, fade: true });
+    h.editor.setTool("raster-eraser");
+    h.drag(line, { pressure: 0.2 });
+    await flush();
+    const opacity = strokes.map((s) => s.points[0]?.opacity);
+    expect(opacity[0]).toBeLessThan(0.3);
+    expect(opacity[1]).toBe(1);
+    expect(opacity.slice(2)).toEqual([undefined, undefined, undefined]);
   });
 });

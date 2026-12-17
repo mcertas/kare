@@ -223,6 +223,8 @@ interface Sampled {
   readonly lengths: readonly number[];
   /** `widths[i]`: `points[i]`'deki kalınlık çarpanı (noktaların `width` alanından). */
   readonly widths: readonly number[];
+  /** Örneklerin koyuluğu (raster izinde kalem basıncı). */
+  readonly opacities?: readonly number[];
 }
 
 function sampleContour(contour: Contour, step: number): Sampled {
@@ -344,7 +346,7 @@ function stampAlong(
       y: at.p.y + Math.sin(normal) * offset,
       size,
       angle: (settings.align ? at.angle : 0) + (rAngle - 0.5) * 2 * jitter,
-      opacity: 1 - settings.opacityJitter * rOpacity,
+      opacity: (1 - settings.opacityJitter * rOpacity) * (sampled.opacities?.[at.index] ?? 1),
     });
   }
 }
@@ -355,6 +357,8 @@ export interface PolylinePoint {
   readonly y: number;
   /** Çapın çarpanı (1: tam boy). */
   readonly scale: number;
+  /** Damganın koyuluğu (kalem basıncı, 0–1); yoksa 1. */
+  readonly opacity?: number;
 }
 
 /**
@@ -369,10 +373,11 @@ export function polylineStamps(
   seed: string,
 ): BrushStamp[] {
   if (size <= 0 || points.length === 0) return [];
-  const sampled: { points: Vec2[]; lengths: number[]; widths: number[] } = {
-    points: [],
-    lengths: [],
-    widths: [],
+  const sampled = {
+    points: [] as Vec2[],
+    lengths: [] as number[],
+    widths: [] as number[],
+    opacities: [] as number[],
   };
   let total = 0;
   for (const p of points) {
@@ -386,6 +391,7 @@ export function polylineStamps(
     sampled.points.push({ x: p.x, y: p.y });
     sampled.lengths.push(total);
     sampled.widths.push(p.scale);
+    sampled.opacities.push(p.opacity ?? 1);
   }
   let step = Math.max(MIN_STEP, (size * settings.spacing) / 100);
   if (total / step > MAX_STAMPS) step = total / MAX_STAMPS;

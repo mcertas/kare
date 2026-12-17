@@ -253,6 +253,9 @@ export function createEditor(
     invalidate();
   };
 
+  /** Süren raster boyaması; sonraki iz bunu bekler. */
+  let rasterQueue: Promise<void> | null = null;
+
   const setRasterSize = (tool: RasterBrushToolId, size: number) => {
     if (!Number.isFinite(size)) return;
     // Küçük boylarda yarım piksel, büyüklerde tam sayı: alan okunaklı kalır.
@@ -545,32 +548,43 @@ export function createEditor(
       };
       if (!rasterPainter) {
         notify("Raster painting is not available here.");
-        return;
+        return Promise.resolve();
       }
-      const doc = viewDoc();
-      const layer = findLayer(doc, layerId);
-      if (layer?.type !== "raster") return;
-      // Kare ve çizim iz başlarken belirlenir; resim hazır olunca komut o çizime yazılır.
+      // Kare iz bırakılınca belirlenir. Boyama sırayla yapılır: hızlı çizilen ikinci iz, birincinin
+      // sonucunun üstüne basılır (yoksa birinci kaybolurdu).
       const frame = keyFrame();
-      const drawingId = rasterDrawingAt(doc, layerId, frame);
-      const src = layer.drawings.find((d) => d.id === drawingId)?.src ?? "";
-      const label = "kind" in edit ? "Fill" : edit.erase ? "Erase pixels" : "Paint";
-      rasterPainter(src, layer.width, layer.height, edit).then(
-        (next) => {
-          // Değişmeyen resim (ör. zaten o renkle dolu alan) geri alma adımı olmaz.
-          if (next === src) {
-            if ("kind" in edit) notify("This area already has that color.");
-            return;
-          }
-          const current = viewDoc();
-          const target = findLayer(current, layerId);
-          if (target?.type !== "raster") return;
-          const still = drawingId === null || target.drawings.some((d) => d.id === drawingId);
-          if (!still) return;
-          run(paintRaster(current, layerId, drawingId, next, { frame, label }));
-        },
-        () => notify("Couldn't paint on this layer."),
-      );
+      const paint = async () => {
+        const doc = viewDoc();
+        const layer = findLayer(doc, layerId);
+        if (layer?.type !== "raster") return;
+        const drawingId = rasterDrawingAt(doc, layerId, frame);
+        const src = layer.drawings.find((d) => d.id === drawingId)?.src ?? "";
+        const label = "kind" in edit ? "Fill" : edit.erase ? "Erase pixels" : "Paint";
+        await rasterPainter(src, layer.width, layer.height, edit).then(
+          (next) => {
+            // Değişmeyen resim (ör. zaten o renkle dolu alan) geri alma adımı olmaz.
+            if (next === src) {
+              if ("kind" in edit) notify("This area already has that color.");
+              return;
+            }
+            const current = viewDoc();
+            const target = findLayer(current, layerId);
+            if (target?.type !== "raster") return;
+            const still = drawingId === null || target.drawings.some((d) => d.id === drawingId);
+            if (!still) return;
+            run(paintRaster(current, layerId, drawingId, next, { frame, label }));
+          },
+          () => notify("Couldn't paint on this layer."),
+        );
+      };
+      const done = rasterQueue ? rasterQueue.then(paint) : paint();
+      const settled = done
+        .catch(() => undefined)
+        .finally(() => {
+          if (rasterQueue === settled) rasterQueue = null;
+        });
+      rasterQueue = settled;
+      return settled;
     },
     pickRasterColor: (layerId, x, y) => {
       const notify = (text: string) => {
@@ -903,12 +917,18 @@ export function createEditor(
       const smoothing = Number.isFinite(pen.smoothing)
         ? Math.min(1, Math.max(0, pen.smoothing))
         : state.pen.smoothing;
-      const next = { pressure: pen.pressure, tilt: pen.tilt === true, smoothing };
+      const next = {
+        pressure: pen.pressure,
+        tilt: pen.tilt === true,
+        smoothing,
+        fade: pen.fade !== false,
+      };
       const current = state.pen;
       if (
         next.pressure === current.pressure &&
         next.tilt === current.tilt &&
-        next.smoothing === current.smoothing
+        next.smoothing === current.smoothing &&
+        next.fade === current.fade
       ) {
         return;
       }
@@ -1041,6 +1061,7 @@ export function createEditor(
     const boneLinks = linkOverlay();
     const brush = toolOverlay.brush ?? null;
     const paintStroke = toolOverlay.paintStroke ?? null;
+    const pendingStrokes = toolOverlay.pendingStrokes ?? [];
     const warp = resolvedWarpLayer();
     if (warp) {
       const { points, meshLines } = meshOverlay(warp, toolOverlay.hoverMeshPointId ?? null);
@@ -1091,6 +1112,7 @@ export function createEditor(
         boneLinks,
         brush,
         paintStroke,
+        pendingStrokes,
       };
     }
     const weightPoints = toolOverlay.showWeights ? weightOverlay(layer) : [];

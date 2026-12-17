@@ -2,6 +2,7 @@
 // kopyaları (mipmap), fırça uçları, metin ve not görüntüleri. Kareler arası durum (`state`) çizicinin
 // `render()`'ı ile paylaşılır.
 
+import { freshImage } from "../fresh-images";
 import { createBrushImages, type BrushImage } from "../brushes";
 import { createGrainImages } from "../grain";
 
@@ -125,7 +126,7 @@ export function createTextures(
     const hit = images.get(src);
     if (hit instanceof ImageBitmap) return hit;
     if (hit === undefined) void load(src);
-    return null;
+    return hit === "failed" ? null : freshImage(src);
   };
   const repeatTextures = new Map<string, TextureEntry>();
   const clampTextures = new Map<string, TextureEntry>();

@@ -1,3 +1,4 @@
+import type { PolylinePoint } from "./brush";
 import type { Cubic, Mat2D, Segment, Vec2 } from "@kare/geometry";
 import type { BrushSettings } from "./document";
 
@@ -61,6 +62,10 @@ export interface OverlayPaintStroke {
   /** Dünya birimi. */
   readonly width: number;
   readonly color: string;
+  /** Noktaların kalınlık çarpanları (kalem basıncı); yoksa hep `width`. */
+  readonly scales?: readonly number[];
+  /** Noktaların koyuluğu, 0–1 (kalem basıncı); yoksa 1. */
+  readonly opacities?: readonly number[];
   /** Silgi izi (renk yerine yarı saydam beyazla gösterilir). */
   readonly erase: boolean;
   /**
@@ -89,7 +94,7 @@ export interface OverlayPaintStroke {
     readonly width: number;
     readonly height: number;
     readonly matrix: Mat2D;
-    readonly points: readonly { readonly x: number; readonly y: number; readonly scale: number }[];
+    readonly points: readonly PolylinePoint[];
     readonly size: number;
     /** Smudge'ın gücü; yoksa ıslak boya. */
     readonly smudge?: number;
@@ -158,6 +163,8 @@ export interface Overlay {
   readonly motionPath?: OverlayMotionPath | null;
   /** Raster fırçasının izi (v2.0). */
   readonly paintStroke?: OverlayPaintStroke | null;
+  /** Bırakılmış ama resme henüz işlenmemiş izler; işlenene dek ekranda kalır. */
+  readonly pendingStrokes?: readonly OverlayPaintStroke[];
   /** Perspektif kılavuzu (v2.26). */
   readonly perspective?: OverlayPerspective | null;
 }

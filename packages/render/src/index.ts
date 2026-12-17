@@ -13,4 +13,6 @@ export {
 } from "./webgpu/renderer";
 export * from "./grain";
 export * from "./wet";
+export * from "./soft-stroke";
+export * from "./fresh-images";
 export { drawPerspective, edgeIndicator } from "./perspective-overlay";

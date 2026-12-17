@@ -14,7 +14,9 @@ import {
   stampWetStroke,
   createScratchCanvas,
   scratchContext,
+  keepFreshImage,
   scratchToPng,
+  drawSoftStroke,
   type ScratchContext,
 } from "@kare/render";
 import {
@@ -27,11 +29,8 @@ import {
 } from "@kare/tools";
 
 // Raster fırçasının piksel motoru (v2.0). Çizimin resmi tuvale açılır, iz yuvarlak damgalarla
-// basılır (silgide "destination-out" ile silinir) ve sonuç PNG data URL olarak döner. Editör
+// ya da tek parça hatla basılır (silgide "destination-out" ile silinir) ve sonuç PNG data URL olarak döner. Editör
 // bunu tek bir komutla kaydeder; çekirdek tuvale hiç dokunmaz.
-
-/** Damgalar arası aralık, fırça çapının oranı. */
-const STAMP_SPACING = 0.15;
 
 function loadImage(src: string): Promise<CanvasImageSource> {
   return new Promise((resolve, reject) => {
@@ -91,7 +90,12 @@ export async function stampBrushStroke(ctx: ScratchContext, stroke: RasterStroke
     stampStroke(ctx, stroke);
     return;
   }
-  const points = stroke.points.map((p) => ({ x: p.x, y: p.y, scale: rasterPointScale(p) }));
+  const points = stroke.points.map((p) => ({
+    x: p.x,
+    y: p.y,
+    scale: rasterPointScale(p),
+    opacity: p.opacity ?? 1,
+  }));
   const stamps = polylineStamps(points, stroke.size, brush.settings, brush.seed);
   const dualImage = dual ? images.tinted(dual.brushId, "#000000") : null;
   const masks = {
@@ -131,32 +135,20 @@ export async function stampBrushStroke(ctx: ScratchContext, stroke: RasterStroke
   grainBitmap?.close();
 }
 
-/** İzi yuvarlak damgalarla basar; ardışık örnekler arasında çap yumuşakça değişir. */
+/** İzi dolu, kenarı pürüzsüz tek bir hat olarak basar; çap örnekler arasında yumuşakça değişir. */
 export function stampStroke(ctx: ScratchContext, stroke: RasterStroke): void {
   ctx.save();
   ctx.globalCompositeOperation = stroke.erase ? "destination-out" : "source-over";
-  ctx.fillStyle = stroke.erase ? "#000000" : stroke.color;
-  const dot = (x: number, y: number, r: number) => {
-    ctx.beginPath();
-    ctx.arc(x, y, Math.max(0.5, r), 0, 2 * Math.PI);
-    ctx.fill();
-  };
-  const [first, ...rest] = stroke.points;
-  if (first) dot(first.x, first.y, radiusAt(stroke, first));
-  let prev = first;
-  for (const p of rest) {
-    if (!prev) break;
-    const r0 = radiusAt(stroke, prev);
-    const r1 = radiusAt(stroke, p);
-    const length = Math.hypot(p.x - prev.x, p.y - prev.y);
-    const step = Math.max(0.5, Math.min(r0, r1) * 2 * STAMP_SPACING);
-    const n = Math.max(1, Math.ceil(length / step));
-    for (let i = 1; i <= n; i++) {
-      const t = i / n;
-      dot(prev.x + (p.x - prev.x) * t, prev.y + (p.y - prev.y) * t, r0 + (r1 - r0) * t);
-    }
-    prev = p;
-  }
+  drawSoftStroke(
+    ctx,
+    stroke.points.map((p) => ({
+      x: p.x,
+      y: p.y,
+      radius: radiusAt(stroke, p),
+      opacity: p.opacity ?? 1,
+    })),
+    stroke.erase ? "#000000" : stroke.color,
+  );
   ctx.restore();
 }
 
@@ -200,7 +192,13 @@ export function createRasterPainter(): RasterPainter {
     } else {
       await stampBrushStroke(ctx, edit);
     }
-    return blobToDataUrl(await scratchToPng(canvas));
+    // Çizici yeni resmi çözene dek katman boş görünmesin diye görüntüsü hazır verilir.
+    const [next, bitmap] = await Promise.all([
+      scratchToPng(canvas).then(blobToDataUrl),
+      createImageBitmap(canvas),
+    ]);
+    keepFreshImage(next, bitmap);
+    return next;
   };
 }
 

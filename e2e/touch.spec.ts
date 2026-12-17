@@ -49,10 +49,13 @@ test("one finger draws; two fingers tap to undo, three to redo", async ({ page, 
   const undo = page.getByRole("button", { name: "Undo" });
 
   const path = Array.from({ length: 12 }, (_, i) => ({ id: 1, x: cx - 120 + i * 20, y: cy }));
-  await touch(cdp, "touchStart", [path[0] as Finger]);
-  for (const p of path.slice(1)) await touch(cdp, "touchMove", [p]);
-  await touch(cdp, "touchEnd", []);
-  await expect.poll(() => undo.getAttribute("title")).toContain("Add shape");
+  // Sayfa yeni açıldı: dokunuşlar dinlenmeye başlayana dek ilk çizgi boşa gidebilir.
+  await expect(async () => {
+    await touch(cdp, "touchStart", [path[0] as Finger]);
+    for (const p of path.slice(1)) await touch(cdp, "touchMove", [p]);
+    await touch(cdp, "touchEnd", []);
+    await expect(undo).toHaveAttribute("title", /Add shape/, { timeout: 1500 });
+  }).toPass();
 
   await tap(cdp, [
     { id: 2, x: cx - 50, y: cy + 100 },

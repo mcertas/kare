@@ -27,6 +27,7 @@ import {
 } from "@kare/core";
 import type { Vec2 } from "@kare/geometry";
 import { IMAGE_CACHE_LIMIT, staleKeys } from "./image-cache";
+import { freshImage } from "./fresh-images";
 import { drawImageMesh } from "./image-mesh";
 import { createScratchCanvas, scratchContext, type ScratchCanvas } from "./scratch-canvas";
 import { createBrushImages, shapeDualStamps, shapeStamps, type BrushImages } from "./brushes";
@@ -740,7 +741,7 @@ export function createCanvas2DRenderer(ctx: Context2D, options: Canvas2DOptions 
     const cached = cache.get(src);
     if (cached instanceof ImageBitmap) return cached;
     if (cached === undefined) void load(src);
-    return null;
+    return cached === "failed" ? null : freshImage(src);
   };
 
   return {

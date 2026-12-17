@@ -517,7 +517,7 @@ export function OptionsBar({
           </div>
         )}
         {(tool.id === "pencil" || tool.id === "paint-brush") && (
-          <PenFields editor={editor} editorState={editorState} />
+          <PenFields editor={editor} editorState={editorState} fade={tool.id === "paint-brush"} />
         )}
         {/* Aracın kendi ayarlarından sonra renk ve fırça (v2.5). */}
         {styleParts.length > 0 && (
@@ -818,7 +818,16 @@ const PRESSURE_LABELS: Record<PressureCurve, { label: string; title: string }> =
  * Kalem ayarları (v2.9): basınç eğrisi ve yatıklık. Yalnızca kalemle çizerken etkilidir; tercih
  * olarak saklanır.
  */
-function PenFields({ editor, editorState }: { editor: Editor; editorState: EditorState }) {
+function PenFields({
+  editor,
+  editorState,
+  fade,
+}: {
+  editor: Editor;
+  editorState: EditorState;
+  /** Boya fırçası: basınç koyuluğu da değiştirebilir. */
+  fade: boolean;
+}) {
   const { pen } = editorState;
   return (
     <div className="tool-options prop-row" role="group" aria-label={t("Pen")}>
@@ -848,6 +857,19 @@ function PenFields({ editor, editorState }: { editor: Editor; editorState: Edito
         />
         {t("Tilt")}
       </label>
+      {fade && (
+        <label
+          className="check-row"
+          title={t("A light touch of the pen makes the line fainter, like a real pencil")}
+        >
+          <input
+            type="checkbox"
+            checked={pen.fade}
+            onChange={(e) => editor.setPen({ ...pen, fade: e.target.checked })}
+          />
+          {t("Fade")}
+        </label>
+      )}
       <span
         title={t(
           "Steadies the line (0–100): it follows the pointer like on a string, so a shaky hand draws smooth strokes. 0 is off",

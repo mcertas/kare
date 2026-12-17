@@ -33,7 +33,7 @@ function fillRasterArea(e: ToolPointerEvent, ctx: ToolContext): boolean {
   }
   // Boşluk payı ekran pikseli; katman pikseline çevrilir.
   const gap = (ctx.fillGap() * e.worldPixelSize) / (matrixScale(m) || 1);
-  ctx.paintRaster(node.id, { kind: "fill", x: p.x, y: p.y, color, gap });
+  void ctx.paintRaster(node.id, { kind: "fill", x: p.x, y: p.y, color, gap });
   return true;
 }
 

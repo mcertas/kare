@@ -17,7 +17,12 @@ The new layer covers the page, and **Paint Brush** is picked for you.
 1. Pick **Paint Brush** (**5**) (1). It paints with the line color: **Stroke** in the options
    bar.
 2. Set the brush size with **Size** (2), or press **[** and **]**.
-3. Drag on the canvas to paint. With a pen, pressing harder paints thicker.
+3. Drag on the canvas to paint. With a pen, a light touch draws a thin, faint line and pressing harder
+   makes it thicker and darker, like a pencil.
+
+kare steadies the line for you while you draw. For an even steadier line, raise **Smoothing** in the
+options bar. To draw small details, zoom in first. **Fade** (on by default) makes light strokes fainter;
+turn it off to change only the thickness.
 
 <img src="../images/draw-raster-paint.png" alt="A stroke painted with Paint Brush on a raster layer" width="1100">
 

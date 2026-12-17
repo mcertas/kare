@@ -66,6 +66,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Paint Brush draws smooth, clean lines** on raster layers: tremor is filtered out, fast curves stay round
+  and edges are soft. A light touch of the pen is now fainter as well as thinner, like a real pencil
+  (**Fade** in the options bar turns this off). The default size is 5
+  ([ADR 0090](docs/adr/0090-raster-stroke-quality.md)).
 - **Blob** and **Erase** show the stroke at its full thickness (and Blob in its color) while you draw, not
   only after you let go.
 - **The options bar shows only the settings the tool uses.** Line Width no longer shows colors and
@@ -89,6 +93,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- A raster layer no longer disappears for a moment after each stroke, and strokes drawn in quick succession
+  can't get lost.
 - **Erase:** the pieces of a cut shape or line are now shapes of their own; before, moving one moved them
   all.
 - Thin diagonal lines no longer show in bent pictures, and the parts that don't bend draw faster.

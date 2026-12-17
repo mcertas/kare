@@ -1,8 +1,10 @@
-import { matrixScale, strokeBrush } from "@kare/core";
-import { distance, invert, transformPoint, type Mat2D, type Vec2 } from "@kare/geometry";
+import { matrixScale, strokeBrush, type OverlayPaintStroke } from "@kare/core";
+import { invert, transformPoint, type Mat2D, type Vec2 } from "@kare/geometry";
+import { smoothStroke, type StrokeSample } from "../stroke-smoothing";
 import {
   createStabilizer,
   MAX_SMOOTHING_PX,
+  pressureOpacity,
   rasterPointScale,
   type RasterStroke,
   type RasterStrokePoint,
@@ -18,8 +20,6 @@ import {
 // RasterPainter'ı pikselleri hesaplar ve çizimin yeni resmi tek bir komutla kaydedilir.
 
 const SIZE_STEP = 1.25;
-/** Örnekler arası en az uzaklık, katman pikseli. */
-const SAMPLE_SPACING = 0.75;
 /** Renk yoksa (çizgi ve dolgu kapalı) fırça bu renkle boyar. */
 const FALLBACK_COLOR = "#16171b";
 
@@ -33,7 +33,7 @@ const SPECS: Record<
     id: "paint-brush",
     label: "Paint Brush",
     shortcut: "5",
-    hint: "Paint pixels on a raster layer with the line color (pen pressure makes it thinner, tilting the pen makes it wider). Size (or [ and ]) sets the brush size.",
+    hint: "Paint pixels on a raster layer with the line color (a light touch of the pen makes it thinner and fainter, tilting the pen makes it wider). Size (or [ and ]) sets the brush size.",
   },
   smudge: {
     id: "smudge",
@@ -57,8 +57,12 @@ interface Stroke {
   readonly matrix: Mat2D;
   /** Katman pikselinden dünyaya ölçek (önizleme kalınlığı için). */
   readonly scale: number;
-  readonly points: RasterStrokePoint[];
-  readonly world: Vec2[];
+  /** Bir ekran pikselinin dünya birimi karşılığı (yumuşatmanın ölçüsü). */
+  readonly pixel: number;
+  /** Ham örnekler, dünya koordinatında; çizilirken ve bırakınca aynı yumuşatmadan geçer. */
+  readonly raw: StrokeSample[];
+  /** Basınç koyuluğu da değiştirsin mi (iz başlarkenki ayar). */
+  readonly fade: boolean;
   /** Fırçalı iz (v2.26): iz başlarken seçili fırça; düz çizgide yok. */
   readonly brush: RasterStroke["brush"];
 }
@@ -73,6 +77,8 @@ export function createRasterBrushTool(kind: Kind): Tool {
   let cursor: { at: Vec2; scale: number } | null = null;
   /** Tarayıcının tahmin ettiği sonraki konumlar, dünya koordinatı (yalnızca önizleme, v2.9). */
   let predicted: readonly Vec2[] = [];
+  /** Bırakılmış ama resme henüz işlenmemiş izler. */
+  let pending: OverlayPaintStroke[] = [];
   /** Çizgi dengeleyici (v2.9), dünya koordinatında; katman pikseline sonra çevrilir. */
   let stabilizer = createStabilizer(0);
 
@@ -86,14 +92,25 @@ export function createRasterBrushTool(kind: Kind): Tool {
       : null;
   };
 
-  const sample = (e: ToolPointerEvent, inverse: Mat2D): RasterStrokePoint => {
-    const p = transformPoint(inverse, e.worldPoint);
+  const sample = (e: ToolPointerEvent, at: Vec2 = e.worldPoint): StrokeSample => {
     return {
-      x: p.x,
-      y: p.y,
+      x: at.x,
+      y: at.y,
       ...(e.pressure === undefined ? {} : { pressure: e.pressure }),
       ...(e.tilt === undefined ? {} : { tilt: e.tilt }),
     };
+  };
+
+  /** Yumuşatılmış iz: dünya koordinatında ve katman pikselinde, aynı sırayla. */
+  const shape = (s: Stroke, extra: readonly Vec2[] = []) => {
+    const last = s.raw.at(-1);
+    const world = smoothStroke([...s.raw, ...extra.map((p) => ({ ...last, ...p }))], s.pixel);
+    const points = world.map((p): RasterStrokePoint => ({
+      ...p,
+      ...transformPoint(s.inverse, p),
+      ...(s.fade && p.pressure !== undefined ? { opacity: pressureOpacity(p.pressure) } : {}),
+    }));
+    return { world, points };
   };
 
   /** Seçili fırça (Color bölümünde; silgi hep yuvarlak). İçe aktarılmışsa görüntüsüyle. */
@@ -127,6 +144,49 @@ export function createRasterBrushTool(kind: Kind): Tool {
     return line ?? fill ?? FALLBACK_COLOR;
   };
 
+  const preview = (
+    ctx: ToolContext,
+    s: Stroke,
+    extra: readonly Vec2[] = [],
+  ): OverlayPaintStroke => {
+    const size = ctx.rasterSize(spec.id);
+    const { world, points } = shape(s, extra);
+    const scales = points.map(rasterPointScale);
+    // Islak boya ve Smudge (v2.26): karışım alttaki piksellere bağlı; önizleme çizimin kopyasında
+    // boyacıyla aynı hesapla yapılır. Çizimin resmi sahnede (görünen çizim) bulunur.
+    const mixes = s.brush && (kind === "smudge" || (kind === "paint" && s.brush.settings.wet));
+    const drawing = ctx.resolvedNode(s.layerId);
+    const wet =
+      mixes && drawing?.kind === "image"
+        ? {
+            src: drawing.src,
+            width: drawing.width,
+            height: drawing.height,
+            matrix: s.matrix,
+            points: points.map((p, i) => ({
+              x: p.x,
+              y: p.y,
+              scale: scales[i] ?? 1,
+              opacity: p.opacity ?? 1,
+            })),
+            size,
+            ...(kind === "smudge" ? { smudge: ctx.smudgeStrength() } : {}),
+          }
+        : null;
+    const brush = kind === "smudge" && !wet ? undefined : s.brush;
+    return {
+      points: world,
+      width: size * s.scale,
+      scales,
+      ...(s.fade ? { opacities: points.map((p) => p.opacity ?? 1) } : {}),
+      color: colorOf(ctx),
+      erase: kind !== "paint",
+      // Fırçalı izin önizlemesi bırakınca basılacak damgalarla aynı (v2.26).
+      ...(brush ? { brush: { ...brush, scales } } : {}),
+      ...(wet ? { wet } : {}),
+    };
+  };
+
   return {
     id: spec.id,
     label: spec.label,
@@ -146,8 +206,9 @@ export function createRasterBrushTool(kind: Kind): Tool {
       stabilizer.push({ x: e.worldPoint.x, y: e.worldPoint.y });
       stroke = {
         ...t,
-        points: [sample(e, t.inverse)],
-        world: [e.worldPoint],
+        pixel: e.worldPixelSize,
+        raw: [sample(e)],
+        fade: kind === "paint" && ctx.pen().fade,
         brush: brushOf(ctx, t.layerId),
       };
       cursor = { at: e.worldPoint, scale: t.scale };
@@ -161,15 +222,7 @@ export function createRasterBrushTool(kind: Kind): Tool {
       predicted = stroke && !smoothing ? (e.worldPredicted ?? []) : [];
       if (stroke) {
         const held = stabilizer.push({ x: e.worldPoint.x, y: e.worldPoint.y });
-        if (held) {
-          const at = { ...e, worldPoint: { x: held.x, y: held.y } };
-          const p = sample(at, stroke.inverse);
-          const last = stroke.points.at(-1);
-          if (!last || distance(last, p) >= SAMPLE_SPACING) {
-            stroke.points.push(p);
-            stroke.world.push(at.worldPoint);
-          }
-        }
+        if (held) stroke.raw.push(sample(e, { x: held.x, y: held.y }));
       }
       ctx.invalidate();
     },
@@ -180,15 +233,24 @@ export function createRasterBrushTool(kind: Kind): Tool {
       predicted = [];
       ctx.invalidate();
       if (!done) return;
-      done.points.push(sample(e, done.inverse));
-      ctx.paintRaster(done.layerId, {
-        points: done.points,
-        size: ctx.rasterSize(spec.id),
-        color: colorOf(ctx),
-        erase: kind === "erase",
-        ...(done.brush ? { brush: done.brush } : {}),
-        ...(kind === "smudge" ? { smudge: ctx.smudgeStrength() } : {}),
-      });
+      done.raw.push(sample(e));
+      // İz resme işlenene dek ekranda kalır.
+      const waiting = preview(ctx, done);
+      pending.push(waiting);
+      const settle = () => {
+        pending = pending.filter((p) => p !== waiting);
+        ctx.invalidate();
+      };
+      ctx
+        .paintRaster(done.layerId, {
+          points: shape(done).points,
+          size: ctx.rasterSize(spec.id),
+          color: colorOf(ctx),
+          erase: kind === "erase",
+          ...(done.brush ? { brush: done.brush } : {}),
+          ...(kind === "smudge" ? { smudge: ctx.smudgeStrength() } : {}),
+        })
+        .then(settle, settle);
     },
 
     pointerLeave(ctx) {
@@ -210,49 +272,11 @@ export function createRasterBrushTool(kind: Kind): Tool {
 
     overlay(ctx) {
       const size = ctx.rasterSize(spec.id);
-      const scale = stroke?.scale ?? cursor?.scale ?? 1;
-      const scales = stroke ? stroke.points.map(rasterPointScale) : [];
-      const last = scales.at(-1) ?? 1;
-      // Islak boya ve Smudge (v2.26): karışım alttaki piksellere bağlı; önizleme çizimin kopyasında
-      // boyacıyla aynı hesapla yapılır. Çizimin resmi sahnede (görünen çizim) bulunur.
-      const mixes =
-        stroke?.brush && (kind === "smudge" || (kind === "paint" && stroke.brush.settings.wet));
-      const drawing = stroke ? ctx.resolvedNode(stroke.layerId) : null;
-      const wet =
-        stroke && mixes && drawing?.kind === "image"
-          ? {
-              src: drawing.src,
-              width: drawing.width,
-              height: drawing.height,
-              matrix: stroke.matrix,
-              points: stroke.points.map((p) => ({ x: p.x, y: p.y, scale: rasterPointScale(p) })),
-              size,
-              ...(kind === "smudge" ? { smudge: ctx.smudgeStrength() } : {}),
-            }
-          : null;
-      const brush = kind === "smudge" && !wet ? undefined : stroke?.brush;
       return {
-        ...(stroke
-          ? {
-              paintStroke: {
-                points: predicted.length > 0 ? [...stroke.world, ...predicted] : stroke.world,
-                width: size * scale,
-                color: colorOf(ctx),
-                erase: kind !== "paint",
-                // Fırçalı izin önizlemesi bırakınca basılacak damgalarla aynı (v2.26).
-                ...(brush
-                  ? {
-                      brush: {
-                        ...brush,
-                        scales: [...scales, ...predicted.map(() => last)],
-                      },
-                    }
-                  : {}),
-                ...(wet ? { wet } : {}),
-              },
-            }
-          : {}),
-        ...(cursor ? { brush: { center: cursor.at, radius: (size / 2) * scale } } : {}),
+        ...(stroke ? { paintStroke: preview(ctx, stroke, predicted) } : {}),
+        // Islak boyanın önizlemesi alttaki resme bağlı: yeni iz sürerken eskisi gösterilmez.
+        pendingStrokes: stroke ? pending.filter((p) => !p.wet) : pending,
+        ...(cursor ? { brush: { center: cursor.at, radius: (size / 2) * cursor.scale } } : {}),
       };
     },
 

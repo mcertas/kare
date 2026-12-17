@@ -2,6 +2,7 @@
 // kemik bölgeleri, ağırlık noktaları, ızgara ve hareket yolu. Sahnenin üstüne, ekran pikseliyle
 // çizilir; dışa aktarmaya girmez.
 
+import { drawSoftStroke } from "./soft-stroke";
 import {
   polylineDualStamps,
   polylineStamps,
@@ -78,6 +79,7 @@ function drawBrushedPaint(
   const points = paint.points.map((p, i) => ({
     ...screen(p),
     scale: brush.scales[i] ?? brush.scales.at(-1) ?? 1,
+    opacity: paint.opacities?.[i] ?? 1,
   }));
   const stamps = polylineStamps(points, paint.width * zoom, brush.settings, brush.seed);
   ctx.save();
@@ -513,31 +515,34 @@ export function drawOverlay(
   }
 
   // Raster fırça izi (v2.0): bırakılınca piksellere basılacak iz, kalınlığı ve rengiyle.
-  const paint = overlay.paintStroke;
-  if (
-    paint &&
-    paint.points.length > 0 &&
-    !drawWetPreview(ctx, paint, viewport) &&
-    !drawBrushedPaint(ctx, paint, screen, viewport.zoom)
-  ) {
-    ctx.save();
-    ctx.lineWidth = Math.max(1, paint.width * viewport.zoom);
-    ctx.lineJoin = "round";
-    ctx.lineCap = "round";
-    ctx.strokeStyle = paint.erase ? "rgba(255, 255, 255, 0.75)" : paint.color;
-    ctx.beginPath();
-    paint.points.forEach((p, i) => {
-      const s = screen(p);
-      if (i === 0) ctx.moveTo(s.x, s.y);
-      else ctx.lineTo(s.x, s.y);
-    });
-    // Tek tıklama: nokta olarak görünsün.
-    if (paint.points.length === 1) {
-      const s = screen(paint.points[0] as Vec2);
-      ctx.lineTo(s.x + 0.01, s.y);
+  const current = overlay.paintStroke;
+  for (const paint of [...(overlay.pendingStrokes ?? []), ...(current ? [current] : [])]) {
+    if (
+      paint.points.length === 0 ||
+      drawWetPreview(ctx, paint, viewport) ||
+      drawBrushedPaint(ctx, paint, screen, viewport.zoom)
+    ) {
+      continue;
     }
-    ctx.stroke();
-    ctx.restore();
+    // Bırakınca basılacak izle aynı hesap: basınçla incelir ve soluklaşır.
+    const { scales, opacities } = paint;
+    const t = ctx.getTransform();
+    const dpr = Math.hypot(t.a, t.b);
+    const radius = (paint.width * viewport.zoom * dpr) / 2;
+    drawSoftStroke(
+      ctx,
+      paint.points.map((p, i) => {
+        const s = screen(p);
+        return {
+          x: t.a * s.x + t.c * s.y + t.e,
+          y: t.b * s.x + t.d * s.y + t.f,
+          radius: radius * (scales?.[i] ?? 1),
+          opacity: opacities?.[i] ?? 1,
+        };
+      }),
+      paint.erase ? "rgba(255, 255, 255, 0.75)" : paint.color,
+      true,
+    );
   }
 
   if (overlay.previewPolyline && overlay.previewPolyline.length > 1) {

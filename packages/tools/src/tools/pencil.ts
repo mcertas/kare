@@ -87,7 +87,7 @@ function alongPath(path: readonly Vec2[], from: number, distanceAlong: number, s
  * çıkan yönler, `window` uzunluğundaki parçalardan ölçülür (titreme ve yumuşak eğriler köşe
  * sayılmasın diye kısa ama tek örnekten uzun).
  */
-function turnAt(path: readonly Vec2[], index: number, window: number): number {
+export function turnAt(path: readonly Vec2[], index: number, window: number): number {
   const p = path[index];
   if (!p) return 0;
   const before = alongPath(path, index, window, -1);

@@ -164,3 +164,63 @@ test("Add Point: a click makes a corner, a drag makes a smooth point", async ({ 
   for (let i = 0; i < 3; i++) await undo.click();
   await expect(undo).toBeDisabled();
 });
+
+test("Paint Brush strokes stay on screen after release, also when drawn fast", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("kare.tourSeen", "true");
+    localStorage.setItem("kare.gpuDrawing", "false");
+  });
+  await page.goto("/");
+  const tools = page.getByRole("navigation", { name: "Tools" });
+  await tools.waitFor();
+  await page.getByRole("button", { name: /More layer types/ }).click();
+  await page.getByRole("menuitem", { name: /Raster layer/ }).click();
+  await tools.getByRole("button", { name: "Paint Brush", exact: true }).click();
+  const size = page.getByRole("spinbutton", { name: "Size" });
+  await size.fill("30");
+  await size.press("Enter");
+  await page.waitForTimeout(200);
+  // Her karede çizilen yerlerin koyu olup olmadığı izlenir: iz hiç kaybolmamalı.
+  const result = await page.evaluate(async () => {
+    const canvas = document.querySelector<HTMLCanvasElement>('canvas[aria-label="Drawing canvas"]');
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return null;
+    const box = canvas.getBoundingClientRect();
+    const scale = canvas.width / box.width;
+    const cx = box.width / 2;
+    const cy = box.height / 2;
+    const fire = (type: string, x: number, y: number) =>
+      canvas.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          pointerId: 3,
+          pointerType: "mouse",
+          isPrimary: true,
+          button: type === "pointermove" ? -1 : 0,
+          buttons: type === "pointerup" ? 0 : 1,
+          clientX: box.left + x,
+          clientY: box.top + y,
+        }),
+      );
+    const frame = () => new Promise((done) => requestAnimationFrame(done));
+    const dark = (y: number) =>
+      (ctx.getImageData(Math.round(cx * scale), Math.round(y * scale), 1, 1).data[0] ?? 255) < 100;
+    const rows: number[] = [];
+    let missing = 0;
+    for (const y of [cy - 60, cy, cy + 60]) {
+      fire("pointerdown", cx - 80, y);
+      for (let i = 1; i <= 8; i++) fire("pointermove", cx - 80 + i * 20, y);
+      fire("pointerup", cx + 80, y);
+      rows.push(y);
+      await frame();
+      await frame();
+      if (!rows.every(dark)) missing++;
+    }
+    for (let i = 0; i < 60; i++) {
+      await frame();
+      if (!rows.every(dark)) missing++;
+    }
+    return missing;
+  });
+  expect(result).toBe(0);
+});

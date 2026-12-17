@@ -71,6 +71,8 @@ export const PRESSURE_CURVES: readonly PressureCurve[] = ["soft", "medium", "fir
 export interface PenSettings {
   /** Soft: hafif dokunuş da kalın; Firm: kalınlık için bastırmak gerekir. */
   readonly pressure: PressureCurve;
+  /** Boya fırçasında basınç rengin koyuluğunu da değiştirsin mi (hafif çizgi soluk). */
+  readonly fade: boolean;
   /** Kalem yatırıldıkça çizgi kalınlaşsın mı (kurşun kalemin yanıyla çizmek gibi). */
   readonly tilt: boolean;
   /**
@@ -80,7 +82,12 @@ export interface PenSettings {
   readonly smoothing: number;
 }
 
-export const DEFAULT_PEN: PenSettings = { pressure: "medium", tilt: true, smoothing: 0 };
+export const DEFAULT_PEN: PenSettings = {
+  pressure: "medium",
+  tilt: true,
+  smoothing: 0,
+  fade: true,
+};
 
 /** Fırça boyu olan raster araçları (Paint Brush, Raster Eraser, Smudge). */
 export type RasterBrushToolId = "paint-brush" | "raster-eraser" | "smudge";
@@ -96,7 +103,7 @@ export const MIN_RASTER_SIZE = 1;
 export const MAX_RASTER_SIZE = 500;
 
 export const DEFAULT_RASTER_SIZES: Readonly<Record<RasterBrushToolId, number>> = {
-  "paint-brush": 8,
+  "paint-brush": 5,
   "raster-eraser": 30,
   smudge: 30,
 };
@@ -391,7 +398,7 @@ export interface ToolContext {
    * Raster fırça izini (v2.0) ya da boya kovası dolgusunu (v2.24) katmanın o karede görünen çizimine uygular. Pikselleri arayüzün
    * verdiği `RasterPainter` hesaplar (eşzamansız); sonuç tek bir komut olur.
    */
-  paintRaster(layerId: Id, edit: RasterEdit): void;
+  paintRaster(layerId: Id, edit: RasterEdit): Promise<void>;
   /**
    * Raster çizimin (katmanın o karede görünen çizimi) bir pikselinin rengini dolgu rengi yapar
    * (v2.25, boya kovasında Alt+tık). Pikseli arayüzün `RasterSampler`'ı okur (eşzamansız).
@@ -427,6 +434,8 @@ export interface ToolOverlay {
   readonly brush?: OverlayBrush;
   /** Raster fırça izi, dünya koordinatında (v2.0). */
   readonly paintStroke?: OverlayPaintStroke;
+  /** Bırakılmış, resme işlenmesi süren izler (dünya koordinatında). */
+  readonly pendingStrokes?: readonly OverlayPaintStroke[];
   /** Çizilmekte olan ağ çizgisi, dünya koordinatında (Draw Mesh). */
   readonly meshPreview?: Segment;
   /** Üzerine gelinen warp ızgarası noktası (vurgulanır). */
@@ -474,7 +483,13 @@ export interface RasterStrokePoint {
   readonly pressure?: number;
   /** Kalemin yatıklığı (0–1, v2.9); yoksa dik. */
   readonly tilt?: number;
+  /** İzin buradaki koyuluğu, 0–1 (hafif basınçta soluk); yoksa 1. */
+  readonly opacity?: number;
 }
+
+/** Hafif basınçta boyanın koyuluğu: kurşun kalem gibi, değer değmez neredeyse görünmez. */
+export const pressureOpacity = (pressure: number) =>
+  Math.min(1, 0.04 + 0.96 * Math.min(1, Math.max(0, pressure) * 1.25) ** 1.2);
 
 /** Raster fırçasında basınç: 0 basınçta çapın bu oranı (v2.0). */
 export const MIN_PRESSURE_SIZE = 0.2;

@@ -33,6 +33,8 @@ follow the pen closely. Their pen settings are in the options bar:
   shaky hand still draws smooth strokes. The higher the number, the longer the string. It works
   with a mouse too; 0 turns it off.
 
+- **Fade** (Paint Brush only, on by default): a light touch makes the line fainter too.
+
 These settings are kept in the browser and apply to both tools. A mouse always draws one width.
 
 The pen works anywhere on the canvas:
