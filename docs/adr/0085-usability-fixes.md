@@ -38,4 +38,5 @@ choices that change how something behaves.
 ## Consequences
 
 - No file format change.
-- `refineUnderBrush` is now shared by Liquify and the bending helper.
+- `refineUnderBrush` is now shared by Liquify and the bending helper. (Liquify was removed later; the
+  helper is `refineEdges`.)

@@ -3136,7 +3136,7 @@ kbd {
   gap: 6px;
 }
 
-/* Seçili mod (Liquify: Push/Twirl/Pinch, Gradient: Linear/Radial). */
+/* Seçili mod (Gradient: Linear/Radial). */
 .options-bar .tool-options > button[aria-pressed="true"]:not(.icon-button) {
   background: var(--accent-fill);
   border-color: var(--accent-fill);

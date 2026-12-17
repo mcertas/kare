@@ -17,7 +17,7 @@ follows [Semantic Versioning](https://semver.org/).
   smaller, or the whole layer when nothing is selected. Corners keep the proportions, sides change only
   the width or height, **Alt** keeps the opposite side in place, and the options bar has exact **W** and
   **H** fields ([ADR 0087](docs/adr/0087-simplify-strength-and-scale.md)).
-- **Brush size in the options bar** for Liquify, Blob, Erase, Magnet and Paint Weights, and **Soft
+- **Brush size in the options bar** for Blob, Erase, Magnet and Paint Weights, and **Soft
   radius** for Line Width and Warp; before, only **[** and **]** changed them and nothing showed the
   value. Line Width also has the exact **Thickness %** of the selected points, and Gradient has **Linear**
   and **Radial** buttons and the colors of the shape you click.
@@ -93,6 +93,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Removed
 
+- The **Liquify** tool, which was too close to **Magnet** (Q). Magnet reshapes a drawing by pulling the
+  points around the pointer; drawings made with Liquify stay as they are.
 - The **Smudge** tool. Drawings made with it stay as they are; to mix colors, use **Wet paint** in the brush
   settings ([ADR 0073](docs/adr/0073-wet-paint-and-smudge.md)).
 

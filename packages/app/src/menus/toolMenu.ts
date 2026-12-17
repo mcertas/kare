@@ -18,7 +18,6 @@ export const TOOL_PAGES: Readonly<Record<string, string>> = {
   simplify: "drawing/points-and-curves.md",
   weld: "drawing/points-and-curves.md",
   magnet: "drawing/points-and-curves.md",
-  liquify: "drawing/points-and-curves.md",
   pencil: "drawing/pencil-blob-erase.md",
   blob: "drawing/pencil-blob-erase.md",
   erase: "drawing/pencil-blob-erase.md",

@@ -30,7 +30,6 @@ import {
   type EditorState,
   type FillGap,
   type LassoShape,
-  type LiquifyMode,
   type PressureCurve,
 } from "@kare/tools";
 import { createLayerOps } from "../layerOps";
@@ -71,34 +70,8 @@ const SELECTION_TOOLS = new Set(["select", "lasso"]);
  * Noktaları göstermeyen ama bir vektör katmanının şekilleriyle çalışan araçlar (v2.10.1): uygun
  * olmayan katmanda öbürleri gibi uyarı gösterir (önceden sessizce hiçbir şey yapmıyorlardı).
  */
-const VECTOR_TOOLS = new Set([
-  "blob",
-  "erase",
-  "gradient",
-  "hide-edge",
-  "delete-edge",
-  "magnet",
-  "liquify",
-]);
+const VECTOR_TOOLS = new Set(["blob", "erase", "gradient", "hide-edge", "delete-edge", "magnet"]);
 
-/** Liquify modları (v2.23): düğme adı ve açıklaması. */
-const LIQUIFY_BUTTONS: { mode: LiquifyMode; label: string; title: string }[] = [
-  {
-    mode: "push",
-    label: msg("Push"),
-    title: msg("Push: the drawing moves along with the brush"),
-  },
-  {
-    mode: "twirl",
-    label: msg("Twirl"),
-    title: msg("Twirl: turns the drawing under the brush (Alt: the other way)"),
-  },
-  {
-    mode: "pinch",
-    label: msg("Pinch"),
-    title: msg("Pinch: draws the drawing in toward the brush (Alt: pushes it out, Bloat)"),
-  },
-];
 /**
  * Katmanın kendisiyle de çalışan ya da kendi katman uyarısı olan araçlar: vektör katmanı uyarısı
  * göstermez (Rotate katmanı döndürür, Scale ölçekler; Warp aracının kendi ipucu var).
@@ -410,22 +383,6 @@ export function OptionsBar({
                 onClick={() => editor.setLassoShape(b.shape)}
               >
                 <Icon name={b.icon} size={18} />
-              </button>
-            ))}
-          </div>
-        )}
-        {tool.id === "liquify" && (
-          <div className="tool-options" role="group" aria-label={t("Liquify mode")}>
-            {LIQUIFY_BUTTONS.map((b) => (
-              <button
-                key={b.mode}
-                type="button"
-                className={editorState.liquifyMode === b.mode ? "active" : ""}
-                aria-pressed={editorState.liquifyMode === b.mode}
-                title={t(b.title)}
-                onClick={() => editor.setLiquifyMode(b.mode)}
-              >
-                {t(b.label)}
               </button>
             ))}
           </div>

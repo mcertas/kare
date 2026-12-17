@@ -50,7 +50,7 @@ shows a warning: see [Desktop app](#desktop-app) for the one click that gets pas
 ## Features
 
 - **Vector drawing:** points and Bezier curves, pencil, shapes, fill and stroke, gradients,
-  holes, line width, Blob brush, Liquify, a perspective guide and a color palette with color sets.
+  holes, line width, Blob brush, Magnet, a perspective guide and a color palette with color sets.
 - **Painting:** raster layers with brushes that have paper grain, dual tips and wet paint,
   and import of Photoshop (`.abr`) and Procreate (`.brush`, `.brushset`) brushes.
 - **Layers:** vector, raster, image, group, bone, switch, warp, text, particle and note layers,

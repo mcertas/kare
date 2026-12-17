@@ -35,24 +35,17 @@ When points are selected, the side panel shows the **Points** section:
 Joining the two ends of one line closes and fills the shape; joining the ends of two lines makes
 them one line. Points that are not line ends are just placed on top of the target.
 
-## Reshape with Magnet and Liquify
+## Reshape with Magnet
 
-- **Magnet** (**Q**): drag anywhere on a drawing. The points under the circle follow, less the
-  farther they are from where you grabbed, so a line bends smoothly. **Size** in the options bar or **[** and **]** change the
-  circle's size.
-- **Liquify** (**7**): brush over a drawing to reshape it. Choose the mode in the options bar (1):
-  - **Push** moves the drawing along with the brush.
-  - **Twirl** turns it around the brush.
-  - **Pinch** draws it in toward the brush.
+1. Pick **Magnet** (**Q**).
+2. Drag anywhere on a drawing. The points under the circle follow, less the farther they are from where you
+   grabbed, so a line bends smoothly.
+3. Change the size of the circle with **Size** (1) in the options bar, or press **[** and **]**.
 
-  Set the size of the brush with **Size** in the options bar, or press **[** and **]**. Hold **Alt** to
-  turn the other way or to push outward. One stroke is one undo step.
+<img src="../images/draw-magnet.png" alt="A line pulled with Magnet; its size in the options bar" width="1100">
 
-<img src="../images/draw-liquify.png" alt="A line reshaped with Liquify; the Push, Twirl and Pinch modes" width="1100">
-
-Unlike Magnet, Liquify works where the brush is now, so sweeping over a drawing keeps reshaping
-it. Where the brush touches a long edge with few points (like the side of a rectangle), it first
-adds points along it without changing the shape, so the edge bends smoothly.
+Magnet moves the points a drawing has. Where a long edge has too few points to bend, add some on the line
+with **Add Point** first.
 
 ## Remove points with Simplify
 

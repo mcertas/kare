@@ -28,10 +28,6 @@ import type { Mat2D, Rect, Segment, Vec2 } from "@kare/geometry";
 export type LassoShape = "freehand" | "rectangle" | "ellipse" | "polygon";
 export const LASSO_SHAPES: readonly LassoShape[] = ["freehand", "rectangle", "ellipse", "polygon"];
 
-/** Liquify aracının modu (v2.23): it, döndür, topla. */
-export type LiquifyMode = "push" | "twirl" | "pinch";
-export const LIQUIFY_MODES: readonly LiquifyMode[] = ["push", "twirl", "pinch"];
-
 /** Arayüzün editöre ilettiği, tarayıcıdan bağımsız işaretçi olayı (dünya koordinatı). */
 export interface EditorPointerEvent {
   readonly point: Vec2;
@@ -131,8 +127,7 @@ export function rasterBrushOf(
 }
 
 /** Ekran pikseliyle ölçülen fırçası ya da yumuşak seçimi olan araçlar. */
-export type ToolSizeId =
-  "blob" | "erase" | "magnet" | "liquify" | "paint-weights" | "line-width" | "warp-mesh";
+export type ToolSizeId = "blob" | "erase" | "magnet" | "paint-weights" | "line-width" | "warp-mesh";
 
 /**
  * Fırça çapı (`soft`: yumuşak seçimin yarıçapı; 0 kapalı, tuşla `start`'tan açılır), ekran
@@ -144,7 +139,6 @@ export const TOOL_SIZES: Readonly<
   blob: { start: 24, min: 4, max: 400 },
   erase: { start: 30, min: 4, max: 400 },
   magnet: { start: 120, min: 20, max: 1600 },
-  liquify: { start: 100, min: 20, max: 1600 },
   "paint-weights": { start: 80, min: 10, max: 600 },
   "line-width": { start: 80, min: 20, max: 800, soft: true },
   "warp-mesh": { start: 80, min: 20, max: 800, soft: true },
@@ -348,8 +342,6 @@ export interface ToolContext {
   polygonSides(): number;
   /** Lasso aracının seçim biçimi (v2.5, editör durumu). */
   lassoShape(): LassoShape;
-  /** Liquify aracının modu (v2.23, editör durumu). */
-  liquifyMode(): LiquifyMode;
   /** Metin katmanının yazısını tuvalde düzenlemeye başlar ya da bitirir (v2.16). */
   editText(id: Id | null): void;
   /** Tuvalde yazısı düzenlenen metin katmanı; yoksa `null`. */

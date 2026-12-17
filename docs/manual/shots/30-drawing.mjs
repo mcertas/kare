@@ -206,18 +206,23 @@ export default {
     await shotMarked(page, "draw-curve", [
       { target: page.getByRole("button", { name: "Smooth" }), n: 1, at: "left" },
     ]);
-    // Liquify modları.
-    await tool(page, "Liquify");
-    await stroke(page, await wave(page, -220, -20, 200, 30));
+    // Magnet: çizginin ortasını yukarı çek; daire basılıyken görünür.
+    await tool(page, "Magnet");
+    await page.getByRole("slider", { name: "Brush size" }).fill("260");
+    const from = await canvasPoint(page, -25, -30);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 10, from.y - 90, { steps: 6 });
     await page.waitForTimeout(150);
     await shotMarked(
       page,
-      "draw-liquify",
-      [{ target: page.getByRole("group", { name: "Liquify mode" }), n: 1, at: "bottom" }],
+      "draw-magnet",
+      [{ target: page.getByRole("slider", { name: "Brush size" }), n: 1, at: "bottom" }],
       null,
       0,
       WORK,
     );
+    await page.mouse.up();
     await page.context().close();
   },
 

@@ -16,7 +16,6 @@ import { createPencilTool } from "./tools/pencil";
 import { createSelectTool } from "./tools/select";
 import { createShapeTool } from "./tools/shapes";
 import { createTextTool } from "./tools/text";
-import { createLiquifyTool } from "./tools/liquify";
 import { createTransformLayerTool } from "./tools/transform-layer";
 import { createWarpTool } from "./tools/warp";
 import { createCameraTool } from "./tools/camera";
@@ -36,7 +35,6 @@ export * from "./points";
 export * from "./bones";
 export { warpOf } from "./tools/warp";
 export { NEW_TEXT } from "./tools/text";
-export { createLiquifyTool, liquifyFalloff, liquifyStep } from "./tools/liquify";
 export { createPerspectiveTool, dragPerspective, perspectivePartAt } from "./tools/perspective";
 export { PERSPECTIVE_LOCK_PX } from "./editor-perspective";
 export {
@@ -107,7 +105,6 @@ export function createDefaultTools(): ToolRegistry {
     createDeleteEdgeTool(),
     createWeldTool(),
     createMagnetTool(),
-    createLiquifyTool(),
     createSimplifyTool(),
     createTransformLayerTool(),
     createAddBoneTool(),

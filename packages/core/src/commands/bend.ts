@@ -4,7 +4,7 @@ import type { KareDocument } from "../document";
 import type { Id } from "../ids";
 import { findLayer } from "../layers";
 import { restMatrixInRig, rigOf } from "./bones";
-import { refineUnderBrush } from "./vector";
+import { refineEdges } from "./vector";
 
 /** Kemik boyunun bu katından uzun kenar dirsekte bükülmez. */
 const LONG_EDGE = 0.75;
@@ -30,8 +30,7 @@ export function refineForBones(doc: KareDocument, layerId: Id): Command | null {
   const scale = Math.hypot(unit.x - origin.x, unit.y - origin.y) || 1;
   const bone = Math.min(...lengths) / scale;
   const everywhere = (spacing: number) =>
-    refineUnderBrush(doc, layerId, { x: 0, y: 0 }, Number.MAX_SAFE_INTEGER, spacing, 200);
+    refineEdges(doc, layerId, spacing, 200, "Add points for bending");
   if (!everywhere(bone * LONG_EDGE)) return null;
-  const command = everywhere(bone / 3);
-  return command && { ...command, label: "Add points for bending" };
+  return everywhere(bone / 3);
 }

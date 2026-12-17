@@ -147,22 +147,19 @@ export function splitSegment(
 }
 
 /**
- * Fırçanın altındaki seyrek kenarlara nokta ekler (Liquify, v2.24): `center` çevresinde
- * `radius` içinden geçen ve `spacing`'den uzun her kenar, şekil değişmeden `spacing`'den kısa
- * parçalara bölünür. Böylece az noktalı bir şekil (4 noktalı daire) fırçayla yumuşakça bükülür.
- * Yalnızca iki ucu da sabit (anahtarsız) ve kemiğe tek tek bağlı olmayan kenarlar bölünür:
- * yeni nokta anahtarsız ve bağsız olacağından ötekilerde başka karelerde şekil bozulurdu.
- * Konumlar katmanın kayıtlı koordinatındadır. Bölünecek kenar yoksa `null`.
+ * Uzun kenarlara nokta ekler: `spacing`'den uzun her kenar, şekil değişmeden `spacing`'den kısa
+ * parçalara bölünür (en çok `maxPoints` yeni nokta). Yalnızca iki ucu da sabit (anahtarsız) ve
+ * kemiğe tek tek bağlı olmayan kenarlar bölünür: yeni nokta anahtarsız ve bağsız olacağından
+ * ötekilerde başka karelerde şekil bozulurdu. Bölünecek kenar yoksa `null`.
  */
-export function refineUnderBrush(
+export function refineEdges(
   doc: KareDocument,
   layerId: Id,
-  center: Vec2,
-  radius: number,
   spacing: number,
-  maxPoints = 64,
+  maxPoints: number,
+  label: string,
 ): Command | null {
-  if (!(radius > 0) || !(spacing > 0)) return null;
+  if (!(spacing > 0)) return null;
   const shapes = vectorShapes(doc, layerId);
   const rig = rigOf(doc, layerId);
   const pinned = (id: Id) =>
@@ -179,23 +176,15 @@ export function refineUnderBrush(
         const ends = segmentEnds(resolved, index);
         if (!ends || pinned(ends.a.id) || pinned(ends.b.id)) continue;
         const cubic = segmentCubic(ends.a, ends.b);
-        // Kaba eleme: eğri kontrol noktalarının kutusunun içindedir.
-        const xs = cubic.map((q) => q.x);
-        const ys = cubic.map((q) => q.y);
-        const dx = Math.max(Math.min(...xs) - center.x, 0, center.x - Math.max(...xs));
-        const dy = Math.max(Math.min(...ys) - center.y, 0, center.y - Math.max(...ys));
-        if (Math.hypot(dx, dy) > radius) continue;
-        // Kenarın uzunluğu ve fırçaya en yakın yeri (örnekleyerek).
+        // Kenarın uzunluğu (örnekleyerek).
         let length = 0;
-        let near = Infinity;
         let prev = cubic[0];
-        for (let k = 0; k <= 24; k++) {
+        for (let k = 1; k <= 24; k++) {
           const q = cubicAt(cubic, k / 24);
           length += Math.hypot(q.x - prev.x, q.y - prev.y);
-          near = Math.min(near, Math.hypot(q.x - center.x, q.y - center.y));
           prev = q;
         }
-        if (near > radius || length <= spacing) continue;
+        if (length <= spacing) continue;
         const pieces = Math.min(Math.ceil(length / spacing), budget + 1);
         if (pieces < 2) continue;
         splits.push({ contourId: contour.id, index, pieces });
@@ -219,7 +208,7 @@ export function refineUnderBrush(
       ).apply(next);
     }
   }
-  return patchDocument(doc, "Liquify", { layers: next.layers });
+  return patchDocument(doc, label, { layers: next.layers });
 }
 
 export type PointPatch = Partial<Omit<PathPoint, "id">>;

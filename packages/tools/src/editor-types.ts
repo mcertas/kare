@@ -27,7 +27,6 @@ import type {
   LassoShape,
 } from "./tool";
 import {
-  type LiquifyMode,
   type ToolSizeId,
   type OwnBrushToolId,
   type PenSettings,
@@ -101,8 +100,6 @@ export interface EditorState {
   readonly polygonSides: number;
   /** Lasso aracının seçim biçimi (v2.5): serbest, dikdörtgen, elips ya da çokgen. */
   readonly lassoShape: LassoShape;
-  /** Liquify aracının modu (v2.23). */
-  readonly liquifyMode: LiquifyMode;
   /** Paint Bucket'ın kapattığı boşluk boyu (v1.14; arayüz tercihi). */
   readonly fillGap: FillGap;
   /** Vektör fırçalarının çapı ve yumuşak seçim yarıçapları, ekran pikseli (`TOOL_SIZES`). */
@@ -229,8 +226,6 @@ export interface Editor {
   setPolygonSides(sides: number): void;
   /** Lasso aracının seçim biçimi. */
   setLassoShape(shape: LassoShape): void;
-  /** Liquify aracının modu (v2.23). */
-  setLiquifyMode(mode: LiquifyMode): void;
   /** Metin katmanının yazısını tuvalde düzenlemeye başlar ya da (`null`) bitirir (v2.16). */
   editText(id: Id | null): void;
   /** Paint Bucket'ın boşluk kapatma payı. */

@@ -28,8 +28,8 @@ describe("araç boyları editör durumunda", () => {
 
   it("çubuktan verilen boy fırça dairesinde görünür", () => {
     const h = createHarness();
-    h.editor.setTool("liquify");
-    h.editor.setToolSize("liquify", 240);
+    h.editor.setTool("magnet");
+    h.editor.setToolSize("magnet", 240);
     h.editor.pointerMove({
       point: { x: 10, y: 10 },
       pixelSize: 1,
@@ -38,10 +38,10 @@ describe("araç boyları editör durumunda", () => {
       modKey: false,
     });
     expect(h.editor.getOverlay().brush?.radius).toBe(120);
-    h.editor.setToolSize("liquify", 1);
-    expect(h.editor.getState().toolSizes.liquify).toBe(20);
-    h.editor.setToolSize("liquify", Number.NaN);
-    expect(h.editor.getState().toolSizes.liquify).toBe(20);
+    h.editor.setToolSize("magnet", 1);
+    expect(h.editor.getState().toolSizes.magnet).toBe(20);
+    h.editor.setToolSize("magnet", Number.NaN);
+    expect(h.editor.getState().toolSizes.magnet).toBe(20);
   });
 
   it("Gradient tıkladığı şekli seçer (Fill kutusu onu düzenlesin)", () => {

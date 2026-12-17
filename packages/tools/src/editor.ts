@@ -65,7 +65,6 @@ import {
   DEFAULT_RASTER_SIZES,
   DEFAULT_TOOL_SIZES,
   LASSO_SHAPES,
-  LIQUIFY_MODES,
   MAX_RASTER_SIZE,
   MIN_RASTER_SIZE,
   PRESSURE_CURVES,
@@ -174,7 +173,6 @@ export function createEditor(
     perspective: DEFAULT_PERSPECTIVE,
     polygonSides: 5,
     lassoShape: "freehand",
-    liquifyMode: "push",
     editingTextId: null,
     fillGap: "small",
     simplifyStrength: DEFAULT_SIMPLIFY_STRENGTH,
@@ -511,7 +509,6 @@ export function createEditor(
     snap,
     polygonSides: () => state.polygonSides,
     lassoShape: () => state.lassoShape,
-    liquifyMode: () => state.liquifyMode,
     editText: (id) => editText(id),
     editingText: () => state.editingTextId,
     fillGap: () => FILL_GAP_PX[state.fillGap],
@@ -928,11 +925,6 @@ export function createEditor(
     },
 
     editText,
-
-    setLiquifyMode(mode) {
-      if (!LIQUIFY_MODES.includes(mode) || mode === state.liquifyMode) return;
-      setState({ ...state, liquifyMode: mode });
-    },
 
     setLassoShape(shape) {
       if (!LASSO_SHAPES.includes(shape) || shape === state.lassoShape) return;

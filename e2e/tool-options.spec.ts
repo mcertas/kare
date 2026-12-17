@@ -39,7 +39,6 @@ test("the options bar shows only what the tool uses", async ({ page }) => {
     ["Blob", "fill size"],
     ["Erase", "size"],
     ["Magnet", "size"],
-    ["Liquify", "size"],
     ["Line Width", "soft"],
     ["Gradient", ""],
     ["Simplify", ""],
@@ -54,10 +53,10 @@ test("the options bar shows only what the tool uses", async ({ page }) => {
   }
 });
 
-test("Liquify size, point thickness and gradient type", async ({ page }) => {
+test("Magnet size, point thickness and gradient type", async ({ page }) => {
   await open(page);
   const bar = page.getByRole("toolbar", { name: "Tool options" });
-  await tool(page, "Liquify");
+  await tool(page, "Magnet");
   await bar.getByRole("slider", { name: "Brush size" }).fill("250");
   await expect(bar.getByRole("spinbutton", { name: "Size" })).toHaveValue("250");
   await page.keyboard.press("Escape");
@@ -93,8 +92,6 @@ test("Liquify size, point thickness and gradient type", async ({ page }) => {
   await bar.getByRole("button", { name: "Radial" }).click();
   await expect(bar.getByRole("button", { name: "Radial" })).toHaveAttribute("aria-pressed", "true");
   await expect(bar.getByRole("button", { name: /^Fill:/ })).toBeVisible();
-  await tool(page, "Liquify");
-  await page.mouse.move(c.x, c.y);
 });
 
 test("pieces cut with Erase move on their own", async ({ page }) => {
