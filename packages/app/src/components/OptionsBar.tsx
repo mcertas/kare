@@ -22,6 +22,7 @@ import {
   MIN_POLYGON_SIDES,
   PRESSURE_CURVES,
   hasOwnBrush,
+  hasToolSize,
   rasterBrushOf,
   selectionBounds,
   type Editor,
@@ -37,25 +38,32 @@ import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
 import { ScenesMenu } from "./ScenesMenu";
 import { TransformFields, type TransformFieldGroup } from "./TransformFields";
-import { StyleFields, selectedStyleShapes } from "./StyleFields";
+import { ToolSizeField, GradientTypeFields, PointWidthField } from "./ToolSettings";
+import { ALL_STYLE_PARTS, StyleFields, selectedStyleShapes, type StylePart } from "./StyleFields";
 import { BrushFields } from "./BrushFields";
 import { PerspectiveOptions } from "./PerspectiveOptions";
 import type { FloatingPanelId } from "./LayerPanels";
 import { msg, t, translate } from "../i18n";
 
-/** Renk ve fırça alanlarını (v2.5) her zaman gösteren çizim araçları. */
-const STYLE_TOOLS = new Set([
-  "add-point",
-  "pencil",
-  "rectangle",
-  "ellipse",
-  "triangle",
-  "polygon",
-  "blob",
-  "paint-bucket",
-  "gradient",
-  "line-width",
-]);
+/**
+ * Çizim araçlarının renk ve fırça alanları (v2.5): her araç yalnızca kullandığını gösterir.
+ * Listede olmayan araçta (Line Width, Simplify, Erase…) hiçbiri çıkmaz.
+ */
+const TOOL_STYLE: Readonly<Record<string, readonly StylePart[]>> = {
+  "add-point": ALL_STYLE_PARTS,
+  pencil: ALL_STYLE_PARTS,
+  rectangle: ALL_STYLE_PARTS,
+  ellipse: ALL_STYLE_PARTS,
+  triangle: ALL_STYLE_PARTS,
+  polygon: ALL_STYLE_PARTS,
+  blob: ["fill"],
+  "paint-bucket": ["fill", "stroke", "width"],
+};
+/** Raster katmanda: boya fırçası çizgi rengiyle, boya kovası dolgu rengiyle boyar. */
+const RASTER_STYLE: Readonly<Record<string, readonly StylePart[]>> = {
+  "paint-brush": ["stroke", "brush"],
+  "paint-bucket": ["fill"],
+};
 /** Şekil seçiliyken renk ve fırça alanlarını gösteren seçim araçları. */
 const SELECTION_TOOLS = new Set(["select", "lasso"]);
 /**
@@ -321,12 +329,25 @@ export function OptionsBar({
     editorState.actionId === null
       ? layerKeyFrame(doc, activeLayerId, editorState.frame)
       : editorState.frame;
-  // Renk ve fırça (v2.5): çizim araçlarında; seçim araçlarında şekil seçiliyken.
-  const showStyle =
-    ((tool.id === "paint-brush" || tool.id === "paint-bucket") && layer?.type === "raster") ||
-    ((layer === undefined || layer.type === "vector") &&
-      (STYLE_TOOLS.has(tool.id) ||
-        (SELECTION_TOOLS.has(tool.id) && selectedStyleShapes(doc, editorState).length > 0)));
+  // Renk ve fırça (v2.5): çizim araçlarında; seçim araçlarında ve Gradient'te şekil seçiliyken.
+  const shapesSelected = selectedStyleShapes(doc, editorState).length > 0;
+  const styleParts: readonly StylePart[] =
+    layer?.type === "raster"
+      ? (RASTER_STYLE[tool.id] ?? [])
+      : layer !== undefined && layer.type !== "vector"
+        ? []
+        : shapesSelected && SELECTION_TOOLS.has(tool.id)
+          ? ALL_STYLE_PARTS
+          : shapesSelected && tool.id === "gradient"
+            ? ["fill"]
+            : (TOOL_STYLE[tool.id] ?? []);
+  const sizeTool =
+    hasToolSize(tool.id) &&
+    (tool.id === "paint-weights"
+      ? paintableWeights(doc, layer)
+      : layer?.type === (tool.id === "warp-mesh" ? "warp" : "vector"))
+      ? tool.id
+      : null;
 
   return (
     <div className="options-bar" role="toolbar" aria-label={t("Tool options")}>
@@ -357,6 +378,15 @@ export function OptionsBar({
         )}
         {pointsSelected && tool.id === "scale" && (
           <SelectionSize editor={editor} editorState={editorState} />
+        )}
+        {tool.id === "line-width" && layer?.type === "vector" && (
+          <PointWidthField layer={layer} editor={editor} editorState={editorState} />
+        )}
+        {sizeTool && (
+          <ToolSizeField key={sizeTool} tool={sizeTool} editor={editor} editorState={editorState} />
+        )}
+        {tool.id === "gradient" && layer?.type === "vector" && (
+          <GradientTypeFields shape={selectedStyleShapes(doc, editorState)[0]} editor={editor} />
         )}
         {tool.id === "simplify" && layer?.type === "vector" && (
           <SimplifyFields editor={editor} editorState={editorState} />
@@ -490,15 +520,14 @@ export function OptionsBar({
           <PenFields editor={editor} editorState={editorState} />
         )}
         {/* Aracın kendi ayarlarından sonra renk ve fırça (v2.5). */}
-        {showStyle && (
+        {styleParts.length > 0 && (
           <StyleFields
             doc={doc}
             mainDoc={mainDoc}
             mainStore={mainStore}
             editor={editor}
             editorState={editorState}
-            // Raster katmanda çizgi kalınlığı (vektör) etkisiz; boyu Size alanı ayarlar.
-            hideWidth={layer?.type === "raster"}
+            parts={styleParts}
             onOpenBrushes={onOpenPanel && (() => onOpenPanel("brushes"))}
           />
         )}

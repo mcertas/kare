@@ -8,8 +8,6 @@ import type { LiquifyMode, Tool, ToolContext, ToolPointerEvent } from "../tool";
 // Push hareket yönünde iter; Twirl döndürür; Pinch merkeze toplar. Alt: Twirl ters yöne,
 // Pinch dışarı (Bloat). Bütün vuruş tek geri alma adımıdır.
 
-const LIQUIFY_START_PX = 50;
-const SIZE_STEP = 1.25;
 /** Push'ta fırça merkezindeki noktanın fırçanın hareketini izleme oranı. */
 const PUSH_STRENGTH = 0.8;
 /** Twirl'de her harekette merkezdeki dönüş (radyan). */
@@ -101,7 +99,7 @@ function beginStroke(ctx: ToolContext, at: Vec2): Stroke | null {
 }
 
 export function createLiquifyTool(): Tool {
-  let radiusPx = LIQUIFY_START_PX;
+  const radiusPx = (ctx: ToolContext) => ctx.toolSize("liquify") / 2;
   let stroke: Stroke | null = null;
   let cursor: Vec2 | null = null;
 
@@ -122,7 +120,7 @@ export function createLiquifyTool(): Tool {
 
   const apply = (ctx: ToolContext, e: ToolPointerEvent, s: Stroke) => {
     const mode = ctx.liquifyMode();
-    const radius = radiusPx * e.pixelSize;
+    const radius = radiusPx(ctx) * e.pixelSize;
     refine(ctx, mode === "push" ? s.last : e.point, radius, s);
     const positions = new Map<Id, Vec2>();
     for (const [id, p] of s.shown) {
@@ -172,15 +170,13 @@ export function createLiquifyTool(): Tool {
     },
 
     keyDown(e, ctx) {
-      if (e.key === "]") radiusPx = Math.min(800, radiusPx * SIZE_STEP);
-      else if (e.key === "[") radiusPx = Math.max(10, radiusPx / SIZE_STEP);
-      else return false;
-      ctx.invalidate();
-      return true;
+      return ctx.stepToolSize("liquify", e.key);
     },
 
     overlay(ctx) {
-      return cursor ? { brush: { center: cursor, radius: radiusPx * ctx.viewPixelSize() } } : {};
+      return cursor
+        ? { brush: { center: cursor, radius: radiusPx(ctx) * ctx.viewPixelSize() } }
+        : {};
     },
 
     deactivate() {

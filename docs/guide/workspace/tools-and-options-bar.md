@@ -42,7 +42,7 @@ is selected, it shows the colors and the line of new or selected shapes.
 3. **Scenes** menu — the scene you are in. Click it to switch scenes or to add, rename, reorder
    and delete scenes.
 
-Each tool has its own settings. **Pencil** has the pen settings (pressure, tilt and smoothing)
+Each tool shows only the settings it uses, and some tools have none. **Pencil** has the pen settings (pressure, tilt and smoothing)
 and its colors:
 
 <img src="../images/ws-options-pencil.png" alt="The options bar of the Pencil tool" width="1012">

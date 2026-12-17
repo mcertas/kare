@@ -9,9 +9,10 @@ also controls which shape is on top and how shapes combine.
 1. Pick **Line Width** (**I**).
 2. Drag a point to the right to thicken the line there, or to the left to thin it. The width
    changes smoothly between points; dragging all the way left makes the line vanish at that point.
-3. To change several points together, select them first (**Shift**+click). Press **]** to turn on
-   soft selection: nearby points follow, less the farther away they are. **]** grows its reach,
-   **[** shrinks it and turns it off.
+3. To change several points together, select them first (**Shift**+click). For an exact value, type it in
+   **Thickness %** in the options bar; 100% is the shape's own **Width**.
+4. To change the points around them too, set a **Soft radius** in the options bar: nearby points follow,
+   less the farther away they are. 0 turns it off. The **]** and **[** keys make it larger and smaller.
 
 <img src="../images/draw-line-width.png" alt="A line thinned at its start and thickened in the middle" width="1012">
 

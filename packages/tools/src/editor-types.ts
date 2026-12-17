@@ -28,6 +28,7 @@ import type {
 } from "./tool";
 import {
   type LiquifyMode,
+  type ToolSizeId,
   type OwnBrushToolId,
   type PenSettings,
   type RasterBrushToolId,
@@ -106,6 +107,8 @@ export interface EditorState {
   readonly fillGap: FillGap;
   /** Smudge aracının gücü (v2.26, 0–1): taşınan rengin ne kadar bırakıldığı. */
   readonly smudgeStrength: number;
+  /** Vektör fırçalarının çapı ve yumuşak seçim yarıçapları, ekran pikseli (`TOOL_SIZES`). */
+  readonly toolSizes: Readonly<Record<ToolSizeId, number>>;
   /** Simplify aracının gücü, 0–100 (ADR 0087). */
   readonly simplifyStrength: number;
   /** Son sadeleştirmenin nokta sayıları; doküman o zamandan beri değiştiyse geçersizdir. */
@@ -234,6 +237,8 @@ export interface Editor {
   setFillGap(gap: FillGap): void;
   /** Smudge aracının gücü (v2.26, 0–1). */
   setSmudgeStrength(strength: number): void;
+  /** Aracın fırça çapı ya da yumuşak seçim yarıçapı (ekran pikseli). */
+  setToolSize(tool: ToolSizeId, size: number): void;
   /** Simplify aracının gücü (0–100); son sadeleştirilen şekil yeni güçle yeniden hesaplanır. */
   setSimplifyStrength(strength: number): void;
   /** Raster aracının fırça boyu (1–500, katman pikseli). */

@@ -52,7 +52,7 @@ The pen works anywhere on the canvas:
 3. Painting over a shape of the same color that has no line merges into it, so you can build up
    a shape like with a marker.
 
-Press **[** and **]** to change the brush size.
+Set the brush size with **Size** in the options bar, or press **[** and **]**.
 
 <img src="../images/draw-blob.png" alt="A Blob stroke below a Pencil line" width="1012">
 
@@ -65,7 +65,8 @@ Press **[** and **]** to change the brush size.
 <img src="../images/draw-erase.png" alt="A closed shape cut in two with Erase" width="1012">
 
 The new edges along the cut get the shape's line; hide them with **Hide Edge** if you don't want
-them (see [Line styles](line-styles.md)). Press **[** and **]** to change the eraser size.
+them (see [Line styles](line-styles.md)). Set the eraser size with **Size** in the
+options bar, or press **[** and **]**.
 
 ## Related
 

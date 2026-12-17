@@ -38,14 +38,15 @@ them one line. Points that are not line ends are just placed on top of the targe
 ## Reshape with Magnet and Liquify
 
 - **Magnet** (**Q**): drag anywhere on a drawing. The points under the circle follow, less the
-  farther they are from where you grabbed, so a line bends smoothly. **[** and **]** change the
+  farther they are from where you grabbed, so a line bends smoothly. **Size** in the options bar or **[** and **]** change the
   circle's size.
 - **Liquify** (**7**): brush over a drawing to reshape it. Choose the mode in the options bar (1):
   - **Push** moves the drawing along with the brush.
   - **Twirl** turns it around the brush.
   - **Pinch** draws it in toward the brush.
 
-  Hold **Alt** to turn the other way or to push outward. One stroke is one undo step.
+  Set the size of the brush with **Size** in the options bar, or press **[** and **]**. Hold **Alt** to
+  turn the other way or to push outward. One stroke is one undo step.
 
 <img src="../images/draw-liquify.png" alt="A line reshaped with Liquify; the Push, Twirl and Pinch modes" width="1100">
 

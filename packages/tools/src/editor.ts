@@ -63,11 +63,15 @@ import {
   applyPressureCurve,
   DEFAULT_PEN,
   DEFAULT_RASTER_SIZES,
+  DEFAULT_TOOL_SIZES,
   LASSO_SHAPES,
   LIQUIFY_MODES,
   MAX_RASTER_SIZE,
   MIN_RASTER_SIZE,
   PRESSURE_CURVES,
+  stepToolSize,
+  TOOL_SIZES,
+  type ToolSizeId,
   type OwnBrushToolId,
   type RasterBrushToolId,
 } from "./tool";
@@ -177,6 +181,7 @@ export function createEditor(
     simplifyStrength: DEFAULT_SIMPLIFY_STRENGTH,
     simplified: null,
     rasterSizes: DEFAULT_RASTER_SIZES,
+    toolSizes: DEFAULT_TOOL_SIZES,
     rasterBrushes: {},
     showMotionPath: false,
     showAllPoints: false,
@@ -255,6 +260,14 @@ export function createEditor(
     const next = clamped < 10 ? Math.round(clamped * 2) / 2 : Math.round(clamped);
     if (next === state.rasterSizes[tool]) return;
     setState({ ...state, rasterSizes: { ...state.rasterSizes, [tool]: next } });
+  };
+
+  const setToolSize = (tool: ToolSizeId, size: number) => {
+    if (!Number.isFinite(size)) return;
+    const { min, max, soft } = TOOL_SIZES[tool];
+    const next = Math.round(soft && size <= 0 ? 0 : Math.min(max, Math.max(min, size)));
+    if (next === state.toolSizes[tool]) return;
+    setState({ ...state, toolSizes: { ...state.toolSizes, [tool]: next } });
   };
 
   const setSimplifyStrength = (strength: number) => {
@@ -501,6 +514,12 @@ export function createEditor(
     editingText: () => state.editingTextId,
     fillGap: () => FILL_GAP_PX[state.fillGap],
     smudgeStrength: () => state.smudgeStrength,
+    toolSize: (tool) => state.toolSizes[tool],
+    stepToolSize: (tool, key) => {
+      const next = stepToolSize(tool, state.toolSizes[tool], key);
+      if (next !== null) setToolSize(tool, next);
+      return next !== null;
+    },
     simplifyStrength: () => state.simplifyStrength,
     setSimplifyStrength,
     setSimplified: (counts) => {
@@ -869,6 +888,7 @@ export function createEditor(
     },
 
     setRasterSize,
+    setToolSize,
     setSimplifyStrength,
     setRasterBrush,
 

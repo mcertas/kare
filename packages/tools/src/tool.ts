@@ -128,6 +128,43 @@ export function rasterBrushOf(
   return own ?? undefined;
 }
 
+/** Ekran pikseliyle ölçülen fırçası ya da yumuşak seçimi olan araçlar. */
+export type ToolSizeId =
+  "blob" | "erase" | "magnet" | "liquify" | "paint-weights" | "line-width" | "warp-mesh";
+
+/**
+ * Fırça çapı (`soft`: yumuşak seçimin yarıçapı; 0 kapalı, tuşla `start`'tan açılır), ekran
+ * pikseli. Boy editör durumundadır; önceden araçların içindeydi ve hiçbir yerde görünmüyordu.
+ */
+export const TOOL_SIZES: Readonly<
+  Record<ToolSizeId, { start: number; min: number; max: number; soft?: true }>
+> = {
+  blob: { start: 24, min: 4, max: 400 },
+  erase: { start: 30, min: 4, max: 400 },
+  magnet: { start: 120, min: 20, max: 1600 },
+  liquify: { start: 100, min: 20, max: 1600 },
+  "paint-weights": { start: 80, min: 10, max: 600 },
+  "line-width": { start: 80, min: 20, max: 800, soft: true },
+  "warp-mesh": { start: 80, min: 20, max: 800, soft: true },
+};
+
+export const DEFAULT_TOOL_SIZES = Object.fromEntries(
+  Object.entries(TOOL_SIZES).map(([id, s]) => [id, s.soft ? 0 : s.start]),
+) as Readonly<Record<ToolSizeId, number>>;
+
+export const hasToolSize = (id: string): id is ToolSizeId => id in TOOL_SIZES;
+
+const SIZE_STEP = 1.25;
+
+/** `[` / `]` ile yeni boy; tuş bunlardan biri değilse `null`. */
+export function stepToolSize(id: ToolSizeId, size: number, key: string): number | null {
+  const { start, min, max, soft } = TOOL_SIZES[id];
+  if (key === "]") return size === 0 ? start : Math.min(max, size * SIZE_STEP);
+  if (key !== "[") return null;
+  const smaller = size / SIZE_STEP;
+  return smaller >= min ? smaller : soft ? 0 : min;
+}
+
 /** Dengeleyicinin en uzun ip boyu, ekran pikseli. */
 export const MAX_SMOOTHING_PX = 40;
 
@@ -319,6 +356,10 @@ export interface ToolContext {
   fillGap(): number;
   /** Smudge aracının gücü (v2.26, 0–1). */
   smudgeStrength(): number;
+  /** Aracın fırça çapı ya da yumuşak seçim yarıçapı, ekran pikseli. */
+  toolSize(tool: ToolSizeId): number;
+  /** `[` / `]` tuşuyla boyu değiştirir; tuş bunlardan biri değilse `false`. */
+  stepToolSize(tool: ToolSizeId, key: string): boolean;
   /** Simplify aracının gücü (0–100) ve değiştirilmesi ([ ve ] tuşları). */
   simplifyStrength(): number;
   setSimplifyStrength(strength: number): void;

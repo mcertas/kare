@@ -36,8 +36,9 @@ bend.
 With soft selection, the points around your selection follow along, less and less with distance. It
 makes large, gentle bends easy.
 
-- Press **]** to turn soft selection on, and again to make its area larger.
-- Press **[** to make it smaller, and eventually turn it off.
+- Set **Soft radius** in the options bar; 0 turns soft selection off.
+- Or press **]** to turn it on and make its area larger, and **[** to make it smaller and eventually turn
+  it off.
 
 While it is on, its area is shown as a circle on the canvas.
 

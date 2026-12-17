@@ -6,11 +6,6 @@ import type { Tool, ToolContext } from "../tool";
 /** Sağa 50 ekran pikseli sürüklemek kalınlığı bir kat (çizgi kalınlığı kadar) artırır. */
 const PIXELS_PER_STEP = 50;
 const MAX_WIDTH = 20;
-/** Yumuşak seçim: `]` ile açılınca başlangıç yarıçapı ve adımı (ekran pikseli). */
-const FALLOFF_START_PX = 80;
-const FALLOFF_MIN_PX = 20;
-const FALLOFF_MAX_PX = 800;
-const FALLOFF_STEP = 1.25;
 
 interface Drag {
   readonly layerId: Id;
@@ -31,7 +26,6 @@ interface Drag {
  */
 export function createLineWidthTool(): Tool {
   let drag: Drag | null = null;
-  let falloffPx = 0;
   let hover: Vec2 | null = null;
 
   const allPoints = (ctx: ToolContext): PathPoint[] =>
@@ -63,7 +57,7 @@ export function createLineWidthTool(): Tool {
       const chosen = ctx.selection();
       const points = allPoints(ctx);
       const anchors = points.filter((p) => chosen.has(p.id));
-      const radius = falloffPx * e.pixelSize;
+      const radius = ctx.toolSize("line-width") * e.pixelSize;
       const changed = new Map<Id, { from: number; weight: number }>();
       for (const p of points) {
         if (chosen.has(p.id)) {
@@ -116,22 +110,14 @@ export function createLineWidthTool(): Tool {
     },
 
     keyDown(e, ctx) {
-      if (e.key !== "]" && e.key !== "[") return false;
-      if (e.key === "]") {
-        falloffPx =
-          falloffPx === 0 ? FALLOFF_START_PX : Math.min(FALLOFF_MAX_PX, falloffPx * FALLOFF_STEP);
-      } else {
-        const smaller = falloffPx / FALLOFF_STEP;
-        falloffPx = smaller < FALLOFF_MIN_PX ? 0 : smaller;
-      }
-      ctx.invalidate();
-      return true;
+      return ctx.stepToolSize("line-width", e.key);
     },
 
     overlay(ctx) {
       // Yumuşak seçim açıkken etki alanı tutulan ya da üzerine gelinen noktanın çevresinde.
       const center = drag?.anchor ?? hover;
       const layer = ctx.resolvedLayer();
+      const falloffPx = ctx.toolSize("line-width");
       if (falloffPx <= 0 || !center || !layer) return {};
       const m = layer.matrix;
       const world = {

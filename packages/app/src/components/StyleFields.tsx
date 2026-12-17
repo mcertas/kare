@@ -23,6 +23,9 @@ import { t } from "../i18n";
 // araçlarında ve şekil seçiliyken görünür. Önceden yan paneldeki Color bölümüydü. Şekil
 // seçiliyse onun renkleri (bu karedeki halleri), değilse yeni şekillerin renkleri.
 
+export type StylePart = "fill" | "stroke" | "width" | "brush";
+export const ALL_STYLE_PARTS: readonly StylePart[] = ["fill", "stroke", "width", "brush"];
+
 interface StyleFieldsProps {
   /** Düzenlenen doküman (aksiyon ya da sembol düzenlenirken onun görünümü). */
   doc: KareDocument;
@@ -31,8 +34,8 @@ interface StyleFieldsProps {
   mainStore: DocumentStore;
   editor: Editor;
   editorState: EditorState;
-  /** Çizgi kalınlığını gizler (raster katmanda etkisiz; fırça boyu ayrı alandır). */
-  hideWidth?: boolean;
+  /** Gösterilen alanlar: yalnızca aracın gerçekten kullandıkları. */
+  parts?: readonly StylePart[];
   /** Fırçalar panelini açar. */
   onOpenBrushes?: (() => void) | undefined;
 }
@@ -50,7 +53,7 @@ export function StyleFields({
   mainStore,
   editor,
   editorState,
-  hideWidth = false,
+  parts = ALL_STYLE_PARTS,
   onOpenBrushes,
 }: StyleFieldsProps) {
   const { activeLayerId } = editorState;
@@ -139,13 +142,15 @@ export function StyleFields({
             : t("{n} shapes", { n: shapes.length })}
         </span>
       )}
-      <ColorSwatch
-        label={t("Fill")}
-        value={style.fill}
-        onChange={(fill, tx) => setStyle({ fill }, tx)}
-        fill={fillOptions}
-        palette={paletteChoice("fill")}
-      />
+      {parts.includes("fill") && (
+        <ColorSwatch
+          label={t("Fill")}
+          value={style.fill}
+          onChange={(fill, tx) => setStyle({ fill }, tx)}
+          fill={fillOptions}
+          palette={paletteChoice("fill")}
+        />
+      )}
       <input
         ref={textureInput}
         type="file"
@@ -157,13 +162,15 @@ export function StyleFields({
           if (file) void importTexture(file);
         }}
       />
-      <ColorSwatch
-        label={t("Stroke")}
-        value={style.stroke}
-        onChange={(stroke, tx) => setStyle({ stroke }, tx)}
-        palette={paletteChoice("stroke")}
-      />
-      {!hideWidth && (
+      {parts.includes("stroke") && (
+        <ColorSwatch
+          label={t("Stroke")}
+          value={style.stroke}
+          onChange={(stroke, tx) => setStyle({ stroke }, tx)}
+          palette={paletteChoice("stroke")}
+        />
+      )}
+      {parts.includes("width") && (
         <NumberField
           label={t("Width")}
           value={style.strokeWidth}
@@ -172,13 +179,15 @@ export function StyleFields({
           onCommit={(strokeWidth, tx) => setStyle({ strokeWidth }, tx)}
         />
       )}
-      <BrushFields
-        doc={mainDoc}
-        brush={style.brush}
-        width={style.strokeWidth}
-        onChange={(patch, tx) => setStyle(patch, tx)}
-        onOpenBrushes={onOpenBrushes}
-      />
+      {parts.includes("brush") && (
+        <BrushFields
+          doc={mainDoc}
+          brush={style.brush}
+          width={style.strokeWidth}
+          onChange={(patch, tx) => setStyle(patch, tx)}
+          onOpenBrushes={onOpenBrushes}
+        />
+      )}
     </div>
   );
 }

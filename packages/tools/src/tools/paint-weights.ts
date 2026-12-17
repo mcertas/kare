@@ -10,12 +10,6 @@ import { distance, transformPoint, type Vec2 } from "@kare/geometry";
 import { hitBone } from "../bones";
 import type { Tool, ToolContext, ToolPointerEvent } from "../tool";
 
-/** Fırça yarıçapı, ekran pikseli. */
-export const DEFAULT_BRUSH_PX = 40;
-const MIN_BRUSH_PX = 5;
-const MAX_BRUSH_PX = 300;
-/** `[` / `]` ile yarıçap değişim oranı. */
-const BRUSH_STEP = 1.25;
 /** Fırçanın merkezinde bir darbenin ağırlığa etkisi (0–1). */
 const DAB_AMOUNT = 0.2;
 /** Fare bu kadar ilerleyince (yarıçapa oranla) yeni darbe; olay sıklığından bağımsız olsun. */
@@ -48,7 +42,8 @@ export function activeBentImage(ctx: ToolContext): ResolvedImageLayer | null {
  * fırçayı küçültüp büyütür.
  */
 export function createPaintWeightsTool(): Tool {
-  let brushPx = DEFAULT_BRUSH_PX;
+  /** Fırça yarıçapı, ekran pikseli. */
+  const brushPx = (ctx: ToolContext) => ctx.toolSize("paint-weights") / 2;
   let stroke: Stroke | null = null;
   /** İmlecin dünya konumu (fırça dairesi için). */
   let cursor: Vec2 | null = null;
@@ -58,7 +53,7 @@ export function createPaintWeightsTool(): Tool {
     const image = activeBentImage(ctx);
     if (image?.mesh && image.boneWeights) {
       // Resmin ızgarası (v2.14): noktalar ekranda görünen (bükülmüş) yerlerinde boyanır.
-      const radius = brushPx * e.worldPixelSize;
+      const radius = brushPx(ctx) * e.worldPixelSize;
       const changes = new Map<Id, BoneWeights>();
       image.mesh.points.forEach((p, k) => {
         const d = distance(transformPoint(image.matrix, p), e.worldPoint);
@@ -74,7 +69,7 @@ export function createPaintWeightsTool(): Tool {
     }
     const layer = ctx.resolvedLayer();
     if (!layer) return;
-    const radius = brushPx * e.pixelSize;
+    const radius = brushPx(ctx) * e.pixelSize;
     const changes = new Map<Id, BoneWeights>();
     for (const shape of layer.shapes) {
       for (const contour of shape.contours) {
@@ -128,7 +123,8 @@ export function createPaintWeightsTool(): Tool {
       cursor = e.worldPoint;
       ctx.invalidate();
       if (!stroke) return;
-      if (distance(stroke.last, e.worldPoint) < brushPx * e.worldPixelSize * DAB_SPACING) return;
+      if (distance(stroke.last, e.worldPoint) < brushPx(ctx) * e.worldPixelSize * DAB_SPACING)
+        return;
       dab(ctx, stroke, e);
     },
 
@@ -142,17 +138,13 @@ export function createPaintWeightsTool(): Tool {
     },
 
     keyDown(e, ctx) {
-      if (e.key !== "[" && e.key !== "]") return false;
-      const next = e.key === "]" ? brushPx * BRUSH_STEP : brushPx / BRUSH_STEP;
-      brushPx = Math.min(MAX_BRUSH_PX, Math.max(MIN_BRUSH_PX, next));
-      ctx.invalidate();
-      return true;
+      return ctx.stepToolSize("paint-weights", e.key);
     },
 
     overlay(ctx) {
       const brush =
         cursor && ctx.resolvedRig() && (ctx.activeLayer() ?? activeBentImage(ctx))
-          ? { center: cursor, radius: brushPx * ctx.viewPixelSize() }
+          ? { center: cursor, radius: brushPx(ctx) * ctx.viewPixelSize() }
           : undefined;
       return { showWeights: true, ...(brush ? { brush } : {}) };
     },

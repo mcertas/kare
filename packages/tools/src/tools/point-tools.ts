@@ -14,15 +14,6 @@ import { fillLink, type Tool, type ToolContext, type ToolPointerEvent } from "..
 
 // Nokta araçları (v1.2): Weld, Magnet, Simplify.
 
-const SIZE_STEP = 1.25;
-
-/** `[` / `]` ile bir boyutu büyütür ya da küçültür; tuş bunlardan biri değilse `null`. */
-function resize(key: string, value: number, min: number, max: number): number | null {
-  if (key === "]") return Math.min(max, value * SIZE_STEP);
-  if (key === "[") return Math.max(min, value / SIZE_STEP);
-  return null;
-}
-
 /** Etkin katmanın görünen noktaları (katman koordinatında). */
 const visiblePoints = (ctx: ToolContext): PathPoint[] =>
   ctx.resolvedLayer()?.shapes.flatMap((s) => s.contours.flatMap((c) => c.points)) ?? [];
@@ -140,14 +131,11 @@ export function createWeldTool(): Tool {
   };
 }
 
-const MAGNET_START_PX = 60;
-
 /**
  * Magnet (Moho'daki gibi): bir yerden sürükle, çevresindeki noktalar uzaklıkla azalarak gelsin.
  * Etki alanı imleçteki dairedir; `[` / `]` boyutunu değiştirir.
  */
 export function createMagnetTool(): Tool {
-  let radiusPx = MAGNET_START_PX;
   let drag: PointDrag | null = null;
   let cursor: Vec2 | null = null;
 
@@ -161,7 +149,7 @@ export function createMagnetTool(): Tool {
 
     pointerDown(e, ctx) {
       if (!ctx.activeLayer()) return;
-      const radius = radiusPx * e.pixelSize;
+      const radius = (ctx.toolSize("magnet") / 2) * e.pixelSize;
       const weights = new Map<Id, number>();
       for (const p of visiblePoints(ctx)) {
         const d = distance(p, e.point);
@@ -189,15 +177,12 @@ export function createMagnetTool(): Tool {
     },
 
     keyDown(e, ctx) {
-      const next = resize(e.key, radiusPx, 10, 800);
-      if (next === null) return false;
-      radiusPx = next;
-      ctx.invalidate();
-      return true;
+      return ctx.stepToolSize("magnet", e.key);
     },
 
     overlay(ctx) {
-      return cursor ? { brush: { center: cursor, radius: radiusPx * ctx.viewPixelSize() } } : {};
+      const radius = (ctx.toolSize("magnet") / 2) * ctx.viewPixelSize();
+      return cursor ? { brush: { center: cursor, radius } } : {};
     },
 
     deactivate() {

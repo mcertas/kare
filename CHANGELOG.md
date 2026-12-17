@@ -11,6 +11,10 @@ follows [Semantic Versioning](https://semver.org/).
   smaller, or the whole layer when nothing is selected. Corners keep the proportions, sides change only
   the width or height, **Alt** keeps the opposite side in place, and the options bar has exact **W** and
   **H** fields ([ADR 0087](docs/adr/0087-simplify-strength-and-scale.md)).
+- **Brush size in the options bar** for Liquify, Blob, Erase, Magnet and Paint Weights, and **Soft
+  radius** for Line Width and Warp Mesh; before, only **[** and **]** changed them and nothing showed the
+  value. Line Width also has the exact **Thickness %** of the selected points, and Gradient has **Linear**
+  and **Radial** buttons and the colors of the shape you click.
 - **Strength** for Simplify (0–100) in the options bar, with a slider and a count such as "48 → 12
   points". Change it after clicking a shape and the same shape updates; lowering it brings points back.
 - **Right-click menus** ([ADR 0083](docs/adr/0083-context-menus.md)). On the canvas: cut, copy, duplicate, order, combine, bind to a bone and
@@ -56,6 +60,9 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **The options bar shows only the settings the tool uses.** Line Width no longer shows colors and
+  brushes, Blob has only its fill color, Gradient the fill of the clicked shape, and Paint Bucket no
+  brushes.
 - **Add Point draws curves:** click for a sharp corner, click and drag for a smooth one. The farther you
   drag, the rounder the curve; **Shift** turns in 45° steps and **Alt** bends only the next line. Before,
   dragging moved the new point; a point that is already there still moves

@@ -6,11 +6,6 @@ import type { Tool, ToolContext, ToolPointerEvent } from "../tool";
 const HIT_RADIUS_PX = 6;
 const NUDGE = 1;
 const NUDGE_LARGE = 10;
-/** Yumuşak seçim: `]` ile açılınca başlangıç yarıçapı ve `[` / `]` adımı (ekran pikseli). */
-const FALLOFF_START_PX = 80;
-const FALLOFF_MIN_PX = 20;
-const FALLOFF_MAX_PX = 800;
-const FALLOFF_STEP = 1.25;
 
 /** Taşınan nokta: başlangıçtaki görünen konumu ve taşımaya katılma oranı (0–1). */
 interface Moved {
@@ -112,7 +107,7 @@ export function createWarpMeshTool(): Tool {
   let box: { readonly start: Vec2; readonly end: Vec2; readonly additive: boolean } | null = null;
   let hover: Id | null = null;
   /** Yumuşak seçim yarıçapı, ekran pikseli; 0 kapalı. */
-  let falloffPx = 0;
+  const falloff = (ctx: ToolContext) => ctx.toolSize("warp-mesh");
 
   const setHover = (ctx: ToolContext, id: Id | null) => {
     if (id === hover) return;
@@ -157,7 +152,7 @@ export function createWarpMeshTool(): Tool {
         transaction: ctx.beginTransaction(),
         start: toLocal(warp, e.worldPoint),
         anchor,
-        moved: movedPoints(warp, ctx.selection(), falloffPx * e.worldPixelSize),
+        moved: movedPoints(warp, ctx.selection(), falloff(ctx) * e.worldPixelSize),
       };
     },
 
@@ -209,17 +204,7 @@ export function createWarpMeshTool(): Tool {
     },
 
     keyDown(e, ctx) {
-      if (e.key === "]" || e.key === "[") {
-        if (e.key === "]") {
-          falloffPx =
-            falloffPx === 0 ? FALLOFF_START_PX : Math.min(FALLOFF_MAX_PX, falloffPx * FALLOFF_STEP);
-        } else {
-          const smaller = falloffPx / FALLOFF_STEP;
-          falloffPx = smaller < FALLOFF_MIN_PX ? 0 : smaller;
-        }
-        ctx.invalidate();
-        return true;
-      }
+      if (ctx.stepToolSize("warp-mesh", e.key)) return true;
       const step = e.shiftKey ? NUDGE_LARGE : NUDGE;
       const delta =
         e.key === "ArrowLeft"
@@ -241,7 +226,7 @@ export function createWarpMeshTool(): Tool {
             y: inverse[1] * delta.x + inverse[3] * delta.y,
           }
         : delta;
-      const moved = movedPoints(warp, ctx.selection(), falloffPx * ctx.viewPixelSize());
+      const moved = movedPoints(warp, ctx.selection(), falloff(ctx) * ctx.viewPixelSize());
       if (moved.size > 0) moveBy(ctx, warp, moved, local);
       return true;
     },
@@ -254,7 +239,9 @@ export function createWarpMeshTool(): Tool {
         drag?.anchor ??
         (hover && warp ? worldPoints(warp).find((p) => p.id === hover)?.at : undefined);
       const brush =
-        falloffPx > 0 && center ? { center, radius: falloffPx * ctx.viewPixelSize() } : undefined;
+        falloff(ctx) > 0 && center
+          ? { center, radius: falloff(ctx) * ctx.viewPixelSize() }
+          : undefined;
       return {
         hoverMeshPointId: drag ? null : hover,
         ...(selectionRect ? { selectionRect } : {}),

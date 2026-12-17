@@ -6,30 +6,22 @@ const SAMPLE_SPACING_PX = 1.5;
 /** Örnekleme ve sadeleştirme payı, ekran pikseli. */
 const STEP_PX = 1.5;
 const TOLERANCE_PX = 0.75;
-const MIN_SIZE_PX = 4;
-const MAX_SIZE_PX = 400;
-const SIZE_STEP = 1.25;
 /** Renk yoksa (dolgu ve çizgi kapalı) blob bu renkle boyar. */
 const FALLBACK_COLOR = "#16171b";
 
 type Kind = "blob" | "erase";
 
-const SPECS: Record<
-  Kind,
-  { id: string; label: string; shortcut: string; size: number; hint: string }
-> = {
+const SPECS: Record<Kind, { id: string; label: string; shortcut: string; hint: string }> = {
   blob: {
     id: "blob",
     label: "Blob",
     shortcut: "o",
-    size: 24,
     hint: "Drag to paint a filled shape with the fill color. Strokes that touch a shape of the same color without a line merge into it. [ and ] change the brush size.",
   },
   erase: {
     id: "erase",
     label: "Erase",
     shortcut: "x",
-    size: 30,
     hint: "Drag over shapes to erase: filled areas are cut away and lines split where you erase. [ and ] change the eraser size.",
   },
 };
@@ -49,7 +41,6 @@ function brushOutline(path: readonly Vec2[], width: number): Vec2[][] {
 /** Blob fırça ve silgi: aynı fırça davranışı, bırakınca farklı komut. */
 export function createRegionBrushTool(kind: Kind): Tool {
   const spec = SPECS[kind];
-  let sizePx = spec.size;
   let path: Vec2[] | null = null;
   let pixelSize = 1;
   /** İmlecin dünya konumu (fırça dairesi için). */
@@ -61,7 +52,7 @@ export function createRegionBrushTool(kind: Kind): Tool {
     ctx.invalidate();
     const layer = ctx.activeLayer();
     if (!drawn || drawn.length === 0 || !layer) return;
-    const outline = brushOutline(drawn, sizePx * pixelSize);
+    const outline = brushOutline(drawn, ctx.toolSize(kind) * pixelSize);
     const precision = { step: STEP_PX * pixelSize, tolerance: TOLERANCE_PX * pixelSize };
     if (kind === "blob") {
       const { fill, stroke } = ctx.currentStyle();
@@ -115,17 +106,11 @@ export function createRegionBrushTool(kind: Kind): Tool {
         ctx.invalidate();
         return true;
       }
-      if (e.key !== "]" && e.key !== "[") return false;
-      sizePx =
-        e.key === "]"
-          ? Math.min(MAX_SIZE_PX, sizePx * SIZE_STEP)
-          : Math.max(MIN_SIZE_PX, sizePx / SIZE_STEP);
-      ctx.invalidate();
-      return true;
+      return ctx.stepToolSize(kind, e.key);
     },
 
     overlay(ctx) {
-      const radius = (sizePx / 2) * ctx.viewPixelSize();
+      const radius = (ctx.toolSize(kind) / 2) * ctx.viewPixelSize();
       const layer = ctx.resolvedLayer();
       // İz önizlemesi katman koordinatında; daire dünya koordinatında.
       const preview = path && layer ? { previewPolyline: path } : {};

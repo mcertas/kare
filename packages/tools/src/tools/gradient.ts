@@ -1,5 +1,6 @@
 import { setShapeStyle, type GradientFill, type Id, type Shape } from "@kare/core";
 import { distance, type Vec2 } from "@kare/geometry";
+import { shapePointIds } from "../points";
 import type { Tool, ToolContext } from "../tool";
 
 /** Uç tutamaçlarını yakalama yarıçapı, ekran pikseli. */
@@ -44,7 +45,7 @@ export function createGradientTool(): Tool {
     shortcut: "u",
     cursor: "crosshair",
     showsPoints: false,
-    hint: "Drag across a shape to set its gradient from start to end; a shape without one gets a gradient from its fill color to white. Drag the round ends to adjust them. Shift: 15° steps. Pick Linear or Radial and edit the colors in the Fill box.",
+    hint: "Drag across a shape to set its gradient from start to end; a shape without one gets a gradient from its fill color to white. Drag the round ends to adjust them. Shift: 15° steps. Then pick Linear or Radial and edit the colors in the options bar.",
 
     pointerDown(e, ctx) {
       const layer = ctx.activeLayer();
@@ -61,6 +62,7 @@ export function createGradientTool(): Tool {
               ? "to"
               : null;
         if (end) {
+          ctx.setSelection(shapePointIds(current));
           drag = {
             layerId: layer.id,
             shapeId: current.id,
@@ -76,6 +78,8 @@ export function createGradientTool(): Tool {
       const shape = hit && layer.shapes.find((s) => s.id === hit.shapeId);
       if (!shape) return;
       shown = shape.id;
+      // Şekil seçilir: seçenek çubuğundaki Fill kutusu onun gradyanını düzenler.
+      ctx.setSelection(shapePointIds(shape));
       const color = shape.style.fill ?? ctx.currentStyle().fill ?? "#000000";
       const base: GradientFill = shape.style.fillGradient ?? {
         type: "linear",

@@ -22,6 +22,8 @@ other) or a **texture** (a repeating picture).
 2. Drag across the shape from where the first color should start to where the last should end.
    For a radial gradient, drag from the center outward.
 3. Drag the round ends of the line later to adjust it. Hold **Shift** for 15° steps.
+4. Choose **Linear** or **Radial** in the options bar, and click the **Fill** box next to them to edit the
+   colors.
 
 <img src="../images/draw-gradient.png" alt="A rectangle with a linear gradient set with the Gradient tool" width="1100">
 

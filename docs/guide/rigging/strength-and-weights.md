@@ -24,7 +24,7 @@ bone's **Strength** field. Strength is not animated.
 2. **Ctrl+click** a bone, or choose it in the **Weights** list of the Bones section, to pick whose
    weights to paint.
 3. Paint over the points to make them follow that bone more. Hold **Alt** to paint less.
-4. Press **[** and **]** to make the brush smaller and larger.
+4. Set the brush size with **Size** in the options bar, or press **[** and **]**.
 
 <img src="../images/rig-weights.png" alt="The points of the arm colored by weight" width="1012">
 
