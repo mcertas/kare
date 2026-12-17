@@ -56,6 +56,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Add Point draws curves:** click for a sharp corner, click and drag for a smooth one. The farther you
+  drag, the rounder the curve; **Shift** turns in 45° steps and **Alt** bends only the next line. Before,
+  dragging moved the new point; a point that is already there still moves
+  ([ADR 0088](docs/adr/0088-curves-while-drawing.md)).
 - **File → Import** and **File → Export** are submenus that list the formats; a format under Export opens
   the Export window with it selected. Pictures can be imported from there too, and every format is also
   in the command palette.

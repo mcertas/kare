@@ -28,12 +28,16 @@ test("Simplify: Strength updates the clicked shape and brings points back", asyn
     await page.mouse.move(c.x - 200 + i * 5, c.y + Math.sin(i / 5) * 60);
   }
   await page.mouse.up();
+  await expect(page.getByRole("button", { name: /^Undo/ })).toBeEnabled();
   await tool(page, "Simplify");
   const options = page.getByRole("toolbar", { name: "Tool options" });
   const status = options.getByRole("status");
   await expect(status).toHaveText("Click a shape");
-  await page.mouse.click(c.x - 200, c.y);
-  await expect(status).toHaveText(/^\d+ → \d+ points$/);
+  // Araç değişince çubuğun boyu değişebilir; tuval yerine oturana dek tıklama kaçabilir.
+  await expect(async () => {
+    await page.mouse.click(c.x - 200, c.y);
+    await expect(status).toHaveText(/^\d+ → \d+ points$/, { timeout: 500 });
+  }).toPass();
   const left = async () => Number(/→ (\d+)/.exec((await status.textContent()) ?? "")?.[1]);
   const slider = options.getByRole("slider", { name: "Simplify strength" });
   await slider.fill("0");

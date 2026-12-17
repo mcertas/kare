@@ -56,6 +56,14 @@ export default {
     await page.mouse.move(next.x, next.y, { steps: 4 });
     await page.waitForTimeout(150);
     await shot(page, "draw-add-point", null, 0, WORK);
+    // Basılı tutup sürükleyince kollar çıkar; görüntü sürüklerken alınır.
+    const held = await canvasPoint(page, 230, -60);
+    await page.mouse.move(held.x, held.y);
+    await page.mouse.down();
+    await page.mouse.move(held.x + 70, held.y + 70, { steps: 6 });
+    await page.waitForTimeout(150);
+    await shot(page, "draw-add-curve", null, 0, WORK);
+    await page.mouse.up();
     await page.keyboard.press("Escape");
     await page.context().close();
 

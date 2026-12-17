@@ -143,3 +143,24 @@ test.describe("pen and touch", () => {
     await expect(undo).toBeDisabled();
   });
 });
+
+test("Add Point: a click makes a corner, a drag makes a smooth point", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("kare.tourSeen", "true"));
+  await page.goto("/");
+  const tools = page.getByRole("navigation", { name: "Tools" });
+  await tools.waitFor();
+  await tools.getByRole("button", { name: "Add Point", exact: true }).click();
+  const box = await page.locator(".canvas-area").boundingBox();
+  if (!box) throw new Error("tuval yok");
+  const c = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await page.mouse.click(c.x - 150, c.y);
+  await page.mouse.move(c.x, c.y - 100);
+  await page.mouse.down();
+  await page.mouse.move(c.x + 80, c.y - 100, { steps: 5 });
+  await page.mouse.up();
+  await page.mouse.click(c.x + 150, c.y);
+  // Nokta ve kıvrımı tek adım: üç nokta üç geri alma adımıdır.
+  const undo = page.getByRole("button", { name: /^Undo/ });
+  for (let i = 0; i < 3; i++) await undo.click();
+  await expect(undo).toBeDisabled();
+});

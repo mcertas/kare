@@ -42,15 +42,117 @@ describe("Nokta ekle aracı", () => {
     expect(coords(h)?.[0]).toEqual([0, 0]);
   });
 
-  it("noktayı ekleyip sürüklemek tek undo adımıdır", () => {
+  it("sürüklemek noktayı taşımaz, kollarını çeker; tek undo adımı", () => {
     const h = createHarness();
     h.editor.setTool("add-point");
     h.drag([10, 10], [60, 30]);
-    expect(coords(h)).toEqual([[60, 30]]);
+    expect(h.points()[0]).toMatchObject({
+      x: 10,
+      y: 10,
+      mode: "smooth",
+      handleOut: { x: 50, y: 20 },
+      handleIn: { x: -50, y: -20 },
+    });
     expect(h.undoSteps()).toBe(1);
 
     h.store.undo();
     expect(h.shapes()).toHaveLength(0);
+  });
+
+  it("tıklama ve birkaç piksellik kayma keskin köşe yapar; geri gelince köşe yine keskin", () => {
+    const h = createHarness();
+    h.editor.setTool("add-point");
+    h.drag([0, 0], [3, 2]);
+    expect(h.points()[0]).toMatchObject({ mode: "corner", handleOut: { x: 0, y: 0 } });
+    const at = (x: number, y: number) => ({
+      point: { x, y },
+      pixelSize: 1,
+      shiftKey: false,
+      altKey: false,
+      modKey: false,
+    });
+    h.editor.pointerDown(at(100, 0));
+    h.editor.pointerMove(at(150, 0));
+    expect(h.editor.getOverlay().handles).toHaveLength(2);
+    h.editor.pointerMove(at(101, 0));
+    h.editor.pointerUp(at(101, 0));
+    expect(h.points()[1]).toMatchObject({ mode: "corner", handleOut: { x: 0, y: 0 } });
+  });
+
+  it("Shift 45° adımlar; Alt yalnızca ileri giden kolu çeker", () => {
+    const h = createHarness();
+    h.editor.setTool("add-point");
+    h.drag([0, 0], [50, 4], { shiftKey: true });
+    expect(h.points()[0]?.handleOut.y).toBeCloseTo(0);
+    h.drag([200, 0], [200, 50], { altKey: true });
+    expect(h.points()[1]).toMatchObject({
+      mode: "corner",
+      handleIn: { x: 0, y: 0 },
+      handleOut: { x: 0, y: 50 },
+    });
+  });
+
+  it("kapatırken sürüklemek ilk noktayı yumuşatır; giden kol boyunu korur", () => {
+    const h = createHarness();
+    h.editor.setTool("add-point");
+    h.drag([0, 0], [30, 0]);
+    h.click(100, 0);
+    h.click(100, 100);
+    const steps = h.undoSteps();
+    h.drag([0, 0], [0, -60]);
+    expect(h.shapes()[0]?.contours[0]?.closed).toBe(true);
+    const first = h.points()[0];
+    expect(first?.handleIn).toMatchObject({ x: expect.closeTo(0), y: expect.closeTo(60) });
+    expect(first?.handleOut).toMatchObject({ x: expect.closeTo(0), y: expect.closeTo(-30) });
+    expect(h.undoSteps()).toBe(steps + 1);
+  });
+
+  it("başa eklerken imleç yönündeki kol çizimin sürdüğü koldur", () => {
+    const h = createHarness();
+    h.editor.setTool("add-point");
+    h.click(0, 0);
+    h.click(100, 0);
+    h.click(0, 0);
+    h.drag([-100, 0], [-100, 40]);
+    expect(h.points()[0]).toMatchObject({
+      x: -100,
+      handleIn: { x: 0, y: 40 },
+      handleOut: { x: -0, y: -40 },
+    });
+  });
+
+  it("var olan noktayı ve çizginin içine eklenen noktayı sürüklemek taşır", () => {
+    const h = createHarness();
+    h.editor.setTool("add-point");
+    h.click(0, 0);
+    h.click(100, 0);
+    h.drag([100, 0], [120, 30]);
+    expect(coords(h)?.[1]).toEqual([120, 30]);
+    h.key("Escape");
+    h.drag([60, 15], [60, 55]);
+    expect(h.points()).toHaveLength(3);
+    expect(h.points()[1]?.y).toBeCloseTo(55, 0);
+  });
+
+  it("kollu uçtan sonra önizleme kıvrıktır; Esc sürüklemeyi iptal eder", () => {
+    const h = createHarness();
+    h.editor.setTool("add-point");
+    h.drag([0, 0], [0, 50]);
+    const at = (x: number, y: number) => ({
+      point: { x, y },
+      pixelSize: 1,
+      shiftKey: false,
+      altKey: false,
+      modKey: false,
+    });
+    h.editor.pointerMove(at(100, 0));
+    expect(h.editor.getOverlay().previewLine).toBeNull();
+    expect(h.editor.getOverlay().previewPolyline?.length).toBeGreaterThan(5);
+    h.editor.pointerDown(at(100, 0));
+    h.editor.pointerMove(at(160, 0));
+    h.key("Escape");
+    h.editor.pointerUp(at(160, 0));
+    expect(h.points()).toHaveLength(1);
   });
 
   it("ilk noktaya tıklamak şekli kapatır ve çizimi bitirir", () => {

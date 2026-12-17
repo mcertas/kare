@@ -30,16 +30,27 @@ bar. See [Fill and stroke](fill-and-stroke.md).
 1. Pick **Add Point** (**A**).
 2. Click on the canvas to place the first point, then keep clicking to add more. A preview line
    shows where the next segment goes.
+   - **Click** for a sharp corner.
+   - **Click and drag** for a smooth one. Two handles come out of the point: drag in the direction the
+     line should run. The farther you drag, the rounder the curve.
 3. Click the first point again to close the shape. It is filled with the current fill color.
-   To leave the shape open (a line), press **Esc** instead.
+   To leave the shape open (a line), press **Esc** instead. Drag while you close it to round the first
+   point too.
 
 <img src="../images/draw-add-point.png" alt="Adding points one by one with Add Point" width="1100">
+
+<img src="../images/draw-add-curve.png" alt="Dragging with Add Point pulls two handles out of the new point" width="1100">
+
+While you drag, hold **Shift** to turn the handles in 45° steps, or **Alt** to pull only the handle of
+the next line: the line arrives smoothly and leaves at an angle. Drag a point that is already there to
+move it.
 
 To add a point to an existing line, click on the line with **Add Point**. The new point is
 inserted there without changing the shape.
 
-> **Tip:** Points you click make sharp corners. To round them, select them and click **Smooth**
-> in the **Points** section of the side panel. See [Points and curves](points-and-curves.md).
+> **Tip:** To change a curve after drawing it, drag its handles with the **Curve** tool (**C**). To
+> round corners without handles, select them and click **Smooth** in the **Points** section of the side
+> panel. See [Points and curves](points-and-curves.md).
 
 ## Draw rectangles, ellipses and polygons
 
