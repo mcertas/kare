@@ -41,7 +41,7 @@ test("draw a mesh over an imported picture and bend it", async ({ page }) => {
   ).toBeVisible();
 
   const bar = page.getByRole("toolbar", { name: "Tool options" });
-  await tool(page, "Draw Mesh");
+  await tool(page, "Warp");
   await expect(bar).toContainText("Click along the parts");
   const box = await page.locator(".canvas-area").boundingBox();
   if (!box) throw new Error("tuval yok");
@@ -62,11 +62,10 @@ test("draw a mesh over an imported picture and bend it", async ({ page }) => {
     await page.waitForTimeout(30);
   }
   await expect(bar).toContainText("8 points");
-  await page.screenshot({ path: "test-results/mesh-1.png" });
-  await bar.getByRole("button", { name: "Bend the picture" }).click();
-  await expect(bar).toContainText("Warp Mesh");
-  // Sağ ucu 24. karede yukarı kıvır.
+  // Aynı araçla ileri karede: sürüklemek büker ve anahtar yazar.
   await page.keyboard.press("Escape");
+  for (let i = 0; i < 12; i++) await page.keyboard.press(".");
+  await expect(bar.getByRole("spinbutton", { name: "Soft radius" })).toBeVisible();
   const drag = async (from: [number, number], to: [number, number]) => {
     await page.mouse.move(c.x + from[0], c.y + from[1]);
     await page.mouse.down();
@@ -75,7 +74,10 @@ test("draw a mesh over an imported picture and bend it", async ({ page }) => {
   };
   await drag([190, -30], [90, -160]);
   await drag([190, 30], [150, -160]);
-  await page.screenshot({ path: "test-results/mesh-2.png" });
   const undo = page.getByRole("button", { name: /^Undo/ });
   await expect.poll(() => undo.getAttribute("title")).toContain("Move mesh points");
+  await expect(page.locator(".timeline")).toContainText("Warp");
+  // 0. karede resim düz durur, ağ yeniden çizilebilir.
+  await page.keyboard.press("Home");
+  await expect(bar).toContainText("8 points");
 });

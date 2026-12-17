@@ -361,7 +361,7 @@ export default {
     ).setFiles({ name: "robin.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
     await page.waitForTimeout(500);
     await closeNotice(page);
-    await tool(page, "Draw Mesh");
+    await tool(page, "Warp");
     // Resim 1200 × 900, sayfada ortalı: piksel → tuval.
     const zoom = Number.parseInt(
       (await page
@@ -402,9 +402,7 @@ export default {
       await click(x, y);
     await page.waitForTimeout(150);
     const work = { x: 0, y: 44, width: 1100, height: 660 };
-    const bend = page.getByRole("button", { name: "Bend the picture" });
-    await shotMarked(page, "rig-draw-mesh", [{ target: bend, n: 1, at: "bottom" }], null, 0, work);
-    await bend.click();
+    await shot(page, "rig-draw-mesh", null, 0, work);
     await frame(page, 12);
     const move = async (from, to) => drag(page, await at(...from), await at(...to));
     await move([1090, 590], [1010, 60]);
@@ -421,7 +419,7 @@ export default {
     const page = await openApp(browser);
     await example(page, "Head Turn");
     await layerRow(page, "Head").click();
-    await tool(page, "Warp Mesh");
+    await tool(page, "Warp");
     await page.waitForTimeout(150);
     await shot(page, "warp", page.locator(".canvas-area"));
     const section = page

@@ -25,6 +25,7 @@ import {
   hasToolSize,
   rasterBrushOf,
   selectionBounds,
+  warpOf,
   type Editor,
   type EditorState,
   type FillGap,
@@ -38,7 +39,7 @@ import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
 import { ScenesMenu } from "./ScenesMenu";
 import { TransformFields, type TransformFieldGroup } from "./TransformFields";
-import { DrawMeshFields, ToolSizeField, GradientTypeFields, PointWidthField } from "./ToolSettings";
+import { WarpFields, ToolSizeField, GradientTypeFields, PointWidthField } from "./ToolSettings";
 import { ALL_STYLE_PARTS, StyleFields, selectedStyleShapes, type StylePart } from "./StyleFields";
 import { BrushFields } from "./BrushFields";
 import { PerspectiveOptions } from "./PerspectiveOptions";
@@ -100,9 +101,9 @@ const LIQUIFY_BUTTONS: { mode: LiquifyMode; label: string; title: string }[] = [
 ];
 /**
  * Katmanın kendisiyle de çalışan ya da kendi katman uyarısı olan araçlar: vektör katmanı uyarısı
- * göstermez (Rotate katmanı döndürür, Scale ölçekler; Warp Mesh warp katmanında çalışır, v2.16).
+ * göstermez (Rotate katmanı döndürür, Scale ölçekler; Warp aracının kendi ipucu var).
  */
-const LAYER_TOOLS = new Set(["rotate", "scale", "warp-mesh", "draw-mesh"]);
+const LAYER_TOOLS = new Set(["rotate", "scale", "warp-mesh"]);
 
 /**
  * Araca göre seçenek çubuğundaki dönüşüm alanları (v2.5). Move aracında nokta seçiliyse
@@ -341,11 +342,16 @@ export function OptionsBar({
           : shapesSelected && tool.id === "gradient"
             ? ["fill"]
             : (TOOL_STYLE[tool.id] ?? []);
+  // Warp: 0. karede çizilen ağ kurulur, gerisinde bükülür (yumuşak seçim yalnızca bükerken).
+  const bendable = warpOf(doc, layer);
+  const drawsMesh = keyFrame === 0 && bendable?.mesh.net !== undefined;
   const sizeTool =
     hasToolSize(tool.id) &&
     (tool.id === "paint-weights"
       ? paintableWeights(doc, layer)
-      : layer?.type === (tool.id === "warp-mesh" ? "warp" : "vector"))
+      : tool.id === "warp-mesh"
+        ? bendable && !drawsMesh
+        : layer?.type === "vector")
       ? tool.id
       : null;
 
@@ -569,15 +575,14 @@ export function OptionsBar({
               </div>
             );
           })()}
-        {tool.id === "draw-mesh" && (
-          <DrawMeshFields doc={doc} layer={layer} editor={editor} editorState={editorState} />
-        )}
-        {tool.id === "warp-mesh" && layer?.type !== "warp" && (
-          <p className="hint warn">
-            {t(
-              "Warp Mesh works on warp layers. Draw lines over a picture with Draw Mesh, choose More layer types (+ ▾) ▸ Warp under the layer list for an even grid, or select an existing warp layer.",
-            )}
-          </p>
+        {tool.id === "warp-mesh" && (
+          <WarpFields
+            doc={doc}
+            layer={layer}
+            frame={keyFrame}
+            editor={editor}
+            editorState={editorState}
+          />
         )}
         {tool.id === "paint-weights" &&
           (!paintableWeights(doc, layer) ? (

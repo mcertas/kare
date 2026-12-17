@@ -9,16 +9,16 @@ follows [Semantic Versioning](https://semver.org/).
 
 - **Separate pieces** (Shape section and right-click menu): makes the parts of a shape that don't touch into
   shapes of their own; the opposite of **Combine**.
-- **Draw Mesh: bend imported pictures.** Draw lines over a picture, then drag the points with Warp Mesh to
-  raise an arm or wag a tail, like Smart Warp in Moho. The mesh can cover only a part of the picture, and
-  its points are animated with keys, actions and dials
-  ([ADR 0089](docs/adr/0089-drawn-warp-mesh.md)).
+- **Bend imported pictures:** with the **Warp** tool (G, before: Warp Mesh), draw lines over a picture on
+  frame 0, then drag their points on later frames to raise an arm or wag a tail, like Smart Warp in Moho.
+  The mesh can cover only a part of the picture, and its points are animated with keys, actions and dials
+  ([ADR 0089](docs/adr/0089-drawn-warp-mesh.md), [ADR 0091](docs/adr/0091-one-warp-tool.md)).
 - **Scale** tool, next to Move and Rotate: makes the selected points or a clicked shape bigger or
   smaller, or the whole layer when nothing is selected. Corners keep the proportions, sides change only
   the width or height, **Alt** keeps the opposite side in place, and the options bar has exact **W** and
   **H** fields ([ADR 0087](docs/adr/0087-simplify-strength-and-scale.md)).
 - **Brush size in the options bar** for Liquify, Blob, Erase, Magnet and Paint Weights, and **Soft
-  radius** for Line Width and Warp Mesh; before, only **[** and **]** changed them and nothing showed the
+  radius** for Line Width and Warp; before, only **[** and **]** changed them and nothing showed the
   value. Line Width also has the exact **Thickness %** of the selected points, and Gradient has **Linear**
   and **Radial** buttons and the colors of the shape you click.
 - **Strength** for Simplify (0–100) in the options bar, with a slider and a count such as "48 → 12

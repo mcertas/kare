@@ -9,6 +9,8 @@ describe("araç boyları editör durumunda", () => {
     for (const id of ids) {
       const h = createHarness();
       const size = () => h.editor.getState().toolSizes[id];
+      // Warp 0. karede ağ çizer; yumuşak seçim bükerken, sonraki karelerdedir.
+      h.editor.setFrame(1);
       h.editor.setTool(id);
       const before = size();
       h.key("]");

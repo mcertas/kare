@@ -8,7 +8,7 @@ grid.
 
 1. Import a picture with **File → Import → Image…** and keep its layer active. A PNG with a transparent
    background works best.
-2. Go to frame 0, the setup frame, and pick **Draw Mesh**.
+2. Go to frame 0, the setup frame, and pick **Warp** (**G**).
 3. Click around the part that should move. Each click adds a point connected to the one before. Place
    points on both sides of a joint, such as above and below an elbow.
 4. Click the first point again to close the outline. Press **Esc** to start a new line somewhere else.
@@ -20,14 +20,14 @@ kare puts the picture in a **warp layer** by itself. While you draw:
 
 - Click a **point** to connect the line to it.
 - Click a **line** to add a point on it. Where two lines cross, kare adds a point.
-- Drag a **point** to place it better. The picture doesn't bend yet.
+- Drag a **point** to place it better. The picture doesn't bend yet. **Shift**+click selects several points
+  to place them together.
 - Select a point and press **Delete** to remove it.
 
 ## Bend the picture
 
-1. Click **Bend the picture** in the options bar (1), or pick **Warp Mesh** (**G**).
-2. Go to a later frame.
-3. Drag the points. The picture follows, and kare adds the keys.
+1. Go to a later frame. Keep the same tool.
+2. Drag the points. The picture follows, and kare adds the keys.
 
 <img src="../images/rig-draw-mesh-bent.png" alt="The arm raised by dragging the points of the mesh" width="1100">
 
@@ -35,8 +35,8 @@ Select several points with **Shift**+click or a box to move them together. **Sof
 bar makes the points around them follow. **Reset mesh** in the **Warp** section puts the points back where
 you drew them.
 
-On frame 0, dragging with Warp Mesh changes the resting shape of the picture; dragging with Draw Mesh only
-moves the mesh.
+What the tool does depends on the frame: on frame 0 it draws and places the mesh, on later frames it bends
+the picture. You can go back to frame 0 at any time to add or move points; the animation stays.
 
 ## Tips
 

@@ -18,8 +18,7 @@ import { createShapeTool } from "./tools/shapes";
 import { createTextTool } from "./tools/text";
 import { createLiquifyTool } from "./tools/liquify";
 import { createTransformLayerTool } from "./tools/transform-layer";
-import { createDrawMeshTool } from "./tools/draw-mesh";
-import { createWarpMeshTool } from "./tools/warp-mesh";
+import { createWarpTool } from "./tools/warp";
 import { createCameraTool } from "./tools/camera";
 import { createPerspectiveTool } from "./tools/perspective";
 import { createScaleBoneTool } from "./tools/scale-bone";
@@ -35,6 +34,7 @@ export * from "./editor";
 export * from "./editing-store";
 export * from "./points";
 export * from "./bones";
+export { warpOf } from "./tools/warp";
 export { NEW_TEXT } from "./tools/text";
 export { createLiquifyTool, liquifyFalloff, liquifyStep } from "./tools/liquify";
 export { createPerspectiveTool, dragPerspective, perspectivePartAt } from "./tools/perspective";
@@ -60,8 +60,7 @@ export {
   createShapeTool,
   createSimplifyTool,
   createTransformLayerTool,
-  createWarpMeshTool,
-  createDrawMeshTool,
+  createWarpTool,
   createCameraTool,
   createWeldTool,
   createPaintBrushTool,
@@ -117,8 +116,7 @@ export function createDefaultTools(): ToolRegistry {
     createScaleBoneTool(),
     createBoneStrengthTool(),
     createPaintWeightsTool(),
-    createWarpMeshTool(),
-    createDrawMeshTool(),
+    createWarpTool(),
     createCameraTool(),
     createPerspectiveTool(),
   ]);

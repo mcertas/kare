@@ -1,6 +1,7 @@
 import { setWarpPointPositions, warpPoints, type Id, type ResolvedWarpLayer } from "@kare/core";
 import { invert, transformPoint, type Rect, type Vec2 } from "@kare/geometry";
-import type { Tool, ToolContext, ToolPointerEvent } from "../tool";
+import type { ToolContext, ToolPointerEvent } from "../tool";
+import type { ToolMode } from "./warp";
 
 /** Tıklama toleransı, ekran pikseli. */
 const HIT_RADIUS_PX = 6;
@@ -102,7 +103,7 @@ function movedPoints(
  * kaydırır. Izgara noktaları şekil noktaları gibi otomatik anahtar alır; aksiyon düzenlerken
  * aksiyona yazılır (kadranla sürülen büküm).
  */
-export function createWarpMeshTool(): Tool {
+export function createMeshBending(): ToolMode {
   let drag: Drag | null = null;
   let box: { readonly start: Vec2; readonly end: Vec2; readonly additive: boolean } | null = null;
   let hover: Id | null = null;
@@ -124,12 +125,6 @@ export function createWarpMeshTool(): Tool {
     };
 
   return {
-    id: "warp-mesh",
-    label: "Warp Mesh",
-    shortcut: "g",
-    cursor: "default",
-    hint: "Select a warp layer, then drag its mesh points to bend everything inside it. Shift+click adds to the selection; drag on empty space to box-select. ] turns on soft selection (nearby points follow less) and grows it, [ shrinks or turns it off. Edit an action to drive the bend with a dial.",
-
     pointerDown(e, ctx) {
       const warp = ctx.resolvedWarpLayer();
       if (!warp) return;

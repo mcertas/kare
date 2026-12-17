@@ -53,7 +53,7 @@ export function moreLayerItems(
       hint:
         active === null
           ? t("Select a layer first: Warp wraps the active layer in a bendable mesh")
-          : t("Wraps the active layer in a bendable mesh; drag its points with Warp Mesh (G)"),
+          : t("Wraps the active layer in a bendable mesh; drag its points with Warp (G)"),
       disabled: active === null,
       onSelect: () => {
         if (active === null) return;

@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-12-17
+- Changed: the two tools of point 4 became one, see [ADR 0091](0091-one-warp-tool.md).
 
 ## Context
 

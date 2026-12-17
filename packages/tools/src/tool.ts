@@ -429,7 +429,7 @@ export interface ToolOverlay {
   readonly paintStroke?: OverlayPaintStroke;
   /** Bırakılmış, resme işlenmesi süren izler (dünya koordinatında). */
   readonly pendingStrokes?: readonly OverlayPaintStroke[];
-  /** Çizilmekte olan ağ çizgisi, dünya koordinatında (Draw Mesh). */
+  /** Çizilmekte olan ağ çizgisi, dünya koordinatında (Warp). */
   readonly meshPreview?: Segment;
   /** Üzerine gelinen warp ızgarası noktası (vurgulanır). */
   readonly hoverMeshPointId?: Id | null;

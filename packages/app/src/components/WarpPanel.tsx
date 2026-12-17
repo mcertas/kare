@@ -26,8 +26,8 @@ interface WarpPanelProps {
   selection: ReadonlySet<Id>;
   frame: number;
   interpolation: string;
-  /** Araç seçer (Draw Mesh, Warp Mesh). */
-  onTool: (id: string) => void;
+  /** Warp aracını seçer (ağ türü değişince). */
+  onWarpTool: () => void;
 }
 
 /** Ağı kaldıran işlemden önce, ağın anahtarları varsa sorar; iş yapılacaksa `true`. */
@@ -53,7 +53,7 @@ export function WarpPanel({
   selection,
   frame,
   interpolation,
-  onTool,
+  onWarpTool,
 }: WarpPanelProps) {
   const { cols, rows, net } = layer.mesh;
   const points = warpPoints(layer.mesh);
@@ -65,9 +65,13 @@ export function WarpPanel({
   return (
     <PanelSection id="warp" title={t("Warp · {name}", { name: layer.name })}>
       <p className="hint">
-        {t(
-          "Drag mesh points with Warp Mesh (G) to bend everything in this layer. ] turns on soft selection, [ turns it down. To bend with a dial, edit an action and move the mesh there.",
-        )}
+        {net
+          ? t(
+              "Draw the mesh with Warp (G) on frame 0. On later frames, drag its points to bend everything in this layer. To bend with a dial, edit an action and move the points there.",
+            )
+          : t(
+              "Drag mesh points with Warp (G) to bend everything in this layer. ] turns on soft selection, [ turns it down. To bend with a dial, edit an action and move the mesh there.",
+            )}
       </p>
       <div className="layer-actions">
         <button
@@ -75,14 +79,14 @@ export function WarpPanel({
           title={
             net
               ? t("Remove the drawn mesh and bend with an even grid again")
-              : t("Replace the grid with a mesh you draw over the picture (Draw Mesh)")
+              : t("Replace the grid with a mesh you draw over the picture")
           }
           onClick={() =>
             void rebuild(() => {
               mainStore.execute(
                 net ? removeWarpNet(mainDoc, layer.id) : startWarpNet(mainDoc, layer.id),
               );
-              onTool(net ? "warp-mesh" : "draw-mesh");
+              onWarpTool();
             })
           }
         >

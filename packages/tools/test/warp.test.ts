@@ -25,7 +25,7 @@ function warped() {
   return { h, center, meshOf };
 }
 
-describe("Warp Mesh aracı", () => {
+describe("Warp aracı, ızgara", () => {
   it("noktayı sürüklemek tek undo adımında taşır; 0. karede kayıtlı konumu değiştirir", () => {
     const { h, center, meshOf } = warped();
     const steps = h.undoSteps();

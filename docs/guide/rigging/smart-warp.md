@@ -16,11 +16,11 @@ bend a drawing — for example, to turn a head.
 2. Under the layer list, choose **More layer types → Warp**.
 
 kare wraps the layer in a new warp layer with a 4 × 4 mesh that reaches a little beyond the drawing,
-selects it and switches to the **Warp Mesh** tool (**G**).
+selects it and switches to the **Warp** tool (**G**).
 
-## Bend with the Warp Mesh tool
+## Bend with the Warp tool
 
-1. Make the warp layer active and pick **Warp Mesh** (**G**).
+1. Make the warp layer active and pick **Warp** (**G**).
 2. Click a mesh point to select it. **Shift**+click adds to the selection; drag on empty space to
    select with a box; **Ctrl+A** selects all points.
 3. Drag the selected points. Arrow keys nudge them by 1 unit (10 with **Shift**).
@@ -67,7 +67,7 @@ the mesh's keys (also those in actions) are removed, so kare asks first.
 3. On a bone layer, draw a bone to use as the dial. Select it with **Manipulate Bones** and click
    **New action** in **Animation → Actions…**. Name the action "Turn Right" and set **From°** and
    **To°** to 0 and 45.
-4. Make the warp layer active. On the action's last frame, use **Warp Mesh** (with soft selection if
+4. Make the warp layer active. On the action's last frame, use **Warp** (with soft selection if
    you like) to push the features to the right and squeeze that side of the face.
 5. Click **Done**. Select the dial bone again and make a second action, "Turn Left", from 0 to −45.
    Bend the mesh to the left on its last frame.

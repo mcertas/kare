@@ -7,7 +7,6 @@ import {
   moveNetRest,
   nextLayerName,
   startWarpNet,
-  locateLayer,
   warpField,
   warpPoint,
   warpPoints,
@@ -16,15 +15,18 @@ import {
   type WarpLayer,
 } from "@kare/core";
 import { invert, transformPoint, type Vec2 } from "@kare/geometry";
-import type { Tool, ToolContext, ToolPointerEvent } from "../tool";
+import type { ToolContext, ToolPointerEvent } from "../tool";
+import { warpOf, type ToolMode } from "./warp";
 
-// Draw Mesh (ADR 0089): resmin üstüne nokta ve çizgi çizerek warp ağını kurar. Bükme işi
-// Warp Mesh aracınındır; bu araç yalnızca ağı resme oturtur, resmi bükmez.
+// Warp aracının 0. karedeki kipi (ADR 0089, 0091): resmin üstüne nokta ve çizgi çizerek ağı kurar.
+// Ağı resme oturtur, resmi bükmez.
 
 /** Nokta ve çizgi yakalama, ekran pikseli. */
 const HIT_PX = 8;
 /** Bu kadar kayan basış hâlâ tıklamadır. */
 const CLICK_PX = 3;
+/** Shift ile ok tuşunun adımı. */
+const NUDGE_LARGE = 10;
 
 /** Bükülmüş `at` noktasının dinlenme yeri: bükümün tersi, yaklaştırarak. */
 function unwarp(layer: WarpLayer, at: Vec2): Vec2 {
@@ -38,7 +40,7 @@ function unwarp(layer: WarpLayer, at: Vec2): Vec2 {
   return rest;
 }
 
-export function createDrawMeshTool(): Tool {
+export function createMeshDrawing(): ToolMode {
   let drag: {
     readonly layerId: Id;
     readonly ids: ReadonlySet<Id>;
@@ -49,12 +51,10 @@ export function createDrawMeshTool(): Tool {
   } | null = null;
   let hover: Vec2 | null = null;
 
-  /** Etkin katmanın çizilen ağı: kendisi ya da (içindeki resim etkinse) doğrudan üstü. */
+  /** Etkin katmanın çizilen ağı. */
   const netLayer = (ctx: ToolContext): WarpLayer | null => {
-    const node = ctx.activeNode();
-    if (!node) return null;
-    const layer = node.type === "warp" ? node : locateLayer(ctx.doc().layers, node.id)?.parent;
-    return layer?.type === "warp" && layer.mesh.net ? layer : null;
+    const warp = warpOf(ctx.doc(), ctx.activeNode());
+    return warp?.mesh.net ? warp : null;
   };
 
   const local = (ctx: ToolContext, layerId: Id, p: Vec2): Vec2 => {
@@ -104,29 +104,12 @@ export function createDrawMeshTool(): Tool {
   };
 
   return {
-    id: "draw-mesh",
-    label: "Draw Mesh",
-    shortcut: "",
-    cursor: "crosshair",
-    hint: "Draw lines over a picture to bend it: click to add connected points along the parts that should move, click a point to connect to it, click a line to add a point on it, drag a point to place it better. Esc: start a new line. Then bend the picture with Warp Mesh (G). Works on frame 0, the setup frame.",
-
     pointerDown(e, ctx) {
       const node = ctx.activeNode();
       if (!node) return;
-      if (ctx.frame() !== 0) {
-        ctx.notify(
-          "Draw the mesh on frame 0, the setup frame. On other frames, bend it with Warp Mesh (G).",
-        );
-        return;
-      }
       const transaction = ctx.beginTransaction();
       let layer = netLayer(ctx);
-      if (layer && layer.id !== node.id) ctx.setActiveLayer(layer.id);
       if (!layer) {
-        if (node.type === "warp") {
-          ctx.notify("This warp has a grid. Choose Draw a mesh instead in the options bar.");
-          return;
-        }
         const { command, layerId } = wrapInWarpLayer(
           ctx.doc(),
           node.id,
@@ -143,6 +126,14 @@ export function createDrawMeshTool(): Tool {
       const start = local(ctx, layer.id, e.worldPoint);
       const hit = hitPoint(ctx, layer, e);
       let id = hit;
+      const selection = new Set(ctx.selection());
+      if (hit && e.shiftKey) {
+        if (!selection.delete(hit)) selection.add(hit);
+        ctx.setSelection(selection);
+        return;
+      }
+      // Birkaç nokta seçiliyken birini tutmak hepsini taşır.
+      const group = hit !== null && selection.size > 1 && selection.has(hit);
       if (hit) {
         if (from !== undefined && from !== hit) {
           ctx.execute(linkNetPoints(ctx.doc(), layer.id, from, hit), transaction);
@@ -165,10 +156,10 @@ export function createDrawMeshTool(): Tool {
         );
       }
       if (id === null) return;
-      ctx.setSelection([id]);
+      if (!group) ctx.setSelection([id]);
       drag = {
         layerId: layer.id,
-        ids: new Set([id]),
+        ids: group ? selection : new Set([id]),
         transaction,
         start,
         startWorld: e.worldPoint,
@@ -204,11 +195,32 @@ export function createDrawMeshTool(): Tool {
       ctx.invalidate();
     },
 
+    keyDown(e, ctx) {
+      const layer = netLayer(ctx);
+      const selection = ctx.selection();
+      if (!layer || selection.size === 0) return false;
+      const step = e.shiftKey ? NUDGE_LARGE : 1;
+      const by: Record<string, Vec2> = {
+        ArrowLeft: { x: -step, y: 0 },
+        ArrowRight: { x: step, y: 0 },
+        ArrowUp: { x: 0, y: -step },
+        ArrowDown: { x: 0, y: step },
+      };
+      const delta = by[e.key];
+      if (!delta) return false;
+      const origin = local(ctx, layer.id, { x: 0, y: 0 });
+      const p = local(ctx, layer.id, delta);
+      ctx.execute(
+        moveNetRest(ctx.doc(), layer.id, selection, { x: p.x - origin.x, y: p.y - origin.y }),
+      );
+      return true;
+    },
+
     overlay(ctx) {
       const layer = netLayer(ctx);
       const from = chainEnd(ctx, layer);
       const p = warpPoints(layer?.mesh).find((q) => q.id === from);
-      if (drag || !layer || !p || !hover || ctx.frame() !== 0) return {};
+      if (drag || !layer || !p || !hover) return {};
       return { meshPreview: { a: transformPoint(ctx.worldMatrix(layer.id), p), b: hover } };
     },
 
