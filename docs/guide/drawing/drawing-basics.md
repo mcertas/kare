@@ -54,8 +54,8 @@ inserted there without changing the shape.
 
 ## Draw rectangles, ellipses and polygons
 
-1. Pick **Rectangle** (**R**), **Ellipse** (**E**), **Triangle** (**Z**) or **Polygon**
-   (**Y**).
+1. Pick **Shapes** on the toolbar, then the kind of shape in the options bar: **Rectangle** (**R**),
+   **Ellipse** (**E**), **Triangle** (**Z**) or **Polygon** (**Y**). The letters pick them directly.
 2. Drag on the canvas. The shape fills the box you drag.
    - Hold **Shift** for a square, a circle, or a shape as wide as it is tall.
    - Hold **Alt** to draw from the center out.

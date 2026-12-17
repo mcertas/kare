@@ -81,7 +81,7 @@ test("a drawing outside the skeleton can be put in and bound; Shift+N offers fra
   page,
 }) => {
   await open(page);
-  await tool(page, "Rectangle");
+  await tool(page, "Shapes");
   const canvas = await page.getByLabel("Drawing canvas").boundingBox();
   if (!canvas) throw new Error("tuval yok");
   const at = (x: number, y: number) =>

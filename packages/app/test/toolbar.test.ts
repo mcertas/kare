@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { arrangeTools } from "../src/components/Toolbar";
 
 describe("araç çubuğu düzeni", () => {
-  it("ilişkili araçlar yan yana; her varsayılan araç bir kez yer alır", () => {
+  it("ilişkili araçlar yan yana; şekiller tek düğmede", () => {
     const tools = createDefaultTools().list();
     const cells = arrangeTools(tools).map((t) => (t === "separator" ? "|" : (t?.id ?? null)));
     // Gruplar çizgiyle ayrılır; her grupta satırlar ikişer hücre.
@@ -18,7 +18,7 @@ describe("araç çubuğu düzeni", () => {
       ["select", "lasso", "move", "rotate", "scale", "transform-layer"],
       ["add-point", "curve", "pencil", "blob", "paint-bucket", "gradient", "erase", "simplify"],
       ["line-width", "hide-edge", "delete-edge", "weld", "magnet", ""],
-      ["rectangle", "ellipse", "triangle", "polygon", "text", ""],
+      ["rectangle", "text"],
       ["paint-brush", "raster-eraser"],
       ["pivot", "warp-mesh"],
       ["camera", "perspective"],
@@ -31,6 +31,18 @@ describe("araç çubuğu düzeni", () => {
         "paint-weights",
       ],
     ]);
+  });
+
+  it("şekil düğmesinde en son kullanılan şekil durur; öbürleri ayrıca eklenmez", () => {
+    const ids = arrangeTools(createDefaultTools().list(), "polygon").flatMap((c) =>
+      c && c !== "separator" ? [c.id] : [],
+    );
+    expect(
+      ids.filter((id) => ["rectangle", "ellipse", "triangle", "polygon"].includes(id)),
+    ).toEqual(["polygon"]);
+    // Şekiller dışındaki her araç bir kez yer alır.
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toHaveLength(createDefaultTools().list().length - 3);
   });
 
   it("listede olmayan araçlar sona eklenir; tek kalanın yanı boş", () => {

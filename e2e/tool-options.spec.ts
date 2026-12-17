@@ -34,7 +34,7 @@ test("the options bar shows only what the tool uses", async ({ page }) => {
   for (const [name, expected] of [
     ["Pencil", all],
     ["Add Point", all],
-    ["Rectangle", all],
+    ["Shapes", all],
     ["Paint Bucket", "fill stroke width"],
     ["Blob", "fill size"],
     ["Erase", "size"],
@@ -48,7 +48,7 @@ test("the options bar shows only what the tool uses", async ({ page }) => {
     ["Select", ""],
   ] as const) {
     await tool(page, name);
-    await expect(bar).toContainText(name);
+    await expect(bar).toContainText(name === "Shapes" ? "Rectangle" : name);
     expect(await shown(), name).toBe(expected);
   }
 });
@@ -70,7 +70,7 @@ test("Magnet size, point thickness and gradient type", async ({ page }) => {
     await page.mouse.move(c.x + dx, c.y + 60, { steps: 5 });
     await page.mouse.up();
   };
-  await tool(page, "Rectangle");
+  await tool(page, "Shapes");
   await drag(100);
 
   await tool(page, "Line Width");
@@ -121,4 +121,33 @@ test("pieces cut with Erase move on their own", async ({ page }) => {
   await expect(bar).toContainText("1 shape");
   await page.keyboard.press("Control+a");
   await expect(bar).toContainText("2 shapes");
+});
+
+test("ready-made shapes share one button; the kind is picked in the options bar", async ({
+  page,
+}) => {
+  await open(page);
+  const bar = page.getByRole("toolbar", { name: "Tool options" });
+  const tools = page.getByRole("navigation", { name: "Tools" });
+  for (const name of ["Rectangle", "Ellipse", "Triangle", "Polygon"]) {
+    await expect(tools.getByRole("button", { name, exact: true })).toHaveCount(0);
+  }
+  await tool(page, "Shapes");
+  const kind = (name: string) => bar.getByRole("button", { name, exact: true });
+  await expect(kind("Rectangle")).toHaveAttribute("aria-pressed", "true");
+  await kind("Polygon").click();
+  await expect(bar.getByRole("spinbutton", { name: "Sides" })).toBeVisible();
+  await expect(tools.getByRole("button", { name: "Shapes" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  // Düğme en son kullanılan şekli hatırlar; harf kısayolları da çalışır.
+  await tool(page, "Select");
+  await tool(page, "Shapes");
+  await expect(kind("Polygon")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("e");
+  await expect(kind("Ellipse")).toHaveAttribute("aria-pressed", "true");
+  await tool(page, "Select");
+  await tool(page, "Shapes");
+  await expect(kind("Ellipse")).toHaveAttribute("aria-pressed", "true");
 });

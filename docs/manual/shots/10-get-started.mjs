@@ -61,8 +61,9 @@ export default {
       page,
       "first-ellipse",
       [
-        { target: page.getByRole("button", { name: "Ellipse", exact: true }), n: 1, at: "right" },
-        { point: { x: to.x + 10, y: (from.y + to.y) / 2 }, n: 2, at: "right" },
+        { target: page.getByRole("button", { name: "Shapes", exact: true }), n: 1, at: "right" },
+        { target: page.getByRole("button", { name: "Ellipse", exact: true }), n: 2, at: "bottom" },
+        { point: { x: to.x + 10, y: (from.y + to.y) / 2 }, n: 3, at: "right" },
       ],
       null,
       0,

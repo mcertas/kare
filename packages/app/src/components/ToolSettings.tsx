@@ -7,7 +7,10 @@ import {
   type VectorLayer,
 } from "@kare/core";
 import { TOOL_SIZES, warpOf, type Editor, type EditorState, type ToolSizeId } from "@kare/tools";
-import { t } from "../i18n";
+import { useEffect } from "react";
+import { t, translate } from "../i18n";
+import { rememberShape, SHAPE_TOOLS } from "../shapeTools";
+import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
 
 // Seçenek çubuğunda araçların kendi ayarları: fırça boyu, yumuşak seçim, nokta kalınlığı ve
@@ -184,5 +187,39 @@ export function WarpFields({
         ? t("Click along the parts of {layer} that should bend", { layer: layer.name })
         : t("{n} points · go to a later frame and drag them to bend", { n: count })}
     </span>
+  );
+}
+
+/** Çizilecek hazır şekil: dikdörtgen, elips, üçgen ya da çokgen. */
+export function ShapePicker({
+  editor,
+  active,
+}: {
+  readonly editor: Editor;
+  readonly active: string;
+}) {
+  // Araç çubuğundaki Shapes düğmesi bir dahaki sefere bunu açar (kısayolla seçilince de).
+  useEffect(() => rememberShape(active), [active]);
+  return (
+    <div className="tool-options lasso-shapes" role="group" aria-label={t("Shape to draw")}>
+      {SHAPE_TOOLS.map((id) => {
+        const tool = editor.tools.get(id);
+        if (!tool) return null;
+        const label = translate(tool.label);
+        return (
+          <button
+            key={id}
+            type="button"
+            className={`icon-button ${id === active ? "active" : ""}`}
+            aria-label={label}
+            aria-pressed={id === active}
+            title={`${label}\n${translate(tool.hint)}`}
+            onClick={() => editor.setTool(id)}
+          >
+            <Icon name={id} size={18} />
+          </button>
+        );
+      })}
+    </div>
   );
 }

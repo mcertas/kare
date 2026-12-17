@@ -70,7 +70,7 @@ test("draw, animate, save, reopen and export", async ({ page, browser }) => {
   await openApp(page);
 
   // Dikdörtgen çiz.
-  await page.getByRole("button", { name: "Rectangle" }).click();
+  await page.getByRole("button", { name: "Shapes" }).click();
   await drag(page, await canvasPoint(page, -80, -60), await canvasPoint(page, 80, 60));
   await expect.poll(() => undoTitle(page)).toContain("Add shape");
 

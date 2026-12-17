@@ -66,6 +66,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **One Shapes button** on the toolbar for Rectangle, Ellipse, Triangle and Polygon; pick the kind in the
+  options bar. The button remembers the last one, and the letters R, E, Z and Y still work.
 - **Paint Brush draws smooth, clean lines** on raster layers: tremor is filtered out, fast curves stay round
   and edges are soft. A light touch of the pen is now fainter as well as thinner, like a real pencil
   (**Fade** in the options bar turns this off). The default size is 5

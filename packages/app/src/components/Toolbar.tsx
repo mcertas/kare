@@ -3,8 +3,12 @@ import { Icon } from "./Icon";
 import { useMenu } from "./MenuHost";
 import { t, translate } from "../i18n";
 import { toolMenu } from "../menus/toolMenu";
+import { isShapeTool, lastShape } from "../shapeTools";
 
 // Araç simgeleri arayüze aittir (Icon.tsx); araç kaydı yalnızca davranışı tanımlar.
+
+/** Şekil düğmesinin yeri: yerine en son kullanılan şekil aracı gelir. */
+const SHAPES = "shapes";
 
 /**
  * Araç çubuğu iki sütundur; her satırda birbiriyle ilişkili iki araç yan yana durur. Gruplar
@@ -29,11 +33,8 @@ const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
     ["delete-edge", "weld"],
     ["magnet", ""],
   ],
-  [
-    ["rectangle", "ellipse"],
-    ["triangle", "polygon"],
-    ["text", ""],
-  ],
+  // Hazır şekiller tek düğmede; türü seçenek çubuğunda seçilir.
+  [[SHAPES, "text"]],
   // Raster çizim (v2.0).
   [["paint-brush", "raster-eraser"]],
   [["pivot", "warp-mesh"]],
@@ -54,9 +55,13 @@ export function toolTitle(tool: Tool, shortcut: string | undefined): string {
 /** Araç çubuğunun hücreleri: araç, boş hücre (`null`) ya da gruplar arası çizgi. */
 export type ToolbarCell = Tool | null | "separator";
 
-/** Araçları gruplar ve satırlar halinde dizer; eşi kayıtlı olmayan aracın yanı boş kalır. */
-export function arrangeTools(tools: readonly Tool[]): ToolbarCell[] {
-  const byId = new Map(tools.map((t) => [t.id, t]));
+/**
+ * Araçları gruplar ve satırlar halinde dizer; eşi kayıtlı olmayan aracın yanı boş kalır. Şekil
+ * araçlarından yalnızca `shape` görünür.
+ */
+export function arrangeTools(all: readonly Tool[], shape = "rectangle"): ToolbarCell[] {
+  const tools = all.filter((t) => !isShapeTool(t.id) || t.id === shape);
+  const byId = new Map(tools.map((t) => [t.id === shape ? SHAPES : t.id, t]));
   const placed = new Set<string>();
   const groups: (Tool | null)[][] = [];
   for (const group of TOOL_GROUPS) {
@@ -87,9 +92,10 @@ interface ToolbarProps {
 
 export function Toolbar({ tools, activeId, onSelect, shortcutFor }: ToolbarProps) {
   const menu = useMenu();
+  const shape = isShapeTool(activeId) ? activeId : lastShape();
   return (
     <nav className="toolbar" aria-label={t("Tools")}>
-      {arrangeTools(tools).map((tool, index) =>
+      {arrangeTools(tools, shape).map((tool, index) =>
         tool === "separator" ? (
           <hr key={`separator-${index}`} className="tool-separator" />
         ) : tool === null ? (
@@ -100,8 +106,12 @@ export function Toolbar({ tools, activeId, onSelect, shortcutFor }: ToolbarProps
             type="button"
             className="tool-button"
             aria-pressed={tool.id === activeId}
-            title={toolTitle(tool, shortcutFor?.(tool.id))}
-            aria-label={translate(tool.label)}
+            title={
+              tool.id === shape
+                ? `${t("Shapes")}: ${toolTitle(tool, shortcutFor?.(tool.id))}`
+                : toolTitle(tool, shortcutFor?.(tool.id))
+            }
+            aria-label={tool.id === shape ? t("Shapes") : translate(tool.label)}
             onClick={() => onSelect(tool.id)}
             onContextMenu={(e) => menu.open(e, translate(tool.label), (env) => toolMenu(env, tool))}
           >

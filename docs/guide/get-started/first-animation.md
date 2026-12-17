@@ -24,10 +24,11 @@ The frame ruler under the controls now ends at frame 24.
 
 ## 2. Draw the ball
 
-1. On the toolbar at the left, click the **Ellipse** tool (1), or press **E**.
-2. Hold **Shift** and drag near the top of the page (2). Shift keeps the ellipse round.
+1. On the toolbar at the left, click **Shapes** (1), then **Ellipse** (2) in the options bar. Or press
+   **E**.
+2. Hold **Shift** and drag near the top of the page (3). Shift keeps the ellipse round.
 
-<img src="../images/first-ellipse.png" alt="The Ellipse tool and a circle drawn at the top of the page" width="1100">
+<img src="../images/first-ellipse.png" alt="The Shapes button, Ellipse in the options bar and a circle drawn at the top of the page" width="1100">
 
 The circle is drawn on **Layer 1**, the layer that every new project starts with. The four small
 squares on it are its **points**; you can drag them later to change its shape.

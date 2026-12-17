@@ -52,7 +52,8 @@ test("Simplify: Strength updates the clicked shape and brings points back", asyn
 test("Scale: handles and the size fields resize the clicked shape", async ({ page }) => {
   await open(page);
   const c = await center(page);
-  await tool(page, "Ellipse");
+  await tool(page, "Shapes");
+  await page.getByRole("button", { name: "Ellipse", exact: true }).click();
   await page.mouse.move(c.x - 60, c.y - 40);
   await page.mouse.down();
   await page.mouse.move(c.x + 60, c.y + 40, { steps: 4 });

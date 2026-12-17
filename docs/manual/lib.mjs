@@ -82,8 +82,16 @@ export function layerRow(page, name) {
   return page.locator(".layer-row").filter({ has: page.getByText(name, { exact: true }) });
 }
 
+/** Araç çubuğundan araç; hazır şekiller Shapes düğmesinden sonra seçenek çubuğunda seçilir. */
 export async function tool(page, name) {
-  await page.locator(".toolbar").getByRole("button", { name, exact: true }).click();
+  const shape = ["Rectangle", "Ellipse", "Triangle", "Polygon"].includes(name);
+  await page
+    .locator(".toolbar")
+    .getByRole("button", { name: shape ? "Shapes" : name, exact: true })
+    .click();
+  if (shape) {
+    await page.locator(".options-bar").getByRole("button", { name, exact: true }).click();
+  }
 }
 
 export async function frame(page, n) {

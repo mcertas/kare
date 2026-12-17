@@ -52,7 +52,7 @@ const tool = (page: Page, name: string) =>
 
 test("right-click a shape: it is selected and its commands work", async ({ page }) => {
   await emptyProject(page);
-  await tool(page, "Rectangle");
+  await tool(page, "Shapes");
   await drag(page, [-120, -40], [-40, 40]);
   await drag(page, [40, -40], [120, 40]);
   await tool(page, "Select");
@@ -73,7 +73,7 @@ test("right-click a shape: it is selected and its commands work", async ({ page 
 
 test("an edge and a point have their own commands", async ({ page }) => {
   await emptyProject(page);
-  await tool(page, "Rectangle");
+  await tool(page, "Shapes");
   await drag(page, [-60, -40], [60, 40]);
   await tool(page, "Select");
   await rightClick(page, 0, -40);

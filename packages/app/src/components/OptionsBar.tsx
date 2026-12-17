@@ -38,11 +38,18 @@ import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
 import { ScenesMenu } from "./ScenesMenu";
 import { TransformFields, type TransformFieldGroup } from "./TransformFields";
-import { WarpFields, ToolSizeField, GradientTypeFields, PointWidthField } from "./ToolSettings";
+import {
+  ShapePicker,
+  WarpFields,
+  ToolSizeField,
+  GradientTypeFields,
+  PointWidthField,
+} from "./ToolSettings";
 import { ALL_STYLE_PARTS, StyleFields, selectedStyleShapes, type StylePart } from "./StyleFields";
 import { BrushFields } from "./BrushFields";
 import { PerspectiveOptions } from "./PerspectiveOptions";
 import type { FloatingPanelId } from "./LayerPanels";
+import { isShapeTool } from "../shapeTools";
 import { msg, t, translate } from "../i18n";
 
 /**
@@ -395,6 +402,7 @@ export function OptionsBar({
             editorState={editorState}
           />
         )}
+        {isShapeTool(tool.id) && <ShapePicker editor={editor} active={tool.id} />}
         {tool.id === "polygon" && (
           <div className="tool-options">
             <NumberField
