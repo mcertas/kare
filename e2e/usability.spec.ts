@@ -30,11 +30,14 @@ test("the timeline follows the playhead and zooms", async ({ page }) => {
     if (!view || !line) throw new Error("zaman çizelgesi yok");
     return line.x >= view.x && line.x <= view.x + view.width;
   };
-  await page.keyboard.press("End");
-  expect(await scroll.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
-  expect(await head()).toBe(true);
+  // Sayfa yeni açıldı: tuşlar dinlenmeye başlayana dek basış boşa gidebilir.
+  await expect(async () => {
+    await page.keyboard.press("End");
+    expect(await scroll.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  }).toPass();
+  await expect.poll(head).toBe(true);
   await page.keyboard.press("Home");
-  expect(await head()).toBe(true);
+  await expect.poll(head).toBe(true);
 
   const width = () => page.locator(".timeline-content").evaluate((el) => el.clientWidth);
   const before = await width();
