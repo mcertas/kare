@@ -110,9 +110,9 @@ export async function stampBrushStroke(ctx: ScratchContext, stroke: RasterStroke
           }
         : null,
   };
-  // Islak boya ve Smudge (v2.26): damga damga alttaki rengi alır; doku ve ikili fırça maske olur.
+  // Islak boya (v2.26): damga damga alttaki rengi alır; doku ve ikili fırça maske olur.
   const wet = stroke.erase ? undefined : brush.settings.wet;
-  if (stroke.smudge !== undefined || wet) {
+  if (wet) {
     const shape = images.tinted(brush.id, "#000000");
     if (shape) {
       stampWetStroke(ctx, stamps, shape, {
@@ -120,8 +120,7 @@ export async function stampBrushStroke(ctx: ScratchContext, stroke: RasterStroke
         color: stroke.color,
         spacing: brush.settings.spacing,
         size: stroke.size,
-        ...(wet ? { wet } : {}),
-        ...(stroke.smudge !== undefined ? { smudge: stroke.smudge } : {}),
+        wet,
       });
     }
   } else {

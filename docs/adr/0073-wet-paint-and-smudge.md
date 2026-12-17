@@ -2,6 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-12-07
+- Changed: 2026-12-17 — the Smudge tool (point 4) was removed. Raster layers are for sketches and
+  frame-by-frame drawing, where smearing has to be repeated on every frame. Wet paint stays.
 
 ## Context
 

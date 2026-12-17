@@ -119,7 +119,6 @@ describe("Paint Brush ve Raster Eraser (v2.0)", () => {
     expect(h.editor.getState().rasterSizes).toEqual({
       "paint-brush": 5,
       "raster-eraser": 42,
-      smudge: 30,
     });
     h.editor.setRasterSize("paint-brush", 0.1);
     expect(h.editor.getState().rasterSizes["paint-brush"]).toBe(1);
@@ -255,7 +254,7 @@ describe("Paint Bucket Alt+tık raster katmanda (v2.25)", () => {
     expect(strokes[2]?.brush?.id).toBe("builtin:pencil");
   });
 
-  it("Silgi ve Smudge kendi fırçalarını seçebilir; seçmedilerse Boya Fırçası'nınki (v2.26)", async () => {
+  it("Silgi kendi fırçasını seçebilir; seçmediyse Boya Fırçası'nınki (v2.26)", async () => {
     const strokes: RasterStroke[] = [];
     const painter: RasterPainter = (src, _w, _h, stroke) => {
       if (!("kind" in stroke)) strokes.push(stroke);
@@ -266,10 +265,9 @@ describe("Paint Bucket Alt+tık raster katmanda (v2.25)", () => {
     const chalk = { id: "builtin:chalk", settings: DEFAULT_BRUSH_SETTINGS };
     h.editor.perform({ type: "style", patch: { brush: pencil } });
     h.editor.setRasterBrush("raster-eraser", chalk);
-    h.editor.setRasterBrush("smudge", null);
-    expect(h.editor.getState().rasterBrushes).toEqual({ "raster-eraser": chalk, smudge: null });
+    expect(h.editor.getState().rasterBrushes).toEqual({ "raster-eraser": chalk });
 
-    for (const tool of ["paint-brush", "raster-eraser", "smudge"] as const) {
+    for (const tool of ["paint-brush", "raster-eraser"] as const) {
       h.editor.setTool(tool);
       h.drag([
         [10, 10],
@@ -277,22 +275,17 @@ describe("Paint Bucket Alt+tık raster katmanda (v2.25)", () => {
       ]);
       await flush();
     }
-    expect(strokes.map((s) => s.brush?.id)).toEqual([
-      "builtin:pencil",
-      "builtin:chalk",
-      // Smudge düz uçta yumuşak yuvarlakla yayar.
-      "builtin:soft-round",
-    ]);
+    expect(strokes.map((s) => s.brush?.id)).toEqual(["builtin:pencil", "builtin:chalk"]);
     // Seçim kalkınca yeniden Boya Fırçası'nınki.
     h.editor.setRasterBrush("raster-eraser", undefined);
-    expect(h.editor.getState().rasterBrushes).toEqual({ smudge: null });
+    expect(h.editor.getState().rasterBrushes).toEqual({});
     h.editor.setTool("raster-eraser");
     h.drag([[40, 40]]);
     await flush();
-    expect(strokes[3]?.brush?.id).toBe("builtin:pencil");
+    expect(strokes[2]?.brush?.id).toBe("builtin:pencil");
     expect(rasterBrushOf("paint-brush", pencil, chalk)).toBe(pencil);
-    expect(rasterBrushOf("smudge", pencil, undefined)).toBe(pencil);
-    expect(rasterBrushOf("smudge", pencil, null)).toBeUndefined();
+    expect(rasterBrushOf("raster-eraser", pencil, undefined)).toBe(pencil);
+    expect(rasterBrushOf("raster-eraser", pencil, null)).toBeUndefined();
   });
 
   it("içe aktarılmış fırçanın görüntüsü de gider", async () => {
@@ -317,34 +310,24 @@ describe("Paint Bucket Alt+tık raster katmanda (v2.25)", () => {
     expect(strokes[0]?.brush?.src).toBe("data:image/png;base64,AAAA");
   });
 
-  it("Smudge (v2.26): iz gücüyle gider; fırça yoksa yumuşak yuvarlak; güç sınırlanır", async () => {
-    const strokes: RasterStroke[] = [];
-    const painter: RasterPainter = (src, _w, _h, stroke) => {
-      if (!("kind" in stroke)) strokes.push(stroke);
-      return Promise.resolve(src + "|s");
-    };
-    const h = setup(painter);
-    h.editor.setTool("smudge");
-    h.editor.setSmudgeStrength(0.3);
-    h.drag([
-      [10, 10],
-      [30, 10],
-    ]);
-    await flush();
-    expect(strokes[0]?.smudge).toBe(0.3);
-    expect(strokes[0]?.brush?.id).toBe("builtin:soft-round");
-    // Önizleme çizimin kopyasında karışımı gösterir: çizimin resmi, katman pikselinde iz, güç.
+  it("ıslak boya: önizleme çizimin kopyasında, katman pikselinde karışır; silgi karıştırmaz", () => {
+    const h = setup(() => Promise.resolve("x"));
+    const wet = { mix: 0.5, dilution: 0, charge: 0 };
+    const brush = { id: "builtin:soft-round", settings: { ...DEFAULT_BRUSH_SETTINGS, wet } };
+    h.editor.perform({ type: "style", patch: { brush } });
+    h.editor.setTool("paint-brush");
     h.editor.pointerDown(h.event(10, 30));
     h.editor.pointerMove(h.event(20, 30));
-    const wet = h.editor.getOverlay().paintStroke?.wet;
-    expect(wet).toMatchObject({ width: 100, height: 100, smudge: 0.3 });
-    expect(wet?.points.map((p) => [p.x, p.y])).toEqual([
+    const preview = h.editor.getOverlay().paintStroke?.wet;
+    expect(preview).toMatchObject({ width: 100, height: 100 });
+    expect(preview?.points.map((p) => [p.x, p.y])).toEqual([
       [10, 30],
       [20, 30],
     ]);
-    h.editor.pointerUp(h.event(20, 30));
-    h.editor.setSmudgeStrength(7);
-    expect(h.editor.getState().smudgeStrength).toBe(1);
+    h.editor.keyDown({ key: "Escape", shiftKey: false, altKey: false, modKey: false });
+    h.editor.setTool("raster-eraser");
+    h.editor.pointerDown(h.event(10, 30));
+    expect(h.editor.getOverlay().paintStroke?.wet).toBeUndefined();
   });
 });
 

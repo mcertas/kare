@@ -315,7 +315,7 @@ export function convertBrush(brush: PsBrush, abr: Abr, index: number): Converted
       charge: 0,
     };
   } else if (tool?.type === "smudge brush") {
-    notes.push("Smudge brush (use the Smudge tool)");
+    notes.push("Smudge brush (imported as a normal brush: kare has no smudging)");
   }
   return {
     name: brush.name.trim() || "Brush",

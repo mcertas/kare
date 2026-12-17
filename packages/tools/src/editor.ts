@@ -177,7 +177,6 @@ export function createEditor(
     liquifyMode: "push",
     editingTextId: null,
     fillGap: "small",
-    smudgeStrength: 0.6,
     simplifyStrength: DEFAULT_SIMPLIFY_STRENGTH,
     simplified: null,
     rasterSizes: DEFAULT_RASTER_SIZES,
@@ -516,7 +515,6 @@ export function createEditor(
     editText: (id) => editText(id),
     editingText: () => state.editingTextId,
     fillGap: () => FILL_GAP_PX[state.fillGap],
-    smudgeStrength: () => state.smudgeStrength,
     toolSize: (tool) => state.toolSizes[tool],
     stepToolSize: (tool, key) => {
       const next = stepToolSize(tool, state.toolSizes[tool], key);
@@ -905,12 +903,6 @@ export function createEditor(
     setToolSize,
     setSimplifyStrength,
     setRasterBrush,
-
-    setSmudgeStrength(strength) {
-      if (!Number.isFinite(strength)) return;
-      const next = Math.min(1, Math.max(0, strength));
-      if (next !== state.smudgeStrength) setState({ ...state, smudgeStrength: next });
-    },
 
     setPen(pen) {
       if (!PRESSURE_CURVES.includes(pen.pressure)) return;

@@ -3,7 +3,7 @@ import { drawStamps, type BrushImage } from "./brushes";
 import { grainedImage, type BrushStampOptions } from "./grain";
 import { createScratchCanvas, scratchContext, type ScratchContext } from "./scratch-canvas";
 
-// Islak boya ve Smudge (v2.26, ADR 0073): damgalar sırayla basılır; her damgada fırçanın
+// Islak boya (v2.26, ADR 0073): damgalar sırayla basılır; her damgada fırçanın
 // altındaki renk okunur, fırçanın taşıdığı boyayla karışır ve o renk basılır. Raster boyacısı ve
 // boyarken önizleme (kaplama, çizimin kopyası üzerinde) aynı kodu kullanır. Doku ve ikili fırça
 // varsa iz önce maskesiz karıştırılır, sonra değişen pikseller maskeyle eskisine karıştırılır.
@@ -50,31 +50,19 @@ export function averagePaint(
   return a > 0 && n > 0 ? { r: r / a, g: g / a, b: b / a, a: a / n } : { r: 0, g: 0, b: 0, a: 0 };
 }
 
-/** Damganın altındaki ortalama renk; hız için çapın ortasındaki en çok 32 × 32 piksel. */
-function sampleUnder(ctx: ScratchContext, x: number, y: number, size: number): Paint {
-  const half = Math.max(1, Math.min(16, size * 0.3));
-  const x0 = Math.max(0, Math.floor(x - half));
-  const y0 = Math.max(0, Math.floor(y - half));
-  const x1 = Math.min(ctx.canvas.width, Math.ceil(x + half));
-  const y1 = Math.min(ctx.canvas.height, Math.ceil(y + half));
-  if (x1 <= x0 || y1 <= y0) return { r: 0, g: 0, b: 0, a: 0 };
-  return averagePaint(ctx.getImageData(x0, y0, x1 - x0, y1 - y0), 0, 0, x1 - x0, y1 - y0);
-}
-
 /**
  * Fırçanın taşıdığı boya bir sonraki damgada alttakiyle karışır (saf; test edilir). Islak boyada
- * renk alttaki rengin saydamlığı ölçüsünde değişir, fırçanın kendisi hep opaktır; Smudge'da
- * saydamlık da taşınır (boş yere sürüklenen renk incelir).
+ * renk alttaki rengin saydamlığı ölçüsünde değişir, fırçanın kendisi hep opaktır.
  */
-export function mixPaint(brush: Paint, under: Paint, pickup: number, smudge: boolean): Paint {
-  const k = smudge ? pickup : pickup * under.a;
+export function mixPaint(brush: Paint, under: Paint, pickup: number): Paint {
+  const k = pickup * under.a;
   const lerp = (a: number, b: number) => a + (b - a) * k;
-  // Boş yerin rengi anlamsızdır: Smudge'da yalnızca saydamlık karışır.
-  const color =
-    smudge && under.a === 0
-      ? brush
-      : { r: lerp(brush.r, under.r), g: lerp(brush.g, under.g), b: lerp(brush.b, under.b) };
-  return { ...color, a: smudge ? lerp(brush.a, under.a) : brush.a };
+  return {
+    r: lerp(brush.r, under.r),
+    g: lerp(brush.g, under.g),
+    b: lerp(brush.b, under.b),
+    a: brush.a,
+  };
 }
 
 /** Damgaların cihaz pikselinde sınırı (tuvale kırpılmış); boşsa `null`. */
@@ -150,15 +138,13 @@ function depositStamp(
 }
 
 export interface WetOptions extends BrushStampOptions {
-  /** Islak boyada fırçanın rengi (Smudge'da kullanılmaz). */
+  /** Fırçanın rengi. */
   readonly color: string;
   /** Damga aralığı (%; alma oranı buna göre ayarlanır). */
   readonly spacing: number;
   /** Fırçanın çapı (boyanın tükenme yolu buna göre). */
   readonly size: number;
   readonly wet?: BrushWet;
-  /** Smudge'ın gücü (0–1); varsa boya getirilmez, alttaki renk sürüklenir. */
-  readonly smudge?: number;
 }
 
 /**
@@ -167,10 +153,10 @@ export interface WetOptions extends BrushStampOptions {
  * yeniden basmak yerine yalnızca yeni damgaları bu durumdan devam ettirerek basar.
  */
 export interface WetProgress {
-  brush: Paint | null;
+  brush: Paint;
   travelled: number;
   previous: BrushStamp | null;
-  /** Islak boyada izden önceki resim (Smudge o anki resmi okur: `null`). */
+  /** İzden önceki resim; boş alanda `null`. */
   before: ImageData | null;
   beforeX: number;
   beforeY: number;
@@ -183,16 +169,15 @@ export function startWetProgress(
   width: number,
   height: number,
 ): WetProgress {
-  const smudge = options.smudge !== undefined;
   // Renk ayrı bir tuvalde okunur: parseColor tuvalin bir pikselini siler.
   const probe = createScratchCanvas(1, 1);
   const probeCtx = probe && scratchContext(probe);
   const [r, g, b] = probeCtx ? parseColor(probeCtx, options.color) : [0, 0, 0];
   return {
-    brush: smudge ? null : { r, g, b, a: 1 },
+    brush: { r, g, b, a: 1 },
     travelled: 0,
     previous: null,
-    before: smudge || width <= 0 || height <= 0 ? null : ctx.getImageData(0, 0, width, height),
+    before: width <= 0 || height <= 0 ? null : ctx.getImageData(0, 0, width, height),
     beforeX: 0,
     beforeY: 0,
   };
@@ -211,19 +196,16 @@ function stampUnmasked(
   const canvas = createScratchCanvas(side, side);
   const scratch = canvas && scratchContext(canvas);
   if (!canvas || !scratch) return;
-  const smudge = options.smudge;
-  const pickup =
-    smudge !== undefined ? 1 - smudge : wetPickup(options.wet?.mix ?? 0, options.spacing);
+  const pickup = wetPickup(options.wet?.mix ?? 0, options.spacing);
   const dilution = options.wet?.dilution ?? 0;
   const charge = options.wet?.charge ?? 0;
-  // Islak boya izden önceki resmi okur (damgalar üst üste binince kendi boyasını okumasın);
-  // Smudge ise o anki resmi okur, böylece sürüklenen renk de sürüklenir.
+  // İzden önceki resim okunur: damgalar üst üste binince kendi boyasını okumasın.
   let state = progress;
   if (!state) {
     const [r, g, b] = parseColor(scratch, options.color);
-    const box = smudge === undefined ? stampBox(ctx, stamps, 1) : null;
+    const box = stampBox(ctx, stamps, 1);
     state = {
-      brush: smudge !== undefined ? null : { r, g, b, a: 1 },
+      brush: { r, g, b, a: 1 },
       travelled: 0,
       previous: null,
       before: box ? ctx.getImageData(box.x0, box.y0, box.w, box.h) : null,
@@ -245,16 +227,10 @@ function stampUnmasked(
           stamp.x + half - beforeX,
           stamp.y + half - beforeY,
         )
-      : sampleUnder(ctx, stamp.x, stamp.y, stamp.size);
-    let alpha: number;
-    if (smudge !== undefined) {
-      brush = brush ? mixPaint(brush, under, pickup, true) : under;
-      alpha = smudge * brush.a * stamp.opacity;
-    } else {
-      brush = mixPaint(brush ?? under, under, pickup, false);
-      const fade = charge > 0 ? Math.max(0, 1 - travelled / (charge * options.size)) : 1;
-      alpha = stamp.opacity * (1 - dilution) * fade;
-    }
+      : { r: 0, g: 0, b: 0, a: 0 };
+    brush = mixPaint(brush, under, pickup);
+    const fade = charge > 0 ? Math.max(0, 1 - travelled / (charge * options.size)) : 1;
+    const alpha = stamp.opacity * (1 - dilution) * fade;
     if (alpha > 0.002) depositStamp(ctx, stamp, shape, brush, alpha, scratch);
   }
   state.brush = brush;
@@ -263,7 +239,7 @@ function stampUnmasked(
 }
 
 /**
- * Islak boya ve Smudge. `ctx` birim dönüşümle çizilir (raster çiziminin pikselleri). Damga
+ * Islak boya. `ctx` birim dönüşümle çizilir (raster çiziminin pikselleri). Damga
  * kipindeki doku fırça görüntüsüne işlenir; kâğıt dokusu ve ikili fırça, izin değiştirdiği
  * pikselleri eskisiyle maskeye göre karıştırarak uygulanır.
  */

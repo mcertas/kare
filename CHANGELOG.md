@@ -91,6 +91,11 @@ follows [Semantic Versioning](https://semver.org/).
 - **New Drawing** (Shift+N) on a plain vector layer offers to make it frame-by-frame; before, nothing
   happened.
 
+### Removed
+
+- The **Smudge** tool. Drawings made with it stay as they are; to mix colors, use **Wet paint** in the brush
+  settings ([ADR 0073](docs/adr/0073-wet-paint-and-smudge.md)).
+
 ### Fixed
 
 - A raster layer no longer disappears for a moment after each stroke, and strokes drawn in quick succession

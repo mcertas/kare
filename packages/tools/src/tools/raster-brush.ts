@@ -1,4 +1,4 @@
-import { matrixScale, strokeBrush, type OverlayPaintStroke } from "@kare/core";
+import { matrixScale, type OverlayPaintStroke } from "@kare/core";
 import { invert, transformPoint, type Mat2D, type Vec2 } from "@kare/geometry";
 import { smoothStroke, type StrokeSample } from "../stroke-smoothing";
 import {
@@ -23,7 +23,7 @@ const SIZE_STEP = 1.25;
 /** Renk yoksa (çizgi ve dolgu kapalı) fırça bu renkle boyar. */
 const FALLBACK_COLOR = "#16171b";
 
-type Kind = "paint" | "erase" | "smudge";
+type Kind = "paint" | "erase";
 
 const SPECS: Record<
   Kind,
@@ -34,12 +34,6 @@ const SPECS: Record<
     label: "Paint Brush",
     shortcut: "5",
     hint: "Paint pixels on a raster layer with the line color (a light touch of the pen makes it thinner and fainter, tilting the pen makes it wider). Size (or [ and ]) sets the brush size.",
-  },
-  smudge: {
-    id: "smudge",
-    label: "Smudge",
-    shortcut: "8",
-    hint: "Smudge pixels on a raster layer: drag the colors under the brush along (pen pressure makes it thinner). Uses the Paint Brush brush unless you pick one for Smudge in the Brushes panel; Strength sets how far the color is carried. Size (or [ and ]) sets the size.",
   },
   erase: {
     id: "raster-eraser",
@@ -115,13 +109,10 @@ export function createRasterBrushTool(kind: Kind): Tool {
 
   /** Seçili fırça (Color bölümünde; silgi hep yuvarlak). İçe aktarılmışsa görüntüsüyle. */
   const brushOf = (ctx: ToolContext, layerId: string): RasterStroke["brush"] => {
-    // Smudge düz çizgide yumuşak yuvarlak uçla yayar (v2.26). Silgi de seçili fırçanın biçimiyle
-    // siler (v2.26); düz çizgide yuvarlak.
-    // Silgi ve Smudge kendi fırçalarını seçebilir (v2.26); seçmedilerse Paint Brush'ınki.
+    // Silgi de seçili fırçanın biçimiyle siler (v2.26); düz çizgide yuvarlak. Kendi fırçasını
+    // seçmediyse Paint Brush'ınki.
     const own = hasOwnBrush(spec.id) ? ctx.rasterBrush(spec.id) : undefined;
-    const chosen = rasterBrushOf(spec.id, ctx.currentStyle().brush, own);
-    // Smudge düz çizgide yumuşak yuvarlak uçla yayar.
-    const brush = kind === "smudge" ? (chosen ?? strokeBrush("builtin:soft-round")) : chosen;
+    const brush = rasterBrushOf(spec.id, ctx.currentStyle().brush, own);
     if (!brush) return undefined;
     const doc = ctx.doc();
     const src = doc.brushes.find((b) => b.id === brush.id)?.src;
@@ -152,9 +143,9 @@ export function createRasterBrushTool(kind: Kind): Tool {
     const size = ctx.rasterSize(spec.id);
     const { world, points } = shape(s, extra);
     const scales = points.map(rasterPointScale);
-    // Islak boya ve Smudge (v2.26): karışım alttaki piksellere bağlı; önizleme çizimin kopyasında
+    // Islak boya (v2.26): karışım alttaki piksellere bağlı; önizleme çizimin kopyasında
     // boyacıyla aynı hesapla yapılır. Çizimin resmi sahnede (görünen çizim) bulunur.
-    const mixes = s.brush && (kind === "smudge" || (kind === "paint" && s.brush.settings.wet));
+    const mixes = kind === "paint" && s.brush?.settings.wet !== undefined;
     const drawing = ctx.resolvedNode(s.layerId);
     const wet =
       mixes && drawing?.kind === "image"
@@ -170,10 +161,9 @@ export function createRasterBrushTool(kind: Kind): Tool {
               opacity: p.opacity ?? 1,
             })),
             size,
-            ...(kind === "smudge" ? { smudge: ctx.smudgeStrength() } : {}),
           }
         : null;
-    const brush = kind === "smudge" && !wet ? undefined : s.brush;
+    const { brush } = s;
     return {
       points: world,
       width: size * s.scale,
@@ -193,8 +183,7 @@ export function createRasterBrushTool(kind: Kind): Tool {
     shortcut: spec.shortcut,
     cursor: "crosshair",
     showsPoints: false,
-    // Smudge yaymak içindir, düz kılavuz çizgisi gerekmez.
-    perspectiveSnap: kind !== "smudge",
+    perspectiveSnap: true,
     hint: spec.hint,
 
     pointerDown(e, ctx) {
@@ -248,7 +237,6 @@ export function createRasterBrushTool(kind: Kind): Tool {
           color: colorOf(ctx),
           erase: kind === "erase",
           ...(done.brush ? { brush: done.brush } : {}),
-          ...(kind === "smudge" ? { smudge: ctx.smudgeStrength() } : {}),
         })
         .then(settle, settle);
     },
@@ -290,4 +278,3 @@ export function createRasterBrushTool(kind: Kind): Tool {
 
 export const createPaintBrushTool = () => createRasterBrushTool("paint");
 export const createRasterEraserTool = () => createRasterBrushTool("erase");
-export const createSmudgeTool = () => createRasterBrushTool("smudge");

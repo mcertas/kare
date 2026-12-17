@@ -24,11 +24,7 @@ import { createCameraTool } from "./tools/camera";
 import { createPerspectiveTool } from "./tools/perspective";
 import { createScaleBoneTool } from "./tools/scale-bone";
 import { createTranslateBoneTool } from "./tools/translate-bone";
-import {
-  createPaintBrushTool,
-  createRasterEraserTool,
-  createSmudgeTool,
-} from "./tools/raster-brush";
+import { createPaintBrushTool, createRasterEraserTool } from "./tools/raster-brush";
 import { createPivotTool, createRotateTool } from "./tools/pivot-rotate";
 import { createScaleTool } from "./tools/scale";
 import { createLassoTool } from "./tools/lasso";
@@ -70,7 +66,6 @@ export {
   createWeldTool,
   createPaintBrushTool,
   createRasterEraserTool,
-  createSmudgeTool,
   createPivotTool,
   createRotateTool,
   createScaleTool,
@@ -108,7 +103,6 @@ export function createDefaultTools(): ToolRegistry {
     createEraseTool(),
     createPaintBrushTool(),
     createRasterEraserTool(),
-    createSmudgeTool(),
     createLineWidthTool(),
     createHideEdgeTool(),
     createDeleteEdgeTool(),

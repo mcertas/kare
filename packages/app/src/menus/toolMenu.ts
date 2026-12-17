@@ -34,7 +34,6 @@ export const TOOL_PAGES: Readonly<Record<string, string>> = {
   text: "layers/text-and-notes.md",
   "paint-brush": "drawing/raster-painting.md",
   "raster-eraser": "drawing/raster-painting.md",
-  smudge: "drawing/raster-painting.md",
   "draw-mesh": "rigging/draw-mesh.md",
   "warp-mesh": "rigging/smart-warp.md",
   camera: "animation/camera-and-parallax.md",

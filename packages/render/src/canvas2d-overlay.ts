@@ -113,7 +113,7 @@ let wetSession: {
 } | null = null;
 
 /**
- * Islak boya ve Smudge önizlemesi (v2.26): görünen çizimin kopyasına iz, bırakınca basılacağı
+ * Islak boya önizlemesi (v2.26): görünen çizimin kopyasına iz, bırakınca basılacağı
  * hesapla basılır ve izin kapladığı kısım katmanın yerine çizilir. Çizimin resmi ya da fırça
  * görüntüsü henüz yüklenmediyse `false` (düz önizlemeye düşülür).
  */
@@ -151,8 +151,7 @@ function drawWetPreview(ctx: Context2D, paint: OverlayPaintStroke, viewport: Vie
     color: paint.color,
     spacing: settings.spacing,
     size: wet.size,
-    ...(settings.wet && wet.smudge === undefined ? { wet: settings.wet } : {}),
-    ...(wet.smudge !== undefined ? { smudge: wet.smudge } : {}),
+    ...(settings.wet ? { wet: settings.wet } : {}),
     grain: settings.grain,
     grains: overlayGrains,
     dual:
@@ -172,7 +171,6 @@ function drawWetPreview(ctx: Context2D, paint: OverlayPaintStroke, viewport: Vie
     wet.width,
     wet.height,
     wet.size,
-    wet.smudge ?? null,
     paint.color,
     brush.id,
     brush.seed,

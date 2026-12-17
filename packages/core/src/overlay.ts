@@ -85,7 +85,7 @@ export interface OverlayPaintStroke {
     readonly dualSrc?: string;
   };
   /**
-   * Islak boya ve Smudge önizlemesi (v2.26): karışım alttaki piksellere bağlı olduğu için iz,
+   * Islak boya önizlemesi (v2.26): karışım alttaki piksellere bağlı olduğu için iz,
    * raster çiziminin bir kopyasında boyacıyla aynı hesapla basılır ve katmanın yerine çizilir.
    * `points` ve `size` katman pikselinde; `matrix` katmandan dünyaya.
    */
@@ -96,8 +96,6 @@ export interface OverlayPaintStroke {
     readonly matrix: Mat2D;
     readonly points: readonly PolylinePoint[];
     readonly size: number;
-    /** Smudge'ın gücü; yoksa ıslak boya. */
-    readonly smudge?: number;
   };
 }
 

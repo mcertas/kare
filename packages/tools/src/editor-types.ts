@@ -105,8 +105,6 @@ export interface EditorState {
   readonly liquifyMode: LiquifyMode;
   /** Paint Bucket'ın kapattığı boşluk boyu (v1.14; arayüz tercihi). */
   readonly fillGap: FillGap;
-  /** Smudge aracının gücü (v2.26, 0–1): taşınan rengin ne kadar bırakıldığı. */
-  readonly smudgeStrength: number;
   /** Vektör fırçalarının çapı ve yumuşak seçim yarıçapları, ekran pikseli (`TOOL_SIZES`). */
   readonly toolSizes: Readonly<Record<ToolSizeId, number>>;
   /** Simplify aracının gücü, 0–100 (ADR 0087). */
@@ -123,7 +121,7 @@ export interface EditorState {
    */
   readonly rasterSizes: Readonly<Record<RasterBrushToolId, number>>;
   /**
-   * Raster Eraser ve Smudge'ın kendi fırçası (v2.26; önceden Paint Brush'ınkini paylaşıyorlardı).
+   * Raster Eraser'ın kendi fırçası (v2.26; önceden Paint Brush'ınkini paylaşıyordu).
    * Anahtar yoksa Paint Brush'ınki kullanılır; `null` düz yuvarlak uç.
    */
   readonly rasterBrushes: Readonly<Partial<Record<OwnBrushToolId, StrokeBrush | null>>>;
@@ -237,8 +235,6 @@ export interface Editor {
   editText(id: Id | null): void;
   /** Paint Bucket'ın boşluk kapatma payı. */
   setFillGap(gap: FillGap): void;
-  /** Smudge aracının gücü (v2.26, 0–1). */
-  setSmudgeStrength(strength: number): void;
   /** Aracın fırça çapı ya da yumuşak seçim yarıçapı (ekran pikseli). */
   setToolSize(tool: ToolSizeId, size: number): void;
   /** Simplify aracının gücü (0–100); son sadeleştirilen şekil yeni güçle yeniden hesaplanır. */
@@ -246,7 +242,7 @@ export interface Editor {
   /** Raster aracının fırça boyu (1–500, katman pikseli). */
   setRasterSize(tool: RasterBrushToolId, size: number): void;
   /**
-   * Raster Eraser ya da Smudge'ın kendi fırçası (v2.26); `undefined` yeniden Paint Brush'ınkini
+   * Raster Eraser'ın kendi fırçası (v2.26); `undefined` yeniden Paint Brush'ınkini
    * kullandırır, `null` düz yuvarlak uç.
    */
   setRasterBrush(tool: OwnBrushToolId, brush: StrokeBrush | null | undefined): void;

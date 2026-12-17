@@ -30,16 +30,13 @@ The **Brush** buttons in the options bar work here too: with Pencil, Soft Round,
 brush of your own, the paint is stamped with that brush and its settings, like a brushed line.
 See [Brushes](brushes.md). Every stroke is one undo step.
 
-## Erase and smudge
+## Erase
 
-- **Raster Eraser** (**6**) erases with the same brush as Paint Brush (round with **Plain
-  line**).
-- **Smudge** (**8**) drags the colors under the brush along, like a finger in wet paint.
-  **Strength%** in the options bar sets how far the color is carried.
+**Raster Eraser** (**6**) erases with the same brush as Paint Brush (round with **Plain line**). It
+remembers its own **Size**. To give it a brush of its own, pick the tool, open the **Brushes** panel and
+untick **Same brush as Paint Brush**; the brush you pick then is only for the eraser.
 
-Each tool remembers its own **Size**. To give Raster Eraser or Smudge a brush of its own, pick the
-tool, open the **Brushes** panel and untick **Same brush as Paint Brush**; the brush you pick then
-is only for that tool.
+## Mix colors
 
 With **Wet paint** on in the brush settings, Paint Brush picks up the colors it paints over and
 mixes them into its paint; you see the mix while you paint.

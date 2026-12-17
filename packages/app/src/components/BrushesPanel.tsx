@@ -100,7 +100,7 @@ function withDual(settings: BrushSettings, dual: BrushDual | undefined): BrushSe
 export function BrushesPanel({ doc, store, editDoc, editor, editorState }: BrushesPanelProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
-  // Raster Eraser ve Smudge kendi fırçalarını seçebilir (v2.26); o araçlarda panel onu gösterir.
+  // Raster Eraser kendi fırçasını seçebilir (v2.26); o araçta panel onu gösterir.
   const ownTool = hasOwnBrush(editorState.toolId) ? editorState.toolId : null;
   const own = ownTool ? editorState.rasterBrushes[ownTool] : undefined;
   const separate = ownTool !== null && own !== undefined;
@@ -116,7 +116,7 @@ export function BrushesPanel({ doc, store, editDoc, editor, editorState }: Brush
     if (ownTool && separate) editor.setRasterBrush(ownTool, next ?? null);
     else editor.perform({ type: "style", patch: { brush: next }, transaction });
   };
-  const toolName = ownTool ? (ownTool === "smudge" ? t("Smudge") : t("Raster Eraser")) : "";
+  const toolName = ownTool ? t("Raster Eraser") : "";
   const target = ownTool
     ? separate
       ? t("Brush of the {tool}", { tool: toolName })

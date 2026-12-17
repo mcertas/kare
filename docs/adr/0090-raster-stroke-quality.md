@@ -30,6 +30,6 @@ moment, until the new picture was decoded. The user compared it with the pencil 
 
 ## Consequences
 
-- Raster Eraser and Smudge follow the smoothed line too. Pencil on vector layers has its own smoothing.
+- Raster Eraser follows the smoothed line too. Pencil on vector layers has its own smoothing.
 - Very small writing drawn while zoomed out loses detail; zoom in to draw it.
 - The preview of brushes wider than 80 screen pixels is computed at a smaller size.

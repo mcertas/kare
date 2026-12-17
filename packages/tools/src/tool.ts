@@ -89,14 +89,10 @@ export const DEFAULT_PEN: PenSettings = {
   fade: true,
 };
 
-/** Fırça boyu olan raster araçları (Paint Brush, Raster Eraser, Smudge). */
-export type RasterBrushToolId = "paint-brush" | "raster-eraser" | "smudge";
+/** Fırça boyu olan raster araçları (Paint Brush, Raster Eraser). */
+export type RasterBrushToolId = "paint-brush" | "raster-eraser";
 
-export const RASTER_BRUSH_TOOLS: readonly RasterBrushToolId[] = [
-  "paint-brush",
-  "raster-eraser",
-  "smudge",
-];
+export const RASTER_BRUSH_TOOLS: readonly RasterBrushToolId[] = ["paint-brush", "raster-eraser"];
 
 /** Raster fırça boyunun sınırları, katman pikseli. */
 export const MIN_RASTER_SIZE = 1;
@@ -105,7 +101,6 @@ export const MAX_RASTER_SIZE = 500;
 export const DEFAULT_RASTER_SIZES: Readonly<Record<RasterBrushToolId, number>> = {
   "paint-brush": 5,
   "raster-eraser": 30,
-  smudge: 30,
 };
 
 export function isRasterBrushTool(id: string): id is RasterBrushToolId {
@@ -113,17 +108,17 @@ export function isRasterBrushTool(id: string): id is RasterBrushToolId {
 }
 
 /**
- * Kendi fırçasını seçebilen raster araçları (v2.26): Raster Eraser ve Smudge. Paint Brush çizim
+ * Kendi fırçasını seçebilen raster araçları (v2.26): Raster Eraser. Paint Brush çizim
  * stilinin fırçasını kullanır.
  */
 export type OwnBrushToolId = Exclude<RasterBrushToolId, "paint-brush">;
 
 export function hasOwnBrush(id: string): id is OwnBrushToolId {
-  return id === "raster-eraser" || id === "smudge";
+  return id === "raster-eraser";
 }
 
 /**
- * Raster aracının fırçası: Paint Brush için stilin fırçası; Eraser ve Smudge için kendi seçtiği
+ * Raster aracının fırçası: Paint Brush için stilin fırçası; Eraser için kendi seçtiği
  * fırça (`null`: düz yuvarlak uç) ya da seçmediyse Paint Brush'ınki.
  */
 export function rasterBrushOf(
@@ -361,8 +356,6 @@ export interface ToolContext {
   editingText(): Id | null;
   /** Paint Bucket'ın kapattığı en geniş boşluk, ekran pikseli. */
   fillGap(): number;
-  /** Smudge aracının gücü (v2.26, 0–1). */
-  smudgeStrength(): number;
   /** Aracın fırça çapı ya da yumuşak seçim yarıçapı, ekran pikseli. */
   toolSize(tool: ToolSizeId): number;
   /** `[` / `]` tuşuyla boyu değiştirir; tuş bunlardan biri değilse `false`. */
@@ -376,7 +369,7 @@ export interface ToolContext {
   rasterSize(tool: RasterBrushToolId): number;
   setRasterSize(tool: RasterBrushToolId, size: number): void;
   /**
-   * Raster Eraser ve Smudge'ın kendi fırçası (v2.26): `undefined` Paint Brush'ınkini kullanır,
+   * Raster Eraser'ın kendi fırçası (v2.26): `undefined` Paint Brush'ınkini kullanır,
    * `null` düz yuvarlak uç.
    */
   rasterBrush(tool: OwnBrushToolId): StrokeBrush | null | undefined;
@@ -523,11 +516,6 @@ export interface RasterStroke {
     /** İkili fırçanın ikinci ucu dokümana yüklenmiş fırçaysa onun görüntüsü (v2.26). */
     readonly dualSrc?: string;
   };
-  /**
-   * Smudge (v2.26): iz boya bırakmaz, alttaki rengi alıp sürükler; değer gücüdür (0–1). Fırça
-   * yoksa yumuşak yuvarlak uç kullanılır.
-   */
-  readonly smudge?: number;
 }
 
 /** Raster boya kovası dolgusu (v2.24): tıklanan pikselin alanı. */
