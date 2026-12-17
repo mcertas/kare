@@ -1,4 +1,4 @@
-import { setWarpPointPositions, type Id, type ResolvedWarpLayer } from "@kare/core";
+import { setWarpPointPositions, warpPoints, type Id, type ResolvedWarpLayer } from "@kare/core";
 import { invert, transformPoint, type Rect, type Vec2 } from "@kare/geometry";
 import type { Tool, ToolContext, ToolPointerEvent } from "../tool";
 
@@ -25,7 +25,7 @@ interface Drag {
 
 /** Görünen ızgara noktaları, dünya koordinatında. */
 function worldPoints(warp: ResolvedWarpLayer): { id: Id; at: Vec2 }[] {
-  return warp.mesh.points.map((p) => ({ id: p.id, at: transformPoint(warp.matrix, p) }));
+  return warpPoints(warp.mesh).map((p) => ({ id: p.id, at: transformPoint(warp.matrix, p) }));
 }
 
 function hitMeshPoint(warp: ResolvedWarpLayer, e: ToolPointerEvent): Id | null {
@@ -80,7 +80,7 @@ function movedPoints(
   const world = worldPoints(warp);
   const anchors = world.filter((p) => selection.has(p.id)).map((p) => p.at);
   const out = new Map<Id, Moved>();
-  warp.mesh.points.forEach((p, k) => {
+  warpPoints(warp.mesh).forEach((p, k) => {
     const from = { x: p.x, y: p.y };
     if (selection.has(p.id)) {
       out.set(p.id, { from, weight: 1 });

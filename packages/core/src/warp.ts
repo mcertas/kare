@@ -1,13 +1,42 @@
 import type { Mat2D, Vec2 } from "@kare/geometry";
-import type { WarpMesh } from "./document";
+import type { WarpMesh, WarpPoint } from "./document";
+import { netAffine, netField, type NetField } from "./warp-net";
 
 // Warp ızgarası (Smart Warp). Dinlenme ızgarası düzgündür; noktaların dinlenme köşelerinden
 // farkları (yer değiştirmeler) Catmull-Rom bikübik olarak ara değerlenir. Böylece büküm hücre
 // sınırlarında kırılmaz (eğimi süreklidir) ve dinlenmedeki ızgara hiçbir şeyi değiştirmez.
 // Izgaranın dışındaki noktalar en yakın kenarın yer değiştirmesini alır (yırtılma olmaz).
 
-/** Bir karede çözülmüş ızgara: dinlenme dikdörtgeni ve köşelerin yer değiştirmeleri. */
-export interface WarpField {
+/** Bükümü taşıyan noktalar: çizilen ağınkiler, yoksa ızgaranın köşeleri. */
+export const warpPoints = (mesh: WarpMesh | undefined): readonly WarpPoint[] =>
+  mesh?.net?.points ?? mesh?.points ?? [];
+
+/** Noktaları yerlerine koyulmuş ızgara ya da ağ (`points`, `warpPoints` sırasıyla). */
+export function withWarpPoints(mesh: WarpMesh, points: readonly WarpPoint[]): WarpMesh {
+  const { net } = mesh;
+  if (!net) return { ...mesh, points };
+  return {
+    ...mesh,
+    net: {
+      ...net,
+      points: net.points.map((p, i) => ({ ...p, x: points[i]?.x ?? p.x, y: points[i]?.y ?? p.y })),
+    },
+  };
+}
+
+/** Noktaların dinlenme yerleri, `warpPoints` sırasıyla. */
+export const warpRestPoints = (mesh: WarpMesh): Vec2[] =>
+  mesh.net
+    ? mesh.net.points.map((p) => ({ x: p.restX, y: p.restY }))
+    : mesh.points.map((_, k) =>
+        warpRestPoint(mesh, k % (mesh.cols + 1), Math.floor(k / (mesh.cols + 1))),
+      );
+
+/** Bir karede çözülmüş büküm: ızgara ya da çizilen ağ. */
+export type WarpField = GridField | NetField;
+
+/** Çözülmüş ızgara: dinlenme dikdörtgeni ve köşelerin yer değiştirmeleri. */
+export interface GridField {
   readonly x: number;
   readonly y: number;
   readonly width: number;
@@ -48,10 +77,11 @@ export function warpRestPoint(mesh: WarpMesh, i: number, j: number): Vec2 {
 }
 
 /**
- * Izgaranın `positions` (görünen köşe konumları, `mesh.points` sırasıyla) ile bükümü. Hiçbir
+ * Izgaranın ya da ağın `positions` (görünen konumlar, `warpPoints` sırasıyla) ile bükümü. Hiçbir
  * köşe yerinden oynamamışsa `null` (büküm etkisiz).
  */
 export function warpField(mesh: WarpMesh, positions: readonly Vec2[]): WarpField | null {
+  if (mesh.net) return netField(mesh.net, positions);
   const count = (mesh.cols + 1) * (mesh.rows + 1);
   if (positions.length !== count) return null;
   const dx = new Float64Array(count);
@@ -101,6 +131,7 @@ function weights(t: number): [number[], number[]] {
  * bükülmüş konumuna taşır, doğrusal kısmı bükümün o noktadaki türevidir (kollar bununla döner).
  */
 export function warpAffine(field: WarpField, p: Vec2): Mat2D {
+  if ("triangles" in field) return netAffine(field, p);
   const { cols, rows } = field;
   const su = cols / field.width;
   const sv = rows / field.height;

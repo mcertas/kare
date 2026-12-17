@@ -18,6 +18,7 @@ import { createShapeTool } from "./tools/shapes";
 import { createTextTool } from "./tools/text";
 import { createLiquifyTool } from "./tools/liquify";
 import { createTransformLayerTool } from "./tools/transform-layer";
+import { createDrawMeshTool } from "./tools/draw-mesh";
 import { createWarpMeshTool } from "./tools/warp-mesh";
 import { createCameraTool } from "./tools/camera";
 import { createPerspectiveTool } from "./tools/perspective";
@@ -64,6 +65,7 @@ export {
   createSimplifyTool,
   createTransformLayerTool,
   createWarpMeshTool,
+  createDrawMeshTool,
   createCameraTool,
   createWeldTool,
   createPaintBrushTool,
@@ -122,6 +124,7 @@ export function createDefaultTools(): ToolRegistry {
     createBoneStrengthTool(),
     createPaintWeightsTool(),
     createWarpMeshTool(),
+    createDrawMeshTool(),
     createCameraTool(),
     createPerspectiveTool(),
   ]);

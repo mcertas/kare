@@ -85,7 +85,8 @@
         "rigging/constraints-and-ik.md",
         "rigging/physics-and-poses.md",
         "rigging/actions-and-dials.md",
-        "rigging/smart-warp.md"
+        "rigging/smart-warp.md",
+        "rigging/draw-mesh.md"
       ]
     },
     {

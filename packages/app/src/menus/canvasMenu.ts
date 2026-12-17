@@ -14,6 +14,7 @@ import {
   locateLayer,
   resetCamera,
   resetWarpPoints,
+  warpPoints,
   rigOf,
   setCameraValues,
   setContourClosed,
@@ -359,7 +360,9 @@ function activeLayerItems(env: MenuEnv, pick: CanvasPick): MaybeItem[] {
     ];
   }
   if (layer.type === "warp") {
-    const ids = layer.mesh.points.map((p) => p.id).filter((id) => selection.has(id));
+    const ids = warpPoints(layer.mesh)
+      .map((p) => p.id)
+      .filter((id) => selection.has(id));
     return [
       {
         label: ids.length > 0 ? t("Reset selected mesh points") : t("Reset mesh"),
@@ -374,7 +377,7 @@ function activeLayerItems(env: MenuEnv, pick: CanvasPick): MaybeItem[] {
             ),
           ),
       },
-      {
+      !layer.mesh.net && {
         label: t("Fit mesh to content"),
         onSelect: () => mainStore.execute(fitWarpMesh(mainStore.getState().doc, layer.id)),
       },

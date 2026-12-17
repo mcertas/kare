@@ -214,6 +214,7 @@ export function SidePanel({
           selection={editorState.selection}
           frame={keyFrame}
           interpolation={editorState.interpolation}
+          onTool={(id) => editor.setTool(id)}
         />
       )}
       {layer?.type === "vector" && layer.text && (

@@ -38,7 +38,7 @@ import { Icon } from "./Icon";
 import { NumberField } from "./NumberField";
 import { ScenesMenu } from "./ScenesMenu";
 import { TransformFields, type TransformFieldGroup } from "./TransformFields";
-import { ToolSizeField, GradientTypeFields, PointWidthField } from "./ToolSettings";
+import { DrawMeshFields, ToolSizeField, GradientTypeFields, PointWidthField } from "./ToolSettings";
 import { ALL_STYLE_PARTS, StyleFields, selectedStyleShapes, type StylePart } from "./StyleFields";
 import { BrushFields } from "./BrushFields";
 import { PerspectiveOptions } from "./PerspectiveOptions";
@@ -102,7 +102,7 @@ const LIQUIFY_BUTTONS: { mode: LiquifyMode; label: string; title: string }[] = [
  * Katmanın kendisiyle de çalışan ya da kendi katman uyarısı olan araçlar: vektör katmanı uyarısı
  * göstermez (Rotate katmanı döndürür, Scale ölçekler; Warp Mesh warp katmanında çalışır, v2.16).
  */
-const LAYER_TOOLS = new Set(["rotate", "scale", "warp-mesh"]);
+const LAYER_TOOLS = new Set(["rotate", "scale", "warp-mesh", "draw-mesh"]);
 
 /**
  * Araca göre seçenek çubuğundaki dönüşüm alanları (v2.5). Move aracında nokta seçiliyse
@@ -587,10 +587,13 @@ export function OptionsBar({
               </div>
             );
           })()}
+        {tool.id === "draw-mesh" && (
+          <DrawMeshFields doc={doc} layer={layer} editor={editor} editorState={editorState} />
+        )}
         {tool.id === "warp-mesh" && layer?.type !== "warp" && (
           <p className="hint warn">
             {t(
-              "Warp Mesh works on warp layers. Select a layer and choose More layer types (+ ▾) ▸ Warp under the layer list to wrap it in a mesh, or select an existing warp layer.",
+              "Warp Mesh works on warp layers. Draw lines over a picture with Draw Mesh, choose More layer types (+ ▾) ▸ Warp under the layer list for an even grid, or select an existing warp layer.",
             )}
           </p>
         )}

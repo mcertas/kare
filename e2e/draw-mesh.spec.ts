@@ -1,0 +1,81 @@
+import { expect, test, type Page } from "@playwright/test";
+
+// Çizilen warp ağı (ADR 0089): resmin üstüne çizgi çiz, sonra bük.
+
+const tool = (page: Page, name: string) =>
+  page
+    .getByRole("navigation", { name: "Tools" })
+    .getByRole("button", { name, exact: true })
+    .click();
+
+test("draw a mesh over an imported picture and bend it", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("kare.tourSeen", "true"));
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Tools" }).waitFor();
+  // 400 × 200 saydam zeminde yatay bir kol.
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 800;
+    canvas.height = 400;
+    const g = canvas.getContext("2d") as CanvasRenderingContext2D;
+    const paint = g.createLinearGradient(0, 0, 800, 0);
+    paint.addColorStop(0, "#2a6df4");
+    paint.addColorStop(1, "#f45d2a");
+    g.fillStyle = paint;
+    g.beginPath();
+    g.roundRect(20, 150, 760, 100, 50);
+    g.fill();
+    g.fillStyle = "#fff";
+    for (let x = 80; x < 760; x += 60) g.fillRect(x, 170, 8, 60);
+    return canvas.toDataURL().split(",")[1] ?? "";
+  });
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("menuitem", { name: "File", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Import", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Image \(/ }).click();
+  await (
+    await chooser
+  ).setFiles({ name: "arm.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await expect(
+    page.locator(".layer-list [role=treeitem]").filter({ hasText: "arm" }),
+  ).toBeVisible();
+
+  const bar = page.getByRole("toolbar", { name: "Tool options" });
+  await tool(page, "Draw Mesh");
+  await expect(bar).toContainText("Click along the parts");
+  const box = await page.locator(".canvas-area").boundingBox();
+  if (!box) throw new Error("tuval yok");
+  const c = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  // Üst kenar, sonra alt kenar; aralarında çapraz çizgi gerekmez.
+  for (const [dx, dy] of [
+    [-190, -30],
+    [-60, -30],
+    [60, -30],
+    [190, -30],
+    [190, 30],
+    [60, 30],
+    [-60, 30],
+    [-190, 30],
+    [-190, -30],
+  ] as const) {
+    await page.mouse.click(c.x + dx, c.y + dy);
+    await page.waitForTimeout(30);
+  }
+  await expect(bar).toContainText("8 points");
+  await page.screenshot({ path: "test-results/mesh-1.png" });
+  await bar.getByRole("button", { name: "Bend the picture" }).click();
+  await expect(bar).toContainText("Warp Mesh");
+  // Sağ ucu 24. karede yukarı kıvır.
+  await page.keyboard.press("Escape");
+  const drag = async (from: [number, number], to: [number, number]) => {
+    await page.mouse.move(c.x + from[0], c.y + from[1]);
+    await page.mouse.down();
+    await page.mouse.move(c.x + to[0], c.y + to[1], { steps: 5 });
+    await page.mouse.up();
+  };
+  await drag([190, -30], [90, -160]);
+  await drag([190, 30], [150, -160]);
+  await page.screenshot({ path: "test-results/mesh-2.png" });
+  const undo = page.getByRole("button", { name: /^Undo/ });
+  await expect.poll(() => undo.getAttribute("title")).toContain("Move mesh points");
+});

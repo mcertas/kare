@@ -6,6 +6,7 @@ import {
   combineShapes,
   type Command,
   deleteBone,
+  deleteNetPoints,
   deletePoints,
   reorderShapes,
   setShapeStyle,
@@ -88,6 +89,13 @@ export function createSelectionOps(env: SelectionEnv) {
     if (boneLayer && selectedBoneId !== null) {
       run(deleteBone(viewDoc(), boneLayer.id, selectedBoneId));
       setSelectedBone(null);
+      return true;
+    }
+    const node = activeNode();
+    const { selection } = getState();
+    if (node?.type === "warp" && node.mesh.net && selection.size > 0) {
+      run(deleteNetPoints(viewDoc(), node.id, selection));
+      setSelection([]);
       return true;
     }
     const layer = activeLayer();

@@ -430,13 +430,20 @@ function cloneLayer(
     case "symbol":
       return { ...layer, id, name };
     case "warp": {
-      const points = layer.mesh.points.map((p) => {
+      const renew = <P extends { readonly id: Id }>(p: P): P => {
         const newId = createId("pt");
         pointMap.set(p.id, newId);
         return { ...p, id: newId };
-      });
+      };
+      const points = layer.mesh.points.map(renew);
+      const { net } = layer.mesh;
+      const copied = net && {
+        points: net.points.map(renew),
+        edges: net.edges.map(([a, b]) => [pointMap.get(a) ?? a, pointMap.get(b) ?? b] as const),
+      };
       const children = cloneChildren(layer.children);
-      return { ...layer, id, name, children, mesh: { ...layer.mesh, points } };
+      const mesh = { ...layer.mesh, points, ...(copied ? { net: copied } : {}) };
+      return { ...layer, id, name, children, mesh };
     }
     case "switch": {
       const children = cloneChildren(layer.children);

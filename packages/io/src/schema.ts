@@ -281,9 +281,33 @@ const warpMesh = z
     cols: z.number().int().min(1).max(32),
     rows: z.number().int().min(1).max(32),
     points: z.array(z.looseObject({ id, x: z.number(), y: z.number() })),
+    // Çizilen ağ (ADR 0089); varsa ızgaranın yerine geçer.
+    net: z
+      .looseObject({
+        points: z.array(
+          z.looseObject({
+            id,
+            x: z.number(),
+            y: z.number(),
+            restX: z.number(),
+            restY: z.number(),
+          }),
+        ),
+        edges: z.array(z.tuple([id, id])),
+      })
+      .optional(),
   })
   .check((ctx) => {
-    const { cols, rows, points } = ctx.value;
+    const { cols, rows, points, net } = ctx.value;
+    const known = new Set(net?.points.map((p) => p.id));
+    if (net?.edges.some((e) => e.some((end) => !known.has(end)))) {
+      ctx.issues.push({
+        code: "custom",
+        input: ctx.value,
+        path: ["net", "edges"],
+        message: "Mesh lines must connect points of the same mesh",
+      });
+    }
     if (points.length !== (cols + 1) * (rows + 1)) {
       ctx.issues.push({
         code: "custom",

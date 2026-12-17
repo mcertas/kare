@@ -1049,6 +1049,7 @@ export function createEditor(
         ...EMPTY_OVERLAY,
         points: tool.showsPoints === false ? [] : points,
         meshLines,
+        previewLine: toolOverlay.meshPreview ?? null,
         selectionPolygon: selectionRect ? rectCorners(selectionRect) : null,
         layerBox,
         bones,

@@ -18,7 +18,8 @@ dial.
    layer inside is enough).
 2. **Regular rest mesh.** The rest pose is a rectangle with `cols × rows` cells; only the
    stored/animated positions of the corners are kept. Which cell a point is in is computed
-   directly (no search). A free-form mesh (the net drawn in Moho) is not available for now.
+   directly (no search). A free-form mesh (the net drawn in Moho) is not available for now
+   (added later: [ADR 0089](0089-drawn-warp-mesh.md)).
 3. **The mesh points use point channels.** The corners' IDs are in the same ID space as shape
    points and are animated with `animation.points` channels. This way key, interpolation,
    curve editor, copy/paste, and especially **actions** (ADR 0015) work on the mesh without

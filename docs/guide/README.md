@@ -96,6 +96,7 @@ Skeletons, binding, actions, smart bones and Smart Warp.
 - [Physics, follow-through and poses](rigging/physics-and-poses.md)
 - [Actions and dials](rigging/actions-and-dials.md)
 - [Smart Warp](rigging/smart-warp.md)
+- [Bend a picture with a drawn mesh](rigging/draw-mesh.md)
 
 ### Frame by frame and sound
 

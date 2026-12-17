@@ -59,7 +59,8 @@ shows a warning: see [Desktop app](#desktop-app) for the one click that gets pas
   graph, motion paths, onion skin, an exposure sheet (X-sheet), markers and a camera.
 - **Bones:** skeletons with rigid or flexible binding, bone strength, weight painting, angle
   limits, IK, physics, squash and stretch, and actions driven by smart-bone dials.
-- **Smart Warp:** a bendable mesh that smoothly deforms drawings and images.
+- **Smart Warp:** a bendable mesh that smoothly deforms drawings and images: an even grid, or a mesh you
+  draw over a picture to bend an arm or a tail.
 - **Frame by frame and audio:** switch layers for hand-drawn frames and mouth shapes, a light
   table, image sequences and video import, auto-color, audio tracks and lip sync.
 - **Files and export:** `.kare` project files with autosave, Photoshop (`.psd`) and SVG import,

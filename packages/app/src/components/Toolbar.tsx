@@ -39,7 +39,10 @@ const TOOL_GROUPS: readonly (readonly (readonly [string, string])[])[] = [
     ["paint-brush", "raster-eraser"],
     ["smudge", ""],
   ],
-  [["pivot", "warp-mesh"]],
+  [
+    ["pivot", ""],
+    ["draw-mesh", "warp-mesh"],
+  ],
   [["camera", "perspective"]],
   [
     ["add-bone", "manipulate-bones"],

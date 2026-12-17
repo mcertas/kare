@@ -2,7 +2,10 @@ import {
   MAX_WARP_CELLS,
   fitWarpMesh,
   resetWarpPoints,
+  removeWarpNet,
   resizeWarpMesh,
+  startWarpNet,
+  warpPoints,
   type DocumentStore,
   type Id,
   type KareDocument,
@@ -23,6 +26,22 @@ interface WarpPanelProps {
   selection: ReadonlySet<Id>;
   frame: number;
   interpolation: string;
+  /** Araç seçer (Draw Mesh, Warp Mesh). */
+  onTool: (id: string) => void;
+}
+
+/** Ağı kaldıran işlemden önce, ağın anahtarları varsa sorar; iş yapılacaksa `true`. */
+export async function confirmMeshChange(doc: KareDocument, layer: WarpLayer): Promise<boolean> {
+  const keyed = warpPoints(layer.mesh).some(
+    (p) => doc.animation.points[p.id] || doc.actions.some((a) => a.animation.points[p.id]),
+  );
+  if (!keyed) return true;
+  return askConfirm(
+    layer.mesh.net
+      ? t("This removes the drawn mesh and its keys (also in actions).")
+      : t("This removes the mesh's keys (also in actions). The current bend is kept."),
+    { confirm: t("Remove keys") },
+  );
 }
 
 /** Warp katmanının ızgara ayarları: hücre sayısı, içeriğe oturtma, noktaları sıfırlama. */
@@ -34,22 +53,12 @@ export function WarpPanel({
   selection,
   frame,
   interpolation,
+  onTool,
 }: WarpPanelProps) {
-  const { cols, rows, points } = layer.mesh;
-  const keyed = points.some(
-    (p) => mainDoc.animation.points[p.id] || mainDoc.actions.some((a) => a.animation.points[p.id]),
-  );
+  const { cols, rows, net } = layer.mesh;
+  const points = warpPoints(layer.mesh);
   const rebuild = async (run: () => void) => {
-    if (
-      keyed &&
-      !(await askConfirm(
-        t("This removes the mesh's keys (also in actions). The current bend is kept."),
-        { confirm: t("Remove keys") },
-      ))
-    ) {
-      return;
-    }
-    run();
+    if (await confirmMeshChange(mainDoc, layer)) run();
   };
   const selected = points.filter((p) => selection.has(p.id));
 
@@ -60,39 +69,63 @@ export function WarpPanel({
           "Drag mesh points with Warp Mesh (G) to bend everything in this layer. ] turns on soft selection, [ turns it down. To bend with a dial, edit an action and move the mesh there.",
         )}
       </p>
-      <div className="prop-row">
-        <span className="prop-label">{t("Mesh")}</span>
-        <NumberField
-          className="axis-field"
-          label={t("Columns")}
-          live={false}
-          value={cols}
-          min={1}
-          max={MAX_WARP_CELLS}
-          onCommit={(next) =>
-            void rebuild(() => mainStore.execute(resizeWarpMesh(mainDoc, layer.id, next, rows)))
-          }
-        />
-        <NumberField
-          className="axis-field"
-          label={t("Rows")}
-          live={false}
-          value={rows}
-          min={1}
-          max={MAX_WARP_CELLS}
-          onCommit={(next) =>
-            void rebuild(() => mainStore.execute(resizeWarpMesh(mainDoc, layer.id, cols, next)))
-          }
-        />
-      </div>
       <div className="layer-actions">
         <button
           type="button"
-          title={t("Fit the mesh around this layer's drawings")}
-          onClick={() => void rebuild(() => mainStore.execute(fitWarpMesh(mainDoc, layer.id)))}
+          title={
+            net
+              ? t("Remove the drawn mesh and bend with an even grid again")
+              : t("Replace the grid with a mesh you draw over the picture (Draw Mesh)")
+          }
+          onClick={() =>
+            void rebuild(() => {
+              mainStore.execute(
+                net ? removeWarpNet(mainDoc, layer.id) : startWarpNet(mainDoc, layer.id),
+              );
+              onTool(net ? "warp-mesh" : "draw-mesh");
+            })
+          }
         >
-          {t("Fit to content")}
+          {net ? t("Use a grid") : t("Draw a mesh instead")}
         </button>
+      </div>
+      {!net && (
+        <div className="prop-row">
+          <span className="prop-label">{t("Mesh")}</span>
+          <NumberField
+            className="axis-field"
+            label={t("Columns")}
+            live={false}
+            value={cols}
+            min={1}
+            max={MAX_WARP_CELLS}
+            onCommit={(next) =>
+              void rebuild(() => mainStore.execute(resizeWarpMesh(mainDoc, layer.id, next, rows)))
+            }
+          />
+          <NumberField
+            className="axis-field"
+            label={t("Rows")}
+            live={false}
+            value={rows}
+            min={1}
+            max={MAX_WARP_CELLS}
+            onCommit={(next) =>
+              void rebuild(() => mainStore.execute(resizeWarpMesh(mainDoc, layer.id, cols, next)))
+            }
+          />
+        </div>
+      )}
+      <div className="layer-actions">
+        {!net && (
+          <button
+            type="button"
+            title={t("Fit the mesh around this layer's drawings")}
+            onClick={() => void rebuild(() => mainStore.execute(fitWarpMesh(mainDoc, layer.id)))}
+          >
+            {t("Fit to content")}
+          </button>
+        )}
         <button
           type="button"
           title={

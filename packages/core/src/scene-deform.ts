@@ -25,6 +25,7 @@ import {
 import { warpAffine, type WarpField } from "./warp";
 import {
   type ResolvedVectorLayer,
+  IMAGE_NET_CELLS,
   IMAGE_WARP_CELLS,
   type ImageMesh,
   type ResolvedBone,
@@ -150,11 +151,15 @@ export function warped(spaces: readonly WarpSpace[], m: Mat2D, p: Vec2): Mat2D {
 }
 
 /** Resmin ızgara boyutu: uzun kenarda `IMAGE_WARP_CELLS` hücre, kısa kenar orantılı. */
-export function imageGrid(width: number, height: number): { cols: number; rows: number } {
+export function imageGrid(
+  width: number,
+  height: number,
+  cells = IMAGE_WARP_CELLS,
+): { cols: number; rows: number } {
   const longest = Math.max(width, height);
   return {
-    cols: Math.max(1, Math.round((IMAGE_WARP_CELLS * width) / longest)),
-    rows: Math.max(1, Math.round((IMAGE_WARP_CELLS * height) / longest)),
+    cols: Math.max(1, Math.round((cells * width) / longest)),
+    rows: Math.max(1, Math.round((cells * height) / longest)),
   };
 }
 
@@ -193,7 +198,9 @@ export function imageMesh(
 ): ImageMesh | null {
   const spaces = warpSpaces(matrix, warps);
   if (!spaces && !bones) return null;
-  const { cols, rows } = bones ?? imageGrid(width, height);
+  const net = warps.some((w) => "triangles" in w.field);
+  const { cols, rows } =
+    bones ?? imageGrid(width, height, net ? IMAGE_NET_CELLS : IMAGE_WARP_CELLS);
   const points: Vec2[] = [];
   const count = (cols + 1) * (rows + 1);
   for (let k = 0; k < count; k++) {

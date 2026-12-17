@@ -20,7 +20,14 @@ import {
 } from "../document";
 import type { Id } from "../ids";
 import { findLayer, layerLocalBounds, layerMatrix, locateLayer, mapLayer } from "../layers";
-import { warpField, warpPoint, warpRestPoint } from "../warp";
+import {
+  warpField,
+  warpPoint,
+  warpPoints,
+  warpRestPoint,
+  warpRestPoints,
+  withWarpPoints,
+} from "../warp";
 import { keyPointPositions, patchDocument } from "./animation";
 
 // Warp katmanı komutları: katmanı ızgarayla sarmak ve ızgara noktalarını taşımak.
@@ -136,7 +143,7 @@ export function setWarpPointPositions(
 ): Command {
   const layer = requireWarp(doc, layerId);
   const bases = new Map(
-    layer.mesh.points.flatMap((p) => (positions.has(p.id) ? [[p.id, p] as const] : [])),
+    warpPoints(layer.mesh).flatMap((p) => (positions.has(p.id) ? [[p.id, p] as const] : [])),
   );
   const { animation, baseChanges } = keyPointPositions(doc, positions, bases, frame, interpolation);
   const layers =
@@ -146,13 +153,13 @@ export function setWarpPointPositions(
           l.type === "warp"
             ? {
                 ...l,
-                mesh: {
-                  ...l.mesh,
-                  points: l.mesh.points.map((p) => {
+                mesh: withWarpPoints(
+                  l.mesh,
+                  warpPoints(l.mesh).map((p) => {
                     const to = baseChanges.get(p.id);
                     return to ? { ...p, x: to.x, y: to.y } : p;
                   }),
-                },
+                ),
               }
             : l,
         );
@@ -235,17 +242,12 @@ export function resetWarpPoints(
   ids?: ReadonlySet<Id>,
 ): Command {
   const { mesh } = requireWarp(doc, layerId);
+  const rest = warpRestPoints(mesh);
   const positions = new Map(
-    mesh.points.flatMap((p, k) =>
-      ids && !ids.has(p.id)
-        ? []
-        : [
-            [
-              p.id,
-              warpRestPoint(mesh, k % (mesh.cols + 1), Math.floor(k / (mesh.cols + 1))),
-            ] as const,
-          ],
-    ),
+    warpPoints(mesh).flatMap((p, k) => {
+      const to = rest[k];
+      return to && (!ids || ids.has(p.id)) ? [[p.id, to] as const] : [];
+    }),
   );
   return setWarpPointPositions(doc, layerId, positions, frame, interpolation, "Reset mesh");
 }

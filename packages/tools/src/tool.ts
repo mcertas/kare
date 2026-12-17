@@ -427,6 +427,8 @@ export interface ToolOverlay {
   readonly brush?: OverlayBrush;
   /** Raster fırça izi, dünya koordinatında (v2.0). */
   readonly paintStroke?: OverlayPaintStroke;
+  /** Çizilmekte olan ağ çizgisi, dünya koordinatında (Draw Mesh). */
+  readonly meshPreview?: Segment;
   /** Üzerine gelinen warp ızgarası noktası (vurgulanır). */
   readonly hoverMeshPointId?: Id | null;
   /** Perspective aracında üzerine gelinen kaçış noktası (sırası; ufuk -1) (v2.26). */

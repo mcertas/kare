@@ -43,6 +43,7 @@ export * from "./brush";
 export * from "./commands/brushes";
 export * from "./warp";
 export * from "./commands/warp";
+export * from "./commands/warp-net";
 export * from "./stroke";
 export * from "./boolean";
 export * from "./fill-region";

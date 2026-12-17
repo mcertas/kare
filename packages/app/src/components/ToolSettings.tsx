@@ -1,7 +1,17 @@
-import { pointWidth, setPointWidths, type Shape, type VectorLayer } from "@kare/core";
+import {
+  locateLayer,
+  pointWidth,
+  setPointWidths,
+  startWarpNet,
+  type KareDocument,
+  type Layer,
+  type Shape,
+  type VectorLayer,
+} from "@kare/core";
 import { TOOL_SIZES, type Editor, type EditorState, type ToolSizeId } from "@kare/tools";
 import { t } from "../i18n";
 import { NumberField } from "./NumberField";
+import { confirmMeshChange } from "./WarpPanel";
 
 // Seçenek çubuğunda araçların kendi ayarları: fırça boyu, yumuşak seçim, nokta kalınlığı ve
 // gradyan türü.
@@ -131,6 +141,76 @@ export function GradientTypeFields({
           {label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Draw Mesh: sıradaki adım ve hazır ağı bükmeye geçiş. */
+export function DrawMeshFields({
+  doc,
+  layer,
+  editor,
+  editorState,
+}: {
+  readonly doc: KareDocument;
+  readonly layer: Layer | undefined;
+  readonly editor: Editor;
+  readonly editorState: EditorState;
+}) {
+  if (!layer) return <p className="hint warn">{t("Select the picture to draw a mesh over.")}</p>;
+  if (editorState.frame !== 0 || editorState.actionId !== null) {
+    return (
+      <div className="hint warn">
+        <p>
+          {editorState.actionId === null
+            ? t("The mesh is drawn on frame 0, the setup frame.")
+            : t("Finish editing the action first; the mesh is drawn on frame 0.")}
+        </p>
+        {editorState.actionId === null && (
+          <button type="button" onClick={() => editor.setFrame(0)}>
+            {t("Go to frame 0")}
+          </button>
+        )}
+      </div>
+    );
+  }
+  const parent = layer.type === "warp" ? layer : locateLayer(doc.layers, layer.id)?.parent;
+  const warp = parent?.type === "warp" && (parent === layer || parent.mesh.net) ? parent : null;
+  if (warp && !warp.mesh.net) {
+    return (
+      <div className="hint warn">
+        <p>{t("This warp layer has an even grid.")}</p>
+        <button
+          type="button"
+          onClick={() =>
+            void confirmMeshChange(editor.document(), warp).then((yes) => {
+              if (yes) editor.execute(startWarpNet(editor.document(), warp.id));
+            })
+          }
+        >
+          {t("Draw a mesh instead")}
+        </button>
+      </div>
+    );
+  }
+  const count = warp?.mesh.net?.points.length ?? 0;
+  if (count < 2) {
+    return (
+      <span className="prop-label">
+        {t("Click along the parts of {layer} that should bend", { layer: layer.name })}
+      </span>
+    );
+  }
+  return (
+    <div className="tool-options prop-row">
+      <span className="prop-label">{t("{n} points", { n: count })}</span>
+      <button
+        type="button"
+        title={t("Switch to Warp Mesh (G) and drag the points to bend the picture")}
+        onClick={() => editor.setTool("warp-mesh")}
+      >
+        {t("Bend the picture")}
+      </button>
     </div>
   );
 }

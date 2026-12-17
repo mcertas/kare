@@ -315,6 +315,108 @@ export default {
     await page.context().close();
   },
 
+  /** Resmin üstüne çizilen ağ: el sallayan bir karakterin kolu. */
+  async drawMesh(browser) {
+    const page = await openApp(browser);
+    const png = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 1200;
+      canvas.height = 900;
+      const g = canvas.getContext("2d");
+      const blob = (x, y, rx, ry, color) => {
+        g.fillStyle = color;
+        g.beginPath();
+        g.ellipse(x, y, rx, ry, 0, 0, 7);
+        g.fill();
+      };
+      // Kol ve el, gövde, baş.
+      g.lineCap = "round";
+      g.strokeStyle = "#e07a5f";
+      g.lineWidth = 80;
+      g.beginPath();
+      g.moveTo(480, 520);
+      g.lineTo(980, 520);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(260, 520);
+      g.lineTo(150, 700);
+      g.stroke();
+      blob(1010, 520, 62, 62, "#f2cc8f");
+      blob(140, 720, 56, 56, "#f2cc8f");
+      blob(380, 620, 190, 230, "#e07a5f");
+      blob(380, 250, 160, 160, "#f2cc8f");
+      blob(325, 235, 18, 26, "#3d405b");
+      blob(435, 235, 18, 26, "#3d405b");
+      g.strokeStyle = "#3d405b";
+      g.lineWidth = 12;
+      g.beginPath();
+      g.arc(380, 280, 60, 0.3, 2.85);
+      g.stroke();
+      return canvas.toDataURL().split(",")[1];
+    });
+    const choosing = page.waitForEvent("filechooser");
+    await menu(page, "File", "Import", /^Image \(/);
+    await (
+      await choosing
+    ).setFiles({ name: "robin.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+    await page.waitForTimeout(500);
+    await closeNotice(page);
+    await tool(page, "Draw Mesh");
+    // Resim 1200 × 900, sayfada ortalı: piksel → tuval.
+    const zoom = Number.parseInt(
+      (await page
+        .locator(".canvas-area")
+        .getByText(/^\d+%$/)
+        .first()
+        .textContent()) ?? "47",
+      10,
+    );
+    const at = (x, y) => canvasPoint(page, ((x - 600) * zoom) / 100, ((y - 450) * zoom) / 100);
+    const click = async (x, y) => {
+      const p = await at(x, y);
+      await page.mouse.click(p.x, p.y);
+      await page.waitForTimeout(40);
+    };
+    for (const [x, y] of [
+      [560, 465],
+      [760, 465],
+      [940, 450],
+      [1090, 450],
+      [1090, 590],
+      [940, 590],
+      [760, 575],
+      [560, 575],
+      [560, 465],
+    ])
+      await click(x, y);
+    await page.keyboard.press("Escape");
+    for (const [x, y] of [
+      [560, 575],
+      [520, 860],
+      [80, 860],
+      [60, 450],
+      [200, 60],
+      [560, 60],
+      [560, 465],
+    ])
+      await click(x, y);
+    await page.waitForTimeout(150);
+    const work = { x: 0, y: 44, width: 1100, height: 660 };
+    const bend = page.getByRole("button", { name: "Bend the picture" });
+    await shotMarked(page, "rig-draw-mesh", [{ target: bend, n: 1, at: "bottom" }], null, 0, work);
+    await bend.click();
+    await frame(page, 12);
+    const move = async (from, to) => drag(page, await at(...from), await at(...to));
+    await move([1090, 590], [1010, 60]);
+    await move([1090, 450], [870, 40]);
+    await move([940, 590], [980, 220]);
+    await move([940, 450], [840, 200]);
+    await move([760, 575], [830, 500]);
+    await page.waitForTimeout(200);
+    await shot(page, "rig-draw-mesh-bent", null, 0, work);
+    await page.context().close();
+  },
+
   async warp(browser) {
     const page = await openApp(browser);
     await example(page, "Head Turn");

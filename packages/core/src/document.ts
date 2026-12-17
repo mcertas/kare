@@ -891,6 +891,23 @@ export interface WarpMesh {
   readonly cols: number;
   readonly rows: number;
   readonly points: readonly WarpPoint[];
+  /**
+   * Çizilen ağ (ADR 0089): varsa ızgaranın yerine geçer. Izgara dosyada kalır; alanı tanımayan
+   * eski sürümler katmanı bükmeden açar.
+   */
+  readonly net?: WarpNet;
+}
+
+/** Çizilen ağın noktası: `x, y` bükülmüş (canlandırılabilir), `rest` çizildiği yer. */
+export interface WarpNetPoint extends WarpPoint {
+  readonly restX: number;
+  readonly restY: number;
+}
+
+/** Resmin üstüne çizilen ağ: noktalar ve onları bağlayan çizgiler. */
+export interface WarpNet {
+  readonly points: readonly WarpNetPoint[];
+  readonly edges: readonly (readonly [Id, Id])[];
 }
 
 /**

@@ -21,6 +21,7 @@ import {
   type TextContent,
 } from "./document";
 import type { Id } from "./ids";
+import { warpPoints } from "./warp";
 
 // Katman ağacı yardımcıları. Katmanlar iç içe gruplar halinde bir ağaçtır; her dizi alttan
 // üste çizim sırasıdır. Tüm fonksiyonlar saftır ve değişmeyen dalları aynı nesne olarak bırakır.
@@ -220,7 +221,7 @@ export function layerPointIds(layer: Layer): Id[] {
     case "vector":
       return layer.shapes.flatMap((s) => s.contours.flatMap((c) => c.points.map((p) => p.id)));
     case "warp":
-      return layer.mesh.points.map((p) => p.id);
+      return warpPoints(layer.mesh).map((p) => p.id);
     default:
       return [];
   }

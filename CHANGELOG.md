@@ -7,6 +7,10 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Draw Mesh: bend imported pictures.** Draw lines over a picture, then drag the points with Warp Mesh to
+  raise an arm or wag a tail, like Smart Warp in Moho. The mesh can cover only a part of the picture, and
+  its points are animated with keys, actions and dials
+  ([ADR 0089](docs/adr/0089-drawn-warp-mesh.md)).
 - **Scale** tool, next to Move and Rotate: makes the selected points or a clicked shape bigger or
   smaller, or the whole layer when nothing is selected. Corners keep the proportions, sides change only
   the width or height, **Alt** keeps the opposite side in place, and the options bar has exact **W** and
@@ -81,6 +85,7 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Thin diagonal lines no longer show in bent pictures, and the parts that don't bend draw faster.
 - **Rotate** left the curve handles of hand-shaped points behind, so a turned ellipse lost its shape.
 - The gradient or texture of a shape stayed where it was when the shape was moved on the canvas.
 - Simplify gives the same result at any zoom; clicking again used to do nothing.

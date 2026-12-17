@@ -304,6 +304,15 @@ the same.
   layers, the inner one is applied first. Image layers are warped too: the image's area is
   divided into a mesh of 24 cells along the long edge, its corners are moved by the same warp,
   and each cell is drawn as two triangles.
+- Optional `net` on a warp layer's `mesh` (kare 2.28, still format 10,
+  [ADR 0089](adr/0089-drawn-warp-mesh.md)): `{ "points": [{ "id", "x", "y", "restX", "restY" }, ...],
+"edges": [["<pointId>", "<pointId>"], ...] }`. When present it replaces the grid: `restX, restY` is where
+  the point was drawn, `x, y` its stored position, animated with `animation.points` like grid points.
+  The rest points are triangulated so that every edge is a side of a triangle, and each triangle is moved
+  linearly. A point outside the triangles is moved by the outer sides (by the edges if there are no
+  triangles): each side maps its surroundings with a stretch along the side and a turn, weighted by
+  1 / distance⁴. Images are divided into 40 cells along the long edge. Older versions ignore `net` and
+  show the layer with its (unmoved) grid.
 - Raster layer (format 9): `{ "type": "raster", "width", "height", "drawings": [{ "id",
 "src" }, ...], "current": "<drawingId>" | null }`. `width` and `height` are whole pixels
   (1–8192); each drawing is a PNG data URL (`""` = empty) that covers (0,0)–(width,height) in

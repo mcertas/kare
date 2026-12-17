@@ -14,6 +14,7 @@ import {
   type ResolvedBoneLayer,
   type ResolvedWarpLayer,
   type ResolvedVectorLayer,
+  warpPoints,
 } from "@kare/core";
 import { multiply, transformPoint, type Segment, type Vec2 } from "@kare/geometry";
 
@@ -33,11 +34,20 @@ export function createOverlays(env: OverlayEnv) {
     warp: ResolvedWarpLayer,
     hoverId: Id | null,
   ): { points: OverlayPoint[]; meshLines: Segment[] } => {
-    const { cols, rows } = warp.mesh;
-    const world = warp.mesh.points.map((p) => transformPoint(warp.matrix, p));
+    const { cols, rows, net } = warp.mesh;
+    const shown = warpPoints(warp.mesh);
+    const world = shown.map((p) => transformPoint(warp.matrix, p));
     const at = (i: number, j: number) => world[j * (cols + 1) + i];
     const meshLines: Segment[] = [];
-    for (let j = 0; j <= rows; j++) {
+    if (net) {
+      const places = new Map(shown.map((p, k) => [p.id, world[k]]));
+      for (const [from, to] of net.edges) {
+        const a = places.get(from);
+        const b = places.get(to);
+        if (a && b) meshLines.push({ a, b });
+      }
+    }
+    for (let j = 0; !net && j <= rows; j++) {
       for (let i = 0; i <= cols; i++) {
         const a = at(i, j);
         const right = i < cols ? at(i + 1, j) : undefined;
@@ -46,7 +56,7 @@ export function createOverlays(env: OverlayEnv) {
         if (a && down) meshLines.push({ a, b: down });
       }
     }
-    const points = warp.mesh.points.map((p, k): OverlayPoint => {
+    const points = shown.map((p, k): OverlayPoint => {
       const state = pointState(p.id, hoverId);
       return { ...(world[k] ?? p), state };
     });

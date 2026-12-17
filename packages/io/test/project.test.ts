@@ -812,6 +812,23 @@ describe("v1.1: değişken çizgi kalınlığı", () => {
 });
 
 describe("format 8: warp katmanı", () => {
+  it("çizilen ağ (ADR 0089) kaydedilip aynen açılır; kopuk çizgi reddedilir", () => {
+    const grid = createWarpMesh({ x: 0, y: 0, width: 200, height: 100 }, 1, 1);
+    const point = (id: string, x: number) => ({ id, x, y: 5, restX: x, restY: 0 });
+    const net = { points: [point("na", 0), point("nb", 50)], edges: [["na", "nb"] as const] };
+    const open = (edges: readonly (readonly [string, string])[]) =>
+      readJson(
+        serializeJson({
+          ...createDocument(),
+          layers: [createWarpLayer("Warp", { ...grid, net: { ...net, edges } }, [])],
+        }),
+      );
+    const result = open(net.edges);
+    const layer = result.ok ? result.doc.layers[0] : undefined;
+    expect(layer?.type === "warp" && layer.mesh.net).toEqual(net);
+    expect(open([["na", "yok"]]).ok).toBe(false);
+  });
+
   it("warp katmanı, ızgarası ve ızgara anahtarları kaydedilip aynen açılır; v7 dosyası açılır", () => {
     const base = createDocument();
     const warp = createWarpLayer(

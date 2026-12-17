@@ -20,7 +20,7 @@ import { layerLocalBounds, layerMatrix } from "./layers";
 
 import { pathPose } from "./follow";
 
-import { warpField } from "./warp";
+import { warpField, warpPoints, withWarpPoints } from "./warp";
 import {
   findSymbol,
   SYMBOL_ID_SEPARATOR,
@@ -496,15 +496,16 @@ function resolveLayers(
       }
       case "warp": {
         const pointOffsets = pointOffsetsFor(layer, actives);
-        const points = layer.mesh.points.map((p) => {
+        const stored = warpPoints(layer.mesh);
+        const points = stored.map((p) => {
           const position = animatedPosition(p, animation, frame, pointOffsets);
           return position.x === p.x && position.y === p.y ? p : { ...p, ...position };
         });
-        const mesh = points.every((p, i) => p === layer.mesh.points[i])
+        const mesh = points.every((p, i) => p === stored[i])
           ? layer.mesh
-          : { ...layer.mesh, points };
+          : withWarpPoints(layer.mesh, points);
         out.push({ ...base, kind: "warp", mesh, pointOffsets });
-        const field = warpField(mesh, mesh.points);
+        const field = warpField(layer.mesh, points);
         const warps = field
           ? [...parent.warps, { field, world: matrix, inverse: invert(matrix) ?? IDENTITY }]
           : parent.warps;

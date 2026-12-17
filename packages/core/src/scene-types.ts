@@ -128,6 +128,8 @@ export const MAX_SYMBOL_DEPTH = 8;
 
 /** Bükülen resmin bir kenarındaki hücre sayısı (en büyüğü; diğer kenar orantılı). */
 export const IMAGE_WARP_CELLS = 24;
+/** Çizilen ağla bükülende (ADR 0089): ağ kol gibi ince parçaları izler, daha sık ızgara gerekir. */
+export const IMAGE_NET_CELLS = 40;
 
 /** Grubun kendisi çizilmez; dönüşümü için (ör. dönüştürme aracı) sahnede yer alır. */
 export interface ResolvedGroupLayer extends ResolvedLayerBase {

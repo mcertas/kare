@@ -46,6 +46,6 @@ clicking its layers doesn't key it; choose **None (keys)** to go back to keys.
 
 ---
 
-[← Smart Warp](../rigging/smart-warp.md) · [Contents](../README.md) · [Skins →](skins.md)
+[← Bend a picture with a drawn mesh](../rigging/draw-mesh.md) · [Contents](../README.md) · [Skins →](skins.md)
 
 <!-- /nav -->

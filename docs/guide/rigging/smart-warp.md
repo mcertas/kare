@@ -4,6 +4,9 @@ A **warp layer** puts a bendable mesh around other layers. Moving the mesh point
 inside smoothly: shapes, groups, bone layers and pictures. Combined with an action, a single dial can
 bend a drawing — for example, to turn a head.
 
+> **Tip:** To bend a part of an imported picture, such as an arm, draw your own mesh over it: see
+> [Bend a picture with a drawn mesh](draw-mesh.md).
+
 > **Tip:** Open **Help → Open Example: Head Turn** to see a face that turns left and right with a
 > warp mesh and one dial.
 
@@ -50,6 +53,7 @@ When a warp layer is active, the **Warp · _name_** section offers:
 
 - **Mesh Columns** and **Rows** — the number of cells (1 to 32 each). More cells give finer control.
 - **Fit to content** — fits the mesh around the drawings inside.
+- **Draw a mesh instead** — replaces the grid with a mesh you [draw yourself](draw-mesh.md).
 - **Reset mesh** — moves all mesh points back to their rest place on this frame. With points
   selected, it becomes **Reset selected**.
 
@@ -82,6 +86,6 @@ the mesh's keys (also those in actions) are removed, so kare asks first.
 
 ---
 
-[← Actions and dials](actions-and-dials.md) · [Contents](../README.md) · [Switch layers →](../frame-by-frame/switch-layers.md)
+[← Actions and dials](actions-and-dials.md) · [Contents](../README.md) · [Bend a picture with a drawn mesh →](draw-mesh.md)
 
 <!-- /nav -->
