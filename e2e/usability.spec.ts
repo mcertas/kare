@@ -121,3 +121,41 @@ test("several layers: select with Ctrl and Shift, group and delete together", as
   await page.keyboard.press("Control+z");
   await expect(rows).toHaveCount(3);
 });
+
+test("File → Import and Export open a submenu with the formats", async ({ page }) => {
+  await open(page, "Bouncing Ball");
+  const bar = page.getByRole("menubar");
+  const item = (name: string | RegExp) => bar.getByRole("menuitem", { name, exact: true });
+  const submenu = (name: string) => bar.getByRole("menu", { name, exact: true });
+
+  // Fare: üzerine gelmek yeter; öteki alt menüye geçince ilki kapanır.
+  await item("File").click();
+  await item("Import").hover();
+  await expect(submenu("Import").getByRole("menuitem")).toHaveCount(8);
+  await item("Export").hover();
+  await expect(submenu("Import")).toHaveCount(0);
+  await submenu("Export")
+    .getByRole("menuitem", { name: /^Sprite sheet/ })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Export" });
+  await expect(dialog.getByRole("radio", { name: /^Sprite sheet/ })).toBeChecked();
+  await expect(dialog.getByRole("checkbox", { name: "Transparent background" })).toBeChecked();
+  await page.keyboard.press("Escape");
+
+  // Klavye: → alt menüyü açar, ← kapatır ve satıra döner; Enter seçer.
+  await item("File").click();
+  for (let i = 0; i < 20; i++) {
+    if (await item("Export").evaluate((el) => el === document.activeElement)) break;
+    await page.keyboard.press("ArrowDown");
+  }
+  await page.keyboard.press("ArrowRight");
+  // Tarayıcı video kodlayamıyorsa (WebKit) MP4 soluktur; odak ilk etkin satıra gelir.
+  await expect(submenu("Export").locator("[role=menuitem]:enabled").first()).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(submenu("Export")).toHaveCount(0);
+  await expect(item("Export")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await submenu("Export").getByRole("menuitem", { name: /^GIF/ }).focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("radio", { name: "GIF" })).toBeChecked();
+});

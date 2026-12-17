@@ -25,8 +25,11 @@ export async function openApp(browser, { tour = false, viewport = VIEWPORT } = {
   return page;
 }
 
-export async function menu(page, top, item) {
-  await page.getByRole("menuitem", { name: top, exact: true }).click();
+/** Menüden komut; alt menüdeyse adı araya yazılır: `menu(page, "File", "Import", /^SVG/)`. */
+export async function menu(page, top, ...path) {
+  const item = path.pop();
+  for (const name of [top, ...path])
+    await page.getByRole("menuitem", { name, exact: true }).click();
   // Aç/kapat komutları onay işaretli (menuitemcheckbox).
   const plain = page.getByRole("menuitem", { name: item });
   const check = page.getByRole("menuitemcheckbox", { name: item });

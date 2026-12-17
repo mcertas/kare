@@ -40,7 +40,8 @@ test("Esc closes a floating panel and dialogs right after they open", async ({ p
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toHaveCount(0);
 
-  await menu(page, "File", /^Export…/);
+  await menu(page, "File", "Export");
+  await page.getByRole("menuitem", { name: /^Export Options…/ }).click();
   await expect(page.getByRole("dialog", { name: "Export" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: "Export" })).toHaveCount(0);

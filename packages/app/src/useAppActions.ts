@@ -195,9 +195,9 @@ export function useAppActions(env: AppActionsEnv) {
           importBrushes: () => void importBrushes().then((added) => added && openPanel("brushes")),
           reimportPsd: () => void reimportPsd(),
           canReimportPsd: () => reimportTarget() !== null,
-          export: () => {
+          export: (format) => {
             stopPlayback();
-            setDialog("export");
+            setDialog(format ? `export:${format}` : "export");
           },
           preview: () =>
             void runFileTask(async () => {

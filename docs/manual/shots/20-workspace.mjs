@@ -81,6 +81,21 @@ export default {
       );
       await page.keyboard.press("Escape");
     }
+    // Alt menü: biçimler yana açılır.
+    await openMenu(page, "File");
+    const importItem = page.getByRole("menuitem", { name: "Import", exact: true });
+    await importItem.click();
+    const formats = page.getByRole("menu", { name: "Import", exact: true });
+    await formats.waitFor();
+    await page.waitForTimeout(150);
+    await shot(
+      page,
+      "ws-menu-import",
+      null,
+      0,
+      await areaOf(page, [page.getByRole("menu").first(), formats], 8),
+    );
+    await page.keyboard.press("Escape");
     await menu(page, "File", /^Document Settings/);
     const dialog = page.getByRole("dialog").first();
     await dialog.waitFor();

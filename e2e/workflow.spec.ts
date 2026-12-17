@@ -108,7 +108,8 @@ test("draw, animate, save, reopen and export", async ({ page, browser }) => {
   // PNG dizisi olarak dışa aktar: yalnızca canlandırılan kareler. Varsayılan belgenin 240 karesi
   // (1920×1080) GitHub'ın makinesinde Firefox ile 30 saniyeye sığmıyor.
   await other.getByRole("menuitem", { name: "File" }).click();
-  await other.getByRole("menuitem", { name: /^Export…/ }).click();
+  await other.getByRole("menuitem", { name: "Export", exact: true }).click();
+  await other.getByRole("menuitem", { name: /^Export Options…/ }).click();
   const exportDialog = other.getByRole("dialog", { name: "Export" });
   await exportDialog.getByLabel("PNG sequence (.zip)").check();
   await exportDialog.getByLabel("Frames").selectOption("range");
@@ -166,7 +167,8 @@ test("Import SVG adds its groups as layers in a group", async ({ page }) => {
     '<g id="Head"><circle cx="150" cy="40" r="30" fill="#fc4"/></g></svg>';
   const choosing = page.waitForEvent("filechooser");
   await page.getByRole("menuitem", { name: "File" }).click();
-  await page.getByRole("menuitem", { name: /^Import SVG…/ }).click();
+  await page.getByRole("menuitem", { name: "Import", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^SVG Drawing/ }).click();
   await (
     await choosing
   ).setFiles({ name: "robot.svg", mimeType: "image/svg+xml", buffer: Buffer.from(svg) });
@@ -204,7 +206,8 @@ test("Import PSD shows what it will add, builds bones from tags and adds the lay
   );
   const choosing = page.waitForEvent("filechooser");
   await page.getByRole("menuitem", { name: "File" }).click();
-  await page.getByRole("menuitem", { name: /^Import PSD…/ }).click();
+  await page.getByRole("menuitem", { name: "Import", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Photoshop Layers/ }).click();
   await (
     await choosing
   ).setFiles({
@@ -240,7 +243,8 @@ test("export a frame range, and each layer comp as its own file", async ({ page 
   await page.keyboard.press("Enter");
 
   await page.getByRole("menuitem", { name: "File" }).click();
-  await page.getByRole("menuitem", { name: /^Export…/ }).click();
+  await page.getByRole("menuitem", { name: "Export", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Export Options…/ }).click();
   const dialog = page.getByRole("dialog", { name: "Export" });
   await dialog.getByLabel("PNG sequence (.zip)").check();
   await dialog.getByLabel("Frames").selectOption("range");
@@ -269,7 +273,8 @@ test("export a single-file web page that plays, and a Lottie file", async ({ pag
   await page.getByRole("menuitem", { name: "Help" }).click();
   await page.getByRole("menuitem", { name: "Open Example: Bouncing Ball" }).click();
   await page.getByRole("menuitem", { name: "File" }).click();
-  await page.getByRole("menuitem", { name: /^Export…/ }).click();
+  await page.getByRole("menuitem", { name: "Export", exact: true }).click();
+  await page.getByRole("menuitem", { name: /^Export Options…/ }).click();
   const dialog = page.getByRole("dialog", { name: "Export" });
 
   await dialog.getByLabel("Web page (.html, with player)").check();

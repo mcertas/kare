@@ -60,6 +60,7 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Save | <kbd>Ctrl+S</kbd> |
 | Save As… | <kbd>Ctrl+Shift+S</kbd> |
 | Document Settings… | — |
+| Import Image… | — |
 | Import SVG… | — |
 | Import PSD… | — |
 | Import Image Sequence… | — |
@@ -68,6 +69,14 @@ Arrow keys nudge the selected points by 1 unit (<kbd>Shift</kbd>: 10).
 | Reimport PSD… | — |
 | Import Audio… | — |
 | Export… | <kbd>Ctrl+E</kbd> |
+| Export Video (MP4, H.264)… | — |
+| Export Video (WebM)… | — |
+| Export GIF… | — |
+| Export PNG sequence (.zip)… | — |
+| Export Sprite sheet for games (.png + .json)… | — |
+| Export Web page (.html, with player)… | — |
+| Export Lottie (.json)… | — |
+| Export Project (.json)… | — |
 | Preview | — |
 
 ## Edit

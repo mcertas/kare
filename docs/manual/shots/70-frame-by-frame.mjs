@@ -129,7 +129,7 @@ export default {
     const page = await openApp(browser);
     await example(page, "Talking Head");
     const choosing = page.waitForEvent("filechooser");
-    await menu(page, "File", /^Import Audio/);
+    await menu(page, "File", "Import", /^Sound/);
     await (
       await choosing
     ).setFiles({ name: "hello.wav", mimeType: "audio/wav", buffer: speechWav() });

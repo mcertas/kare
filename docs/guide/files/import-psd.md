@@ -1,12 +1,12 @@
 # Import PSD files
 
-**File → Import PSD…** brings a Photoshop file in with its layers, so a character painted in
+**File → Import → Photoshop Layers…** brings a Photoshop file in with its layers, so a character painted in
 Photoshop (or Krita, Procreate, GIMP… saved as .psd) can be rigged and animated in kare. With tags in
 the layer names, kare builds the bones, switch layers and masks for you.
 
 ## Import a PSD file
 
-1. Choose **File → Import PSD…** and pick the file.
+1. Choose **File → Import → Photoshop Layers…** and pick the file.
 2. A window shows what kare will add — pictures, bones, switch layers — before anything changes.
    **Skip hidden layers** leaves hidden layers and groups out.
 3. Click **Import**.
@@ -61,11 +61,11 @@ forearm turns with its own bone.
 
 ## Update from an edited PSD
 
-Changed the drawing in Photoshop after rigging and animating it? **File → Reimport PSD…** brings the
+Changed the drawing in Photoshop after rigging and animating it? **File → Import → Reimport PSD…** brings the
 changes in without losing your work.
 
 1. Select the imported group (the one named after the file) or any layer inside it.
-2. Choose **File → Reimport PSD…** and pick the edited file.
+2. Choose **File → Import → Reimport PSD…** and pick the edited file.
 3. The window lists what will change: pictures updated, layers added, and layers that are no longer
    in the file. Click **Update**.
 

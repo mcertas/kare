@@ -34,7 +34,7 @@ You can also drop an image file on the **Brushes** panel to make a brush from it
 
 ## Import Photoshop and Procreate brushes
 
-1. Choose **File → Import Brushes…**, or click **Import brushes (.abr, .brush, .brushset)…** in the
+1. Choose **File → Import → Brushes…**, or click **Import brushes (.abr, .brush, .brushset)…** in the
    **Brushes** panel.
 2. Choose a Photoshop brush file (`.abr`), a Procreate brush (`.brush`) or a Procreate brush set
    (`.brushset`). You can also drop the file anywhere on kare.

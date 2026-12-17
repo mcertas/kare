@@ -50,7 +50,7 @@ include it.
 
 ### Export a comp
 
-In **File → Export…**, choose a comp in **Layers**: only its layers are rendered, and its name is
+In the Export window (**File → Export**), choose a comp in **Layers**: only its layers are rendered, and its name is
 added to the file name. Your layers' visibility doesn't change.
 
 ## Related

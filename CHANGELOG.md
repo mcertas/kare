@@ -50,6 +50,9 @@ follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **File → Import** and **File → Export** are submenus that list the formats; a format under Export opens
+  the Export window with it selected. Pictures can be imported from there too, and every format is also
+  in the command palette.
 - The timeline **follows the playhead** while playing and when you jump to another frame.
 - **Select** works across layers: clicking a drawing on another layer makes its layer active.
 - **Bone tools take you to the skeleton** when the active drawing is inside one. Otherwise the options

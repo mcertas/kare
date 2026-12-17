@@ -46,7 +46,7 @@ export default {
   async importSvg(browser) {
     const page = await openApp(browser);
     const choosing = page.waitForEvent("filechooser");
-    await menu(page, "File", /^Import SVG/);
+    await menu(page, "File", "Import", /^SVG Drawing/);
     await (
       await choosing
     ).setFiles({ name: "landscape.svg", mimeType: "image/svg+xml", buffer: Buffer.from(SVG) });
@@ -60,7 +60,7 @@ export default {
     const page = await openApp(browser);
     const files = await sequenceFrames(page);
     const choosing = page.waitForEvent("filechooser");
-    await menu(page, "File", /^Import Image Sequence/);
+    await menu(page, "File", "Import", /^Image Sequence/);
     await (await choosing).setFiles(files);
     const dialog = page.getByRole("dialog").first();
     await dialog.waitFor();
@@ -72,7 +72,7 @@ export default {
   async psd(browser) {
     const page = await openApp(browser);
     const choosing = page.waitForEvent("filechooser");
-    await menu(page, "File", /^Import PSD…/);
+    await menu(page, "File", "Import", /^Photoshop Layers/);
     await (
       await choosing
     ).setFiles({

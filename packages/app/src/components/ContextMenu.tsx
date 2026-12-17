@@ -189,7 +189,8 @@ interface SubmenuProps {
   readonly onClose: () => void;
 }
 
-function Submenu(props: SubmenuProps) {
+/** Alt menülü satır; menü çubuğu da kullanır (File → Import). */
+export function Submenu(props: SubmenuProps) {
   const { label, title, items, expanded, focusFirst, onHover, onOpen, onCollapse, onClose } = props;
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);

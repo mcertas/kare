@@ -21,6 +21,8 @@ import { NumberField } from "./NumberField";
 import { t } from "../i18n";
 interface ExportDialogProps {
   doc: KareDocument;
+  /** Açılışta seçili biçim (File → Export alt menüsünden); yoksa ilk kullanılabilen. */
+  format?: ExportFormat | undefined;
   onClose: () => void;
 }
 
@@ -36,14 +38,14 @@ const SCALES = [
   { value: 0.25, label: "25%" },
 ];
 
-export function ExportDialog({ doc, onClose }: ExportDialogProps) {
+export function ExportDialog({ doc, format: initialFormat, onClose }: ExportDialogProps) {
   // Açılınca odak pencerede: Esc hemen kapatır (v2.10.1).
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusOnOpen(dialogRef);
   const firstSupported = EXPORT_FORMATS.find((f) => f.supported())?.id ?? "png";
-  const [format, setFormat] = useState<ExportFormat>(firstSupported);
-  const [scale, setScale] = useState(format === "gif" ? 0.5 : 1);
-  const [transparent, setTransparent] = useState(false);
+  const [format, setFormat] = useState<ExportFormat>(initialFormat ?? firstSupported);
+  const [scale, setScale] = useState(format === "gif" || format === "sheet" ? 0.5 : 1);
+  const [transparent, setTransparent] = useState(format === "sheet");
   /**
    * Katman düzeni (v1.9); `null` = katmanların şu anki görünürlüğü, `"each"` = her düzen ayrı
    * dosya (v1.13, sırayla).

@@ -52,6 +52,7 @@ import { CanvasView, type CanvasApi } from "./components/CanvasView";
 import { CommandPalette } from "./components/CommandPalette";
 import { DocumentDialog } from "./components/DocumentDialog";
 import { ExportDialog } from "./components/ExportDialog";
+import { EXPORT_FORMATS } from "./export/exporter";
 import { HistoryPanel } from "./components/HistoryPanel";
 import { MenuHost } from "./components/MenuHost";
 import type { MenuServices } from "./menus/env";
@@ -1046,7 +1047,13 @@ export function App({
             </button>
           </div>
         )}
-        {dialog === "export" && <ExportDialog doc={doc} onClose={() => setDialog(null)} />}
+        {dialog?.startsWith("export") && (
+          <ExportDialog
+            doc={doc}
+            format={EXPORT_FORMATS.find((f) => dialog === `export:${f.id}`)?.id}
+            onClose={() => setDialog(null)}
+          />
+        )}
         {dialog === "document" && (
           <DocumentDialog
             doc={doc}

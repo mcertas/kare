@@ -30,6 +30,7 @@ export const ACTION_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   "tool.magnet": ["push points", "soft selection"],
   "tool.liquify": ["push", "twirl", "pinch"],
   "file.importAudio": ["sound", "music", "lip sync", "voice"],
+  "file.importImage": ["picture", "photo", "png", "jpg", "background"],
   "file.importPsd": ["photoshop"],
   "file.importSvg": ["illustrator", "inkscape", "vector"],
   "file.importSequence": ["png sequence", "rotoscope"],

@@ -42,7 +42,7 @@ How saving works depends on where kare runs:
   then saves over the same file, also after you reload the page (the browser may ask once to allow
   it).
 - **Other browsers:** saving downloads a new `.kare` file each time, named after the project. To get
-  a `.json` file, use **File → Export…** and choose **Project (.json)**.
+  a `.json` file, choose **File → Export → Project (.json)…**.
 
 ## Open a project
 

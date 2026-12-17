@@ -5,7 +5,7 @@ with the picture, and exported videos include it.
 
 ## Import a sound
 
-1. Choose **File → Import Audio…**.
+1. Choose **File → Import → Sound…**.
 2. Pick a sound file: MP3, WAV, OGG or another format your browser can play.
 
 The sound appears as a waveform row in the timeline. If it is longer than the animation, kare offers

@@ -20,17 +20,21 @@ the right. Commands that are on or off (such as **Toggle Grid**) show a check ma
 on. Commands that can't be used right now are dimmed.
 
 The menus also work with the keyboard: once a menu is open, use the arrow keys to move, **Enter**
-to choose and **Esc** to close.
+to choose and **Esc** to close. The right arrow opens a submenu, the left arrow closes it.
 
 > **Tip:** You don't need to remember where a command is. Press **Ctrl+Space** and type part of
 > its name. See [Commands and keyboard shortcuts](commands-and-shortcuts.md).
 
 ### File
 
-New, open and save projects; change the document's size and frame rate; import pictures, PSD
-files, image sequences, video, audio and brushes; export and preview.
+New, open and save projects; change the document's size and frame rate; import, export and preview.
 
 <img src="../images/ws-menu-file.png" alt="The File menu" width="256">
+
+**Import** and **Export** open a second menu to the side with the kinds of files kare can read and
+write. Choose one to pick a file, or to open the Export window with that format selected.
+
+<img src="../images/ws-menu-import.png" alt="The Import submenu with its formats" width="471">
 
 ### Edit
 

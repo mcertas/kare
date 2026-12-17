@@ -38,7 +38,7 @@ bone and its bone set.
 
 ## Export each skin
 
-In **File → Export…**, **Skins** renders the character in another skin, or **Each skin** exports one
+In **File → Export**, **Skins** renders the character in another skin, or **Each skin** exports one
 file per skin.
 
 ## Related

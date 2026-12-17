@@ -3,7 +3,8 @@ import type { FloatingPanelId } from "../components/LayerPanels";
 import type { Editor } from "@kare/tools";
 import type { Clipboard } from "../clipboard";
 import type { LayerOps } from "../layerOps";
-import type { Menu, MenuEntry } from "../components/MenuBar";
+import type { Menu, MenuEntry, MenuLeaf } from "../components/MenuBar";
+import { EXPORT_FORMATS, type ExportFormat } from "../export/exporter";
 import { EXAMPLES } from "../examples";
 import { boneStretchReset } from "../boneStretch";
 import { effectiveShortcuts, type AppAction, type ShortcutOverrides } from "./actions";
@@ -55,7 +56,8 @@ export interface ActionContext {
     reimportPsd(): void;
     /** Yeniden içe aktarılacak bir katman var mı (etkin katman bir kapsayıcının içinde)? */
     canReimportPsd(): boolean;
-    export(): void;
+    /** Dışa aktarma penceresi; biçim verilirse o seçili açılır. */
+    export(format?: ExportFormat): void;
     preview(): void;
   };
   readonly playback: { toggle(): void; stop(): void };
@@ -202,8 +204,17 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
       run: ctx.file.documentSettings,
     },
     {
+      id: "file.importImage",
+      label: "Import Image…",
+      menuLabel: "Image (.png, .jpg)…",
+      category: "File",
+      shortcuts: [],
+      run: () => void ctx.layers.importImage(),
+    },
+    {
       id: "file.importSvg",
       label: "Import SVG…",
+      menuLabel: "SVG Drawing (.svg)…",
       category: "File",
       shortcuts: [],
       run: ctx.file.importSvg,
@@ -211,6 +222,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
     {
       id: "file.importPsd",
       label: "Import PSD…",
+      menuLabel: "Photoshop Layers (.psd)…",
       category: "File",
       shortcuts: [],
       run: ctx.file.importPsd,
@@ -218,6 +230,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
     {
       id: "file.importSequence",
       label: "Import Image Sequence…",
+      menuLabel: "Image Sequence (.png, .jpg)…",
       category: "File",
       shortcuts: [],
       run: ctx.file.importSequence,
@@ -225,6 +238,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
     {
       id: "file.importVideo",
       label: "Import Video…",
+      menuLabel: "Video (.mp4, .webm)…",
       category: "File",
       shortcuts: [],
       run: ctx.file.importVideo,
@@ -232,6 +246,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
     {
       id: "file.importBrushes",
       label: "Import Brushes…",
+      menuLabel: "Brushes (.abr, .brush, .png)…",
       category: "File",
       shortcuts: [],
       run: ctx.file.importBrushes,
@@ -247,6 +262,7 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
     {
       id: "file.importAudio",
       label: "Import Audio…",
+      menuLabel: "Sound (.mp3, .wav, .ogg)…",
       category: "File",
       shortcuts: [],
       run: ctx.file.importAudio,
@@ -254,11 +270,21 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
     {
       id: "file.export",
       label: "Export…",
+      menuLabel: "Export Options…",
       category: "File",
       shortcuts: ["Ctrl+E"],
-      run: ctx.file.export,
+      run: () => ctx.file.export(),
       global: true,
     },
+    ...EXPORT_FORMATS.map((format): AppAction => ({
+      id: `file.export.${format.id}`,
+      label: `Export ${format.label}…`,
+      menuLabel: `${format.label}…`,
+      category: "File",
+      shortcuts: [],
+      run: () => ctx.file.export(format.id),
+      enabled: format.supported,
+    })),
     {
       id: "file.preview",
       label: "Preview",
@@ -950,8 +976,14 @@ export function createAppActions(ctx: ActionContext): AppAction[] {
   ];
 }
 
-/** Menü çubuğunun düzeni: eylem kimlikleri ve ayırıcılar. */
-const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
+/** Alt menü: yana açılan satırlar (ör. File → Import). */
+interface SubmenuLayout {
+  readonly label: string;
+  readonly items: readonly string[];
+}
+
+/** Menü çubuğunun düzeni: eylem kimlikleri, ayırıcılar ve alt menüler. */
+const MENU_LAYOUT: Readonly<Record<string, readonly (string | SubmenuLayout)[]>> = {
   File: [
     "file.new",
     "file.open",
@@ -961,14 +993,25 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
     "-",
     "file.documentSettings",
     "-",
-    "file.importSvg",
-    "file.importPsd",
-    "file.reimportPsd",
-    "file.importSequence",
-    "file.importVideo",
-    "file.importAudio",
-    "file.importBrushes",
-    "file.export",
+    {
+      label: "Import",
+      items: [
+        "file.importImage",
+        "file.importSvg",
+        "file.importPsd",
+        "file.importSequence",
+        "file.importVideo",
+        "file.importAudio",
+        "file.importBrushes",
+        "-",
+        "file.reimportPsd",
+      ],
+    },
+    {
+      label: "Export",
+      items: [...EXPORT_FORMATS.map((format) => `file.export.${format.id}`), "-", "file.export"],
+    },
+    "-",
     "file.preview",
   ],
   Edit: [
@@ -1093,22 +1136,29 @@ const MENU_LAYOUT: Readonly<Record<string, readonly string[]>> = {
 /** Eylemlerden menüler; kısayol metni kullanıcının ayarladığıdır. */
 export function buildMenus(actions: readonly AppAction[], overrides: ShortcutOverrides): Menu[] {
   const byId = new Map(actions.map((a) => [a.id, a]));
-  return Object.entries(MENU_LAYOUT).map(([label, ids]) => ({
-    label,
-    entries: ids.flatMap((id): MenuEntry[] => {
+  const entriesOf = (ids: readonly string[], short: boolean): MenuLeaf[] =>
+    ids.flatMap((id): MenuLeaf[] => {
       if (id === "-") return ["separator"];
       const action = byId.get(id);
       if (!action) return [];
+      const shortcut = effectiveShortcuts(action, overrides)[0];
       return [
         {
-          label: action.label,
-          shortcut: effectiveShortcuts(action, overrides)[0],
+          label: (short ? action.menuLabel : undefined) ?? action.label,
+          ...(shortcut ? { shortcut } : {}),
           disabled: !(action.enabled?.() ?? true),
           // Eski kayıtlı yerleşimde alan olmayabilir (undefined): kapalı sayılır.
           ...(action.checked ? { checked: action.checked() === true } : {}),
           onSelect: action.run,
         },
       ];
-    }),
+    });
+  return Object.entries(MENU_LAYOUT).map(([label, ids]) => ({
+    label,
+    entries: ids.flatMap((id): MenuEntry[] =>
+      typeof id === "string"
+        ? entriesOf([id], false)
+        : [{ label: id.label, items: entriesOf(id.items, true) }],
+    ),
   }));
 }

@@ -5,12 +5,12 @@ shapes, pictures as image layers, and image sequences and videos as frames to dr
 
 ## Import a picture
 
-Under the layer list, choose **More layer types → Image…** and pick a PNG or JPG. It becomes an image
+Choose **File → Import → Image…** (or **More layer types → Image…** under the layer list) and pick a PNG or JPG. It becomes an image
 layer, centered to fit the page, for a background or a reference.
 
 ## Import an SVG drawing
 
-**File → Import SVG…** brings a vector drawing from Illustrator, Inkscape, Affinity or any other
+**File → Import → SVG Drawing…** brings a vector drawing from Illustrator, Inkscape, Affinity or any other
 program in as editable shapes.
 
 <img src="../images/files-svg.png" alt="An SVG drawing imported as a group with a layer for each part" width="1400">
@@ -36,7 +36,7 @@ layer names, kare even builds the bones for you.
 To clean up a rough animation made elsewhere (on paper, in another program), bring its frames in as
 one layer and draw over them.
 
-1. Choose **File → Import Image Sequence…** and select all the frames at once (PNG or JPG). They are
+1. Choose **File → Import → Image Sequence…** and select all the frames at once (PNG or JPG). They are
    put in order by the numbers in their names (`walk_2` before `walk_10`).
 2. Set **Start at frame**, how many frames **Each image** stays (1 = on ones, 2 = on twos…), and
    whether it is **Reference only**.
@@ -56,7 +56,7 @@ through the rough drawings too.
 To draw over live action (rotoscoping) or study a reference clip, bring a video's frames in the same
 way.
 
-1. Choose **File → Import Video…** and pick a video the browser can play: MP4 (H.264) or WebM,
+1. Choose **File → Import → Video…** and pick a video the browser can play: MP4 (H.264) or WebM,
    including screen recordings.
 2. Choose the part to use (**From** and **To**, in seconds), whether to **Take** every frame or every
    2nd, 3rd or 4th, **Start at frame**, **Half size** and **Reference only**.

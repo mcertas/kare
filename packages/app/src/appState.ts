@@ -1,3 +1,4 @@
+import type { ExportFormat } from "./export/exporter";
 // Uygulamanın ortak durum tipleri ve yardımcıları (App.tsx'ten ayrıldı): bildirim, pencere
 // düzeni, açık iletişim penceresi, kayıt durumu. App ve kancaları (useAppActions, useImports)
 // birlikte kullanır.
@@ -41,4 +42,6 @@ export const DEFAULT_LAYOUT: Layout = {
   showHistory: false,
 };
 
-export type Dialog = "export" | "document" | "palette" | "shortcuts" | "xsheet" | null;
+/** `export:<biçim>`: dışa aktarma penceresi o biçim seçili açılır (File → Export). */
+export type Dialog =
+  "export" | `export:${ExportFormat}` | "document" | "palette" | "shortcuts" | "xsheet" | null;

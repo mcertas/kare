@@ -5,8 +5,10 @@ file or a sprite sheet for games.
 
 ## Export an animation
 
-1. Choose **File → Export…** (**Ctrl+E**).
-2. Choose a format from the list at the top.
+1. Choose **File → Export** and then a format, such as **Video (MP4, H.264)…**. The Export window
+   opens with that format selected.
+2. Change the format in the list at the top if you like. **Ctrl+E** (**Export Options…**) opens the
+   same window directly.
 3. Set the options, such as **Size** (1) and **Frames** (2).
 4. Click **Export** (3).
 

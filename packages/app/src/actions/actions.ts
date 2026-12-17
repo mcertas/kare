@@ -6,6 +6,8 @@
 export interface AppAction {
   readonly id: string;
   readonly label: string;
+  /** Alt menüdeki kısa adı (ör. Import altında "SVG (.svg)…"); yoksa `label`. */
+  readonly menuLabel?: string;
   readonly category: string;
   /** Varsayılan kısayollar ("Ctrl+S" biçiminde); kullanıcı değiştirebilir. */
   readonly shortcuts: readonly string[];

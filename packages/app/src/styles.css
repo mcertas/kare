@@ -3592,6 +3592,18 @@ kbd {
   outline: none;
 }
 
+/* Menü çubuğunda alt menü açan satır (File → Import): ötekilerle aynı hiza. */
+.menubar .menu-item > .context-check {
+  flex: none;
+  width: 12px;
+  margin-right: -16px;
+}
+
+.menubar .menu-item > .context-arrow {
+  flex: none;
+  color: var(--text-muted);
+}
+
 /* Sağ tık menüsü (v2.23): tıklanan noktada, sabit konumlu. */
 .context-menu {
   position: fixed;
@@ -3613,6 +3625,7 @@ kbd {
 .context-menu .menu-item > .context-check {
   flex: none;
   width: 14px;
+  margin-right: 0;
   text-align: center;
 }
 
@@ -3626,14 +3639,14 @@ kbd {
   color: var(--text-muted);
 }
 
-.context-menu .menu-item.open {
+.menu-item.open {
   background: var(--accent-fill);
   color: #fff;
 }
 
-.context-menu .menu-item:hover > .context-arrow,
-.context-menu .menu-item:focus-visible > .context-arrow,
-.context-menu .menu-item.open > .context-arrow {
+:is(.context-menu, .menubar) .menu-item:hover > .context-arrow,
+:is(.context-menu, .menubar) .menu-item:focus-visible > .context-arrow,
+:is(.context-menu, .menubar) .menu-item.open > .context-arrow {
   color: inherit;
 }
 
