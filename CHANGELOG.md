@@ -5,6 +5,8 @@ follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.28.0] — 2026-12-21 · Right-click menus, Scale tool, one Warp tool for pictures
+
 ### Added
 
 - **Separate pieces** (Shape section and right-click menu): makes the parts of a shape that don't touch into

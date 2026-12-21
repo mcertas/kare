@@ -623,6 +623,14 @@ Kullanıcı kararı (24 Kasım 2026): kurulum (PWA/Tauri) en sona ertelendi. Ara
   pin, IK hedefinde Squash when closer, Reset stretch, 0. karenin oynatma ve dışa aktarma dışında
   kalması (Duration = son kare).
 
+#### v2.28 — Sağ tık menüleri, Scale aracı, tek Warp aracı (yayımlandı 21 Aralık 2026)
+- 16–17 Aralık'ta yapılanlar: programın her yerinde sağ tık menüleri ve yeni menü komutları,
+  kullanım incelemesinin 16 maddesi, katman listesinde çoklu seçim, File → Import/Export alt
+  menüleri, Simplify gücü ve Scale aracı, Add Point ile yumuşak köşe, seçenek çubuğunda yalnız
+  aracın ayarları, Blob/Erase canlı kalınlık, Separate pieces, pürüzsüz Paint Brush, resmin
+  üstüne çizilen warp ağı (Draw Mesh ve Warp Mesh tek Warp aracı), tek Shapes düğmesi; Smudge
+  ve Liquify kaldırıldı.
+
 ### Bekleyen istekler (sürümü henüz belirlenmedi)
 
 Kullanıcının biriktirdiği istekler (26 Kasım 2026). Kullanıcı "başlayalım" deyince birlikte
